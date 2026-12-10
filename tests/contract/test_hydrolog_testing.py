@@ -35,6 +35,13 @@ def _table(node: str) -> str:
     return f"hydrolog_node-hydrograph_{node}.csv"
 
 
+def _columns(table: bytes) -> tuple[str, list[float], list[float]]:
+    """The header, the times and the discharges of a hydrograph table."""
+    header, *rows = table.decode("utf-8").splitlines()
+    times, flows = zip(*(map(float, row.split(",")) for row in rows), strict=True)
+    return header, list(times), list(flows)
+
+
 def test_the_case_that_hydrolog_builds_is_the_one_that_was_recorded(
     tmp_path: Path,
 ) -> None:
@@ -45,9 +52,15 @@ def test_the_case_that_hydrolog_builds_is_the_one_that_was_recorded(
     )
     assert case.inflows_file.read_bytes() == (RECORDED / "inflows.csv").read_bytes()
     assert list(case.nodes) == RECORD["order"]
+    # Hydrolog computes the discharges with NumPy, whose last bit can differ between
+    # platforms (macOS arm64 against the x86-64 record), so they match to 1e-12
     for node in case.nodes:
-        built = (case.output_dir / _table(node)).read_bytes()
-        assert built == (RECORDED / "out" / _table(node)).read_bytes(), node
+        header, times, flows = _columns((case.output_dir / _table(node)).read_bytes())
+        want_header, want_times, want_flows = _columns(
+            (RECORDED / "out" / _table(node)).read_bytes()
+        )
+        assert (header, times) == (want_header, want_times), node
+        assert flows == pytest.approx(want_flows, rel=1e-12, abs=0.0), node
 
 
 @pytest.mark.parametrize(

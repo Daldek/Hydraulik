@@ -137,7 +137,8 @@ done
 
 [[ $tag =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || die "invalid tag: '$tag'"
 if [[ -z $image ]]; then
-    image="hydraulik/dflowfm:${tag,,}"
+    # tr, not ${tag,,}: macOS ships bash 3.2
+    image="hydraulik/dflowfm:$(tr '[:upper:]' '[:lower:]' <<< "$tag")"
 fi
 [[ $image =~ ^[a-z0-9][a-z0-9._/:-]*$ ]] || die "invalid image name: '$image' (lower case, no spaces)"
 if [[ -z $jobs ]]; then

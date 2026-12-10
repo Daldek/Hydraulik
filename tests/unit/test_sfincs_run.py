@@ -101,7 +101,9 @@ def test_docker_mounts_the_directory_and_runs_as_the_caller(
     assert words[:3] == ["run", "--rm", "--name"]
     assert words[3].startswith("hydraulik-sfincs-")
     assert words[4:6] == ["-v", f"{model.resolve()}:/data"]
-    if hasattr(os, "getuid"):
+    if sys.platform == "win32":
+        assert "--user" not in words
+    else:
         assert words[6:8] == ["--user", f"{os.getuid()}:{os.getgid()}"]
     assert words[-3:-1] == ["-e", "OMP_NUM_THREADS=2"]
     assert words[-1] == "deltares/sfincs-cpu:sfincs-v2.4.1"
