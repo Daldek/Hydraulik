@@ -341,6 +341,9 @@ follows [Semantic Versioning](https://semver.org/).
   against the real function (the fakes of the tests accepted a positional argument).
 - `build-dflowfm.sh` ran into `bad substitution` under the bash 3.2 of macOS when it made
   the default image name; it lowers the tag with `tr`.
+- On Windows, the rain table of `rainfall build` had CRLF line ends, so the line breaks
+  of its attribution cell read back with a `\r`; it is written with LF, as the other
+  tables. `scripts/generate_errors.py` pipes UTF-8 to ruff, not the locale encoding.
 - CI: the macOS jobs install Homebrew's `libomp`, which meshkernel (extra `dflowfm`)
   loads; README and USAGE name it as a macOS prerequisite. The dependency audit skips
   every ecosystem package that comes from git (Meteorolog had no hash), as the Nogat

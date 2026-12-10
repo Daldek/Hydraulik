@@ -488,6 +488,7 @@ def build_rainfall(
         writer.staged_path(name).write_text(
             render_rain_table(table.step_min, table.depth_mm, attribution),
             encoding="utf-8",
+            newline="\n",  # an attribution cell holds newlines; CRLF would enter it
         )
         records = writer.commit()
     result = RainDocument(
