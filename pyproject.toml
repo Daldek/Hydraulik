@@ -58,8 +58,19 @@ rainfall = [
     "hydrolog>=0.14.0,<0.15",
     "obserwator>=3.9.4,<4",
 ]
+# Write, run and read D-Flow FM 2D models: the mesh (MeshKernel), the model files
+# (HYDROLIB-core) and the UGRID results (xugrid). The meshkernel wheel bundles the
+# LGPL-2.1 MeshKernel library; the engine itself is never bundled (ECO-041).
+dflowfm = [
+    "hydrolib-core>=1.6.1,<2",
+    "meshkernel>=8.4.1,<9",
+    "xugrid>=0.15.3,<0.16",
+    "numpy>=1.26",
+    "netcdf4>=1.7",
+    "pyproj>=3.6",
+]
 all = [
-    "hydraulik[model,sfincs,swmm,rainfall]",
+    "hydraulik[model,sfincs,swmm,rainfall,dflowfm]",
 ]
 
 [project.scripts]
@@ -133,6 +144,12 @@ module = [
     "obserwator.*",
     "jsonschema",
     "jsonschema.*",
+    "hydrolib",
+    "hydrolib.*",
+    "meshkernel",
+    "meshkernel.*",
+    "xugrid",
+    "xugrid.*",
 ]
 ignore_missing_imports = true
 
