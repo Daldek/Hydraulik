@@ -7,8 +7,8 @@ depend on the engine is here:
 * a quantity the engine does not drive is refused, never ignored
   (:func:`refuse_quantities`);
 * the water levels are of one kind, all time series or all harmonic
-  (:func:`water_level_kind`), and on one datum, the datum of the terrain
-  (:func:`check_datums`);
+  (:func:`water_level_kind`), and on one datum, the datum of the terrain or the
+  bathymetry (:func:`check_datums`);
 * the default period of a model is the common span of its time series: from the latest
   first finite value to the earliest last finite value, over every place and quantity
   used (:func:`common_span`); a period given explicitly lies inside it
@@ -154,22 +154,27 @@ def water_level_kind(files: Sequence[BoundaryFile]) -> str | None:
     return next(iter(kinds.values()), None)
 
 
-def check_datums(files: Sequence[BoundaryFile], terrain: Datum | None) -> None:
-    """Refuse water levels that are not on the datum of the terrain.
+def check_datums(
+    files: Sequence[BoundaryFile], terrain: Datum | None, *, option: str = "datum_name"
+) -> None:
+    """Refuse water levels that are not on the datum of the terrain or bathymetry.
 
     Parameters
     ----------
     files : sequence of BoundaryFile
         The boundaries of the model.
     terrain : Datum or None
-        The datum of the terrain; ``None`` when it was not stated.
+        The datum of the bed of the model (terrain or bathymetry); ``None`` when it
+        was not stated.
+    option : str, optional
+        The option that states it, for ``details.option`` of ``datum_missing``.
 
     Raises
     ------
     InvalidInputError
         If the water levels of two files are on different datums or one is not on the
-        datum of the terrain (reason ``datum_mismatch``), or a file has a water level
-        and the datum of the terrain was not stated (``datum_missing``).
+        datum of the bed (reason ``datum_mismatch``), or a file has a water level and
+        the datum of the bed was not stated (``datum_missing``).
     """
     levels = [item for item in files if "water_level" in item.boundary.quantities]
     if not levels:
@@ -184,17 +189,17 @@ def check_datums(files: Sequence[BoundaryFile], terrain: Datum | None) -> None:
     if terrain is None:
         raise InvalidInputError(
             f"{first.path} holds a water level on {_label(first.boundary.datum)}, and "
-            "the datum of the terrain is not stated",
-            details={"option": "datum_name", "path": first.path},
-            hint="Name the datum of the elevation rasters and its epoch (datum_name "
-            "and datum_epoch, for example PL-EVRF2007-NH and 2000.0); a level is "
-            "never compared with a terrain of an unknown datum.",
+            "the datum of the terrain or bathymetry is not stated",
+            details={"option": option, "path": first.path},
+            hint="Name the datum of the terrain or bathymetry and its epoch, for "
+            "example PL-EVRF2007-NH and 2000.0; a level is never compared with a bed "
+            "of an unknown datum.",
             reason="datum_missing",
         )
     same_datum(
         terrain,
         first.boundary.datum,
-        what=f"the terrain and the water level of {first.path}",
+        what=f"the terrain or bathymetry and the water level of {first.path}",
     )
 
 
