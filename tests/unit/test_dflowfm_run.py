@@ -166,7 +166,7 @@ def test_docker_runs_dflowfm_in_the_mounted_directory_as_the_caller(
     assert words[:3] == ["run", "--rm", "--name"]
     assert words[3].startswith("hydraulik-dflowfm-")
     rest = words[4:]
-    if hasattr(os, "getuid"):
+    if sys.platform != "win32":
         assert rest[:2] == ["--user", f"{os.getuid()}:{os.getgid()}"]
         rest = rest[2:]
     assert rest == [

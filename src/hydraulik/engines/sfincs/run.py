@@ -19,6 +19,7 @@ import os
 import re
 import secrets
 import subprocess
+import sys
 import threading
 import time
 from collections import deque
@@ -66,11 +67,9 @@ class SfincsRunInfo:
 
 def _container_user() -> list[str]:
     """Return ``--user uid:gid`` so that the files of the run belong to the caller."""
-    getuid = getattr(os, "getuid", None)
-    getgid = getattr(os, "getgid", None)
-    if getuid is None or getgid is None:  # Windows: Docker Desktop maps the owner
+    if sys.platform == "win32":  # no uid or gid: Docker Desktop maps the owner
         return []
-    return ["--user", f"{getuid()}:{getgid()}"]
+    return ["--user", f"{os.getuid()}:{os.getgid()}"]
 
 
 def _command(
