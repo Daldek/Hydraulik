@@ -339,3 +339,9 @@ follows [Semantic Versioning](https://semver.org/).
 - `rainfall build --latitude` passed `method` to `imgwtools.fetch_pmaxtp` by position;
   IMGWTools (now Obserwator) 3.0.0 made it keyword-only, so the call failed with `TypeError`
   against the real function (the fakes of the tests accepted a positional argument).
+- `build-dflowfm.sh` ran into `bad substitution` under the bash 3.2 of macOS when it made
+  the default image name; it lowers the tag with `tr`.
+- CI: the macOS jobs install Homebrew's `libomp`, which meshkernel (extra `dflowfm`)
+  loads; README and USAGE name it as a macOS prerequisite. The dependency audit skips
+  every ecosystem package that comes from git (Meteorolog had no hash), as the Nogat
+  template does. `mypy` on Windows narrows `os.getuid` and `os.getgid` by `sys.platform`.

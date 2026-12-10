@@ -43,7 +43,8 @@ uv add git+https://github.com/Daldek/Hydraulik                   # library
 ```
 
 Python 3.12 or newer. Extras: `model` (rasters and vectors), `sfincs` (read
-results), `dflowfm` (D-Flow FM model files: hydrolib-core, meshkernel, xugrid),
+results), `dflowfm` (D-Flow FM model files: hydrolib-core, meshkernel, xugrid;
+on macOS meshkernel needs Homebrew's OpenMP runtime, `brew install libomp`),
 `swmm` (pyswmm), `rainfall` (Hydrolog and Obserwator), `all`.
 
 ### Settings
