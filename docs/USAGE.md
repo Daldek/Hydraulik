@@ -299,7 +299,8 @@ command drives it yet; Koga and your scripts call `hydraulik.engines.dflowfm` (t
 bathymetry samples, the model definition (`.mdu`), the boundaries (`.pli` and `.bc`, a
 tide as constituents with its mean level as `A0`), point sources as laterals, wind and
 pressure fields (`MeteoField`) and observation points. On macOS the mesh library
-(meshkernel) needs Homebrew's OpenMP runtime: `brew install libomp`.
+(meshkernel) needs Homebrew's OpenMP runtime, `brew install libomp`, and must run
+before pyswmm is imported in the same process (README, "Install").
 
 ```python
 import tempfile

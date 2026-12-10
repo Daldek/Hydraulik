@@ -43,9 +43,14 @@ uv add git+https://github.com/Daldek/Hydraulik                   # library
 ```
 
 Python 3.12 or newer. Extras: `model` (rasters and vectors), `sfincs` (read
-results), `dflowfm` (D-Flow FM model files: hydrolib-core, meshkernel, xugrid;
-on macOS meshkernel needs Homebrew's OpenMP runtime, `brew install libomp`),
+results), `dflowfm` (D-Flow FM model files: hydrolib-core, meshkernel, xugrid),
 `swmm` (pyswmm), `rainfall` (Hydrolog and Obserwator), `all`.
+
+On macOS, meshkernel (extra `dflowfm`) needs Homebrew's OpenMP runtime: `brew
+install libomp`. pyswmm (extra `swmm`) brings an older OpenMP runtime of its own:
+a Python process that imports pyswmm before its first meshkernel call crashes
+(segmentation fault) at that call. Write the D-Flow FM model before you import
+pyswmm, or use separate processes.
 
 ### Settings
 
