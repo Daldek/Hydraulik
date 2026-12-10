@@ -135,6 +135,48 @@ REASONS_PL: Final[dict[str, str]] = {
         "Odpływ leży wewnątrz obszaru; woda może wypłynąć tylko brzegiem."
     ),
     "station_outside_domain": "Stacja leży poza obszarem modelu.",
+    "water_level_edge_outside_domain": (
+        "Brzeg poziomu wody (--water-level-edge) nie dotyka obszaru modelu."
+    ),
+    "water_level_edge_not_on_edge": (
+        "Brzeg poziomu wody leży wewnątrz obszaru; poziom przyjmują tylko komórki "
+        "brzegowe."
+    ),
+    "water_level_edge_overlaps_outlet": (
+        "Ta sama komórka byłaby odpływem (--outlet) i brzegiem poziomu wody; "
+        "rozdziel je."
+    ),
+    "water_level_edge_isolated": (
+        "Komórka brzegu poziomu wody nie ma zwykłej komórki obok, której mogłaby "
+        "przekazać poziom."
+    ),
+    "source_outside_domain": (
+        "Miejsce dopływu (przepływ z warunku brzegowego) leży poza obszarem modelu."
+    ),
+    "source_on_boundary": (
+        "Miejsce dopływu leży na komórce brzegowej, której poziom ustala brzeg; "
+        "przesuń je na zwykłą komórkę."
+    ),
+    "duplicate_boundary": "Ten sam plik brzegowy podano dwa razy.",
+    "mixed_water_level_kinds": (
+        "Poziomy wody modelu muszą być wszystkie szeregami czasowymi albo wszystkie "
+        "składowymi pływu."
+    ),
+    "boundary_quantity_unsupported": (
+        "Plik brzegowy ma wielkość, której ten silnik nie przyjmuje (SFINCS: tylko "
+        "poziom wody i przepływ)."
+    ),
+    "constituent_unsupported": (
+        "Składowej pływu nie ma w tablicy 235 składowych Delft3D; pomiń ją "
+        "(--constituents)."
+    ),
+    "constituents_differ": (
+        "Pliki pływu mają różne składowe; SFINCS czyta jedną listę dla wszystkich "
+        "punktów brzegu."
+    ),
+    "no_common_period": (
+        "Szeregi czasowe warunków brzegowych nie mają wspólnego okresu."
+    ),
     "invalid_station_table": "Tabela stacji jest niepoprawna (kolumny name, x_m, y_m).",
     "no_exchange_nodes": (
         "Żaden węzeł sieci nie leży na aktywnej komórce modelu; sprawdź układ i obszar."

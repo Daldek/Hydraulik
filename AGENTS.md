@@ -68,7 +68,7 @@ Codes come from the shared registry
 - `rainfall build` (`hydraulik.build_rainfall`): Write a design rain as a rain table from a Hydrolog shape and a PMAXTP depth. Details: `hydraulik commands schema --command 'rainfall build'`.
 - `boundary build` (`hydraulik.build_boundary`): Write a producer's series or harmonics as a boundary file of a model. Details: `hydraulik commands schema --command 'boundary build'`.
 - `boundary read` (`hydraulik.read_boundary`): Describe a boundary file: its places, datum, time and series. Details: `hydraulik commands schema --command 'boundary read'`.
-- `model build` (`hydraulik.build_model`): Write a SFINCS model directory from terrain, rain, land cover and optional rasters. Details: `hydraulik commands schema --command 'model build'`.
+- `model build` (`hydraulik.build_model`): Write a SFINCS model directory from terrain, rain or boundaries, land cover and rasters. Details: `hydraulik commands schema --command 'model build'`.
 - `model run` (`hydraulik.run_model`): Run SFINCS on a model directory and read its maxima and water balance. Details: `hydraulik commands schema --command 'model run'`.
 - `model couple` (`hydraulik.couple_model`): Run SFINCS and a SWMM sewer network together and book the water they exchange. Details: `hydraulik commands schema --command 'model couple'`.
 - `results read` (`hydraulik.read_results`): Read the maxima, flooded areas and water balance of a SFINCS run. Details: `hydraulik commands schema --command 'results read'`.
@@ -105,7 +105,7 @@ Codes come from the shared registry
 
 **Build a model from your terrain**
 
-1. Write the model directory from elevation rasters and the rain table (add --check to plan): `hydraulik model build --dem ./nmt_1m.tif --dx-m 5 --rain ./rain.csv --output-dir ./model --json`
+1. Write the model directory from elevation rasters, the rain table and the boundaries of hydraulik-boundary/1 (add --check to plan): `hydraulik model build --dem ./nmt_1m.tif --dx-m 5 --rain ./rain.csv --output-dir ./model --json`
 
 **Run a model and read the result**
 

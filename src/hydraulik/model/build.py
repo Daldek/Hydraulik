@@ -2,8 +2,9 @@
 
 The first step of ``model build``: the user brings a terrain (GeoTIFFs), optionally a
 Manning raster and a curve-number raster (or the SCS retention ``S`` in mm), a design
-rain and, where the water leaves, an outlet; this module puts them on one grid and
-fills :class:`~hydraulik.engines.sfincs.model.ModelInputs`, which
+rain or the boundaries of ``hydraulik-boundary/1`` (or both) and, where the water
+leaves, an outlet; this module puts them on one grid and fills
+:class:`~hydraulik.engines.sfincs.model.ModelInputs`, which
 :func:`~hydraulik.engines.sfincs.model.write_model` turns into files. Nothing is guessed
 about land cover here: where a raster does not cover the domain the build says so
 (an error for the terrain and the roughness, a warning for the curve number).
@@ -11,12 +12,20 @@ about land cover here: where a raster does not cover the domain the build says s
 The domain is, in this order: the polygon of ``geometry``, the rectangle of ``bbox``,
 or every cell where the terrain has data. A polygon or a rectangle must lie within the
 terrain: a cell of the domain without elevation is an error, not a hole.
+
+The period of the model (:func:`model_period`) starts at ``start``, at the start of the
+common span of the time-series boundaries, or at :data:`DEFAULT_START` when there is
+neither; it ends at ``stop``, at the end of that span, or, without a time series, at
+the end of the rain plus the recession. ``tref`` and ``tstart`` of SFINCS are the
+start, so the rain starts with the model.
 """
 
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -24,15 +33,25 @@ import numpy as np
 from numpy.typing import NDArray
 
 from hydraulik._optional import require
-from hydraulik.data.tables import read_rain_table, read_station_table
+from hydraulik.boundary.forcing import BoundaryFile, check_period, common_span
+from hydraulik.boundary.model import Datum, utc_seconds, utc_text
+from hydraulik.data.tables import RainTable, read_rain_table, read_station_table
 from hydraulik.documents import notice
-from hydraulik.engines.sfincs.model import ModelInputs, RegularGrid, precip_breakpoints
+from hydraulik.engines.sfincs.boundary import SfincsForcing, forcing_from_boundaries
+from hydraulik.engines.sfincs.model import (
+    ModelInputs,
+    RegularGrid,
+    next_to,
+    precip_breakpoints,
+)
 from hydraulik.exceptions import InputDataError, InvalidInputError
 from hydraulik.model.classes import HSG_LETTERS, load_classes
 from hydraulik.model.landcover import BUILDING_SHARE, LandCoverResult, build_landcover
 from hydraulik.model.options import (
     CURVE_NUMBER_RASTER,
     DEFAULT_MANNING,
+    DEFAULT_RECESSION_MIN,
+    DEFAULT_START,
     MANNING_RASTER,
     BuildOptions,
 )
@@ -48,7 +67,14 @@ from hydraulik.terrain.grid import (
     resample_raster,
 )
 
-__all__ = ["BuiltModel", "build_inputs", "plan_grid"]
+__all__ = [
+    "BuiltModel",
+    "Period",
+    "build_inputs",
+    "model_period",
+    "plan_grid",
+    "terrain_datum",
+]
 
 Float = NDArray[np.float64]
 Bool = NDArray[np.bool_]
@@ -65,7 +91,7 @@ class BuiltModel:
     report : dict
         The body of the ``hydraulik-model/1`` document: ``grid``, ``domain``,
         ``elevation``, ``roughness``, ``infiltration``, ``rain``, ``outlet``,
-        ``observation_points`` and ``landcover``.
+        ``observation_points``, ``landcover`` and ``boundary``.
     notices : list of dict
         Notices for the result: defaults that were applied and gaps that were found.
     rasters : dict
@@ -79,6 +105,133 @@ class BuiltModel:
     report: dict[str, Any]
     notices: list[dict[str, str]]
     rasters: dict[str, tuple[Float, dict[str, str]]]
+
+
+@dataclass(frozen=True)
+class Period:
+    """The period of a model.
+
+    Attributes
+    ----------
+    start_s, stop_s : float
+        Its start (``tref`` and ``tstart``) and its end [UTC s], whole seconds.
+    start_default : bool
+        True when nothing chose the start and it is :data:`DEFAULT_START`.
+    """
+
+    start_s: float
+    stop_s: float
+    start_default: bool = False
+
+    @property
+    def tstop_s(self) -> float:
+        """float: the length of the run [s], ``tstop`` from ``tref``."""
+        return self.stop_s - self.start_s
+
+    @property
+    def tref(self) -> datetime:
+        """datetime: the start as a UTC instant."""
+        return datetime.fromtimestamp(self.start_s, UTC)
+
+
+def terrain_datum(options: BuildOptions) -> Datum | None:
+    """Return the datum of the terrain, ``None`` when it was not stated.
+
+    Parameters
+    ----------
+    options : BuildOptions
+        The request; ``datum_name`` and ``datum_epoch`` come together.
+
+    Returns
+    -------
+    Datum or None
+        The datum.
+    """
+    if options.datum_name is None or options.datum_epoch is None:
+        return None
+    return Datum(options.datum_name, options.datum_epoch)
+
+
+def model_period(
+    options: BuildOptions, files: Sequence[BoundaryFile], rain: RainTable | None
+) -> Period:
+    """Return the period of the model.
+
+    The start is ``start``, else the start of the common span of the time-series
+    boundaries, else :data:`DEFAULT_START`. The end is ``stop``, else the end of that
+    span, else the end of the rain plus ``recession_min`` (60 min by default). A start
+    is rounded up and an end down to whole seconds.
+
+    Parameters
+    ----------
+    options : BuildOptions
+        The request.
+    files : sequence of BoundaryFile
+        The boundaries that were read.
+    rain : RainTable or None
+        The rain table, which starts with the model.
+
+    Returns
+    -------
+    Period
+        The start and the end [UTC s].
+
+    Raises
+    ------
+    InvalidInputError
+        If ``start`` or ``stop`` is not an ISO 8601 instant with a time zone
+        (``invalid_time``), the period is empty, lies outside the common span of the
+        time series or is shorter than the rain (``out_of_range``), the series have no
+        common span (``no_common_period``), a harmonic boundary without rain has no
+        ``stop`` (``missing_option``), or ``recession_min`` is given while the time
+        series set the end (``option_not_applicable``).
+    """
+    span = common_span(files)
+    if span is not None and options.recession_min is not None:
+        raise InvalidInputError(
+            "--recession-min: the time series of the boundaries set the end of the "
+            "model",
+            details={"option": "recession_min"},
+            hint="Give --stop to end the model before the end of the series.",
+            reason="option_not_applicable",
+        )
+    start_default = False
+    if options.start is not None:
+        start = float(math.ceil(utc_seconds(options.start, option="start")))
+    elif span is not None:
+        start = float(math.ceil(span[0]))
+    else:
+        start = DEFAULT_START.timestamp()
+        start_default = True
+    if options.stop is not None:
+        stop = float(math.floor(utc_seconds(options.stop, option="stop")))
+    elif span is not None:
+        stop = float(math.floor(span[1]))
+    elif rain is not None:
+        recession = (
+            DEFAULT_RECESSION_MIN
+            if options.recession_min is None
+            else options.recession_min
+        )
+        stop = start + math.ceil(rain.duration_min * 60.0 + recession * 60.0)
+    else:
+        raise InvalidInputError(
+            "--stop: a model driven by a tide alone needs its end",
+            details={"option": "stop"},
+            hint="Give --stop as an ISO 8601 UTC instant, or a rain or a time-series "
+            "boundary that sets the end.",
+            reason="missing_option",
+        )
+    check_period(span, start, stop)
+    if rain is not None and stop - start < rain.duration_min * 60.0:
+        raise InvalidInputError(
+            f"the rain lasts {rain.duration_min:g} min from the start "
+            f"{utc_text(start)}, the model ends at {utc_text(stop)}",
+            details={"option": "stop", "value": utc_text(stop)},
+            hint="The rain starts with the model; end the model after the rain.",
+            reason="out_of_range",
+        )
+    return Period(start, stop, start_default)
 
 
 def _bbox_shape(bbox: tuple[float, float, float, float], crs: str, epsg: int) -> Any:
@@ -298,13 +451,179 @@ def _raise_buildings(
     return elevation, report
 
 
-def build_inputs(options: BuildOptions) -> BuiltModel:
+def _water_level_edge(
+    options: BuildOptions,
+    grid: RegularGrid,
+    active: Bool,
+    outflow: Bool | None,
+    notices: list[dict[str, str]],
+) -> tuple[Bool | None, dict[str, Any] | None]:
+    """Return the cells with ``msk = 2`` and their entry of the document.
+
+    The cells are chosen as the outflow cells of the outlet are: the cells of the edge
+    of the domain that the geometries touch. A touched cell without a regular
+    neighbour (a corner between two such cells) stays a regular cell, since SFINCS
+    passes the level on only to a regular neighbour.
+    """
+    if options.water_level_edge is None:
+        return None, None
+    shape = read_geometry(
+        options.water_level_edge, options.water_level_edge_layer, grid.epsg
+    )
+    path = str(options.water_level_edge)
+    touched = polygon_mask(shape, grid, all_touched=True) & active
+    if not touched.any():
+        raise InvalidInputError(
+            "the water-level edge does not touch the domain",
+            details={"option": "water_level_edge", "value": path},
+            hint="Draw the edge along the side of the domain where the water level of "
+            "the boundary applies, in any CRS the file declares.",
+            reason="water_level_edge_outside_domain",
+        )
+    edge = touched & edge_cells(active)
+    if not edge.any():
+        raise InvalidInputError(
+            "the water-level edge lies inside the domain, not on its edge",
+            details={"option": "water_level_edge", "value": path},
+            hint="Only a cell at the edge of the domain takes the level of the "
+            "boundary.",
+            reason="water_level_edge_not_on_edge",
+        )
+    if outflow is not None and (edge & outflow).any():
+        raise InvalidInputError(
+            f"{int((edge & outflow).sum())} cells of the edge are touched by both "
+            "--outlet and --water-level-edge",
+            details={"option": "water_level_edge", "value": path},
+            hint="A cell lets the water out or takes the level of the boundary, not "
+            "both; draw the two apart.",
+            reason="water_level_edge_overlaps_outlet",
+        )
+    regular = active & ~edge
+    if outflow is not None:
+        regular &= ~outflow
+    kept = edge & next_to(regular)
+    left = int((edge & ~kept).sum())
+    if not kept.any():
+        raise InvalidInputError(
+            "no cell of the water-level edge has a regular neighbour to pass the level "
+            "on to",
+            details={"option": "water_level_edge", "value": path},
+            hint="Draw the edge along one side of the domain.",
+            reason="water_level_edge_isolated",
+        )
+    if left:
+        notices.append(
+            notice(
+                "info",
+                "water_level_edge_corners",
+                f"{left} cells the water-level edge touches have no regular neighbour "
+                "(msk = 1) and stay regular cells",
+            )
+        )
+    report = {
+        "path": path,
+        "layer": options.water_level_edge_layer,
+        "cells": int(kept.sum()),
+    }
+    return kept, report
+
+
+def _period_notices(period: Period, forcing: SfincsForcing) -> list[dict[str, str]]:
+    """Return the notices about the start and the gaps of the boundaries."""
+    notices: list[dict[str, str]] = []
+    level = forcing.water_level
+    if period.start_default and level is not None and level.constituents:
+        notices.append(
+            notice(
+                "info",
+                "default_start",
+                f"no time series and no --start: the model starts at "
+                f"{utc_text(period.start_s)} and the tide is that of this date "
+                "(--start sets another)",
+            )
+        )
+    if forcing.filled_values:
+        notices.append(
+            notice(
+                "warning",
+                "boundary_gaps",
+                f"{forcing.filled_values} values of the boundaries were missing inside "
+                "the period and were bridged by linear interpolation in time",
+            )
+        )
+    return notices
+
+
+def _boundary_report(
+    files: Sequence[BoundaryFile],
+    forcing: SfincsForcing,
+    edge: dict[str, Any] | None,
+    period: Period,
+) -> dict[str, Any] | None:
+    """Return the ``boundary`` entry of the document, ``None`` without a boundary."""
+    if not files:
+        return None
+    level = forcing.water_level
+    sources = forcing.discharge
+
+    def described(points: Sequence[Any]) -> list[dict[str, Any]]:
+        return [
+            {
+                "path": point.path,
+                "place": point.place,
+                "boundary": point.boundary,
+                "x_m": point.x_m,
+                "y_m": point.y_m,
+            }
+            for point in points
+        ]
+
+    return {
+        "files": [
+            {
+                "path": item.path,
+                "kind": item.boundary.kind,
+                "crs": item.boundary.crs,
+                "datum": None
+                if item.boundary.datum is None
+                else {
+                    "name": item.boundary.datum.name,
+                    "epoch": item.boundary.datum.epoch,
+                },
+                "places": [
+                    {
+                        "name": place.name,
+                        "boundary": place.boundary,
+                        "quantities": list(item.boundary.quantities_at(index)),
+                    }
+                    for index, place in enumerate(item.boundary.places)
+                ],
+            }
+            for item in files
+        ],
+        "water_level_edge": edge,
+        "tref": utc_text(period.start_s),
+        "tstart": utc_text(period.start_s),
+        "tstop": utc_text(period.stop_s),
+        "water_level_points": described(level.points) if level else [],
+        "discharge_points": described(sources.points) if sources else [],
+        "constituents": list(level.constituents) if level else [],
+        "filled_values": forcing.filled_values,
+    }
+
+
+def build_inputs(
+    options: BuildOptions, files: Sequence[BoundaryFile] = ()
+) -> BuiltModel:
     """Read the rasters and put them on one grid.
 
     Parameters
     ----------
     options : BuildOptions
         The request.
+    files : sequence of BoundaryFile, optional
+        The boundaries of ``options.boundary``, read
+        (:func:`hydraulik.boundary.forcing.read_boundary_files`).
 
     Returns
     -------
@@ -322,11 +641,19 @@ def build_inputs(options: BuildOptions) -> BuiltModel:
         (``invalid_hsg``), or the land cover or the class table cannot be used
         (``landcover_layers_missing``, ``invalid_classes_table``).
     UnsupportedError
-        If the CRS of the first elevation raster is not a metric EPSG CRS.
+        If the CRS of the first elevation raster is not a metric EPSG CRS, or a
+        boundary cannot be written for SFINCS (reasons
+        ``boundary_quantity_unsupported``, ``constituent_unsupported``,
+        ``constituents_differ``).
     InvalidInputError
-        If the domain holds no cell, the outlet lies outside the domain or not on its
-        edge, or a station is outside it.
+        If the domain holds no cell, the outlet or the water-level edge lies outside
+        the domain or not on its edge, a station or a discharge point is outside it,
+        the period cannot be made (:func:`model_period`), or the water levels are of
+        two kinds or on another datum than the terrain.
     """
+    rain = read_rain_table(options.rain) if options.rain is not None else None
+    datum = terrain_datum(options)
+    period = model_period(options, files, rain)
     grid, shape, domain = plan_grid(options)
     elevation, sources = _elevation(options.dem, grid)
     valid = np.isfinite(elevation)
@@ -486,7 +813,7 @@ def build_inputs(options: BuildOptions) -> BuiltModel:
                     ),
                 )
             )
-    else:
+    elif rain is not None:
         notices.append(
             notice(
                 "info",
@@ -499,10 +826,10 @@ def build_inputs(options: BuildOptions) -> BuiltModel:
             )
         )
 
-    table = read_rain_table(options.rain)
-    rain_end_s = table.duration_min * 60.0
-    tstop_s = float(math.ceil(rain_end_s + options.recession_min * 60.0))
-    precip = precip_breakpoints(list(table.depth_mm), table.step_min * 60.0, tstop_s)
+    tstop_s = period.tstop_s
+    precip = None
+    if rain is not None:
+        precip = precip_breakpoints(list(rain.depth_mm), rain.step_min * 60.0, tstop_s)
 
     outflow: Bool | None = None
     outlet: dict[str, Any] | None = None
@@ -530,7 +857,7 @@ def build_inputs(options: BuildOptions) -> BuiltModel:
             "layer": options.outlet_layer,
             "cells": int(outflow.sum()),
         }
-    else:
+    elif options.water_level_edge is None:
         notices.append(
             notice(
                 "info",
@@ -538,6 +865,7 @@ def build_inputs(options: BuildOptions) -> BuiltModel:
                 "no outlet: the boundary is closed and the water stays in the model",
             )
         )
+    edge, edge_report = _water_level_edge(options, grid, active, outflow, notices)
 
     stations = (
         read_station_table(options.observation_points)
@@ -554,13 +882,24 @@ def build_inputs(options: BuildOptions) -> BuiltModel:
                 reason="station_outside_domain",
             )
 
+    forcing = forcing_from_boundaries(
+        files,
+        terrain_datum=datum,
+        epsg=grid.epsg,
+        start_s=period.start_s,
+        stop_s=period.stop_s,
+    )
     inputs = ModelInputs(
         grid=grid,
         elevation_m=elevation,
         active=active,
-        precip=precip,
+        tref=period.tref,
         tstop_s=tstop_s,
+        precip=precip,
         outflow=outflow,
+        water_level_edge=edge,
+        water_level=forcing.water_level,
+        discharge=forcing.discharge,
         manning=manning,
         curve_number=curve_number,
         observation_points=stations,
@@ -568,6 +907,7 @@ def build_inputs(options: BuildOptions) -> BuiltModel:
         dthisout_s=min(60.0, tstop_s),
     )
     inputs.validate()
+    notices.extend(_period_notices(period, forcing))
     report: dict[str, Any] = {
         "grid": {
             "epsg": grid.epsg,
@@ -585,22 +925,29 @@ def build_inputs(options: BuildOptions) -> BuiltModel:
         "elevation": {
             **{f"{k}_m": v for k, v in _statistics(elevation, active).items()},
             "sources": sources,
+            "datum": None
+            if datum is None
+            else {"name": datum.name, "epoch": datum.epoch},
         },
         "roughness": roughness,
         "infiltration": infiltration,
-        "rain": {
+        "rain": None
+        if rain is None
+        else {
             "path": str(options.rain),
-            "total_mm": table.total_mm,
-            "duration_min": table.duration_min,
-            "timestep_min": table.step_min,
-            "peak_intensity_mm_h": table.peak_intensity_mm_h,
-            "recession_min": options.recession_min,
+            "start": utc_text(period.start_s),
+            "total_mm": rain.total_mm,
+            "duration_min": rain.duration_min,
+            "timestep_min": rain.step_min,
+            "peak_intensity_mm_h": rain.peak_intensity_mm_h,
+            "recession_min": (tstop_s - rain.duration_min * 60.0) / 60.0,
             "tstop_s": tstop_s,
         },
         "outlet": outlet,
         "observation_points": [
             {"name": name, "x_m": x_m, "y_m": y_m} for x_m, y_m, name in stations
         ],
+        "boundary": _boundary_report(files, forcing, edge_report, period),
     }
     if landcover is not None:
         report["landcover"] = {**landcover.report, "buildings": buildings}

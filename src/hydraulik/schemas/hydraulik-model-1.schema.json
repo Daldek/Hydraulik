@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/Daldek/Hydraulik/schemas/hydraulik-model-1.schema.json",
   "title": "hydraulik-model/1",
-  "description": "A SFINCS regular-grid model written from rasters: the grid, the inputs that were used and the files written (`model build`).",
+  "description": "A SFINCS regular-grid model written from rasters, a rain and the boundaries of hydraulik-boundary/1: the grid, the inputs that were used and the files written (`model build`).",
   "type": "object",
   "required": [
     "schema",
@@ -78,6 +78,10 @@
               "cells": {"type": "integer", "minimum": 0}
             }
           }
+        },
+        "datum": {
+          "description": "The vertical datum of the elevation rasters (datum_name, datum_epoch); null when it was not stated.",
+          "oneOf": [{"type": "null"}, {"$ref": "#/$defs/datum"}]
         }
       }
     },
@@ -134,7 +138,8 @@
       }
     },
     "rain": {
-      "type": "object",
+      "type": ["object", "null"],
+      "description": "The rain table; null for a model driven by its boundaries alone.",
       "required": [
         "path",
         "total_mm",
@@ -146,6 +151,7 @@
       ],
       "properties": {
         "path": {"type": "string"},
+        "start": {"type": "string", "format": "date-time", "description": "UTC instant the rain starts: the start of the model (tref)."},
         "total_mm": {"type": "number", "minimum": 0},
         "duration_min": {"type": "number", "exclusiveMinimum": 0},
         "timestep_min": {"type": "number", "exclusiveMinimum": 0},
@@ -263,6 +269,108 @@
             "raise_m": {"type": "number", "minimum": 0}
           }
         }
+      }
+    },
+    "boundary": {
+      "type": ["object", "null"],
+      "description": "The boundaries of hydraulik-boundary/1 (--boundary) and how SFINCS takes them; null without a boundary.",
+      "required": [
+        "files",
+        "water_level_edge",
+        "tref",
+        "tstart",
+        "tstop",
+        "water_level_points",
+        "discharge_points",
+        "constituents",
+        "filled_values"
+      ],
+      "properties": {
+        "files": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["path", "kind", "crs", "datum", "places"],
+            "properties": {
+              "path": {"type": "string"},
+              "kind": {"enum": ["timeSeries", "harmonic"]},
+              "crs": {"type": "string", "pattern": "^EPSG:[1-9][0-9]*$"},
+              "datum": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/datum"}]},
+              "places": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "required": ["name", "boundary", "quantities"],
+                  "properties": {
+                    "name": {"type": "string", "minLength": 1},
+                    "boundary": {"type": "string", "minLength": 1},
+                    "quantities": {
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {"enum": ["water_level", "discharge"]}
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "water_level_edge": {
+          "type": ["object", "null"],
+          "description": "The cells with msk = 2 that take the water level of the bnd points; null without a water level.",
+          "required": ["path", "layer", "cells"],
+          "properties": {
+            "path": {"type": "string"},
+            "layer": {"type": ["string", "null"]},
+            "cells": {"type": "integer", "minimum": 1}
+          }
+        },
+        "tref": {"type": "string", "format": "date-time", "description": "UTC: the reference time of sfincs.inp, the start of the model."},
+        "tstart": {"type": "string", "format": "date-time", "description": "UTC: equal to tref."},
+        "tstop": {"type": "string", "format": "date-time", "description": "UTC: the end of the model."},
+        "water_level_points": {
+          "type": "array",
+          "description": "The points of sfincs.bnd, in their order.",
+          "items": {"$ref": "#/$defs/point"}
+        },
+        "discharge_points": {
+          "type": "array",
+          "description": "The points of sfincs.src, in their order.",
+          "items": {"$ref": "#/$defs/point"}
+        },
+        "constituents": {
+          "type": "array",
+          "description": "The constituents of sfincs.bca by Delft3D's names; empty for time series.",
+          "items": {"type": "string", "minLength": 1}
+        },
+        "filled_values": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Values missing inside the period that were bridged by linear interpolation in time."
+        }
+      }
+    }
+  },
+  "$defs": {
+    "datum": {
+      "type": "object",
+      "required": ["name", "epoch"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "epoch": {"type": "string", "minLength": 1}
+      }
+    },
+    "point": {
+      "type": "object",
+      "required": ["path", "place", "boundary", "x_m", "y_m"],
+      "properties": {
+        "path": {"type": "string"},
+        "place": {"type": "string", "minLength": 1},
+        "boundary": {"type": "string", "minLength": 1},
+        "x_m": {"type": "number"},
+        "y_m": {"type": "number"}
       }
     }
   }

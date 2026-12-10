@@ -46,7 +46,11 @@ def read_results(
     Returns
     -------
     ResultsDocument
-        ``hydraulik-results/1``; the notices carry the flags of the balance.
+        ``hydraulik-results/1``; the notices carry the flags of the balance. A run
+        forced at its boundary (cells with ``msk = 2`` or a ``srcfile``) lists what
+        forces it in ``balance.forcing`` and raises no residual or gain flag, since
+        the water that crossed the boundary is not in the map; a run without rain
+        books none.
 
     Raises
     ------

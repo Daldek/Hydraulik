@@ -108,7 +108,7 @@ outside the model, such as a hydrograph routed by Hydrolog. Every writing comman
 | Show the settings and their sources | `config show` | `hydraulik.show_config` | nothing |
 | Report the engines and packages found, and what each command needs | `engines check` | `hydraulik.check_engines` | nothing |
 | Fetch the terrain, land cover and soil groups of an area (Kartograf) | `terrain download` | `hydraulik.download_terrain` | `--output-dir` |
-| Write a SFINCS model directory from terrain, rain, land cover and optional rasters | `model build` | `hydraulik.build_model` | `--output-dir` |
+| Write a SFINCS model directory from terrain, rain or boundaries (water levels, tides, discharges), land cover and rasters | `model build` | `hydraulik.build_model` | `--output-dir` |
 | Run SFINCS on a model directory, read its maxima and water balance | `model run` | `hydraulik.run_model` | `--output-dir` |
 | Read the maxima, flooded areas and water balance of a run | `results read` | `hydraulik.read_results` | nothing |
 | Write a map as a GeoTIFF or the station series as a CSV table | `results export` | `hydraulik.export_results` | `--output` |

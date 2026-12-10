@@ -13,6 +13,7 @@ from hydraulik.engines.sfincs.model import (
     write_model,
 )
 from hydraulik.exceptions import InputDataError, NotFoundError
+from hydraulik.model.options import DEFAULT_START
 
 
 def _model(tmp_path: Path, **changes: object) -> Path:
@@ -21,6 +22,7 @@ def _model(tmp_path: Path, **changes: object) -> Path:
         grid=grid,
         elevation_m=np.zeros(grid.shape),
         active=np.ones(grid.shape, dtype=bool),
+        tref=DEFAULT_START,
         precip=precip_breakpoints([6.0], 600.0, 5400.0),
         tstop_s=5400.0,
         **changes,  # type: ignore[arg-type]

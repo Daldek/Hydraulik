@@ -108,8 +108,8 @@ FLOWS: Final[tuple[Flow, ...]] = (
         (
             (
                 "model build",
-                "Write the model directory from elevation rasters and the rain table "
-                "(add --check to plan)",
+                "Write the model directory from elevation rasters, the rain table and "
+                "the boundaries of hydraulik-boundary/1 (add --check to plan)",
             ),
         ),
     ),

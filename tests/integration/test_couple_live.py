@@ -28,6 +28,7 @@ from hydraulik.engines.sfincs.model import (
 )
 from hydraulik.engines.sfincs.results import read_map
 from hydraulik.engines.swmm.network import SwmmSettings, read_network_table, write_inp
+from hydraulik.model.options import DEFAULT_START
 
 LIBRARY = os.environ.get("HYDRAULIK_SFINCS_LIBRARY")
 UNIT = os.environ.get("HYDRAULIK_SFINCS_QEXT_UNIT", "m3s")
@@ -68,6 +69,7 @@ def make_bowl(
             grid=grid,
             elevation_m=bed,
             active=np.ones(grid.shape, dtype=bool),
+            tref=DEFAULT_START,
             precip=precip_breakpoints([rain_mm_per_step] * 3, 600.0, tstop_s),
             tstop_s=tstop_s,
             manning=0.03,

@@ -16,12 +16,14 @@ from hydraulik.engines.sfincs.model import (
     write_model,
 )
 from hydraulik.exceptions import InvalidInputError
+from hydraulik.model.options import DEFAULT_START
 
 GRID = RegularGrid(100.0, 200.0, 10.0, columns=3, rows=2)
 BASE = ModelInputs(
     grid=GRID,
     elevation_m=np.arange(6, dtype=float).reshape(2, 3),
     active=np.ones((2, 3), dtype=bool),
+    tref=DEFAULT_START,
     precip=precip_breakpoints([6.0], 600.0, 1200.0),
     tstop_s=1200.0,
 )

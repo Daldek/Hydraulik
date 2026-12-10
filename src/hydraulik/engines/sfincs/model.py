@@ -2,21 +2,24 @@
 
 The writer produces the files of SFINCS v2.4.1 in binary input mode, the default
 (``inputformat = bin``), checked against the sources ``sfincs_input.f90``,
-``sfincs_domain.f90`` and ``sfincs_infiltration.f90``:
+``sfincs_domain.f90``, ``sfincs_infiltration.f90`` and ``sfincs_boundaries.f90``:
 
 * ``sfincs.ind``: int32 ``np`` (the number of active cells), then ``np`` int32 cell
   indices ``(m - 1) * nmax + n`` (1-based, ``n`` the row from the south edge, ``m`` the
   column from the west edge), in the order of increasing ``m`` and then ``n``;
-* ``sfincs.msk`` (int8), ``sfincs.dep`` (float32 [m]), ``sfincs.man`` (float32 Manning
-  ``n``) and ``sfincs.scs`` (float32 ``S = 1000/CN - 10`` in inches): one value per
-  active cell in that same order;
+* ``sfincs.msk`` (int8: 1 active, 2 water-level boundary, 3 outflow), ``sfincs.dep``
+  (float32 [m]), ``sfincs.man`` (float32 Manning ``n``) and ``sfincs.scs`` (float32
+  ``S = 1000/CN - 10`` in inches): one value per active cell in that same order;
 * ``sfincs.precip``: ``time [s]`` and ``intensity [mm/h]`` in text. SFINCS extrapolates
   the last segment linearly, so a series that ends falling goes negative and removes
   water without a warning (extraction note 4): every series ends with a flat segment
   that reaches ``tstop``;
 * ``sfincs.obs``: ``x y "name"`` of the observation points (SFINCS keeps a name only
   when it is quoted and calls the others ``station_001``, ``station_002``, ...);
-* ``sfincs.inp``: the ``key = value`` file.
+* ``sfincs.bnd``, ``.bzs``, ``.bca``, ``.src`` and ``.dis``: the boundaries
+  (:mod:`hydraulik.engines.sfincs.boundary`);
+* ``sfincs.inp``: the ``key = value`` file. ``tref`` and ``tstart`` are the start of
+  the model and every time of the files counts seconds from it.
 
 Arrays are shaped ``(rows, columns)`` with row 0 at the **south** edge, as SFINCS
 stores them; :func:`hydraulik.terrain.grid` flips a north-up raster into that order.
@@ -25,6 +28,7 @@ The writer needs numpy, hence the ``model`` extra.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -33,23 +37,40 @@ from typing import Final
 import numpy as np
 from numpy.typing import NDArray
 
+from hydraulik.engines.sfincs.boundary import (
+    BoundaryPoint,
+    DischargeForcing,
+    WaterLevelForcing,
+    render_bca,
+    render_points,
+    render_series,
+)
 from hydraulik.engines.sfincs.inp import FILES
-from hydraulik.exceptions import InvalidInputError
+from hydraulik.engines.tide import delft3d_names
+from hydraulik.exceptions import InvalidInputError, UnsupportedError
 
 __all__ = [
     "FILES",
-    "TREF",
     "ModelInputs",
     "PrecipSeries",
     "RegularGrid",
     "active_order",
+    "next_to",
     "precip_breakpoints",
     "render_inp",
     "write_model",
 ]
 
-TREF: Final = datetime(2000, 1, 1)
-"""Reference time of every model; all times in the files are seconds from here."""
+_TIME_FORMAT: Final = "%Y%m%d %H%M%S"
+
+_BOUNDARY_KEYS: Final = {
+    "water_level_points": "bndfile",
+    "water_level": "bzsfile",
+    "tide": "bcafile",
+    "discharge_points": "srcfile",
+    "discharge": "disfile",
+}
+"""The ``sfincs.inp`` key of each boundary file, by role of :data:`FILES`."""
 
 
 STEP_HOLD_S: Final = 1.0
@@ -128,7 +149,7 @@ class PrecipSeries:
     Attributes
     ----------
     times_s : tuple of float
-        Time of each breakpoint [s from ``TREF``], increasing.
+        Time of each breakpoint [s from ``tref``], increasing.
     intensity_mm_h : tuple of float
         Rain intensity at each breakpoint [mm/h], not negative.
     """
@@ -163,9 +184,9 @@ def precip_breakpoints(
     timestep_s : float
         Length of a step [s].
     tstop_s : float
-        End of the simulation [s from ``TREF``]; at least the end of the rain.
+        End of the simulation [s from ``tref``]; at least the end of the rain.
     start_s : float, optional
-        Time the first step starts [s from ``TREF``].
+        Time the first step starts [s from ``tref``].
 
     Returns
     -------
@@ -231,13 +252,24 @@ class ModelInputs:
         Bed level of each cell [m], shape ``grid.shape``, row 0 at the south.
     active : ndarray of bool
         Cells that are part of the domain; the others are inactive (``msk = 0``).
-    precip : PrecipSeries
-        Uniform rain.
+    tref : datetime
+        The start of the model, a UTC instant in whole seconds: ``tref`` and
+        ``tstart`` of ``sfincs.inp``; every time of the files counts from it.
     tstop_s : float
-        End of the simulation [s from ``TREF``].
+        End of the simulation [s from ``tref``], whole seconds.
+    precip : PrecipSeries or None
+        Uniform rain; ``None`` for a model without rain (no ``precipfile``).
     outflow : ndarray of bool or None
         Active cells where water leaves freely (``msk = 3``): the water depth is kept
         at zero there. ``None`` closes the whole boundary.
+    water_level_edge : ndarray of bool or None
+        Active cells that take the water level of the boundary points (``msk = 2``);
+        each needs a regular neighbour (``msk = 1``) to pass it on. Given exactly when
+        ``water_level`` is.
+    water_level : WaterLevelForcing or None
+        The water level of the boundary points (``sfincs.bnd``, ``.bzs``, ``.bca``).
+    discharge : DischargeForcing or None
+        The point sources (``sfincs.src``, ``.dis``); each lies in a regular cell.
     manning : float or ndarray
         Manning ``n`` [s/m^(1/3)], uniform or per cell.
     curve_number : ndarray or None
@@ -264,9 +296,13 @@ class ModelInputs:
     grid: RegularGrid
     elevation_m: Float
     active: Bool
-    precip: PrecipSeries
+    tref: datetime
     tstop_s: float
+    precip: PrecipSeries | None = None
     outflow: Bool | None = None
+    water_level_edge: Bool | None = None
+    water_level: WaterLevelForcing | None = None
+    discharge: DischargeForcing | None = None
     manning: float | Float = 0.04
     curve_number: Float | None = None
     initial_abstraction: float = 0.2
@@ -279,21 +315,43 @@ class ModelInputs:
     dthisout_s: float = 60.0
     extra: dict[str, str | float | int] = field(default_factory=dict)
 
+    def mask(self) -> NDArray[np.int8]:
+        """Return ``msk`` of every cell: 0 inactive, 1 active, 2 water level, 3 outflow.
+
+        Returns
+        -------
+        ndarray of int8
+            Shape ``grid.shape``.
+        """
+        mask = np.where(self.active, 1, 0).astype(np.int8)
+        if self.water_level_edge is not None:
+            mask[self.water_level_edge] = 2
+        if self.outflow is not None:
+            mask[self.outflow] = 3
+        return mask
+
     def validate(self) -> None:
         """Check shapes and values before anything is written.
 
         Raises
         ------
         InvalidInputError
-            If an array has the wrong shape, no cell is active, an outflow cell is
-            not active, a Manning value or a curve number is out of range, or the
-            observation points are outside the grid.
+            If an array has the wrong shape, no cell is active, an outflow or a
+            water-level cell is not active, the two overlap, a water-level cell has no
+            regular neighbour, a Manning value or a curve number is out of range, the
+            observation points are outside the grid, ``tref`` is not a UTC instant in
+            whole seconds, a boundary series does not cover the run, the water-level
+            cells come without the water level or the other way round, or a discharge
+            point is not in a regular active cell.
+        UnsupportedError
+            If a constituent of the tide is not named as in Delft3D's table.
         """
         shape = self.grid.shape
         arrays: dict[str, NDArray[np.generic] | None] = {
             "elevation_m": self.elevation_m,
             "active": self.active,
             "outflow": self.outflow,
+            "water_level_edge": self.water_level_edge,
             "curve_number": self.curve_number,
         }
         if isinstance(self.manning, np.ndarray):
@@ -358,6 +416,240 @@ class ModelInputs:
                     details={"option": "observation_points", "value": name},
                     reason="outside_grid",
                 )
+        self._validate_times()
+        self._validate_water_level()
+        self._validate_discharge()
+
+    def _validate_times(self) -> None:
+        offset = self.tref.utcoffset()
+        if offset is None or offset != timedelta(0) or self.tref.microsecond:
+            raise InvalidInputError(
+                f"tref {self.tref.isoformat()} is not a UTC instant in whole seconds",
+                details={"option": "tref", "value": self.tref.isoformat()},
+                reason="invalid_time",
+            )
+        if (
+            not (math.isfinite(self.tstop_s) and self.tstop_s > 0.0)
+            or not float(self.tstop_s).is_integer()
+        ):
+            raise InvalidInputError(
+                f"the run must last a positive whole number of seconds, not "
+                f"{self.tstop_s:g}",
+                details={"option": "tstop_s", "value": self.tstop_s},
+                reason="out_of_range",
+            )
+
+    def _validate_series(
+        self, option: str, size: int, times_s: Float, values: Float
+    ) -> None:
+        """Check that a boundary series has one column per point and covers the run."""
+        times = np.asarray(times_s, dtype=np.float64)
+        if times.ndim != 1 or times.size < 2 or not np.all(np.isfinite(times)):
+            raise InvalidInputError(
+                f"the {option} needs at least two times",
+                details={"option": option},
+                reason="invalid_times",
+            )
+        if np.any(np.diff(times) <= 0.0):
+            raise InvalidInputError(
+                f"the times of the {option} must increase",
+                details={"option": option},
+                reason="invalid_times",
+            )
+        if values.shape != (times.size, size):
+            raise InvalidInputError(
+                f"the {option} has the shape {values.shape}, its times and points "
+                f"give {(times.size, size)}",
+                details={"option": option, "value": str(values.shape)},
+                reason="shape_mismatch",
+            )
+        if not np.all(np.isfinite(values)):
+            raise InvalidInputError(
+                f"the {option} has a missing value",
+                details={"option": option},
+                reason="invalid_values",
+            )
+        if times[0] > 0.0 or times[-1] < self.tstop_s:
+            raise InvalidInputError(
+                f"the {option} covers {times[0]:g} to {times[-1]:g} s, the run lasts "
+                f"0 to {self.tstop_s:g} s",
+                details={"option": option},
+                reason="out_of_range",
+            )
+
+    def _validate_water_level(self) -> None:
+        edge = self.water_level_edge
+        cells = edge is not None and bool(edge.any())
+        if cells and self.water_level is None:
+            raise InvalidInputError(
+                "the model has water-level cells (msk = 2) and no water level",
+                details={"option": "water_level"},
+                hint="SFINCS would hold them at 0 m; give the water level of the "
+                "boundary points.",
+                reason="missing_option",
+            )
+        if self.water_level is None:
+            return
+        if not cells:
+            raise InvalidInputError(
+                "the model has a water level and no water-level cells (msk = 2)",
+                details={"option": "water_level_edge"},
+                hint="SFINCS would ignore the boundary points; mark the cells of the "
+                "edge where the level applies.",
+                reason="missing_option",
+            )
+        assert edge is not None
+        if (edge & ~self.active).any():
+            raise InvalidInputError(
+                "a water-level cell lies outside the active domain",
+                details={"option": "water_level_edge"},
+                reason="water_level_edge_outside_domain",
+            )
+        if self.outflow is not None and (edge & self.outflow).any():
+            raise InvalidInputError(
+                f"{int((edge & self.outflow).sum())} cells are both outflow and "
+                "water-level cells",
+                details={"option": "water_level_edge"},
+                reason="water_level_edge_overlaps_outlet",
+            )
+        isolated = edge & ~next_to(self.mask() == 1)
+        if isolated.any():
+            row, column = np.argwhere(isolated)[0]
+            x_m, y_m = self.grid.centre_of(int(row), int(column))
+            raise InvalidInputError(
+                f"{int(isolated.sum())} water-level cells have no regular neighbour "
+                "(msk = 1) to pass the level on to",
+                details={"option": "water_level_edge", "x_m": x_m, "y_m": y_m},
+                hint="SFINCS sets the level of a water-level cell only through a "
+                "regular neighbour; leave such cells out.",
+                reason="water_level_edge_isolated",
+            )
+        forcing = self.water_level
+        _check_points(forcing.points, "water_level")
+        self._validate_series(
+            "water_level", len(forcing.points), forcing.times_s, forcing.level_m
+        )
+        if not forcing.constituents:
+            if forcing.amplitude_m is not None or forcing.phase_deg is not None:
+                raise InvalidInputError(
+                    "a tide without constituents",
+                    details={"option": "water_level"},
+                    reason="shape_mismatch",
+                )
+            return
+        names = delft3d_names(forcing.constituents, engine="SFINCS")
+        if names != forcing.constituents:
+            raise UnsupportedError(
+                f"SFINCS knows the constituents {', '.join(forcing.constituents)} as "
+                f"{', '.join(names)}",
+                details={"constituents": list(forcing.constituents)},
+                hint="Write the names of Delft3D's table.",
+                reason="constituent_unsupported",
+            )
+        expected = (len(forcing.points), len(forcing.constituents))
+        for array in (forcing.amplitude_m, forcing.phase_deg):
+            if array is None or array.shape != expected:
+                raise InvalidInputError(
+                    f"amplitude and phase are {expected} (points, constituents)",
+                    details={"option": "water_level"},
+                    reason="shape_mismatch",
+                )
+            if not np.all(np.isfinite(array)):
+                raise InvalidInputError(
+                    "a constituent has a missing amplitude or phase",
+                    details={"option": "water_level"},
+                    reason="invalid_values",
+                )
+        assert forcing.amplitude_m is not None
+        if np.any(forcing.amplitude_m < 0.0):
+            raise InvalidInputError(
+                "an amplitude is negative",
+                details={"option": "water_level"},
+                reason="out_of_range",
+            )
+
+    def _validate_discharge(self) -> None:
+        forcing = self.discharge
+        if forcing is None:
+            return
+        _check_points(forcing.points, "discharge")
+        self._validate_series(
+            "discharge", len(forcing.points), forcing.times_s, forcing.discharge_m3s
+        )
+        mask = self.mask()
+        for point in forcing.points:
+            cell = self.grid.cell_of(point.x_m, point.y_m)
+            value = 0 if cell is None else int(mask[cell])
+            if value == 1:
+                continue
+            where = f"{point.place} of {point.path}" if point.path else point.place
+            details = {
+                "option": "discharge",
+                "place": point.place,
+                "path": point.path,
+                "x_m": point.x_m,
+                "y_m": point.y_m,
+            }
+            if value == 0:
+                raise InvalidInputError(
+                    f"the discharge point {where} lies outside the active domain",
+                    details=details,
+                    hint="SFINCS adds a discharge to the cell that holds the point; "
+                    "move the place onto a cell of the domain.",
+                    reason="source_outside_domain",
+                )
+            raise InvalidInputError(
+                f"the discharge point {where} lies on a boundary cell (msk = {value})",
+                details=details,
+                hint="The level of a boundary cell is set by the boundary, so the "
+                "water would be lost; move the place onto a regular cell.",
+                reason="source_on_boundary",
+            )
+
+
+def next_to(cells: Bool) -> Bool:
+    """Return the cells with at least one of ``cells`` among their four neighbours.
+
+    SFINCS exchanges water between two cells that share a side; a water-level cell
+    (``msk = 2``) acts only on a regular neighbour (``msk = 1``).
+
+    Parameters
+    ----------
+    cells : ndarray of bool
+        Shape ``(rows, columns)``.
+
+    Returns
+    -------
+    ndarray of bool
+        The same shape.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> next_to(np.array([[True, False, False]])).tolist()
+    [[False, True, False]]
+    """
+    padded = np.pad(cells, 1, constant_values=False)
+    result: Bool = (
+        padded[2:, 1:-1] | padded[:-2, 1:-1] | padded[1:-1, 2:] | padded[1:-1, :-2]
+    )
+    return result
+
+
+def _check_points(points: tuple[BoundaryPoint, ...], option: str) -> None:
+    if not points:
+        raise InvalidInputError(
+            f"the {option} has no point",
+            details={"option": option},
+            reason="no_places",
+        )
+    for point in points:
+        if not (math.isfinite(point.x_m) and math.isfinite(point.y_m)):
+            raise InvalidInputError(
+                f"the point {point.place} of the {option} has no position",
+                details={"option": option, "place": point.place},
+                reason="invalid_coordinates",
+            )
 
 
 def active_order(active: Bool) -> NDArray[np.intp]:
@@ -405,7 +697,8 @@ def render_inp(inputs: ModelInputs, *, files: dict[str, str]) -> str:
         The ``key = value`` text.
     """
     grid = inputs.grid
-    tstop = TREF + timedelta(seconds=inputs.tstop_s)
+    start = inputs.tref.strftime(_TIME_FORMAT)
+    tstop = inputs.tref + timedelta(seconds=inputs.tstop_s)
     keys: dict[str, str | float | int] = {
         "mmax": grid.columns,
         "nmax": grid.rows,
@@ -415,25 +708,33 @@ def render_inp(inputs: ModelInputs, *, files: dict[str, str]) -> str:
         "y0": grid.y0_m,
         "rotation": 0,
         "epsg": grid.epsg,
-        "tref": TREF.strftime("%Y%m%d %H%M%S"),
-        "tstart": TREF.strftime("%Y%m%d %H%M%S"),
-        "tstop": tstop.strftime("%Y%m%d %H%M%S"),
+        "tref": start,
+        "tstart": start,
+        "tstop": tstop.strftime(_TIME_FORMAT),
         "inputformat": "bin",
         "outputformat": "net",
         "indexfile": files["index"],
         "mskfile": files["mask"],
         "depfile": files["elevation"],
-        "precipfile": files["precip"],
-        "alpha": inputs.alpha,
-        "huthresh": inputs.huthresh_m,
-        "dtmax": inputs.dtmax_s,
-        "advection": int(inputs.advection),
-        "dtout": inputs.dtout_s,
-        "dtmaxout": inputs.tstop_s,
-        "dthisout": inputs.dthisout_s,
-        "storecumprcp": 1,
-        "storevelmax": 1,
     }
+    if "precip" in files:
+        keys["precipfile"] = files["precip"]
+    keys.update(
+        {
+            "alpha": inputs.alpha,
+            "huthresh": inputs.huthresh_m,
+            "dtmax": inputs.dtmax_s,
+            "advection": int(inputs.advection),
+            "dtout": inputs.dtout_s,
+            "dtmaxout": inputs.tstop_s,
+            "dthisout": inputs.dthisout_s,
+        }
+    )
+    if "precip" in files:
+        # SFINCS v2.4.1 allocates cumprcp only with rain and writes it whenever
+        # storecumprcp is on (sfincs_infiltration.f90, sfincs_ncoutput.F90).
+        keys["storecumprcp"] = 1
+    keys["storevelmax"] = 1
     if "manning" in files:
         keys["manningfile"] = files["manning"]
     else:
@@ -443,6 +744,9 @@ def render_inp(inputs: ModelInputs, *, files: dict[str, str]) -> str:
         keys["sfacinf"] = inputs.initial_abstraction
     if "observations" in files:
         keys["obsfile"] = files["observations"]
+    for role, key in _BOUNDARY_KEYS.items():
+        if role in files:
+            keys[key] = files[role]
     keys.update(inputs.extra)
     return "".join(f"{key:<16}= {value}\n" for key, value in keys.items())
 
@@ -458,16 +762,27 @@ def planned_files(inputs: ModelInputs) -> dict[str, str]:
     Returns
     -------
     dict
-        A subset of :data:`FILES`: ``sfincs.man`` only for a Manning array,
-        ``sfincs.scs`` only with a curve number, ``sfincs.obs`` only with points.
+        A subset of :data:`FILES`: ``sfincs.precip`` only with rain, ``sfincs.man``
+        only for a Manning array, ``sfincs.scs`` only with a curve number,
+        ``sfincs.obs`` only with points, ``sfincs.bnd`` and ``sfincs.bzs`` with a
+        water level, ``sfincs.bca`` with a tide, ``sfincs.src`` and ``sfincs.dis``
+        with a discharge.
     """
-    roles = ["inp", "index", "mask", "elevation", "precip"]
+    roles = ["inp", "index", "mask", "elevation"]
+    if inputs.precip is not None:
+        roles.append("precip")
     if isinstance(inputs.manning, np.ndarray):
         roles.append("manning")
     if inputs.curve_number is not None:
         roles.append("curve_number")
     if inputs.observation_points:
         roles.append("observations")
+    if inputs.water_level is not None:
+        roles += ["water_level_points", "water_level"]
+        if inputs.water_level.constituents:
+            roles.append("tide")
+    if inputs.discharge is not None:
+        roles += ["discharge_points", "discharge"]
     return {role: FILES[role] for role in roles}
 
 
@@ -488,7 +803,7 @@ def write_model(directory: Path, inputs: ModelInputs) -> dict[str, str]:
 
     Raises
     ------
-    InvalidInputError
+    InvalidInputError, UnsupportedError
         If the inputs do not validate (see :meth:`ModelInputs.validate`).
     """
     inputs.validate()
@@ -497,9 +812,7 @@ def write_model(directory: Path, inputs: ModelInputs) -> dict[str, str]:
     (directory / files["index"]).write_bytes(
         np.int32(order.size).tobytes() + (order + 1).astype(np.int32).tobytes()
     )
-    mask = np.where(inputs.active, 1, 0).astype(np.int8)
-    if inputs.outflow is not None:
-        mask[inputs.outflow] = 3
+    mask = inputs.mask()
     (directory / files["mask"]).write_bytes(mask.ravel(order="F")[order].tobytes())
     (directory / files["elevation"]).write_bytes(
         _per_cell(inputs.elevation_m, inputs.active).astype(np.float32).tobytes()
@@ -518,24 +831,29 @@ def write_model(directory: Path, inputs: ModelInputs) -> dict[str, str]:
         (directory / files["curve_number"]).write_bytes(
             s_inches.astype(np.float32).tobytes()
         )
-    (directory / files["precip"]).write_text(
-        "".join(
+    texts: dict[str, str] = {}
+    if inputs.precip is not None:
+        texts["precip"] = "".join(
             f"{t:10.1f} {i:12.5f}\n"
             for t, i in zip(
                 inputs.precip.times_s, inputs.precip.intensity_mm_h, strict=True
             )
-        ),
-        encoding="utf-8",
-    )
-    if "observations" in files:
-        (directory / files["observations"]).write_text(
-            "".join(
-                f'{x:.3f} {y:.3f} "{name}"\n'
-                for x, y, name in inputs.observation_points
-            ),
-            encoding="utf-8",
         )
-    (directory / files["inp"]).write_text(
-        render_inp(inputs, files=files), encoding="utf-8"
-    )
+    if "observations" in files:
+        texts["observations"] = "".join(
+            f'{x:.3f} {y:.3f} "{name}"\n' for x, y, name in inputs.observation_points
+        )
+    if inputs.water_level is not None:
+        level = inputs.water_level
+        texts["water_level_points"] = render_points(level.points)
+        texts["water_level"] = render_series(level.times_s, level.level_m)
+        if level.constituents:
+            texts["tide"] = render_bca(level)
+    if inputs.discharge is not None:
+        discharge = inputs.discharge
+        texts["discharge_points"] = render_points(discharge.points)
+        texts["discharge"] = render_series(discharge.times_s, discharge.discharge_m3s)
+    texts["inp"] = render_inp(inputs, files=files)
+    for role, text in texts.items():
+        (directory / files[role]).write_text(text, encoding="utf-8")
     return files

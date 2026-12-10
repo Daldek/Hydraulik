@@ -68,6 +68,12 @@
         "residual_m3": {"type": "number"},
         "residual_percent": {"type": "number"},
         "open_boundary": {"type": "boolean"},
+        "forcing": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"enum": ["water_level", "discharge"]},
+          "description": "What forces the run at its boundary: water_level (cells with msk = 2), discharge (a srcfile). A forced run raises no balance_residual or balance_gain flag, since the water that crossed the boundary is not in the map."
+        },
         "expected_rain_m3": {"type": ["number", "null"]},
         "flags": {
           "type": "array",

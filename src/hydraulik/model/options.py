@@ -6,7 +6,9 @@ do so on a machine without the ``model`` extra, so this module imports nothing h
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Final
 
@@ -16,6 +18,7 @@ __all__ = [
     "CURVE_NUMBER_RASTER",
     "DEFAULT_MANNING",
     "DEFAULT_RECESSION_MIN",
+    "DEFAULT_START",
     "MANNING_RASTER",
     "BuildOptions",
 ]
@@ -25,6 +28,9 @@ DEFAULT_MANNING: Final = 0.04
 
 DEFAULT_RECESSION_MIN: Final = 60.0
 """Minutes the simulation lasts after the rain ends, so the surface water can move."""
+
+DEFAULT_START: Final = datetime(2000, 1, 1, tzinfo=UTC)
+"""The start of a model that has neither a time-series boundary nor ``start``."""
 
 MANNING_RASTER: Final = "manning.tif"
 """The Manning ``n`` of the land cover as a GeoTIFF beside the model (a check, SFINCS
@@ -45,8 +51,18 @@ class BuildOptions:
         overlap, the next ones fill what the earlier ones leave without data.
     dx_m : float
         Cell size [m].
-    rain : Path
-        Rain table (``time_min``, ``depth_mm``).
+    rain : Path or None
+        Rain table (``time_min``, ``depth_mm``); ``None`` for a model driven by its
+        boundaries only.
+    boundary : tuple of Path
+        ``hydraulik-boundary/1`` files: water levels and discharges.
+    water_level_edge, water_level_edge_layer : Path or None, str or None
+        Lines or polygons along the edge of the domain where the water level of the
+        boundary applies, and their layer.
+    datum_name, datum_epoch : str or None
+        The vertical datum of the elevation rasters and its epoch.
+    start, stop : str or None
+        The period of the model as ISO 8601 UTC instants; ``None`` takes the default.
     bbox : tuple of float or None
         ``(min_x, min_y, max_x, max_y)`` of the domain in ``crs``.
     crs : str or None
@@ -59,8 +75,9 @@ class BuildOptions:
         Manning ``n`` per cell.
     curve_number_raster, retention_mm_raster : Path or None
         SCS curve number per cell, or SCS retention ``S`` [mm] per cell (one of them).
-    recession_min : float
-        Minutes the run lasts after the rain.
+    recession_min : float or None
+        Minutes the run lasts after the rain; ``None`` when not given
+        (:data:`DEFAULT_RECESSION_MIN` applies where the rain sets the end).
     outlet, outlet_layer : Path or None, str or None
         Geometries where water leaves the domain, and their layer.
     observation_points : Path or None
@@ -82,7 +99,14 @@ class BuildOptions:
 
     dem: tuple[Path, ...]
     dx_m: float
-    rain: Path
+    rain: Path | None = None
+    boundary: tuple[Path, ...] = ()
+    water_level_edge: Path | None = None
+    water_level_edge_layer: str | None = None
+    datum_name: str | None = None
+    datum_epoch: str | None = None
+    start: str | None = None
+    stop: str | None = None
     bbox: tuple[float, float, float, float] | None = None
     crs: str | None = None
     geometry: Path | None = None
@@ -91,7 +115,7 @@ class BuildOptions:
     manning_raster: Path | None = None
     curve_number_raster: Path | None = None
     retention_mm_raster: Path | None = None
-    recession_min: float = DEFAULT_RECESSION_MIN
+    recession_min: float | None = None
     outlet: Path | None = None
     outlet_layer: str | None = None
     observation_points: Path | None = None
@@ -108,17 +132,25 @@ class BuildOptions:
             self.hsg is not None or self.default_hsg is not None
         )
 
-    def planned_names(self) -> tuple[str, ...]:
+    def planned_names(self, boundary_roles: Sequence[str] = ()) -> tuple[str, ...]:
         """Return the names of the files the build writes, known before it starts.
+
+        Parameters
+        ----------
+        boundary_roles : sequence of str, optional
+            The roles of :data:`~hydraulik.engines.sfincs.inp.FILES` that the
+            boundaries need (:func:`hydraulik.engines.sfincs.boundary.boundary_roles`
+            of the files that were read).
 
         Returns
         -------
         tuple of str
-            ``sfincs.inp``, the index, mask, elevation and rain files always;
-            ``sfincs.man`` for a Manning raster or the land cover, ``sfincs.scs`` for a
-            curve number or retention raster or the land cover with a soil group,
-            ``sfincs.obs`` for observation points; with the land cover also
-            :data:`MANNING_RASTER` and, with a soil group, :data:`CURVE_NUMBER_RASTER`.
+            ``sfincs.inp``, the index, mask and elevation files always;
+            ``sfincs.precip`` with rain; ``sfincs.man`` for a Manning raster or the land
+            cover, ``sfincs.scs`` for a curve number or retention raster or the land
+            cover with a soil group, ``sfincs.obs`` for observation points; the
+            boundary files; with the land cover also :data:`MANNING_RASTER` and, with a
+            soil group, :data:`CURVE_NUMBER_RASTER`.
 
         Examples
         --------
@@ -126,7 +158,9 @@ class BuildOptions:
         >>> BuildOptions((Path("a.tif"), ), 5.0, Path("rain.csv")).planned_names()[-1]
         'sfincs.precip'
         """
-        roles = ["inp", "index", "mask", "elevation", "precip"]
+        roles = ["inp", "index", "mask", "elevation"]
+        if self.rain is not None:
+            roles.append("precip")
         if self.manning_raster is not None or self.landcover is not None:
             roles.append("manning")
         if (
@@ -137,6 +171,7 @@ class BuildOptions:
             roles.append("curve_number")
         if self.observation_points is not None:
             roles.append("observations")
+        roles += list(boundary_roles)
         names = [FILES[role] for role in roles]
         if self.landcover is not None:
             names.append(MANNING_RASTER)

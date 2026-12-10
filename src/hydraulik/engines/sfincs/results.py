@@ -14,8 +14,12 @@ the observation points). Checked on SFINCS v2.4.1 and ``main``:
 
 The balance is ``rain - infiltration - stored = residual``. With a closed boundary the
 residual is the error of the run; with outflow cells (``msk = 3``) it is the water
-that left, and only a negative residual (water gained) is an error. Output needs the
-``sfincs`` extra (numpy and netCDF4), a GeoTIFF export also the ``model`` extra.
+that left, and only a negative residual (water gained) is an error. A run forced at
+its boundary, with water-level cells (``msk = 2``) or discharge points (``srcfile``),
+exchanges water whose volume the map does not hold, so its residual is no check and
+raises no flag. A model without rain has no ``cumprcp`` (SFINCS keeps it only with
+rain): its rain is booked as zero. Output needs the ``sfincs`` extra (numpy and
+netCDF4), a GeoTIFF export also the ``model`` extra.
 """
 
 from __future__ import annotations
@@ -59,6 +63,10 @@ __all__ = [
 BALANCE_WARNING_PERCENT: Final = 1.0
 """Residual [percent of the rain] above which the balance is flagged (spec 6)."""
 
+_RAIN_KEYS: Final = ("precipfile", "amprfile", "netamprfile", "spwfile")
+"""The keys of the ``inp`` variable that name a source of rain."""
+
+
 Float = NDArray[np.float64]
 Bool = NDArray[np.bool_]
 
@@ -81,8 +89,9 @@ class MapRun:
         The ``sfincs_map.nc`` that was read.
     grid : RegularGrid
         Position, cell size and CRS of the grid.
-    active, outflow : ndarray of bool
-        Active cells (``msk > 0``) and outflow cells (``msk == 3``).
+    active, outflow, water_level : ndarray of bool
+        Active cells (``msk > 0``), outflow cells (``msk == 3``) and water-level cells
+        (``msk == 2``).
     bed_m : ndarray
         Bed level [m], NaN outside the domain.
     depth_m : ndarray
@@ -100,6 +109,11 @@ class MapRun:
         Time the accumulated maps refer to (``tstop``) [s from the start].
     huthresh_m : float or None
         The wet/dry threshold of the run [m], from the inputs stored in the file.
+    sources : bool
+        True when the inputs name discharge points (``srcfile``).
+    rain_input : bool
+        False when the inputs name no rain file, so the run had no rain; True when
+        they name one or do not say.
     status : int or None
         SFINCS' own status of the run (0 is no error).
     runtime_s, average_dt_s : float or None
@@ -112,6 +126,7 @@ class MapRun:
     grid: RegularGrid
     active: Bool
     outflow: Bool
+    water_level: Bool
     bed_m: Float
     depth_m: Float
     depth_time_s: float
@@ -121,6 +136,8 @@ class MapRun:
     infiltration_m: Float
     end_time_s: float
     huthresh_m: float | None
+    sources: bool
+    rain_input: bool
     status: int | None
     runtime_s: float | None
     average_dt_s: float | None
@@ -251,12 +268,15 @@ def read_map(path: str | Path) -> MapRun:
             if "inp" in dataset.variables
             else None
         )
+        sources = _text_attribute(dataset, "inp", "srcfile")
+        rain_files = {key: _text_attribute(dataset, "inp", key) for key in _RAIN_KEYS}
         status = _scalar(dataset, "status")
         return MapRun(
             path=source,
             grid=grid,
             active=active,
             outflow=mask == 3,
+            water_level=mask == 2,
             bed_m=masked(_filled(dataset["zb"])),
             depth_m=depth,
             depth_time_s=float(depth_times[-1]),
@@ -266,11 +286,35 @@ def read_map(path: str | Path) -> MapRun:
             infiltration_m=last("cuminf"),
             end_time_s=end_time,
             huthresh_m=None if huthresh is None else round(float(huthresh), 6),
+            sources=_names_a_file(sources),
+            rain_input=rain_files["precipfile"] is None
+            or any(_names_a_file(value) for value in rain_files.values()),
             status=None if status is None else int(status),
             runtime_s=_scalar(dataset, "total_runtime"),
             average_dt_s=_scalar(dataset, "average_dt"),
             build_revision=getattr(dataset, "Build-Revision", None),
         )
+
+
+def _text_attribute(dataset: Any, variable: str, name: str) -> str | None:
+    """Return a text attribute of a variable, stripped, or ``None`` when absent.
+
+    SFINCS writes the file names of its inputs as 256 characters padded with blanks,
+    and ``none`` for a file that is not given.
+    """
+    if variable not in dataset.variables:
+        return None
+    holder = dataset[variable]
+    if name not in holder.ncattrs():
+        return None
+    value = holder.getncattr(name)
+    if isinstance(value, bytes):
+        value = value.decode("utf-8", errors="replace")
+    return str(value).strip()
+
+
+def _names_a_file(value: str | None) -> bool:
+    return value is not None and value not in ("", "none")
 
 
 def _scalar_attribute(dataset: Any, variable: str, name: str) -> float | None:
@@ -382,13 +426,18 @@ class SurfaceBalance:
         ``residual`` as a percentage of the rain.
     open_boundary : bool
         True when the model has outflow cells (``msk = 3``).
+    forcing : tuple of str
+        What forces the run at its boundary, whose volume the map does not hold:
+        ``water_level`` (cells with ``msk = 2``) and ``discharge`` (``srcfile``); empty
+        for a run driven by rain alone.
     expected_rain_m3 : float or None
         The rain of the precipitation file over the domain, when it is known.
     flags : tuple of str
         What is wrong: ``balance_residual`` (closed model, residual above the
-        threshold), ``balance_gain`` (open model that gained water),
-        ``rain_mismatch`` (rain differs from the file by more than the threshold),
-        ``time_mismatch`` (the last depth map is not at the end of the run).
+        threshold), ``balance_gain`` (open model that gained water), neither for a
+        forced run; ``rain_mismatch`` (rain differs from the file by more than the
+        threshold), ``time_mismatch`` (the last depth map is not at the end of the
+        run), ``no_rain_output`` (a run with rain whose map has no accumulated rain).
     """
 
     rain_m3: float
@@ -397,6 +446,7 @@ class SurfaceBalance:
     residual_m3: float
     residual_percent: float
     open_boundary: bool
+    forcing: tuple[str, ...]
     expected_rain_m3: float | None
     flags: tuple[str, ...]
 
@@ -421,7 +471,8 @@ def surface_balance(
     Returns
     -------
     SurfaceBalance
-        The volumes, the residual and the flags (see :class:`SurfaceBalance`).
+        The volumes, the residual and the flags (see :class:`SurfaceBalance`). A run
+        without rain books none.
     """
     area = run.cell_area_m2
     inside = run.active
@@ -429,22 +480,31 @@ def surface_balance(
     def total(array: Float) -> float:
         return float(np.nansum(np.where(inside, array, 0.0))) * area
 
-    rain = total(run.rain_m)
+    rain = total(run.rain_m) if run.rain_input else 0.0
     infiltration = total(run.infiltration_m)
     stored = total(run.depth_m)
     residual = rain - infiltration - stored
     percent = 100.0 * residual / rain if rain > 0.0 else 0.0
     open_boundary = bool(run.outflow.any())
+    forcing = tuple(
+        name
+        for name, present in (
+            ("water_level", bool(run.water_level.any())),
+            ("discharge", run.sources),
+        )
+        if present
+    )
     expected = (
         None
         if expected_rain_mm is None
         else expected_rain_mm / 1000.0 * float(inside.sum()) * area
     )
     flags: list[str] = []
-    if not np.isfinite(run.rain_m[inside]).any():
+    rain_output = bool(np.isfinite(run.rain_m[inside]).any())
+    if run.rain_input and not rain_output:
         flags.append("no_rain_output")  # storecumprcp was off: nothing to book
-    else:
-        if rain > 0.0:
+    elif run.rain_input:
+        if rain > 0.0 and not forcing:
             if not open_boundary and abs(percent) > BALANCE_WARNING_PERCENT:
                 flags.append("balance_residual")
             if open_boundary and percent < -BALANCE_WARNING_PERCENT:
@@ -461,6 +521,7 @@ def surface_balance(
         residual_m3=residual,
         residual_percent=percent,
         open_boundary=open_boundary,
+        forcing=forcing,
         expected_rain_m3=expected,
         flags=tuple(flags),
     )
