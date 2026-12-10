@@ -24,6 +24,7 @@ from hydraulik.engines.sfincs.model import (
     RegularGrid,
     precip_breakpoints,
 )
+from hydraulik.model.options import DEFAULT_START
 
 Float = NDArray[np.float64]
 
@@ -41,6 +42,8 @@ def write_map(
     epsg: int = 2180,
     active: NDArray[np.bool_] | None = None,
     outflow: NDArray[np.bool_] | None = None,
+    water_level: NDArray[np.bool_] | None = None,
+    inputs: dict[str, str] | None = None,
     bed: Float | None = None,
     depth: Float | None = None,
     rain_m: Float | float = 0.03,
@@ -50,16 +53,23 @@ def write_map(
     depth_time_s: float = 7200.0,
     status: float | None = 0.0,
     with_accumulated: bool = True,
+    with_rain: bool = True,
     revision: str = "$Rev: v2.4.1 Galibier+",
 ) -> None:
     """Write a regular-grid ``sfincs_map.nc`` with two output frames.
 
     ``depth`` is the water depth of the last frame [m] (the first frame is dry);
     ``hmax`` equals it and is masked under ``huthresh``; ``rain_m`` and
-    ``infiltration_m`` fill ``cumprcp`` and ``cuminf`` (a scalar or an array).
+    ``infiltration_m`` fill ``cumprcp`` and ``cuminf`` (a scalar or an array), which
+    ``with_rain=False`` leaves out, as SFINCS does for a model without rain.
+    ``water_level`` marks the cells with ``msk = 2``; ``inputs`` are more text
+    attributes of ``inp``, padded with blanks to 256 characters as SFINCS writes them
+    (``srcfile``, ``precipfile``).
     """
     shape = (rows, columns)
     mask = np.ones(shape, dtype=np.int32) if active is None else active.astype(np.int32)
+    if water_level is not None:
+        mask[water_level] = 2
     if outflow is not None:
         mask[outflow] = 3
     bed_m = np.zeros(shape) if bed is None else bed
@@ -83,6 +93,8 @@ def write_map(
         crs.setncattr("epsg", np.int32(epsg))
         inp = ds.createVariable("inp", "i4", ())
         inp.setncattr("huthresh", np.float32(huthresh))
+        for key, text in (inputs or {}).items():
+            inp.setncattr(key, text.ljust(256))
         ds.createVariable("msk", "i4", ("n", "m"), fill_value=-999)[:] = mask
         zb = ds.createVariable("zb", "f4", ("n", "m"), fill_value=FILL)
         zb[:] = np.ma.masked_where(mask == 0, bed_m)
@@ -92,11 +104,13 @@ def write_map(
         h[1] = np.ma.masked_where(mask == 0, depth_m)
         if with_accumulated:
             ds.createVariable("timemax", "f4", ("timemax",))[:] = [end_time_s]
-            for name, values in (
-                ("cumprcp", np.broadcast_to(rain_m, shape)),
-                ("cuminf", np.broadcast_to(infiltration_m, shape)),
-                ("vmax", np.where(depth_m > 0, 0.5, 0.0)),
-            ):
+            maps: list[tuple[str, Any]] = [("vmax", np.where(depth_m > 0, 0.5, 0.0))]
+            if with_rain:
+                maps += [
+                    ("cumprcp", np.broadcast_to(rain_m, shape)),
+                    ("cuminf", np.broadcast_to(infiltration_m, shape)),
+                ]
+            for name, values in maps:
                 var = ds.createVariable(
                     name, "f4", ("timemax", "n", "m"), fill_value=FILL
                 )
@@ -218,6 +232,7 @@ def closed_basin() -> ModelInputs:
         grid=grid,
         elevation_m=np.zeros(grid.shape),
         active=np.ones(grid.shape, dtype=bool),
+        tref=DEFAULT_START,
         precip=precip_breakpoints([5.0] * 6, 600.0, 7200.0),
         tstop_s=7200.0,
         manning=np.full(grid.shape, 0.03),
@@ -239,6 +254,7 @@ def slope_with_outflow() -> ModelInputs:
         grid=grid,
         elevation_m=0.5 + 0.04 * rows,
         active=np.ones(grid.shape, dtype=bool),
+        tref=DEFAULT_START,
         precip=precip_breakpoints([30.0, 30.0], 900.0, 7200.0),
         tstop_s=7200.0,
         outflow=outflow,
@@ -296,6 +312,22 @@ def write_vector(
     )
     frame.to_file(path, layer=layer, driver="GPKG")
     return path
+
+
+def toy_bay_bed_m(x: Float, y: Float) -> Float:
+    """Return the bed level [m above ``TOY_DATUM``] of the toy bay of hydraulik.testing.
+
+    The bed falls from +2 m at the south edge to -4 m at the north edge (the sea line
+    of the toy boundary); the coast (0 m) lies a third of the way north. A river
+    channel 120 m wide and 1.5 m deep runs north along x = 501000 from the river place
+    at the south edge to the sea.
+    """
+    from hydraulik.testing import TOY_EXTENT_M
+
+    _, south, _, north = TOY_EXTENT_M
+    plane = 2.0 - 6.0 * (np.asarray(y, dtype=np.float64) - south) / (north - south)
+    channel = np.abs(np.asarray(x, dtype=np.float64) - 501000.0) <= 60.0
+    return np.where(channel, np.minimum(plane, -1.5), plane)
 
 
 def read_model_array(directory: Path, name: str, dtype: str) -> Float:

@@ -40,6 +40,11 @@ FILES: Final = {
     "curve_number": "sfincs.scs",
     "precip": "sfincs.precip",
     "observations": "sfincs.obs",
+    "water_level_points": "sfincs.bnd",
+    "water_level": "sfincs.bzs",
+    "tide": "sfincs.bca",
+    "discharge_points": "sfincs.src",
+    "discharge": "sfincs.dis",
 }
 """File names of a model directory by role (the model writer and ``model build``)."""
 

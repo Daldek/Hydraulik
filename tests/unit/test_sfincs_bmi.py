@@ -24,6 +24,7 @@ from hydraulik.exceptions import (
     NotFoundError,
     UnsupportedError,
 )
+from hydraulik.model.options import DEFAULT_START
 
 from ..coupling_fakes import FakeBmi
 
@@ -38,6 +39,7 @@ def write_small_model(directory: Path, active: np.ndarray | None = None) -> Regu
             grid=grid,
             elevation_m=np.zeros(grid.shape),
             active=mask,
+            tref=DEFAULT_START,
             precip=precip_breakpoints([1.0], 600.0, 1200.0),
             tstop_s=1200.0,
             dtmax_s=2.0,

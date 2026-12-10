@@ -25,7 +25,8 @@ def test_importing_the_package_loads_no_heavy_dependency() -> None:
     code = (
         "import sys, hydraulik;"
         "heavy = {'numpy','rasterio','geopandas','netCDF4','pyswmm','hydrolog',"
-        "'obserwator','pandas','shapely'};"
+        "'obserwator','pandas','shapely','hydrolib','meshkernel','xugrid',"
+        "'hydraulik.engines.dflowfm'};"
         "print(sorted(heavy & set(sys.modules)))"
     )
 

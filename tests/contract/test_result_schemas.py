@@ -9,9 +9,11 @@ import pytest
 from jsonschema import Draft202012Validator
 
 from hydraulik import (
+    build_boundary,
     build_model,
     build_rainfall,
     download_terrain,
+    read_boundary,
     render_guide,
     run_network,
     show_config,
@@ -104,6 +106,34 @@ def test_rain_document_validates_for_a_given_and_a_pmaxtp_depth(tmp_path: Any) -
     )
 
     for document in (given, pmaxtp, converted, euler):
+        validator.validate(document.to_dict())
+
+
+def test_boundary_documents_of_build_and_read_validate(tmp_path: Any) -> None:
+    from hydraulik.testing import write_boundary
+
+    fixture = Path(__file__).resolve().parents[1] / "fixtures" / "boundary"
+    validator = Draft202012Validator(_schema("hydraulik-boundary-1"))
+    place: dict[str, Any] = {"name": "sea", "x": 501000.0, "y": 601000.0}
+    series = build_boundary(
+        hydrograph=fixture / "hydrolog_node-hydrograph_J2.csv",
+        start="2026-01-01T00:00:00Z",
+        crs="EPSG:2180",
+        output=tmp_path / "river.nc",
+        **place,
+    )
+    harmonic = build_boundary(
+        harmonics=fixture / "oceanolog_tide_harmonics_envelope.json",
+        datum_epoch="2000.0",
+        datum_shift=fixture / "oceanolog_sealevel_datum.json",
+        crs="EPSG:4326",
+        output=tmp_path / "tide.nc",
+        **{**place, "x": 12.103, "y": 54.18},
+    )
+    read = read_boundary(boundary=tmp_path / "tide.nc")
+    bay = read_boundary(boundary=write_boundary(tmp_path / "bay.nc"))
+
+    for document in (series, harmonic, read, bay):
         validator.validate(document.to_dict())
 
 

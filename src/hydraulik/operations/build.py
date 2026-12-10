@@ -5,13 +5,13 @@ from __future__ import annotations
 import os
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
-from hydraulik.attribution import ATTRIBUTION_NAME, read_csv_attribution
+from hydraulik.attribution import ATTRIBUTION_NAME, Attribution, read_csv_attribution
 from hydraulik.documents import ModelDocument, PlanDocument
-from hydraulik.exceptions import InvalidInputError, NotFoundError
+from hydraulik.exceptions import NotFoundError
 from hydraulik.model.classes import HSG_LETTERS, load_classes
-from hydraulik.model.options import DEFAULT_RECESSION_MIN, BuildOptions
+from hydraulik.model.options import BuildOptions
 from hydraulik.operations._support import (
     attribution_names,
     extra_blocker,
@@ -21,12 +21,18 @@ from hydraulik.operations._support import (
     require_extras,
     write_attribution,
 )
-from hydraulik.output import Writer, plan_directory
+from hydraulik.output import WritePlan, Writer, plan_directory
+
+if TYPE_CHECKING:
+    from hydraulik.boundary.forcing import BoundaryFile
 
 __all__ = ["build_model"]
 
 _PACKAGES = ("numpy", "rasterio", "geopandas", "shapely", "pyproj")
 """What the build imports: the ``model`` extra."""
+
+_BOUNDARY_PACKAGES = ("netCDF4",)
+"""What reading a ``hydraulik-boundary/1`` file adds: the ``sfincs`` extra."""
 
 SoilGroup = Literal["A", "B", "C", "D"]
 
@@ -75,11 +81,99 @@ def _landcover_step(options: BuildOptions) -> str:
     return step
 
 
+def _forcing_options(
+    *,
+    rain: str | os.PathLike[str] | None,
+    boundary: Sequence[str | os.PathLike[str]] | None,
+    water_level_edge: str | os.PathLike[str] | None,
+    water_level_edge_layer: str | None,
+    datum_name: str | None,
+    datum_epoch: str | None,
+    stop: str | None,
+    recession_min: float | None,
+    infiltration: dict[str, object],
+) -> None:
+    """Check the options of the rain, the boundaries and the period."""
+    if rain is None and not boundary:
+        raise refuse_option(
+            "rain",
+            "a model needs a rain table, a boundary or both",
+            "missing_option",
+            "Give --rain (the table of `rainfall build`) or --boundary (a "
+            "hydraulik-boundary/1 file of `boundary build`).",
+        )
+    seen: set[Path] = set()
+    for path in boundary or ():
+        resolved = Path(path).resolve()
+        if resolved in seen:
+            raise refuse_option(
+                "boundary",
+                f"names {path} twice",
+                "duplicate_boundary",
+                "Give each boundary file once; its discharges would be added twice.",
+            )
+        seen.add(resolved)
+    if water_level_edge is not None and not boundary:
+        raise refuse_option(
+            "water_level_edge",
+            "takes the water level of a --boundary, which was not given",
+            "option_not_applicable",
+        )
+    if water_level_edge_layer is not None and water_level_edge is None:
+        raise refuse_option(
+            "water_level_edge_layer",
+            "--water-level-edge-layer names a layer of --water-level-edge, which was "
+            "not given",
+            "option_not_applicable",
+        )
+    for given, other in (("datum_name", "datum_epoch"), ("datum_epoch", "datum_name")):
+        named = {"datum_name": datum_name, "datum_epoch": datum_epoch}
+        if named[given] is not None and named[other] is None:
+            raise refuse_option(
+                other,
+                f"the datum of the terrain is its name and its epoch, and only "
+                f"--{given.replace('_', '-')} was given",
+                "missing_option",
+                "Give both, for example --datum-name PL-EVRF2007-NH --datum-epoch "
+                "2000.0.",
+            )
+    if recession_min is not None:
+        if rain is None:
+            raise refuse_option(
+                "recession_min",
+                "is the time after the rain, and --rain was not given",
+                "option_not_applicable",
+            )
+        if stop is not None:
+            raise refuse_option(
+                "recession_min",
+                "the end of the model is --stop or the rain plus --recession-min, not "
+                "both",
+                "exclusive_options",
+            )
+    if rain is None:
+        for option, value in infiltration.items():
+            if value is not None:
+                raise refuse_option(
+                    option,
+                    "SFINCS infiltrates only rain, and --rain was not given",
+                    "option_not_applicable",
+                    "Drop the infiltration options of a model without rain.",
+                )
+
+
 def _prepare(
     *,
     dem: Sequence[str | os.PathLike[str]],
     dx_m: float,
-    rain: str | os.PathLike[str],
+    rain: str | os.PathLike[str] | None,
+    boundary: Sequence[str | os.PathLike[str]] | None,
+    water_level_edge: str | os.PathLike[str] | None,
+    water_level_edge_layer: str | None,
+    datum_name: str | None,
+    datum_epoch: str | None,
+    start: str | None,
+    stop: str | None,
     bbox: Sequence[float] | None,
     crs: str | None,
     geometry: str | os.PathLike[str] | None,
@@ -206,15 +300,36 @@ def _prepare(
             "building_raise_m", "the height must not be negative", "out_of_range"
         )
     if recession_min is not None and recession_min < 0:
-        raise InvalidInputError(
-            "--recession-min must not be negative",
-            details={"option": "recession_min", "value": recession_min},
-            reason="out_of_range",
+        raise refuse_option(
+            "recession_min", "--recession-min must not be negative", "out_of_range"
         )
+    _forcing_options(
+        rain=rain,
+        boundary=boundary,
+        water_level_edge=water_level_edge,
+        water_level_edge_layer=water_level_edge_layer,
+        datum_name=datum_name,
+        datum_epoch=datum_epoch,
+        stop=stop,
+        recession_min=recession_min,
+        infiltration={
+            "curve_number_raster": curve_number_raster,
+            "retention_mm_raster": retention_mm_raster,
+            "hsg": hsg,
+            "default_hsg": default_hsg,
+        },
+    )
     return BuildOptions(
         dem=tuple(Path(item) for item in dem),
         dx_m=float(dx_m),
-        rain=Path(rain),
+        rain=_path(rain),
+        boundary=tuple(Path(item) for item in boundary or ()),
+        water_level_edge=_path(water_level_edge),
+        water_level_edge_layer=water_level_edge_layer,
+        datum_name=datum_name,
+        datum_epoch=datum_epoch,
+        start=start,
+        stop=stop,
         bbox=None if bbox is None else (bbox[0], bbox[1], bbox[2], bbox[3]),
         crs=crs,
         geometry=_path(geometry),
@@ -223,9 +338,7 @@ def _prepare(
         manning_raster=_path(manning_raster),
         curve_number_raster=_path(curve_number_raster),
         retention_mm_raster=_path(retention_mm_raster),
-        recession_min=(
-            DEFAULT_RECESSION_MIN if recession_min is None else float(recession_min)
-        ),
+        recession_min=None if recession_min is None else float(recession_min),
         outlet=_path(outlet),
         outlet_layer=outlet_layer,
         observation_points=_path(observation_points),
@@ -237,11 +350,56 @@ def _prepare(
     )
 
 
+def _read_boundaries(options: BuildOptions) -> tuple[BoundaryFile, ...]:
+    """Read the boundary files and check them against the options and SFINCS.
+
+    The files are read in ``--check`` too, so that a plan fails on what a run would
+    fail on and lists the files the boundaries need.
+    """
+    from hydraulik.boundary.forcing import read_boundary_files
+    from hydraulik.engines.sfincs.boundary import check_boundaries
+    from hydraulik.model.build import terrain_datum
+
+    files = read_boundary_files(options.boundary)
+    levels = [
+        item.path
+        for item in files
+        if any(
+            "water_level" in item.boundary.quantities_at(index)
+            for index in range(len(item.boundary.places))
+        )
+    ]
+    if levels and options.water_level_edge is None:
+        raise refuse_option(
+            "water_level_edge",
+            f"the water level of {levels[0]} needs the edge of the domain where it "
+            "applies",
+            "missing_option",
+            "Draw that edge as a line or a polygon (GeoPackage, GeoJSON, Shapefile) "
+            "and give it with --water-level-edge.",
+        )
+    if not levels and options.water_level_edge is not None:
+        raise refuse_option(
+            "water_level_edge",
+            "takes the water level of a --boundary, and no boundary has one",
+            "option_not_applicable",
+        )
+    check_boundaries(files, terrain_datum=terrain_datum(options))
+    return files
+
+
 def build_model(
     *,
     dem: Sequence[str | os.PathLike[str]],
     dx_m: float,
-    rain: str | os.PathLike[str],
+    rain: str | os.PathLike[str] | None = None,
+    boundary: Sequence[str | os.PathLike[str]] | None = None,
+    water_level_edge: str | os.PathLike[str] | None = None,
+    water_level_edge_layer: str | None = None,
+    datum_name: str | None = None,
+    datum_epoch: str | None = None,
+    start: str | None = None,
+    stop: str | None = None,
     bbox: Sequence[float] | None = None,
     crs: str | None = None,
     geometry: str | os.PathLike[str] | None = None,
@@ -263,14 +421,16 @@ def build_model(
     force: bool = False,
     check: bool = False,
 ) -> ModelDocument | PlanDocument:
-    """Write a SFINCS regular-grid model from rasters and a rain table you supply.
+    """Write a SFINCS regular-grid model from rasters, rain and boundaries you supply.
 
     The terrain is averaged (or interpolated) onto a grid of ``dx_m`` cells that is
     aligned to ``dx_m``; the domain is a polygon, a rectangle or the cells with
     elevation; Manning ``n`` and the SCS curve number are uniform or rasters on the same
     grid, or are made from the BDOT10k land cover (``landcover``) and the hydrologic
-    soil groups (``hsg``, ``default_hsg``); the rain is the table of ``rainfall build``.
-    Nothing reaches ``output_dir`` before every file is written and checked.
+    soil groups (``hsg``, ``default_hsg``); the rain is the table of ``rainfall build``;
+    the boundaries are ``hydraulik-boundary/1`` files: a water level drives the cells
+    of ``water_level_edge`` (``msk = 2``), a discharge enters at its place (a point
+    source). Nothing reaches ``output_dir`` before every file is written and checked.
 
     Parameters
     ----------
@@ -279,8 +439,28 @@ def build_model(
         the CRS of the model and wins where they overlap.
     dx_m : float
         Cell size [m].
-    rain : path-like
-        Rain table (``time_min``, ``depth_mm``) from ``rainfall build``.
+    rain : path-like or None, optional
+        Rain table (``time_min``, ``depth_mm``) from ``rainfall build``; it starts with
+        the model. A model needs ``rain``, ``boundary`` or both.
+    boundary : sequence of path-like or None, optional
+        ``hydraulik-boundary/1`` files (``boundary build``): water levels (time series
+        or a harmonic tide) and discharges, in any CRS the files declare. The water
+        levels are of one kind and on the datum of the terrain.
+    water_level_edge : path-like or None, optional
+        Lines or polygons where the water level of the boundaries applies: the cells
+        they touch on the edge of the domain take it (``msk = 2``). Required with a
+        water level, refused without one.
+    water_level_edge_layer : str or None, optional
+        Layer of ``water_level_edge``; the first layer when not given.
+    datum_name, datum_epoch : str or None, optional
+        The vertical datum of the elevation rasters and its epoch, for example
+        ``PL-EVRF2007-NH`` and ``2000.0``; both or neither. Required with a water level,
+        which must be on the same datum.
+    start, stop : str or None, optional
+        The period of the model as ISO 8601 UTC instants. By default the common span of
+        the time-series boundaries; without a time series the start is
+        2000-01-01T00:00:00Z and the end the rain plus ``recession_min`` (a tide without
+        rain needs ``stop``). Inside the span of the time series when there is one.
     bbox : sequence of float or None, optional
         ``min_x, min_y, max_x, max_y`` of the domain in ``crs``. At most one of
         ``bbox`` and ``geometry``; with neither the domain is every cell with elevation.
@@ -297,13 +477,14 @@ def build_model(
     curve_number_raster, retention_mm_raster : path-like or None, optional
         SCS curve number per cell, or SCS retention ``S`` [mm] per cell
         (``CN = 25400 / (S + 254)``); at most one of them; none switches infiltration
-        off.
+        off. Need ``rain``: SFINCS infiltrates only rain.
     recession_min : float or None, optional
-        Minutes the simulation lasts after the rain; 60 when not given.
+        Minutes the simulation lasts after the rain; 60 when not given. Needs
+        ``rain``; not with ``stop`` or a time-series boundary, which set the end.
     outlet, outlet_layer : path-like or None, optional
         Geometries (lines, points or polygons) where the water leaves the domain, and
         their layer; only the cells on the edge of the domain become outflow cells.
-        Without an outlet the boundary is closed.
+        Without an outlet and a water-level edge the boundary is closed.
     observation_points : path-like or None, optional
         Station table (``name``, ``x_m``, ``y_m`` in the CRS of the model).
     landcover : path-like or None, optional
@@ -313,11 +494,11 @@ def build_model(
         ``curve_number.tif``. Excludes ``manning`` and ``manning_raster``.
     hsg : path-like or None, optional
         Raster of hydrologic soil groups (uint8: 1 A to 4 D, 0 no data; the nearest
-        cell is taken). Needs ``landcover``; excludes ``curve_number_raster`` and
-        ``retention_mm_raster``.
+        cell is taken). Needs ``landcover`` and ``rain``; excludes
+        ``curve_number_raster`` and ``retention_mm_raster``.
     default_hsg : {"A", "B", "C", "D"} or None, optional
         The soil group of the cells that ``hsg`` does not cover, or of every cell when
-        there is no ``hsg``. Needs ``landcover``.
+        there is no ``hsg``. Needs ``landcover`` and ``rain``.
     classes : path-like or None, optional
         CSV that replaces values of the shipped class table: a ``class`` column and any
         of ``manning_n`` and ``cn_a`` to ``cn_d``. Needs ``landcover``.
@@ -331,35 +512,44 @@ def build_model(
     force : bool, optional
         Replace files that exist.
     check : bool, optional
-        Plan without effects: the files, the grid and what is missing.
+        Plan without effects: the files, the grid, the period and what is missing.
 
     Returns
     -------
     ModelDocument or PlanDocument
         ``hydraulik-model/1`` with the grid, the inputs that were used and the files,
         or the ``hydraulik-plan/1`` of ``check``. The notices name the defaults that
-        were applied and the gaps that were found.
+        were applied and the gaps that were found. The attribution of the rain and of
+        every boundary goes into ``ATTRIBUTION.txt`` and the document.
 
     Raises
     ------
     InvalidInputError
         If the options do not go together (reasons ``missing_option``,
         ``exclusive_options``, ``option_not_applicable``, ``not_allowed``,
-        ``out_of_range``, ``invalid_bbox``, ``invalid_crs``), the domain is empty
-        (``empty_domain``) or too large (``grid_too_large``), the outlet is outside the
-        domain or not on its edge, or a station is outside it.
+        ``out_of_range``, ``invalid_bbox``, ``invalid_crs``, ``duplicate_boundary``),
+        the domain is empty (``empty_domain``) or too large (``grid_too_large``), the
+        outlet or the water-level edge is outside the domain or not on its edge, a
+        station or a discharge point is outside it (``source_outside_domain``), the
+        water levels are on another datum than the terrain (``datum_mismatch``,
+        ``datum_missing``) or of two kinds (``mixed_water_level_kinds``), or the period
+        is not inside the common span of the time series (``out_of_range``,
+        ``no_common_period``, ``invalid_time``).
     NotFoundError
         If an input file does not exist.
     InputDataError
-        If a raster, a vector file or a table cannot be read, the terrain does not
-        cover the domain (``dem_gaps``) or the Manning raster does not
+        If a raster, a vector file, a table or a boundary file cannot be read, the
+        terrain does not cover the domain (``dem_gaps``) or the Manning raster does not
         (``manning_gaps``), the soil raster is not one of soil groups
         (``invalid_hsg``), or the land cover or the class table cannot be used
         (``landcover_layers_missing``, ``invalid_classes_table``).
     UnsupportedError
-        If the CRS of the first elevation raster is not a metric EPSG CRS.
+        If the CRS of the first elevation raster is not a metric EPSG CRS, or a
+        boundary holds what SFINCS is not driven by (``boundary_quantity_unsupported``)
+        or a constituent outside Delft3D's table (``constituent_unsupported``).
     MissingDependencyError
-        If the ``model`` extra is not installed.
+        If the ``model`` extra, or the ``sfincs`` extra for a boundary, is not
+        installed.
     ConflictError
         If an output exists without ``force``, or the directory is inside a store.
 
@@ -375,6 +565,13 @@ required
         dem=dem,
         dx_m=dx_m,
         rain=rain,
+        boundary=boundary,
+        water_level_edge=water_level_edge,
+        water_level_edge_layer=water_level_edge_layer,
+        datum_name=datum_name,
+        datum_epoch=datum_epoch,
+        start=start,
+        stop=stop,
         bbox=bbox,
         crs=crs,
         geometry=geometry,
@@ -393,38 +590,29 @@ required
         classes=classes,
         building_raise_m=building_raise_m,
     )
-    attribution = read_csv_attribution(options.rain)
-    names = options.planned_names() + attribution_names(attribution, output_dir)
-    plan = plan_directory(output_dir, names, force=force, merged=(ATTRIBUTION_NAME,))
-    missing = missing_extras(_PACKAGES)
-    if check:
-        steps = [
-            f"put {len(options.dem)} elevation raster(s) on a grid of "
-            f"{options.dx_m:g} m cells",
-            "fill the domain, Manning n, the curve number, the outlet and the stations",
-            f"read {options.rain} and write its rain, then the files of the model",
-            f"move {', '.join(names)} into {plan.directory}",
-        ]
-        if options.landcover is not None:
-            steps.insert(1, _landcover_step(options))
-        if not missing:
-            from hydraulik.model.build import plan_grid
+    packages = _PACKAGES + (_BOUNDARY_PACKAGES if options.boundary else ())
+    if not check:
+        require_extras(*packages)
+    missing = missing_extras(packages)
+    files = _read_boundaries(options) if options.boundary and not missing else ()
+    roles: tuple[str, ...] = ()
+    if files:
+        from hydraulik.engines.sfincs.boundary import boundary_roles
 
-            grid, _, domain = plan_grid(options)
-            steps.insert(
-                0,
-                f"the domain is {domain['source']}: a grid of {grid.columns} x "
-                f"{grid.rows} cells of {grid.dx_m:g} m in EPSG:{grid.epsg}",
-            )
-        return PlanDocument.from_write_plan(
-            plan, steps=steps, blockers=[extra_blocker(name) for name in missing]
-        )
-    require_extras(*_PACKAGES)
+        roles = boundary_roles(files)
+    attribution = Attribution.of(
+        read_csv_attribution(options.rain) if options.rain else Attribution(),
+        *(item.boundary.attribution for item in files),
+    )
+    names = options.planned_names(roles) + attribution_names(attribution, output_dir)
+    plan = plan_directory(output_dir, names, force=force, merged=(ATTRIBUTION_NAME,))
+    if check:
+        return _plan(options, files, names, plan, missing)
     from hydraulik.engines.sfincs.model import write_model
     from hydraulik.model.build import build_inputs
     from hydraulik.terrain.grid import write_grid_raster
 
-    built = build_inputs(options)
+    built = build_inputs(options, files)
     with Writer(plan) as writer:
         write_model(writer.staging, built.inputs)
         for name, (values, tags) in built.rasters.items():
@@ -437,3 +625,54 @@ required
     document.attribute(attribution)
     document.notices.extend(built.notices)
     return document
+
+
+def _plan(
+    options: BuildOptions,
+    files: Sequence[BoundaryFile],
+    names: tuple[str, ...],
+    plan: WritePlan,
+    missing: list[str],
+) -> PlanDocument:
+    """Return the ``hydraulik-plan/1`` of ``--check``."""
+    edge = ", the water-level edge" if options.water_level_edge else ""
+    steps = [
+        f"put {len(options.dem)} elevation raster(s) on a grid of "
+        f"{options.dx_m:g} m cells",
+        f"fill the domain, Manning n, the curve number, the outlet{edge} and the "
+        "stations",
+    ]
+    if options.landcover is not None:
+        steps.insert(1, _landcover_step(options))
+    if options.rain is not None:
+        steps.append(f"read {options.rain} and write its rain from the start")
+    if options.boundary:
+        steps.append(
+            f"read {len(options.boundary)} boundary file(s) and write their water "
+            "levels and discharges"
+        )
+    steps += [
+        "write the files of the model",
+        f"move {', '.join(names)} into {plan.directory}",
+    ]
+    if not missing:
+        from hydraulik.boundary.model import utc_text
+        from hydraulik.data.tables import read_rain_table
+        from hydraulik.model.build import model_period, plan_grid
+
+        grid, _, domain = plan_grid(options)
+        steps.insert(
+            0,
+            f"the domain is {domain['source']}: a grid of {grid.columns} x "
+            f"{grid.rows} cells of {grid.dx_m:g} m in EPSG:{grid.epsg}",
+        )
+        rain = read_rain_table(options.rain) if options.rain is not None else None
+        period = model_period(options, files, rain)
+        steps.insert(
+            1,
+            f"run from {utc_text(period.start_s)} (tref and tstart) to "
+            f"{utc_text(period.stop_s)}",
+        )
+    return PlanDocument.from_write_plan(
+        plan, steps=steps, blockers=[extra_blocker(name) for name in missing]
+    )

@@ -13,7 +13,7 @@
         "type": "object",
         "required": ["name", "found", "detail"],
         "properties": {
-          "name": {"enum": ["sfincs", "sfincs-library", "swmm", "kartograf"]},
+          "name": {"enum": ["sfincs", "sfincs-library", "d-flow-fm", "swmm", "kartograf"]},
           "found": {"type": "boolean"},
           "via": {"type": ["string", "null"]},
           "location": {"type": ["string", "null"]},
@@ -30,7 +30,7 @@
         "required": ["name", "extra", "found"],
         "properties": {
           "name": {"type": "string"},
-          "extra": {"enum": ["model", "sfincs", "swmm", "rainfall"]},
+          "extra": {"enum": ["model", "sfincs", "dflowfm", "swmm", "rainfall"]},
           "found": {"type": "boolean"},
           "version": {"type": ["string", "null"]}
         }

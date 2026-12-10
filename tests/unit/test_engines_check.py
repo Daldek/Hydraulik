@@ -25,14 +25,19 @@ def _status(name: str, found: bool, hint: str | None = None) -> EngineStatus:
 
 @pytest.fixture
 def machine(monkeypatch: pytest.MonkeyPatch) -> dict[str, bool]:
-    """Fake detection: SFINCS and SWMM found, the library and Kartograf not."""
+    """Fake detection: SFINCS and SWMM found; the library, D-Flow FM, Kartograf not."""
     present = {
         "sfincs": True,
         "sfincs-library": False,
+        "d-flow-fm": False,
         "swmm": True,
         "kartograf": False,
     }
-    hints = {"sfincs-library": "Build libsfincs.", "kartograf": "Install Kartograf."}
+    hints = {
+        "sfincs-library": "Build libsfincs.",
+        "d-flow-fm": "Build the D-Flow FM image.",
+        "kartograf": "Install Kartograf.",
+    }
 
     def detector(name: str) -> Callable[..., EngineStatus]:
         def detect(*_args: object) -> EngineStatus:
@@ -44,6 +49,10 @@ def machine(monkeypatch: pytest.MonkeyPatch) -> dict[str, bool]:
         "hydraulik.operations.engines.detect_sfincs",
         lambda settings: (_status("sfincs", present["sfincs"]), None),
     )
+    monkeypatch.setattr(
+        "hydraulik.operations.engines.detect_dflowfm",
+        lambda settings: (_status("d-flow-fm", False, hints["d-flow-fm"]), None),
+    )
     for function, name in (
         ("detect_sfincs_library", "sfincs-library"),
         ("detect_swmm", "swmm"),
@@ -53,7 +62,7 @@ def machine(monkeypatch: pytest.MonkeyPatch) -> dict[str, bool]:
     return present
 
 
-def test_the_four_programs_the_packages_and_every_feature_are_listed(
+def test_the_five_programs_the_packages_and_every_feature_are_listed(
     machine: dict[str, bool],
 ) -> None:
     body = check_engines().to_dict()
@@ -62,6 +71,7 @@ def test_the_four_programs_the_packages_and_every_feature_are_listed(
     assert [(e["name"], e["found"]) for e in body["engines"]] == [
         ("sfincs", True),
         ("sfincs-library", False),
+        ("d-flow-fm", False),
         ("swmm", True),
         ("kartograf", False),
     ]
@@ -75,6 +85,8 @@ def test_the_four_programs_the_packages_and_every_feature_are_listed(
         "results read",
         "results export",
         "swmm run",
+        "boundary build",
+        "boundary read",
         "model couple",
     }
     assert features["terrain download"]["missing"] == ["kartograf"]

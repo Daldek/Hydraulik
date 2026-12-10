@@ -69,6 +69,7 @@ def test_the_runner_and_the_reader_close_the_balance_of_a_closed_basin(
     )
 
     run = read_map(tmp_path / "sfincs_map.nc")
+    assert inputs.precip is not None
     balance = surface_balance(run, expected_rain_mm=inputs.precip.depth_mm())
     stations = read_stations(tmp_path / "sfincs_his.nc")
     assert info.returncode == 0 and seen[-1] == 100
@@ -108,6 +109,7 @@ def test_a_slope_with_outflow_cells_gives_its_water_away_as_the_residual(
     run_sfincs(SfincsInstall("exe", (str(EXE),)), tmp_path, timeout_s=300)
 
     run = read_map(tmp_path / "sfincs_map.nc")
+    assert inputs.precip is not None
     balance = surface_balance(run, expected_rain_mm=inputs.precip.depth_mm())
     statistics = depth_statistics(run, (0.05, 0.1))
     assert balance.open_boundary and balance.flags == ()

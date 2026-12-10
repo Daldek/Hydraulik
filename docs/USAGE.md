@@ -20,7 +20,8 @@ Rules that hold for every command:
   English always.
 - Times in every table are minutes elapsed since the start of the run
   (`time_min`), discharges are `m3/s`, depths `mm`, coordinates metres in the CRS of the
-  model.
+  model. A boundary file (`hydraulik-boundary/1`) is the exception: its times are UTC
+  instants.
 
 The examples with `--check` below run as they are in a clone of the repository (the
 test fixtures supply the small inputs) and are run by the test suite. The others need
@@ -33,10 +34,11 @@ hydraulik engines check
 hydraulik engines check --require 'model run'
 ```
 
-The first call lists the SFINCS executable (or Docker image), the SFINCS library, the
-Kartograf command and the Python packages found, and for every command what it still
-needs. `--require` makes the exit code non-zero when that command cannot run. Hydraulik
-does not install engines; see "Engines are external" in the README.
+The first call lists the SFINCS executable (or Docker image), the SFINCS library,
+D-Flow FM (`d-flow-fm`), the Kartograf command and the Python packages found, and for
+every command what it still needs. `--require` makes the exit code non-zero when that
+command cannot run. Hydraulik does not install engines; see "Engines are external" in
+the README and step 9 for D-Flow FM.
 
 ## 2. Get the terrain, the land cover and the soil
 
@@ -86,7 +88,39 @@ hydraulik rainfall build --hyetograph-type euler_ii --latitude 52.23 --longitude
 hydraulik rainfall build --hyetograph ./hyetograph.json --output ./rain.csv
 ```
 
-## 4. Build the model
+## 4. Prepare the boundaries
+
+A model of a coast, a lagoon or a river mouth is driven at its edge by a water level and
+by the discharges of rivers. Hydraulik takes them as `hydraulik-boundary/1`
+([BOUNDARY.md](BOUNDARY.md)): a NetCDF file of places (points, or the points of a line)
+with UTC series of a closed set of quantities, the water level always above a named
+datum with its epoch. A model of the sea (Koga) writes such files itself; `boundary
+build` makes one from a producer's file, one place per file:
+
+```bash
+hydraulik boundary build --series tests/fixtures/boundary/obserwator_sea_level_hourly.csv --name sea --x 501000 --y 601000 --crs EPSG:2180 --datum-name 'BSCD2000(DHHN2016)' --datum-epoch 2000.0 --datum-shift tests/fixtures/boundary/oceanolog_sealevel_datum_shift.json --output ./sea.nc --check
+hydraulik boundary build --harmonics tests/fixtures/boundary/oceanolog_tide_harmonics_envelope.json --name sea --x 501000 --y 601000 --crs EPSG:2180 --datum-epoch 2000.0 --constituents M2,O1 --output ./tide.nc --check
+hydraulik boundary build --hydrograph tests/fixtures/boundary/hydrolog_node-hydrograph_J2.csv --name river --x 501000 --y 600050 --crs EPSG:2180 --start 2026-01-01T00:00:00Z --output ./river.nc --check
+```
+
+- `--series` is a sea level or a discharge that `obserwator series export` wrote (CSV or
+  JSON). Obserwator's exports name no datum yet, so a sea level needs `--datum-name` and
+  `--datum-epoch`: the datum of the gauge in Obserwator's catalog.
+- `--harmonics` is the result of `oceanolog tide harmonics`: the tide as constituents
+  with its mean level, on the datum the document names; `--datum-epoch` gives its epoch.
+  Without `--constituents` the significant ones are kept.
+- `--hydrograph` is a node table of `hydrolog route network`; `--start` is the UTC
+  instant of its minute 0.
+- Levels on two datums are never mixed. The only way to another datum is `--datum-shift`
+  with the result of `oceanolog sealevel datum`, and the shift becomes a line of the
+  file's `history`.
+- The attribution and terms of the input travel in the file and on into the model.
+
+`hydraulik boundary read --boundary ./sea.nc` describes a file: its places and
+boundaries, datum, period, a summary of each series or the constituents, history and
+provenance.
+
+## 5. Build the model
 
 The terrain must be a GeoTIFF in a metric CRS (for Poland EPSG:2180). The grid is
 aligned to `--dx-m`; a finer terrain is averaged to it, and the grid has at most 25
@@ -129,7 +163,34 @@ hydraulik model build --dem ./data/elevation/nmt.tif --dx-m 5 --rain ./rain.csv 
 - `manning.tif` and `curve_number.tif` are written beside the model, and the `landcover`
   part of the result lists the area of every class: look at both before you run.
 
-## 5. Run SFINCS and read the results
+With a water level, a tide or river discharges from step 4 (and with a rain, or without
+one):
+
+```sh
+hydraulik model build --dem ./bay.tif --dx-m 50 --boundary ./sea.nc --boundary ./river.nc \
+    --water-level-edge ./sea_edge.gpkg --datum-name PL-EVRF2007-NH --datum-epoch 2000.0 \
+    --output-dir ./model
+```
+
+- `--boundary` is repeatable. The places of every water-level boundary become the points
+  of `sfincs.bnd`, their series `sfincs.bzs`; a tide goes into `sfincs.bca` with
+  Delft3D's constituent names (a name SFINCS does not know is refused) and its mean level
+  into `sfincs.bzs`. The edge cells that `--water-level-edge` touches take that level,
+  as `--outlet` chooses its cells. A discharge place is a point source (`sfincs.src`,
+  `sfincs.dis`) and must lie inside the domain, off its edge.
+- `--datum-name` and `--datum-epoch` name the datum of the terrain: every water level
+  must be on it, else `datum_mismatch`; shift a level beforehand with `boundary build
+  --datum-shift`. The water levels are all time series or all a tide; `u`, `v`,
+  `salinity` and `temperature` are refused (SFINCS does not take them).
+- The model runs over the common span of the time series, or from `--start` to `--stop`
+  inside it (UTC, ISO 8601); a tide alone needs `--stop`, and `--start` unless its day
+  may be 2000-01-01. Every time in the model counts from that start (`tref`), and a rain
+  starts with it. A gap in a series is bridged in time, and the result counts the values
+  filled.
+- The result has a `boundary` part with the files, the points, the edge cells, the
+  period and the constituents.
+
+## 6. Run SFINCS and read the results
 
 ```sh
 hydraulik engines check --require 'model run'
@@ -147,11 +208,13 @@ station and the water balance. `results export` writes `max_depth`, `max_velocit
 
 Read the balance first. It is `rain - infiltration - stored = residual`. In a closed
 model the residual is the numerical error, and above 1 % of the rain it is flagged
-(`flags` in the result); with outflow cells it is the water that left. SFINCS keeps no
+(`flags` in the result); with outflow cells it is the water that left. A model forced at
+its boundary (a water level or a point source, `balance.forcing`) exchanges water that
+the map does not hold, so its residual is no check and raises no flag. SFINCS keeps no
 water under its wet/dry threshold, 5 cm by default: a light rain does not run off, so
 test a design storm and not 5 mm.
 
-## 6. Run a sewer network on its own
+## 7. Run a sewer network on its own
 
 The network table has one row per node, upstream first, and one row with an empty `to`
 for the outfall: `name,x_m,y_m,rim_m,depth_m,to,diameter_m`. The inflow is a hydrograph
@@ -169,12 +232,12 @@ above 5 %. The run lasts until 10 minutes (`--recession-min`) after the hydrogra
 `--inp FILE` runs your own SWMM input (SI units, `FLOW_UNITS CMS`) instead of a table;
 then `--inflow` is optional and the node may be any node of the file.
 
-## 7. Couple the model and the network
+## 8. Couple the model and the network
 
 This is for a sewer that surcharges and returns water to the street. It needs a SFINCS
 shared library that you build yourself with `--enable-shared`, named in
-`HYDRAULIK_SFINCS_LIBRARY`, and `pyswmm`. The model comes from step 4; the table is as
-in step 6 and its `x_m`, `y_m` must lie in the CRS of the model, `rim_m` being the
+`HYDRAULIK_SFINCS_LIBRARY`, and `pyswmm`. The model comes from step 5; the table is as
+in step 7 and its `x_m`, `y_m` must lie in the CRS of the model, `rim_m` being the
 ground.
 
 ```sh
@@ -200,7 +263,7 @@ hydraulik model couple --model ./model --network ./network.csv \
     --inflow ./OUT.csv --inflow-node J1 --output-dir ./coupled
 ```
 
-The table is the one of step 6 and its time is elapsed time from the start of the model
+The table is the one of step 7 and its time is elapsed time from the start of the model
 run, as in the rain table. It has a term of its own in the balance
 (`network_inflow_m3`); a hydrograph that outlasts the run is cut, with a notice. Do not
 give the rain of the catchment that the hydrograph came from to the surface as well: no
@@ -228,7 +291,79 @@ manhole, `--surcharge-method`) have defaults for a manhole and are described by 
 commands schema --command 'model couple'`. The result is a screening: the description of
 the inlets is the main uncertainty.
 
-## 8. When something fails
+## 9. D-Flow FM from Python
+
+D-Flow FM, Deltares' engine on unstructured meshes, takes the same boundary files. No
+command drives it yet; Koga and your scripts call `hydraulik.engines.dflowfm` (the extra
+`dflowfm`). Its files are not those of SFINCS, its inputs are: a mesh made from
+bathymetry samples, the model definition (`.mdu`), the boundaries (`.pli` and `.bc`, a
+tide as constituents with its mean level as `A0`), point sources as laterals, wind and
+pressure fields (`MeteoField`) and observation points.
+
+```python
+import tempfile
+from pathlib import Path
+
+import numpy as np
+
+from hydraulik.boundary.netcdf import read_boundary_file
+from hydraulik.engines.dflowfm import DflowfmInputs, write_model
+from hydraulik.testing import TOY_CRS, TOY_DATUM, TOY_EXTENT_M, write_boundary
+
+west, south, east, north = TOY_EXTENT_M
+x, y = np.meshgrid(
+    np.arange(west - 100.0, east + 101.0, 20.0),
+    np.arange(south - 100.0, north + 101.0, 20.0),
+)
+bed = 2.0 - 6.0 * (y - south) / (north - south)  # falls to the sea in the north
+with tempfile.TemporaryDirectory() as folder:
+    boundary = read_boundary_file(write_boundary(Path(folder) / "bay.nc"))
+    model = write_model(
+        Path(folder) / "model",
+        DflowfmInputs(
+            crs=TOY_CRS,
+            domain=((west, south), (east, south), (east, north), (west, north)),
+            cell_size_m=100.0,
+            bathymetry_x_m=x.ravel(),
+            bathymetry_y_m=y.ravel(),
+            bathymetry_z_m=bed.ravel(),
+            bathymetry_datum=TOY_DATUM,
+            boundaries=(boundary,),
+            name="bay",
+        ),
+    )
+    print(sorted(model.files.values()), model.mesh.faces)
+```
+
+The bathymetry must be on the datum of every water level, as for SFINCS, and the CRS
+projected (metres). A water-level line must follow the outline of the mesh; a lone gauge
+takes the edge you give in `water_level_edges`. The model runs over the common span of
+the series unless `start_s` and `stop_s` say otherwise.
+
+To run it you need the engine. There is no free image, so Hydraulik ships a recipe that
+builds one from the Delft3D sources of `DIMRset_2027.01` (Docker with BuildKit, about
+25-35 GB of disk and 3-10 hours): the hint of `hydraulik engines check` names the script,
+and `bash <recipe dir>/build-dflowfm.sh --check` prints every step without doing any.
+Or set `HYDRAULIK_DFLOWFM_EXE` to a `dflowfm` you built. Then:
+
+```py
+from hydraulik.engines.detect import detect_dflowfm
+from hydraulik.engines.dflowfm import read_results, run_model
+from hydraulik.settings import load_settings
+
+settings = load_settings()
+status, install = detect_dflowfm(settings)  # install is None: see status.hint
+run = run_model(
+    install, "./model", "./run", timeout_s=settings.value("dflowfm.timeout_s")
+)
+results = read_results("./run")  # maxima per face, the series of each station
+```
+
+A run counts only when D-Flow FM exits with 0, its `.dia` file has no `** ERROR` or
+`** FATAL` line and the map and history files reach the end of the run: D-Flow FM can
+exit with 0 after an error.
+
+## 10. When something fails
 
 | You see | Do |
 |---|---|

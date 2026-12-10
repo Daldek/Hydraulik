@@ -7,6 +7,7 @@ from typing import Final
 from hydraulik.documents import EnginesDocument
 from hydraulik.engines.detect import (
     EngineStatus,
+    detect_dflowfm,
     detect_kartograf,
     detect_sfincs,
     detect_sfincs_library,
@@ -27,6 +28,8 @@ FEATURES: Final[dict[str, tuple[tuple[str, ...], tuple[str, ...]]]] = {
     "results read": ((), ("numpy", "netCDF4")),
     "results export": ((), ("numpy", "netCDF4", "rasterio")),
     "swmm run": (("swmm",), ("pyswmm",)),
+    "boundary build": ((), ("numpy", "netCDF4", "pyproj")),
+    "boundary read": ((), ("numpy", "netCDF4", "pyproj")),
     "model couple": (
         ("sfincs-library", "swmm"),
         ("numpy", "netCDF4", "pyswmm"),
@@ -51,7 +54,8 @@ def check_engines(*, require: list[str] | None = None) -> EnginesDocument:
     """Report the engines and the Python packages that Hydraulik can use.
 
     Nothing is installed, started for a run, pulled or written; SFINCS is only started
-    in an empty directory to read its banner, and a Docker image is only inspected.
+    in an empty directory to read its banner, D-Flow FM only to print its version in an
+    empty directory, and a Docker image is only inspected.
 
     Parameters
     ----------
@@ -77,7 +81,7 @@ def check_engines(*, require: list[str] | None = None) -> EnginesDocument:
     --------
     >>> document = check_engines()
     >>> [engine["name"] for engine in document.engines]
-    ['sfincs', 'sfincs-library', 'swmm', 'kartograf']
+    ['sfincs', 'sfincs-library', 'd-flow-fm', 'swmm', 'kartograf']
     """
     unknown = [name for name in require or [] if name not in FEATURES]
     if unknown:
@@ -92,11 +96,13 @@ def check_engines(*, require: list[str] | None = None) -> EnginesDocument:
         )
     settings = load_settings()
     sfincs, _ = detect_sfincs(settings)
+    dflowfm, _ = detect_dflowfm(settings)
     statuses = {
         status.name: status
         for status in (
             sfincs,
             detect_sfincs_library(settings),
+            dflowfm,
             detect_swmm(),
             detect_kartograf(settings),
         )

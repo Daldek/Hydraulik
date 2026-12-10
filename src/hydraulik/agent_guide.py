@@ -90,12 +90,26 @@ FLOWS: Final[tuple[Flow, ...]] = (
         ),
     ),
     Flow(
+        "Prepare the boundary of a model",
+        (
+            (
+                "boundary build",
+                "Write a sea level, tide or river discharge of Obserwator, Oceanolog "
+                "or Hydrolog as a hydraulik-boundary/1 file (add --check to plan)",
+            ),
+            (
+                "boundary read",
+                "Check its places, datum and period before a model takes it",
+            ),
+        ),
+    ),
+    Flow(
         "Build a model from your terrain",
         (
             (
                 "model build",
-                "Write the model directory from elevation rasters and the rain table "
-                "(add --check to plan)",
+                "Write the model directory from elevation rasters, the rain table and "
+                "the boundaries of hydraulik-boundary/1 (add --check to plan)",
             ),
         ),
     ),

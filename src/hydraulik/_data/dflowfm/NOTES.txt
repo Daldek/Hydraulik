@@ -1,0 +1,143 @@
+Hydraulik: D-Flow FM build recipe
+=================================
+
+What this is
+------------
+Files: Dockerfile, build-dflowfm.sh, NOTES.txt (this file). They are Hydraulik code under the
+MIT licence. They contain no Deltares code: the engine source is downloaded by the build itself.
+
+The recipe compiles the Deltares Delft3D FM suite (D-Flow FM, DIMR, D-WAQ, D-Waves, D-RR, ...)
+from the public repository https://github.com/Deltares/Delft3D at a release tag (default
+DIMRset_2027.01, commit c77c3eb1dde3970919f759cb6e48fbcf60843239) and puts the installed engines
+into a local Docker image (default name hydraulik/dflowfm:dimrset_2027.01).
+
+Hydraulik never bundles, installs or downloads an engine by itself (ADR-0003). You run the build
+on your own machine; the image stays in your local Docker image store. The script never pushes
+an image anywhere.
+
+The build follows the Linux route documented in the tag:
+  doc/compiling_Linux.md, ci/dockerfiles/linux/README.md,
+  ci/dockerfiles/linux/buildtools.Dockerfile, ci/dockerfiles/linux/third-party-libs.Dockerfile,
+  doc/delft3d.Dockerfile, run_conan.py, build.py, conanfile.py, conan.lock, conan/,
+  ci/teamcity/Delft3D/linux/{build.kt,collect.kt,docker/runtimeContainer.Dockerfile}.
+Deltares' prebuilt build images (containers.deltares.nl/delft3d-dev/...) and its Conan binary
+repository (internal-artifacts.deltares.nl) are not public, so everything is built from source:
+
+  toolchain    AlmaLinux 8, gcc-toolset-14, Intel oneAPI 2024.2 (icx/icpx/ifx 2024.2.1,
+               MKL 2024.2.2, Intel MPI 2021.13.1), CMake 4.2.3, Python 3.12, Conan 2.29.1.
+               oneAPI 2024 is the tag's default (Conan profile delft3d_alma8_intel_2024_v3);
+               oneAPI 2025 does not work (PETSc), a 2026 profile exists but is not the default.
+  tpl-*        libraries the tag still takes from its third-party-libs image: zlib, zstd,
+               libuuid, GKlib/METIS, xerces-c, HDF5 (parallel), netCDF-C/-Fortran, ESMF,
+               pugixml, installed in /usr/local.
+  build        git clone of the tag (commit checked), the build stamp Deltares' CI writes
+               (src/version_includes/checkout_info.h: BUILD_NR = commit, BRANCH = tag), then
+                 python run_conan.py initialize external --ci
+                 python build.py --config fm-suite --build-type Release --build-dependencies ...
+                 cmake --build build --parallel N && cmake --install build
+               Conan builds all dependencies (hdf5, netcdf, proj, gdal, petsc, boost, precice,
+               triangle, ...) from conan/recipes of the tag. Then Deltares' own release clean-up
+               (src/scripts_lgpl/artifacts_cleaner.py --product dimrset) runs, the copies of the
+               C/GCC runtime made by install_linux_libs are removed, and licence texts are
+               collected.
+  runtime      almalinux:8 + libgomp + /opt/delft3d (bin, lib, share). Every executable is
+               checked with ldd and "dflowfm --version" must run, otherwise the build fails.
+
+Prerequisites
+-------------
+- Linux x86_64 (or WSL2) with Docker Engine 23+ (BuildKit/buildx; the Dockerfile uses heredocs
+  and cache mounts). Podman with BuildKit-compatible features is not tested.
+- Disk: at least 25 GB free in Docker's data root (docker info -f '{{.DockerRootDir}}');
+  peak use is about 25-35 GB including the BuildKit cache. The final image is about 1.5-2.5 GB.
+- RAM: 8 GiB minimum, 16 GiB recommended. Default parallelism is min(CPUs, RAM GiB / 3);
+  lower it with --jobs if the build is killed by the OOM killer.
+- Time: about 3-5 hours with 8 jobs, 6-10 hours with 4 jobs. About 4-6 GB are downloaded.
+- Network access during the build to: registry-1.docker.io (docker/dockerfile:1 and
+  almalinux:8), AlmaLinux and EPEL mirrors, yum.repos.intel.com, pypi.org, github.com (and its
+  release/codeload hosts), mirrors.edge.kernel.org, zlib.net, archives.boost.io, cmake.org,
+  download.osgeo.org, download.gnome.org, sqlite.org, gitlab.com, web.cels.anl.gov (PETSc).
+  The Conan recipe of Triangle makes a blob-less sparse clone of the whole Delft3D repository.
+
+Usage
+-----
+The recipe ships inside the Hydraulik package (hydraulik/_data/dflowfm); when no D-Flow FM is
+found, the hint of "hydraulik engines check" names its directory. Run the script from the
+directory where the build log should go; it writes nothing into the recipe directory:
+
+  bash RECIPE_DIR/build-dflowfm.sh --check   # print all steps, execute nothing
+  bash RECIPE_DIR/build-dflowfm.sh           # build DIMRset_2027.01 -> hydraulik/dflowfm:dimrset_2027.01
+  bash RECIPE_DIR/build-dflowfm.sh --tag TAG --image NAME --jobs N
+
+The build log is written to ./dflowfm-build-<tag>.log in the current directory. An interrupted
+build can be restarted with the same command: the Conan packages and the CMake build tree are
+kept in BuildKit cache mounts (ids hydraulik-conan2-el8-oneapi2024 and
+hydraulik-build-<tag>-fm-suite). Keep --jobs unchanged between attempts, otherwise the cached
+third-party stages are rebuilt. Reclaim the space afterwards with "docker builder prune".
+
+Other tags: the toolchain and third-party pins in the Dockerfile were taken from DIMRset_2027.01.
+Older or newer tags may need different pins (compare ci/dockerfiles/linux/ of that tag).
+DELFT3D_CONFIGURATION (default fm-suite) is a Dockerfile build argument; the script always
+builds fm-suite.
+
+Run convention
+--------------
+Mount the model directory at /data (the working directory of the image) and pass the MDU file
+name relative to it. Run as your own user so that the results are owned by you:
+
+  docker run --rm --user "$(id -u):$(id -g)" -v /path/to/model:/data \
+      hydraulik/dflowfm:dimrset_2027.01 dflowfm --autostartstop model.mdu
+
+If the MDU file sits in a subdirectory, add --workdir /data/<subdir>.
+
+- --autostartstop loads the MDU, runs the simulation and exits. Without it (and without
+  AutoStart in the MDU) the command-line build only loads the model and exits.
+- One process, no MPI: just start dflowfm (no mpirun). MPI is only initialised when MPI
+  environment variables (PMI_RANK, OMPI_COMM_WORLD_RANK, ...) are present.
+- OpenMP threads: the image sets OMP_NUM_THREADS=1 (as Deltares' run image does); use
+  "dflowfm -t N ..." or "docker run -e OMP_NUM_THREADS=N ...".
+- The entrypoint raises the stack limit (ulimit -s unlimited) like Deltares' run scripts.
+- Output: DFM_OUTPUT_<model>/ next to the MDU (unless [output] OutputDir is set in the MDU),
+  with <model>_map.nc, <model>_his.nc and the diagnostics file <model>.dia (optionally also
+  <model>_rst.nc, <model>_fou.nc, <model>_clm.nc). <model> is the MDU file name without .mdu.
+- Exit status: 1 when the engine stops on an error message (error stop 1), 0 otherwise. Some
+  failures still end with 0: an MDU file that does not exist ("File not found", "Error: Missing
+  arguments."), and errors inside the time loop ("Error during computation time loop" is logged
+  as a warning). Check the .dia file and the presence of the map/his files as well.
+- DIMR: "dimr dimr_config.xml" (exit status 1 on failure) or "run_dimr.sh -m dimr_config.xml"
+  (the script returns 0 even when dimr fails).
+- Parallel (MPI) runs are not supported by this image: it contains the Intel MPI library but
+  not mpiexec/hydra or the libfabric providers.
+- Version: "docker run --rm IMAGE dflowfm --version" prints e.g.
+    Deltares, D-Flow FM Version 1.2.184.c77c3eb1dde3970919f759cb6e48fbcf60843239, <date>, <time>
+    Source: DIMRset_2027.01
+  The kernel version 1.2.184 is the same in DIMRset_2026.01, 2026.02 and 2027.01; the release
+  is identified by the build number (commit) and "Source:" line, and by the image labels
+  nl.deltares.delft3d.tag / org.opencontainers.image.version (docker image inspect).
+  The output of the build-time check is kept in /opt/delft3d/share/hydraulik/dflowfm-version.txt,
+  build provenance in /opt/delft3d/share/hydraulik/BUILD-INFO.txt and this recipe in
+  /opt/delft3d/share/hydraulik/recipe/.
+
+Licences of what the image contains
+-----------------------------------
+This is not legal advice. The image is built for your own use; if you share it (push it to a
+registry, copy it to others) you must meet the conditions below yourself.
+
+- D-Flow FM: GNU AGPL-3.0-only (label org.opencontainers.image.licenses). DIMR and most other
+  engines: GPL-3.0-only; several utility libraries: LGPL-2.1; some components BSD/MIT/Apache.
+  Texts: /opt/delft3d/share/{agpl-3.0,gpl-3.0,lgpl-2.1,bsd-2,bsd-3}.txt. When distributing the
+  image you must offer the Corresponding Source: the Delft3D tag/commit above plus this recipe
+  (the only change to the source tree is the generated checkout_info.h).
+- Triangle (J. R. Shewchuk, built by Conan, linked into the engines): free redistribution only
+  without compensation; commercial distribution needs an arrangement with the author.
+- Intel oneAPI runtime libraries copied into /opt/delft3d/lib (compiler runtime such as
+  libifcore/libimf/libsvml/libiomp5, MKL, Intel MPI): redistributable under Intel's licences
+  (Intel EULA for Developer Tools for the compiler runtime, Intel Simplified Software License
+  for MKL and MPI, as shipped with oneAPI). The licensing files are copied to
+  /opt/delft3d/share/licenses/intel-oneapi/.
+- Third-party libraries (own licences, texts in /opt/delft3d/share/licenses/conan and
+  .../third-party-libs): HDF5 (BSD-3-Clause-like), netCDF-C/Fortran (BSD-3-Clause-like, UCAR),
+  zlib (Zlib), zstd (BSD-3-Clause), PROJ (MIT), GDAL (MIT), libtiff (libtiff), libgeotiff (MIT),
+  json-c (MIT), SQLite (public domain), expat (MIT), libxml2 (MIT), PETSc (BSD-2-Clause),
+  Boost (BSL-1.0), Eigen (MPL-2.0), preCICE (LGPL-3.0), METIS and GKlib (Apache-2.0),
+  xerces-c (Apache-2.0), ESMF (NCSA), pugixml (MIT), libuuid (BSD-3-Clause).
+- Base image: AlmaLinux 8 packages under their respective licences.

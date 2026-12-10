@@ -121,6 +121,7 @@ class Worker:
         self.summary: dict[str, Any] = json.loads(json.dumps(SUMMARY))
         self.depth_m = 0.0285  # 285 m3 on 100 cells of 100 m2: the books close
         self.outflow: np.ndarray[Any, Any] | None = None
+        self.water_level: np.ndarray[Any, Any] | None = None
         self.error: Exception | None = None
         self.seen: dict[str, Any] = {}
 
@@ -152,6 +153,7 @@ class Worker:
             dx=10.0,
             depth=np.full((10, 10), self.depth_m),
             outflow=self.outflow,
+            water_level=self.water_level,
             rain_m=0.03,
             infiltration_m=0.0,
             end_time_s=7200.0,
@@ -334,6 +336,21 @@ def test_with_outflow_cells_a_positive_residual_is_the_water_that_left(
     worker.summary["surface_final_m3"] = 330.0  # but a gain of water is an error
     again = couple(model, network, tmp_path / "again")
     assert again.balance["flags"] == ["balance_gain"]
+
+
+def test_a_model_forced_at_its_boundary_raises_no_residual_flag_and_says_why(
+    tmp_path: Path, model: Path, network: Path, worker: Worker
+) -> None:
+    worker.summary["surface_final_m3"] = 330.0  # the sea brought 45 m3 in
+    worker.water_level = np.zeros((10, 10), dtype=bool)
+    worker.water_level[9, :] = True
+
+    document = couple(model, network, tmp_path / "coupled")
+
+    assert document.balance["forcing"] == ["water_level"]
+    assert document.balance["flags"] == []
+    (info,) = (n for n in document.notices if n["code"] == "boundary_forcing")
+    assert info["level"] == "info" and "water_level" in info["message"]
 
 
 def test_what_swmm_floods_out_of_nodes_without_a_cell_is_booked_as_lost(

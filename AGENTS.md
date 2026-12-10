@@ -1,6 +1,6 @@
 # Hydraulik: agent guide
 
-> Builds SFINCS flood models from Kartograf terrain and Hydrolog or Obserwator rainfall, runs the external SFINCS engine and couples it with an EPA SWMM sewer network. CLI and library.
+> Builds SFINCS and D-Flow FM models from terrain, rain and hydraulik-boundary/1 water levels and discharges, runs the external engines and couples SFINCS with an EPA SWMM network. CLI and library.
 
 ## Purpose and scope
 
@@ -66,7 +66,9 @@ Codes come from the shared registry
 - `engines check` (`hydraulik.check_engines`): Report the engines and packages Hydraulik can use on this machine. Details: `hydraulik commands schema --command 'engines check'`.
 - `terrain download` (`hydraulik.download_terrain`): Download the terrain, land cover and soil groups of an area (Kartograf). Details: `hydraulik commands schema --command 'terrain download'`.
 - `rainfall build` (`hydraulik.build_rainfall`): Write a design rain as a rain table from a Hydrolog shape and a PMAXTP depth. Details: `hydraulik commands schema --command 'rainfall build'`.
-- `model build` (`hydraulik.build_model`): Write a SFINCS model directory from terrain, rain, land cover and optional rasters. Details: `hydraulik commands schema --command 'model build'`.
+- `boundary build` (`hydraulik.build_boundary`): Write a producer's series or harmonics as a boundary file of a model. Details: `hydraulik commands schema --command 'boundary build'`.
+- `boundary read` (`hydraulik.read_boundary`): Describe a boundary file: its places, datum, time and series. Details: `hydraulik commands schema --command 'boundary read'`.
+- `model build` (`hydraulik.build_model`): Write a SFINCS model directory from terrain, rain or boundaries, land cover and rasters. Details: `hydraulik commands schema --command 'model build'`.
 - `model run` (`hydraulik.run_model`): Run SFINCS on a model directory and read its maxima and water balance. Details: `hydraulik commands schema --command 'model run'`.
 - `model couple` (`hydraulik.couple_model`): Run SFINCS and a SWMM sewer network together and book the water they exchange. Details: `hydraulik commands schema --command 'model couple'`.
 - `results read` (`hydraulik.read_results`): Read the maxima, flooded areas and water balance of a SFINCS run. Details: `hydraulik commands schema --command 'results read'`.
@@ -96,9 +98,14 @@ Codes come from the shared registry
 
 1. Write a rain table from a Hydrolog shape and a depth, or from a Hydrolog or Obserwator document (add --check to plan, it fetches nothing): `hydraulik rainfall build --hyetograph-type beta --total-mm 40 --duration-min 120 --output ./rain.csv --json`
 
+**Prepare the boundary of a model**
+
+1. Write a sea level, tide or river discharge of Obserwator, Oceanolog or Hydrolog as a hydraulik-boundary/1 file (add --check to plan): `hydraulik boundary build --series ./sea_level.csv --name sea --x 501000 --y 601000 --crs EPSG:2180 --datum-name PL-EVRF2007-NH --datum-epoch 2000.0 --output ./sea.nc --json`
+2. Check its places, datum and period before a model takes it: `hydraulik boundary read --boundary ./sea.nc --json`
+
 **Build a model from your terrain**
 
-1. Write the model directory from elevation rasters and the rain table (add --check to plan): `hydraulik model build --dem ./nmt_1m.tif --dx-m 5 --rain ./rain.csv --output-dir ./model --json`
+1. Write the model directory from elevation rasters, the rain table and the boundaries of hydraulik-boundary/1 (add --check to plan): `hydraulik model build --dem ./nmt_1m.tif --dx-m 5 --rain ./rain.csv --output-dir ./model --json`
 
 **Run a model and read the result**
 

@@ -121,7 +121,9 @@ def test_a_rain_with_provider_data_gives_the_model_its_attribution_file(
     assert lines.splitlines() == [*PMAXTP.lines, *PMAXTP.notice]
     assert document.attribution == list(PMAXTP.lines)
     assert document.terms_notice == list(PMAXTP.notice)
-    assert document.rain["total_mm"] == pytest.approx(30.0)
+    assert document.rain is not None and document.rain["total_mm"] == pytest.approx(
+        30.0
+    )
 
 
 def test_an_attribution_file_already_there_is_merged_into_without_force(
@@ -429,13 +431,14 @@ def test_the_run_lasts_the_rain_plus_the_recession(
 
     inp = read_inp(tmp_path / "model")
     assert inp["tstop"] == "20000101 013000" and inp["dtout"] == "5400.0"
-    assert document.rain["tstop_s"] == 5400.0
+    assert document.rain is not None and document.rain["tstop_s"] == 5400.0
     assert document.rain["total_mm"] == 30.0
     assert precip_depth_mm(tmp_path / "model" / "sfincs.precip") == pytest.approx(
         30.0, abs=0.01
     )
     default = build(tmp_path, dem, rain, output_dir=tmp_path / "m2")
-    assert default.rain["recession_min"] == 60.0 and default.rain["tstop_s"] == 7200.0
+    assert default.rain is not None and default.rain["recession_min"] == 60.0
+    assert default.rain["tstop_s"] == 7200.0
 
 
 def test_an_outlet_on_the_edge_makes_outflow_cells_and_none_closes_the_boundary(

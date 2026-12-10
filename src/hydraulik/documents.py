@@ -20,6 +20,7 @@ from typing import Any, ClassVar
 from hydraulik.attribution import Attribution
 
 __all__ = [
+    "BoundaryDocument",
     "CommandsDocument",
     "ConfigDocument",
     "CoupleDocument",
@@ -302,8 +303,11 @@ class EnginesDocument(_Carrier, Document):
     Attributes
     ----------
     engines : list of dict
-        ``name`` (``sfincs``, ``sfincs-library``, ``swmm``, ``kartograf``), ``found``,
-        ``via``, ``location``, ``version``, ``detail`` and ``hint`` of each program.
+        ``name`` (``sfincs``, ``sfincs-library``, ``d-flow-fm``, ``swmm``,
+        ``kartograf``), ``found``, ``via``, ``location``, ``version``, ``detail`` and
+        ``hint`` of each program. The ``version`` of ``d-flow-fm`` is the Delft3D
+        release it was built from (``DIMRset_2027.01``) when it says one; its ``hint``
+        is also set when it is found but is not that release.
     extras : list of dict
         ``name`` (the Python package), ``extra`` (the extra of Hydraulik that installs
         it), ``found`` and ``version``.
@@ -336,7 +340,9 @@ class ResultsDocument(_Carrier, _Attributed, Document):
         depth threshold.
     balance : dict
         ``rain_m3``, ``infiltration_m3``, ``stored_m3``, ``residual_m3``,
-        ``residual_percent``, ``open_boundary``, ``expected_rain_m3``, ``flags``.
+        ``residual_percent``, ``open_boundary``, ``forcing`` (``water_level`` and
+        ``discharge`` when the run is forced at its boundary, which then raises no
+        residual or gain flag), ``expected_rain_m3``, ``flags``.
     stations : list of dict
         ``name``, position, ``max_depth_m`` and ``time_of_max_s`` of each station.
     """
@@ -479,6 +485,68 @@ class RainDocument(_Carrier, _Attributed, Document):
 
 
 @dataclass
+class BoundaryDocument(_Carrier, _Attributed, Document):
+    """``hydraulik-boundary/1``: a boundary file of a model (`boundary build`, `read`).
+
+    The JSON form of the NetCDF contract (``docs/BOUNDARY.md``): the metadata of the
+    file and a summary of each series, not its values.
+
+    Attributes
+    ----------
+    kind : str
+        ``timeSeries`` or ``harmonic``.
+    title, source : str
+        What the file holds and where it comes from, in words.
+    crs : str
+        ``EPSG:<code>`` of the places.
+    datum : dict or None
+        ``name`` and ``epoch`` of the datum of the water level; ``None`` without one.
+    quantities : list of str
+        The quantities of the contract the file holds (``water_level``,
+        ``discharge``, ...).
+    places : list of dict
+        ``name``, ``boundary``, ``x``, ``y`` and the ``quantities`` given there.
+    boundaries : list of dict
+        ``name`` and the ``places`` of each boundary, in the order of the file.
+    time : dict or None
+        ``start``, ``end`` (ISO 8601 UTC), ``steps`` and ``step_s`` (``None`` when
+        the steps differ) of a time series; ``None`` for harmonics.
+    series : dict
+        By quantity: ``units``, ``min``, ``max`` and ``missing`` (count of NaN).
+    constituents : list of dict or None
+        ``name``, ``amplitude_m`` and ``phase_deg`` (one value per place) of
+        harmonics; ``None`` for a time series.
+    mean_level_m : list of float or None
+        The mean level of each place of harmonics [m above the datum].
+    history : list of str
+        What was done to the data, in order.
+    provenance : dict
+        ``producer``, ``version`` and the ``inputs`` (``format``, ``name``,
+        ``sha256``).
+    files : list of dict
+        The file written by ``boundary build`` (``path``, ``size_bytes``, ``sha256``,
+        ``status``); empty for ``boundary read``.
+    """
+
+    SCHEMA: ClassVar[str] = "hydraulik-boundary/1"
+    kind: str
+    title: str
+    source: str
+    crs: str
+    datum: dict[str, str] | None
+    quantities: list[str]
+    places: list[dict[str, Any]]
+    boundaries: list[dict[str, Any]]
+    time: dict[str, Any] | None
+    series: dict[str, Any]
+    constituents: list[dict[str, Any]] | None
+    mean_level_m: list[float] | None
+    history: list[str]
+    provenance: dict[str, Any]
+    files: list[dict[str, Any]]
+
+
+@dataclass
 class ModelDocument(_Carrier, _Attributed, Document):
     """``hydraulik-model/1``: a SFINCS model written from rasters (`model build`).
 
@@ -491,9 +559,10 @@ class ModelDocument(_Carrier, _Attributed, Document):
         ``source`` (``dem``, ``bbox`` or ``geometry``) and what describes it.
     elevation : dict
         ``min_m``, ``mean_m`` and ``max_m`` over the active cells (raised buildings
-        included), and ``sources``: for each raster its ``path``, ``cell_size_m``,
+        included), ``sources``: for each raster its ``path``, ``cell_size_m``,
         ``resampling`` (``average`` or ``bilinear``) and the number of ``cells`` it
-        supplied.
+        supplied, and ``datum``: the ``name`` and ``epoch`` of its vertical datum, or
+        ``None`` when it was not stated.
     roughness : dict
         ``source`` (``uniform``, ``raster`` or ``landcover``) and the Manning ``n``
         (``value_s_m13``, or ``min_s_m13``, ``mean_s_m13`` and ``max_s_m13``, with
@@ -505,12 +574,14 @@ class ModelDocument(_Carrier, _Attributed, Document):
         number), the ``curve_number`` statistics, ``initial_abstraction`` and, from the
         land cover, ``hsg``: ``path`` of the soil raster, ``default`` group,
         ``default_cells`` it filled and the ``cells`` of each group ``A`` to ``D``.
-    rain : dict
-        ``path``, ``total_mm``, ``duration_min``, ``timestep_min``,
-        ``peak_intensity_mm_h``, ``recession_min`` and ``tstop_s``.
+    rain : dict or None
+        ``None`` for a model without rain; otherwise ``path``, ``start`` (UTC, the
+        start of the model), ``total_mm``, ``duration_min``, ``timestep_min``,
+        ``peak_intensity_mm_h``, ``recession_min`` (the run after the rain) and
+        ``tstop_s``.
     outlet : dict or None
-        ``path``, ``layer`` and the number of outflow ``cells``; ``None`` for a closed
-        boundary.
+        ``path``, ``layer`` and the number of outflow ``cells``; ``None`` without an
+        outlet.
     observation_points : list of dict
         ``name``, ``x_m`` and ``y_m`` of each station.
     files : list of dict
@@ -522,6 +593,16 @@ class ModelDocument(_Carrier, _Attributed, Document):
         ``unclassified_percent``, the ``roads`` painted and skipped, the ``unmapped``
         attribute values, ``painting_cell_m`` and ``buildings`` (``cells`` that are
         ``share`` or more under roofs, ``raise_m``).
+    boundary : dict or None
+        ``None`` without ``--boundary``; otherwise the ``files`` (each its ``path``,
+        ``kind``, ``crs``, ``datum`` and ``places`` with their ``boundary`` and
+        ``quantities``), the ``water_level_edge`` (``path``, ``layer``, ``cells`` with
+        ``msk = 2``; ``None`` without a water level), ``tref``, ``tstart`` and
+        ``tstop`` (UTC), the ``water_level_points`` of ``sfincs.bnd`` and the
+        ``discharge_points`` of ``sfincs.src`` (each its ``path``, ``place``,
+        ``boundary``, ``x_m`` and ``y_m`` in the CRS of the model), the
+        ``constituents`` of ``sfincs.bca`` (Delft3D's names) and ``filled_values``,
+        the values missing inside the period that were bridged in time.
     """
 
     SCHEMA: ClassVar[str] = "hydraulik-model/1"
@@ -530,11 +611,12 @@ class ModelDocument(_Carrier, _Attributed, Document):
     elevation: dict[str, Any]
     roughness: dict[str, Any]
     infiltration: dict[str, Any] | None
-    rain: dict[str, Any]
+    rain: dict[str, Any] | None
     outlet: dict[str, Any] | None
     observation_points: list[dict[str, Any]]
     files: list[dict[str, Any]]
     landcover: dict[str, Any] | None = None
+    boundary: dict[str, Any] | None = None
 
 
 @dataclass
@@ -560,7 +642,9 @@ class CoupleDocument(_Carrier, _Attributed, Document):
         ``outfall_net_m3``, ``outfall_gross_inflow_m3``, ``exchanged_m3``,
         ``pending_m3``, ``lost_flooding_m3``, the three errors (``total_error_m3``,
         ``surface_side_error_m3``, ``network_side_error_m3``), ``total_error_percent``,
-        ``open_boundary``, ``expected_rain_m3`` and ``flags``.
+        ``open_boundary``, ``forcing`` (``water_level`` and ``discharge`` when the
+        model is forced at its boundary: then no residual or gain flag is raised),
+        ``expected_rain_m3`` and ``flags``.
     surface : dict
         ``grid``, ``depth`` (maxima and flooded areas) and ``stations`` of the SFINCS
         map, as in ``hydraulik-results/1``.

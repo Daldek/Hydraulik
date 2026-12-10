@@ -27,6 +27,7 @@
 | `docs/USAGE.md`, the README links, the last review | done | the task guide with offline examples run by `tests/contract/test_docs_examples.py`; README links absolute; no `TODO`, stub or alias left; three definitions without a caller removed; the agent surfaces are English whatever `LANG` is; `--inp` run live on both SFINCS builds; gate on a clean clone |
 | Field run on a real catchment (Kamiennik, 37.22 km2, 2026-11-01/02) | done | Next 9: runs 1 to 3 done; run 3 (24 h, p = 1 %) is in Hydrograf production as `sfincs-kamiennik-24h-p1` (the 12 h result removed); compared with Hydrolog and ISOK MZP; eight findings for `model build`, `model run`, `results` and `rainfall build`, none fixed in the code yet |
 | Provider attribution (`attribution.py`, every command that writes provider data) | done | ADR-0012, Nogat DEV §20 / ECO-060 (2026-11-13), amended by ECO-065: a PMAXTP rain carries PS, PP, the monograph and the terms line RK („Regulamin danych PMAXTP: …”) in the result fields `attribution` and `terms_notice`, the trailing CSV columns, `ATTRIBUTION.txt` of the model, run and network-run directories and the GeoTIFF tags; Hydrolog and Obserwator documents and inflow tables pass their lines on, read without the retired H and N and with the old „Regulamin: …” lines in their new form. Not in this repository: the Kamiennik run 3 already in Hydrograf production (`sfincs-kamiennik-24h-p1`) was made before this and carries no attribution; Hydrograf shows it |
+| Koga H0 (Nogat plan `2026-12-09-koga`): `hydraulik-boundary/1`, its adapters, SFINCS `bnd`/`bzs`/`bca`/`src`/`dis`, the D-Flow FM engine | done, engines not run | branch `feat/boundary-dflowfm`, not merged (2026-12-10). ADR-0013 to ADR-0016, `docs/BOUNDARY.md`. The contract with its adapters and `hydraulik.testing`; `boundary build` and `boundary read`; `model build --boundary`, `--water-level-edge`, `--datum-name`, `--datum-epoch`, `--start`, `--stop` with `--rain` optional, the forced balance in `results read` and `model couple`; D-Flow FM in `engines check` with the recipe in the package; `hydraulik.engines.dflowfm` (`write_model`, `run_model`, `read_results`) in the extra `dflowfm`; one boundary file builds both toy models (`tests/integration/test_boundary_toy_models.py`). No SFINCS and no D-Flow FM on this machine: the live tests `test_boundary_sfincs_live.py` and `test_dflowfm_live.py` and the recipe have never run (Open questions) |
 | Weekly live workflow for the library tests | planned | Next 6; ADR-0005 is written |
 | Phase 2 items that need the author | blocked | see Open questions |
 
@@ -258,9 +259,9 @@ a Python string that holds backslashes.
   (0.05 m, hold time 10 s) are still open in the experiment's README 7.1.
 - May CI pull `deltares/sfincs-cpu` for the weekly live workflow?
 - The Hydrolog hand-off (ADR-0009) has five questions for the author:
-  1. A hydrograph that enters the SFINCS SURFACE (a river that flows into the 2D domain,
-     discharge points `srcfile` and `disfile`) is not built; only the network inflow is
-     (ADR-0009 option C). Do you want the surface variant?
+  1. Answered by Koga H0 (ADR-0014): a discharge of `hydraulik-boundary/1` enters the
+     SFINCS surface at its place (`sfincs.src`, `sfincs.dis`); `boundary build
+     --hydrograph` makes such a file from a Hydrolog node table.
   2. `--inflow` takes one node, like `swmm run`; the library takes a mapping. Should the
      option repeat for several nodes?
   3. Do not give the rain of the catchment that the hydrograph came from to the surface
@@ -286,6 +287,24 @@ a Python string that holds backslashes.
   committing the proof of concept from the worktree (DEV-3.5), and the merge into
   `develop`: the files of the main tree against this branch, and the recommended order,
   are in [docs/plans/2026-10-25-merge-into-develop.md](plans/2026-10-25-merge-into-develop.md).
+- Koga H0 (2026-12-10), for the author:
+  1. Run the two live tests on a machine with the engines: `pytest -m live
+     tests/integration/test_boundary_sfincs_live.py` (SFINCS v2.4.1) and
+     `tests/integration/test_dflowfm_live.py` (D-Flow FM), and build the D-Flow FM image
+     once with the recipe (`build-dflowfm.sh`, 25-35 GB, 3-10 h). Until then the SFINCS
+     boundary files and every D-Flow FM file rest on the engines' sources only.
+  2. `hydraulik-model/1` now lets `rain` be null and `hydraulik-results/1` and
+     `hydraulik-couple/1` gained `balance.forcing`, within `/1`, as `hydraulik-rain/1`
+     renamed fields within `/1` before: Hydraulik is unreleased. Keep `/1`?
+  3. Obserwator's series exports name no datum (v3.9.4): a `request` issue for
+     Obserwator to export the catalog's `sea_level_datum` (plan step O2) is not filed;
+     until then `boundary build --series` needs `--datum-name` and `--datum-epoch`.
+  4. The extra `dflowfm` holds xugrid, as the plan names it, but no code imports it yet
+     (ADR-0016): use it for UGRID products of Koga or drop it.
+  5. D-Flow FM has no command; Koga uses the library. A `model build` for D-Flow FM
+     comes when a person needs one.
+  6. Nogat registry (plan step N): Hydraulik provides `hydraulik-boundary/1`; its branch
+     is `develop` since the merge of `feature/sfincs-swmm`.
 
 ### Decided
 

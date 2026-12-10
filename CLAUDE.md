@@ -2,15 +2,17 @@
 
 ## Project
 
-Hydraulik builds SFINCS flood models from terrain, land cover and design rain,
-runs the external SFINCS engine, and optionally couples it with an EPA SWMM
-sewer network. Profile: `tool` (DEV §1), registry status `research`. Overview:
-[README.md](README.md).
+Hydraulik builds SFINCS flood models from terrain, land cover, design rain and
+boundaries (`hydraulik-boundary/1`, a contract it owns: `docs/BOUNDARY.md`), runs the
+external SFINCS engine, optionally couples it with an EPA SWMM sewer network, and
+writes, runs and reads D-Flow FM 2D models (a library, for Koga). Profile: `tool` (DEV
+§1), registry status `research`. Overview: [README.md](README.md).
 
-SFINCS (GPL-3.0 source, Deltares Freeware binaries and image), `hydromt_sfincs`
-(GPL-3.0) and SWMM are external: Hydraulik is MIT, finds the engines on the
-user's machine and never bundles, installs or redistributes them (ECO-041,
-DEV-13.5). Nothing in this repository imports `hydromt_sfincs`.
+SFINCS (GPL-3.0 source, Deltares Freeware binaries and image), D-Flow FM (AGPL-3.0,
+built by the user with the recipe in `_data/dflowfm`), `hydromt_sfincs` (GPL-3.0) and
+SWMM are external: Hydraulik is MIT, finds the engines on the user's machine and never
+bundles, installs or redistributes them (ECO-041, DEV-13.5). Nothing in this repository
+imports `hydromt_sfincs` or `dfm_tools`.
 
 ## Critical rules
 
@@ -50,7 +52,8 @@ uv run hydraulik commands guide --format agents > AGENTS.md   # and llms.txt
 
 Engines (settings in `nogat.toml` `[hydraulik]` or environment, see README):
 `HYDRAULIK_SFINCS_EXE`, `HYDRAULIK_SFINCS_IMAGE`, `HYDRAULIK_SFINCS_LIBRARY`
-(shared library for the coupling), `HYDRAULIK_KARTOGRAF_EXE`.
+(shared library for the coupling), `HYDRAULIK_DFLOWFM_EXE`, `HYDRAULIK_DFLOWFM_IMAGE`,
+`HYDRAULIK_KARTOGRAF_EXE`.
 
 ## Code map
 
@@ -65,7 +68,11 @@ src/hydraulik/
   cli/{parser,render,messages}.py          argparse CLI generated from the catalog
   agent_guide.py, _data/agents/            AGENTS.md, llms.txt, the block for consumers
   operations/                              functions behind the commands
-  engines/{detect,sfincs,swmm}             find, write, run and read the engines
+  boundary/{model,netcdf,adapters,forcing} hydraulik-boundary/1, producers, engine rules
+  testing.py                               toy boundary files for other projects (DEV-10.6)
+  engines/{detect,tide}                    find the engines; Delft3D's constituent table
+  engines/{sfincs,swmm,dflowfm}            write, run and read each engine
+  _data/dflowfm/                           the recipe that builds the D-Flow FM image
   coupling/                                exchange laws, coupler, balance, diagnostics
   data/                                    Kartograf CLI, Obserwator PMAXTP, Hydrolog rain
   terrain/, model/                         DEM and land cover to model files
@@ -81,6 +88,7 @@ tests/{unit,integration,contract,fixtures}
 | What earlier work found about SFINCS and SWMM | `docs/plans/2026-10-24-sfincs-swmm-extraction.md` |
 | How the commands are used, task by task | `docs/USAGE.md` (its `bash` blocks are run by `tests/contract/test_docs_examples.py`; keep reference tables out, they come from the catalog) |
 | Why a decision was taken | `docs/DECISIONS.md` and `docs/decisions/` |
+| Change the boundary contract or an engine's boundary files | `docs/BOUNDARY.md`, ADR-0013 to ADR-0016, `hydraulik.boundary.forcing` (the rules both engines share) |
 | Add or change a command | `src/hydraulik/catalog/commands.py` (declare it once), then the function in `operations/` and the tests of `tests/contract/` |
 | Change the agent interface | the Nogat standard, AGI §2 to §4 and §7 |
 
@@ -104,8 +112,6 @@ libraries, all optional.
   setting for the author.
 - ERR-3, AGI-4.1: the copies in `schemas/nogat/` come from Nogat commit
   `cc656e7`, because the tag `std-2.1` does not exist yet.
-- DEV-10.6: not applicable, Hydraulik provides no store or file format that
-  another project reads.
 - AGI §5, §6: not applicable, the registry declares no MCP server and no REST API.
 - DOC-4.2: the command index of AGENTS.md points to `commands schema` for each
   command, not to a page of a generated reference.

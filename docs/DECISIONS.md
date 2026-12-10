@@ -17,3 +17,7 @@ Architecture decision records (DOC §8). Each ADR is a file in
 | [ADR-0010](decisions/0010-producer-testing-modules.md) | Test against the testing modules of the producers where they build what Hydraulik reads | accepted | 2026-10-25 |
 | [ADR-0011](decisions/0011-producer-commit-pins.md) | The `rainfall` extra pins the producers' development heads by commit and declares their development range | accepted | 2026-10-25 |
 | [ADR-0012](decisions/0012-provider-attribution.md) | The attribution of provider data travels with the data, from the rain table to every export | accepted | 2026-11-13 |
+| [ADR-0013](decisions/0013-hydraulik-boundary-contract.md) | The boundaries of a model travel as `hydraulik-boundary/1`, a CF NetCDF file Hydraulik owns | accepted | 2026-12-10 |
+| [ADR-0014](decisions/0014-sfincs-boundaries.md) | SFINCS takes its water level and discharges from `hydraulik-boundary/1`, written by Hydraulik | accepted | 2026-12-10 |
+| [ADR-0015](decisions/0015-dflowfm-engine-and-recipe.md) | D-Flow FM is found as SFINCS is, built by a recipe Hydraulik ships and the user runs, pinned to DIMRset_2027.01 | accepted | 2026-12-10 |
+| [ADR-0016](decisions/0016-dflowfm-model-files.md) | D-Flow FM 2D models are written with HYDROLIB-core and MeshKernel from `hydraulik-boundary/1`, run with three checks and read per face | accepted | 2026-12-10 |

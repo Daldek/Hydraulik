@@ -40,6 +40,12 @@ _MESSAGES: Final = {
     ),
 }
 
+_FORCING: Final = {
+    "water_level": "water-level cells",
+    "discharge": "discharge points",
+}
+"""How the notice of a forced run names what forces it."""
+
 
 def locate_results(run: str | os.PathLike[str]) -> tuple[Path, Path | None]:
     """Return the map and the station file of a run.
@@ -146,7 +152,8 @@ def summarise(
     -------
     ResultsDocument
         The grid, the depth statistics, the balance and the stations; the notices
-        carry the flags of the balance.
+        carry the flags of the balance, and ``boundary_forcing`` says why a run forced
+        at its boundary (``balance.forcing``) has no residual or gain flag.
     """
     from hydraulik.engines.sfincs.results import (  # numpy: only when results are read
         depth_statistics,
@@ -177,6 +184,7 @@ def summarise(
             "residual_m3": balance.residual_m3,
             "residual_percent": balance.residual_percent,
             "open_boundary": balance.open_boundary,
+            "forcing": list(balance.forcing),
             "expected_rain_m3": balance.expected_rain_m3,
             "flags": list(balance.flags),
         },
@@ -193,7 +201,18 @@ def summarise(
                 _MESSAGES[flag].format(percent=balance.residual_percent),
             )
         )
-    if balance.open_boundary and not balance.flags:
+    if balance.forcing:
+        what = " and ".join(_FORCING[name] for name in balance.forcing)
+        document.notices.append(
+            notice(
+                "info",
+                "boundary_forcing",
+                f"the model is forced at its boundary ({what}): the water that "
+                "crossed it is not in the map, so the residual is no check of the run "
+                "and raises no flag",
+            )
+        )
+    elif balance.open_boundary and not balance.flags:
         document.notices.append(
             notice(
                 "info",

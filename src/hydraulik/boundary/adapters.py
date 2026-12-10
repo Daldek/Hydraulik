@@ -1,0 +1,896 @@
+"""The producers' files as boundaries: Hydrolog, Obserwator and Oceanolog (ADR-0013).
+
+The producers keep their own formats; each function here reads one of them with the
+standard library and numpy and returns a validated
+:class:`~hydraulik.boundary.model.BoundarySet` with one place. The set records what
+was read: ``source`` and ``history`` in words, ``provenance`` with the format, the
+name and the SHA-256 of every file, and the ``attribution`` the file carries.
+
+========================  ================================  ==========================
+Function                  Format                            Made by
+========================  ================================  ==========================
+:func:`from_hydrograph`   ``hydrolog-hydrograph-csv``       ``hydrolog route network``
+:func:`from_series`       ``obserwator-series-csv``,        ``obserwator series
+                          ``obserwator-series-export/1``    export``
+:func:`from_harmonics`    ``oceanolog-tide-harmonics/1``    ``oceanolog tide
+                                                            harmonics``
+:func:`shift_to_datum`    ``oceanolog-sealevel-datum/1``    ``oceanolog sealevel
+                                                            datum``
+========================  ================================  ==========================
+"""
+
+from __future__ import annotations
+
+import csv
+import hashlib
+import io
+import json
+import math
+import os
+import re
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, replace
+from pathlib import Path
+from types import MappingProxyType
+from typing import Any, Final
+
+import numpy as np
+
+from hydraulik import __version__
+from hydraulik.attribution import Attribution, read_csv_attribution
+from hydraulik.boundary.model import (
+    BoundarySet,
+    Datum,
+    Float,
+    Harmonics,
+    Place,
+    shift_datum,
+    utc_seconds,
+    utc_text,
+)
+from hydraulik.data.tables import read_hydrograph
+from hydraulik.exceptions import InputDataError, InvalidInputError, NotFoundError
+
+__all__ = [
+    "SERIES_VARIABLES",
+    "from_harmonics",
+    "from_hydrograph",
+    "from_series",
+    "shift_to_datum",
+]
+
+
+@dataclass(frozen=True)
+class _Format:
+    """A producer's file format: its id, the reason of a malformed file, the hint."""
+
+    name: str
+    reason: str
+    hint: str
+
+
+_HYDROGRAPH: Final = _Format(
+    "hydrolog-hydrograph-csv",
+    "invalid_hydrograph",
+    "Give a node hydrograph that `hydrolog route network --output-dir` writes "
+    "(hydrolog_node-hydrograph_<id>.csv: time_min, discharge_m3s).",
+)
+_SERIES_HINT: Final = (
+    "Give one variable of one station as `obserwator series export --format csv` "
+    "or `--format json` writes it (--variables sea_level or --variables Q)."
+)
+_SERIES_CSV: Final = _Format("obserwator-series-csv", "invalid_series", _SERIES_HINT)
+_SERIES_JSON: Final = _Format(
+    "obserwator-series-export/1", "invalid_series", _SERIES_HINT
+)
+_HARMONICS: Final = _Format(
+    "oceanolog-tide-harmonics/1",
+    "invalid_harmonics",
+    "Give the result of `oceanolog tide harmonics --json` "
+    "(oceanolog-tide-harmonics/1).",
+)
+_DATUM_SHIFT: Final = _Format(
+    "oceanolog-sealevel-datum/1",
+    "invalid_datum_shift",
+    "Give the result of `oceanolog sealevel datum --json` "
+    "(oceanolog-sealevel-datum/1).",
+)
+
+SERIES_VARIABLES: Final[Mapping[tuple[str, str], str]] = MappingProxyType(
+    {("sea_level", "m"): "water_level", ("Q", "m3/s"): "discharge"}
+)
+"""Obserwator's variables (name, unit) that :func:`from_series` reads, and their
+quantity of the contract; any other is refused."""
+
+_SERIES_FLAGS: Final = ("value", "missing", "no_phenomenon", "accumulated")
+_VALUE_HEADER: Final = re.compile(r"(?P<name>.+?) \[(?P<unit>[^\]]+)\]")
+_NOON_S: Final = 43200.0
+"""A daily mean is placed at 12:00 UTC of its day."""
+
+
+def _bad(path: Path, form: _Format, message: str, **details: Any) -> InputDataError:
+    return InputDataError(
+        f"{path.name}: {message}",
+        details={"path": str(path), **details},
+        hint=form.hint,
+        reason=form.reason,
+    )
+
+
+def _existing(path: str | os.PathLike[str]) -> Path:
+    source = Path(path)
+    if not source.is_file():
+        raise NotFoundError(
+            f"file not found: {source}",
+            details={"path": str(source)},
+            reason="path_missing",
+        )
+    return source
+
+
+def _text(path: Path, form: _Format) -> str:
+    try:
+        return path.read_text(encoding="utf-8-sig")
+    except UnicodeDecodeError as exc:
+        raise _bad(path, form, "not UTF-8 text") from exc
+
+
+def _document(
+    path: Path, form: _Format, text: str | None = None
+) -> tuple[object, Mapping[str, Any]]:
+    """Return the parsed file and its domain part (an envelope's ``result``)."""
+    try:
+        raw = json.loads(_text(path, form) if text is None else text)
+    except json.JSONDecodeError as exc:
+        raise _bad(path, form, f"not a JSON document ({exc})") from exc
+    if not isinstance(raw, Mapping):
+        raise _bad(path, form, "not a JSON object")
+    schema, result = raw.get("schema"), raw.get("result")
+    body: Mapping[str, Any] = raw
+    if (
+        isinstance(schema, str)
+        and schema.endswith("-result/1")
+        and isinstance(result, Mapping)
+    ):
+        body = result
+    if body.get("schema") != form.name:
+        raise _bad(path, form, f"schema is {body.get('schema')!r}, not {form.name!r}")
+    return raw, body
+
+
+def _input(path: Path, form: _Format) -> dict[str, str]:
+    """Return the provenance entry of a file: format, name and SHA-256."""
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    return {"format": form.name, "name": path.name, "sha256": digest}
+
+
+def _provenance(*inputs: dict[str, str]) -> dict[str, Any]:
+    return {"producer": "hydraulik", "version": __version__, "inputs": list(inputs)}
+
+
+def _source(path: Path, form: _Format) -> str:
+    return f"hydraulik {__version__} from {form.name} {path.name}"
+
+
+def _number(value: object) -> float | None:
+    """Return a JSON number as a float; ``None`` for anything else (bool too)."""
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return None
+    return float(value)
+
+
+def from_hydrograph(
+    path: str | os.PathLike[str], *, place: Place, crs: str, start_s: float
+) -> BoundarySet:
+    """Read a node hydrograph of Hydrolog as a discharge boundary.
+
+    The table is the one ``hydrolog route network --output-dir`` writes for every
+    node (``hydrolog_node-hydrograph_<id>.csv``): ``time_min`` (elapsed minutes from
+    0), ``discharge_m3s`` and optionally ``attribution`` and ``terms_notice``.
+
+    Parameters
+    ----------
+    path : path-like
+        The CSV table (format ``hydrolog-hydrograph-csv``).
+    place : Place
+        Where the discharge enters the model.
+    crs : str
+        ``EPSG:<code>`` of the place.
+    start_s : float
+        The UTC instant of minute 0 [s since 1970-01-01T00:00:00Z].
+
+    Returns
+    -------
+    BoundarySet
+        One place, the quantity ``discharge`` at ``start_s`` plus the elapsed times.
+
+    Raises
+    ------
+    NotFoundError
+        If the file does not exist (reason ``path_missing``).
+    InputDataError
+        If it is not such a table or has fewer than two rows (``invalid_hydrograph``).
+    InvalidInputError
+        If the place, the CRS or ``start_s`` break a rule of the contract.
+    """
+    source = _existing(path)
+    if not math.isfinite(start_s):
+        raise InvalidInputError(
+            f"the start of the hydrograph is {start_s}, not a UTC instant",
+            details={"option": "start_s", "value": str(start_s)},
+            reason="invalid_times",
+        )
+    try:
+        hydrograph = read_hydrograph(source)
+    except InputDataError as exc:
+        raise InputDataError(
+            str(exc),
+            details=exc.details,
+            hint=_HYDROGRAPH.hint,
+            reason=_HYDROGRAPH.reason,
+        ) from exc
+    if len(hydrograph.times_s) < 2:
+        raise _bad(source, _HYDROGRAPH, "a boundary needs at least two rows")
+    times_s = start_s + np.asarray(hydrograph.times_s, dtype=np.float64)
+    discharge = np.asarray(hydrograph.discharge_m3s, dtype=np.float64)
+    boundary = BoundarySet(
+        crs=crs,
+        places=(place,),
+        times_s=times_s,
+        series={"discharge": discharge.reshape(-1, 1)},
+        title=f"discharge at {place.name} from the Hydrolog hydrograph {source.name}",
+        source=_source(source, _HYDROGRAPH),
+        history=(
+            (
+                f"read discharge_m3s of {source.name} ({_HYDROGRAPH.name}): "
+                f"{len(times_s)} instants, minute 0 at {utc_text(start_s)}"
+            ),
+        ),
+        attribution=read_csv_attribution(source),
+        provenance=_provenance(_input(source, _HYDROGRAPH)),
+    )
+    boundary.validate()
+    return boundary
+
+
+@dataclass(frozen=True)
+class _Series:
+    """A series as read, before it becomes a boundary."""
+
+    variable: str
+    unit: str
+    times: list[str]
+    values: list[float | None]
+    flags: list[str | None]
+    datum_name: str | None
+    attribution: Attribution
+    form: _Format
+    daily: bool | None = None
+    """Whether the file says its times are days (JSON ``time_unit``); None in CSV."""
+
+
+def _quantity(path: Path, variables: Sequence[tuple[str, str]], form: _Format) -> str:
+    """Return the one variable of the file, refusing any Hydraulik does not read."""
+    accepted = ", ".join(f"{name} [{unit}]" for name, unit in SERIES_VARIABLES)
+    if not variables:
+        raise _bad(path, form, "holds no variable")
+    unknown = [pair for pair in variables if pair not in SERIES_VARIABLES]
+    if unknown:
+        raise InvalidInputError(
+            f"{path.name}: {', '.join(f'{n} [{u}]' for n, u in unknown)} is not a "
+            f"variable of a boundary; accepted: {accepted}",
+            details={
+                "path": str(path),
+                "value": [f"{name} [{unit}]" for name, unit in unknown],
+                "allowed": [f"{name} [{unit}]" for name, unit in SERIES_VARIABLES],
+            },
+            hint=form.hint,
+            reason="unsupported_variable",
+        )
+    if len(variables) > 1:
+        raise _bad(
+            path,
+            form,
+            f"holds {len(variables)} variables; a boundary is read from one",
+        )
+    return variables[0][0]
+
+
+def _read_series_csv(path: Path, text: str) -> _Series:
+    form = _SERIES_CSV
+    rows = list(csv.reader(io.StringIO(text, newline="")))
+    if not rows:
+        raise _bad(path, form, "is empty")
+    header = [cell.strip() for cell in rows[0]]
+    columns = [found for cell in header if (found := _VALUE_HEADER.fullmatch(cell))]
+    variable = _quantity(
+        path, [(found["name"], found["unit"]) for found in columns], form
+    )
+    unit = next(found["unit"] for found in columns)
+    time_column = next((name for name in ("time", "date") if name in header), None)
+    if time_column is None:
+        raise _bad(path, form, "lacks the column time or date")
+    when, value = header.index(time_column), header.index(f"{variable} [{unit}]")
+    flag = header.index(f"{variable}_flag") if f"{variable}_flag" in header else None
+    datum = header.index("sea_level_datum") if "sea_level_datum" in header else None
+    times: list[str] = []
+    values: list[float | None] = []
+    flags: list[str | None] = []
+    names: set[str] = set()
+    for number, row in enumerate(rows[1:], start=2):
+        if not any(cell.strip() for cell in row):
+            continue
+        try:
+            cell = row[value].strip()
+            times.append(row[when].strip())
+            flags.append(None if flag is None else row[flag].strip())
+            if datum is not None and row[datum].strip():
+                names.add(row[datum].strip())
+            reading = float(cell) if cell else None
+        except (IndexError, ValueError):
+            raise _bad(
+                path, form, "a cell is missing or not a number", row=number
+            ) from None
+        if reading is not None and not math.isfinite(reading):
+            raise _bad(path, form, "a value is not finite", row=number)
+        values.append(reading)
+    if len(names) > 1:
+        raise _bad(path, form, f"names several datums: {', '.join(sorted(names))}")
+    return _Series(
+        variable,
+        unit,
+        times,
+        values,
+        flags,
+        next(iter(names), None),
+        read_csv_attribution(path),
+        form,
+    )
+
+
+def _read_series_json(path: Path, text: str) -> _Series:
+    form = _SERIES_JSON
+    raw, body = _document(path, form, text)
+    if body.get("time_unit") not in ("hour", "day"):
+        raise _bad(
+            path, form, f"time_unit is {body.get('time_unit')!r}, not hour or day"
+        )
+    variables, columns = body.get("variables"), body.get("columns")
+    if not isinstance(variables, Mapping) or not isinstance(columns, Mapping):
+        raise _bad(path, form, "lacks variables or columns")
+    units = {
+        str(name): str(spec.get("unit"))
+        for name, spec in variables.items()
+        if isinstance(spec, Mapping)
+    }
+    if len(units) != len(variables):
+        raise _bad(path, form, "a variable has no unit")
+    variable = _quantity(path, list(units.items()), form)
+    time_key = next((key for key in ("time", "date") if key in columns), None)
+    times, readings = columns.get(time_key or "time"), columns.get(variable)
+    flags = columns.get(f"{variable}_flag")
+    if (
+        not isinstance(times, list)
+        or not isinstance(readings, list)
+        or len(readings) != len(times)
+        or not all(isinstance(item, str) for item in times)
+        or (
+            flags is not None
+            and (not isinstance(flags, list) or len(flags) != len(times))
+        )
+    ):
+        raise _bad(
+            path,
+            form,
+            f"columns lacks time (or date) and {variable} of one length",
+        )
+    values: list[float | None] = []
+    for index, item in enumerate(readings):
+        reading = _number(item)
+        if item is not None and (reading is None or not math.isfinite(reading)):
+            raise _bad(
+                path, form, f"{variable} has a value that is not a number", index=index
+            )
+        values.append(reading)
+    datum = body.get("sea_level_datum", body.get("datum"))
+    if datum is not None and not isinstance(datum, str):
+        raise _bad(path, form, "the datum is not a name")
+    return _Series(
+        variable,
+        units[variable],
+        [str(item) for item in times],
+        values,
+        [
+            None if item is None else str(item)
+            for item in (flags or [None] * len(times))
+        ],
+        datum or None,
+        Attribution.from_document(raw),
+        form,
+        body["time_unit"] == "day",
+    )
+
+
+def _series_values(path: Path, series: _Series) -> Float:
+    """Return the values, NaN where the flag or an empty cell says missing."""
+    form = series.form
+    out = np.full(len(series.values), np.nan)
+    for index, (value, flag) in enumerate(
+        zip(series.values, series.flags, strict=True)
+    ):
+        if flag is not None and flag not in _SERIES_FLAGS:
+            raise _bad(path, form, f"the flag {flag!r} is unknown", index=index)
+        if flag == "accumulated":
+            raise _bad(
+                path,
+                form,
+                f"value {index + 1} is accumulated over several periods, not one",
+                index=index,
+            )
+        if (flag == "missing") != (value is None) and flag is not None:
+            raise _bad(
+                path,
+                form,
+                f"value {index + 1} disagrees with its flag {flag}",
+                index=index,
+            )
+        if value is not None:
+            out[index] = value
+    return out
+
+
+def _series_times(path: Path, series: _Series) -> tuple[Float, bool]:
+    """Return the UTC instants and whether they are daily dates (placed at noon)."""
+    form = series.form
+    daily = {len(text) == 10 for text in series.times}
+    if len(daily) > 1:
+        raise _bad(path, form, "mixes dates and instants")
+    is_daily = daily == {True}
+    if series.daily is not None and series.daily != is_daily:
+        raise _bad(path, form, "the times do not have the form time_unit says")
+    times = np.empty(len(series.times))
+    for index, text in enumerate(series.times):
+        try:
+            seconds = utc_seconds(text, option="time")
+        except InvalidInputError as exc:
+            raise _bad(path, form, str(exc), index=index) from exc
+        times[index] = seconds + _NOON_S if is_daily else seconds
+    if np.any(np.diff(times) <= 0.0):
+        raise _bad(path, form, "the times do not increase")
+    return times, is_daily
+
+
+def from_series(
+    path: str | os.PathLike[str],
+    *,
+    place: Place,
+    crs: str,
+    datum: Datum | None = None,
+) -> BoundarySet:
+    """Read a station series that Obserwator exported as a boundary.
+
+    The layout is chosen by content: a JSON object is ``obserwator-series-export/1``
+    (bare or the ``result`` of an ``obserwator-result/1`` envelope), anything else the
+    CSV of ``obserwator series export --format csv`` (UTF-8 with or without BOM, CRLF
+    or LF; a ``time`` or ``date`` column, ``<V> [<unit>]``, optionally ``<V>_flag``;
+    other columns are ignored). The file holds exactly one variable of
+    :data:`SERIES_VARIABLES`: ``sea_level`` [m] becomes ``water_level``, ``Q`` [m3/s]
+    ``discharge``. An instant is UTC as given; a daily date (``YYYY-MM-DD``), the mean
+    of its day, is placed at 12:00 UTC of that day. A missing value (empty, null or
+    flagged ``missing``) stays NaN in the series.
+
+    Obserwator's exports name no datum, so a water level needs ``datum`` from the
+    caller (the gauge's ``sea_level_datum`` in Obserwator's catalog and its epoch);
+    a file that names its datum (``sea_level_datum`` column or key, or ``datum``)
+    must agree with it by name.
+
+    Parameters
+    ----------
+    path : path-like
+        The CSV or JSON file.
+    place : Place
+        The gauge's place in the model.
+    crs : str
+        ``EPSG:<code>`` of the place.
+    datum : Datum or None, optional
+        The datum of a water level; refused with a discharge.
+
+    Returns
+    -------
+    BoundarySet
+        One place, the quantity ``water_level`` or ``discharge``.
+
+    Raises
+    ------
+    NotFoundError
+        If the file does not exist (reason ``path_missing``).
+    InputDataError
+        If it is not such an export, holds several variables, an unknown or
+        ``accumulated`` flag, times that do not increase or fewer than two values
+        (``invalid_series``).
+    InvalidInputError
+        If the variable is not one of :data:`SERIES_VARIABLES`
+        (``unsupported_variable``), a water level has no ``datum``
+        (``datum_missing``), the file names another datum (``datum_mismatch``), a
+        discharge is given a datum (``option_not_applicable``), or the place or the
+        CRS break a rule of the contract.
+    """
+    source = _existing(path)
+    text = _text(source, _SERIES_CSV)
+    series = (
+        _read_series_json(source, text)
+        if text.lstrip().startswith("{")
+        else _read_series_csv(source, text)
+    )
+    form = series.form
+    quantity = SERIES_VARIABLES[(series.variable, series.unit)]
+    values = _series_values(source, series)
+    if int(np.isfinite(values).sum()) < 2:
+        raise _bad(source, form, "a boundary needs at least two values")
+    times_s, is_daily = _series_times(source, series)
+    _series_datum(source, quantity, datum, series.datum_name)
+    missing = int(np.isnan(values).sum())
+    placed = "; daily means placed at 12:00 UTC" if is_daily else ""
+    boundary = BoundarySet(
+        crs=crs,
+        places=(place,),
+        times_s=times_s,
+        series={quantity: values.reshape(-1, 1)},
+        datum=datum,
+        title=f"{quantity} at {place.name} from the Obserwator series {source.name}",
+        source=_source(source, form),
+        history=(
+            (
+                f"read {series.variable} [{series.unit}] of {source.name} "
+                f"({form.name}) as {quantity}: {len(values)} instants, {missing} "
+                f"missing{placed}"
+            ),
+        ),
+        attribution=series.attribution,
+        provenance=_provenance(_input(source, form)),
+    )
+    boundary.validate()
+    return boundary
+
+
+def _series_datum(
+    path: Path, quantity: str, datum: Datum | None, named: str | None
+) -> None:
+    if quantity != "water_level":
+        if datum is not None:
+            raise InvalidInputError(
+                f"{path.name} holds {quantity}; a datum belongs to a water level",
+                details={"option": "datum_name", "path": str(path)},
+                reason="option_not_applicable",
+            )
+        return
+    if datum is None:
+        raise InvalidInputError(
+            f"{path.name}: Obserwator's export names no datum; give the datum of the "
+            "sea level and its epoch",
+            details={"option": "datum_name", "path": str(path)},
+            hint="Give the gauge's sea_level_datum from Obserwator's station "
+            "catalog and its epoch.",
+            reason="datum_missing",
+        )
+    if named is not None and named != datum.name:
+        raise InvalidInputError(
+            f"{path.name} is on {named}, not on {datum.name}",
+            details={"path": str(path), "datums": [named, datum.name]},
+            hint="Give the datum the file names, or shift it with "
+            "`oceanolog sealevel datum`.",
+            reason="datum_mismatch",
+        )
+
+
+def from_harmonics(
+    path: str | os.PathLike[str],
+    *,
+    place: Place,
+    crs: str,
+    datum_epoch: str,
+    significant_only: bool = True,
+    constituents: Sequence[str] | None = None,
+) -> BoundarySet:
+    """Read the tidal constituents of Oceanolog as a harmonic water level.
+
+    The document is ``oceanolog-tide-harmonics/1``, bare or the ``result`` of an
+    ``oceanolog-result/1`` envelope, with exactly one analysis. Amplitudes and
+    Greenwich phase lags (UTC) are taken as given, the mean level Z0 is the
+    analysis's ``mean_m`` on ``series_datum``. A linear trend of the analysis is not
+    represented: when it is not zero, ``history`` records it.
+
+    Parameters
+    ----------
+    path : path-like
+        The JSON document.
+    place : Place
+        The gauge's place in the model.
+    crs : str
+        ``EPSG:<code>`` of the place.
+    datum_epoch : str
+        The epoch of the document's ``series_datum``.
+    significant_only : bool, optional
+        Keep only the constituents the analysis marks ``significant`` (default);
+        ignored with ``constituents``.
+    constituents : sequence of str or None, optional
+        The constituents to keep, in this order, named as in the document.
+
+    Returns
+    -------
+    BoundarySet
+        One place, kind ``harmonic``, on ``Datum(series_datum, datum_epoch)``.
+
+    Raises
+    ------
+    NotFoundError
+        If the file does not exist (reason ``path_missing``).
+    InputDataError
+        If it is not such a document, a constituent is malformed or named twice
+        (``invalid_harmonics``), it names no ``series_datum`` (``datum_missing``) or
+        no constituent is significant (``no_constituents``).
+    InvalidInputError
+        If it holds several analyses (``several_analyses``), ``constituents`` names
+        one the analysis lacks (``unknown_constituent``) or one twice
+        (``duplicate_constituent``), or the place, the CRS or the epoch break a rule
+        of the contract.
+    """
+    source = _existing(path)
+    form = _HARMONICS
+    raw, body = _document(source, form)
+    analyses = body.get("analyses")
+    if not isinstance(analyses, list) or not analyses:
+        raise _bad(source, form, "holds no analysis")
+    if len(analyses) > 1:
+        raise InvalidInputError(
+            f"{source.name} holds {len(analyses)} analyses; a boundary takes one",
+            details={"path": str(source), "value": len(analyses)},
+            hint="Run `oceanolog tide harmonics --periods record`.",
+            reason="several_analyses",
+        )
+    analysis = analyses[0]
+    if not isinstance(analysis, Mapping):
+        raise _bad(source, form, "the analysis is not an object")
+    series_datum = body.get("series_datum")
+    if not isinstance(series_datum, str) or not series_datum.strip():
+        raise InputDataError(
+            f"{source.name}: the analysis names no series_datum",
+            details={"path": str(source)},
+            hint="Run `oceanolog tide harmonics --series-datum <the gauge's datum>`.",
+            reason="datum_missing",
+        )
+    mean_m = _number(analysis.get("mean_m"))
+    trend = _number(analysis.get("trend_m_per_day"))
+    if mean_m is None or trend is None:
+        raise _bad(source, form, "the analysis lacks mean_m or trend_m_per_day")
+    table = _constituents(source, analysis.get("constituents"))
+    chosen = _choose(source, table, significant_only, constituents)
+    amplitude_m = np.array([[table[name][0] for name in chosen]])
+    phase_deg = np.array([[table[name][1] for name in chosen]])
+    station = (
+        f"station {body['station']}, " if isinstance(body.get("station"), str) else ""
+    )
+    history = [
+        f"read {len(chosen)} constituents and the mean level of {source.name} "
+        f"({form.name}, {station}{analysis.get('first_time')} to "
+        f"{analysis.get('last_time')})"
+    ]
+    if trend != 0.0:
+        history.append(
+            f"the trend of the analysis, {trend:+.6g} m/day, is not represented "
+            "and was not applied"
+        )
+    boundary = BoundarySet(
+        crs=crs,
+        places=(place,),
+        times_s=np.empty(0),
+        series={},
+        datum=Datum(series_datum, datum_epoch),
+        harmonics=Harmonics(tuple(chosen), amplitude_m, phase_deg, np.array([mean_m])),
+        title=f"tide at {place.name} from the Oceanolog harmonics {source.name}",
+        source=_source(source, form),
+        history=tuple(history),
+        attribution=Attribution.from_document(raw),
+        provenance=_provenance(_input(source, form)),
+    )
+    boundary.validate()
+    return boundary
+
+
+def _constituents(path: Path, items: object) -> dict[str, tuple[float, float, bool]]:
+    """Return amplitude [m], phase [deg] and significance by constituent name."""
+    form = _HARMONICS
+    if not isinstance(items, list):
+        raise _bad(path, form, "the analysis lacks constituents")
+    table: dict[str, tuple[float, float, bool]] = {}
+    for index, item in enumerate(items):
+        if not isinstance(item, Mapping):
+            raise _bad(path, form, f"constituent {index + 1} is not an object")
+        name, significant = item.get("name"), item.get("significant")
+        amplitude, phase = (
+            _number(item.get("amplitude_m")),
+            _number(item.get("phase_deg")),
+        )
+        if (
+            not isinstance(name, str)
+            or not name
+            or not isinstance(significant, bool)
+            or amplitude is None
+            or phase is None
+            or not (math.isfinite(amplitude) and math.isfinite(phase))
+            or amplitude < 0.0
+        ):
+            raise _bad(
+                path,
+                form,
+                f"constituent {index + 1} lacks a name, amplitude_m, phase_deg or "
+                "significant",
+            )
+        if name in table:
+            raise _bad(path, form, f"the constituent {name} is given twice")
+        table[name] = (amplitude, phase, significant)
+    return table
+
+
+def _choose(
+    path: Path,
+    table: Mapping[str, tuple[float, float, bool]],
+    significant_only: bool,
+    constituents: Sequence[str] | None,
+) -> list[str]:
+    """Return the names to keep: those asked for, else all or the significant."""
+    if constituents is not None:
+        names = list(constituents)
+        unknown = [name for name in names if name not in table]
+        if unknown:
+            raise InvalidInputError(
+                f"{path.name}: the analysis has no {', '.join(unknown)}",
+                details={
+                    "option": "constituents",
+                    "value": unknown,
+                    "allowed": list(table),
+                    "path": str(path),
+                },
+                reason="unknown_constituent",
+            )
+        repeated = sorted({name for name in names if names.count(name) > 1})
+        if repeated:
+            raise InvalidInputError(
+                f"the constituents {', '.join(repeated)} are asked for twice",
+                details={"option": "constituents", "value": repeated},
+                reason="duplicate_constituent",
+            )
+        if not names:
+            raise InvalidInputError(
+                "no constituent is asked for",
+                details={"option": "constituents"},
+                reason="no_constituents",
+            )
+        return names
+    names = [
+        name
+        for name, (_, _, significant) in table.items()
+        if significant or not significant_only
+    ]
+    if not names:
+        raise InputDataError(
+            f"{path.name}: no constituent is "
+            f"{'significant' if significant_only else 'given'}",
+            details={"path": str(path)},
+            hint="Take every constituent (significant_only=False), name those to "
+            "keep (constituents) or run `oceanolog tide harmonics` on a longer "
+            "series.",
+            reason="no_constituents",
+        )
+    return names
+
+
+def shift_to_datum(boundary: BoundarySet, path: str | os.PathLike[str]) -> BoundarySet:
+    """Move the water level of a boundary to the datum of an Oceanolog result.
+
+    The document is ``oceanolog-sealevel-datum/1``, bare or the ``result`` of an
+    ``oceanolog-result/1`` envelope. Its ``shift_m`` is added to every level (or to
+    the mean level of harmonics). The new datum is the document's ``datum``; its
+    epoch the reference years (``2023`` or ``2022-2023``) for the rule
+    ``reference_years``, the boundary's own epoch for the rule ``shift``.
+
+    Parameters
+    ----------
+    boundary : BoundarySet
+        A set with a water level on the document's ``series_datum``.
+    path : path-like
+        The JSON document.
+
+    Returns
+    -------
+    BoundarySet
+        A copy on the new datum; ``history`` says why, ``provenance`` lists the
+        document and ``attribution`` adds its lines.
+
+    Raises
+    ------
+    NotFoundError
+        If the file does not exist (reason ``path_missing``).
+    InputDataError
+        If it is not such a document (``invalid_datum_shift``) or names no
+        ``series_datum`` (``datum_missing``).
+    InvalidInputError
+        If the boundary has no water level (``datum_without_water_level``) or is not
+        on the document's ``series_datum`` (``datum_mismatch``).
+    """
+    source = _existing(path)
+    form = _DATUM_SHIFT
+    raw, body = _document(source, form)
+    if boundary.datum is None:
+        raise InvalidInputError(
+            "only a water level is shifted to another datum",
+            details={"path": str(source)},
+            reason="datum_without_water_level",
+        )
+    series_datum, name = body.get("series_datum"), body.get("datum")
+    rule, shift_m = body.get("datum_rule"), _number(body.get("shift_m"))
+    if not isinstance(name, str) or not name.strip():
+        raise _bad(source, form, "names no output datum")
+    if shift_m is None or not math.isfinite(shift_m):
+        raise _bad(source, form, "shift_m is not a number")
+    if not isinstance(series_datum, str) or not series_datum.strip():
+        raise InputDataError(
+            f"{source.name}: names no series_datum, so the levels it shifts are on "
+            "an unknown datum",
+            details={"path": str(source)},
+            hint="Run `oceanolog sealevel datum --series-datum <the gauge's datum>`.",
+            reason="datum_missing",
+        )
+    if series_datum != boundary.datum.name:
+        raise InvalidInputError(
+            f"{source.name} shifts levels on {series_datum}; the boundary is on "
+            f"{boundary.datum.label}",
+            details={
+                "path": str(source),
+                "datums": [series_datum, boundary.datum.name],
+            },
+            hint="Give the result of `oceanolog sealevel datum` for the boundary's "
+            "datum.",
+            reason="datum_mismatch",
+        )
+    epoch = _epoch(source, body, rule, boundary.datum)
+    shifted = shift_datum(
+        boundary,
+        to=Datum(name, epoch),
+        shift_m=shift_m,
+        why=f"{source.name} ({form.name}, datum_rule {rule})",
+    )
+    inputs = list(boundary.provenance.get("inputs", []))
+    shifted = replace(
+        shifted,
+        attribution=Attribution.of(
+            boundary.attribution, Attribution.from_document(raw)
+        ),
+        provenance={
+            **_provenance(),
+            **boundary.provenance,
+            "inputs": [*inputs, _input(source, form)],
+        },
+    )
+    shifted.validate()
+    return shifted
+
+
+def _epoch(path: Path, body: Mapping[str, Any], rule: object, datum: Datum) -> str:
+    """Return the epoch of the output datum: the reference years, or the input's."""
+    if rule == "shift":
+        return datum.epoch
+    if rule != "reference_years":
+        raise _bad(
+            path, _DATUM_SHIFT, f"datum_rule is {rule!r}, not reference_years or shift"
+        )
+    first, last = body.get("first_year"), body.get("last_year")
+    if (
+        isinstance(first, bool)
+        or isinstance(last, bool)
+        or not isinstance(first, int)
+        or not isinstance(last, int)
+        or last < first
+    ):
+        raise _bad(path, _DATUM_SHIFT, "the reference years are not two years in order")
+    return f"{first}" if first == last else f"{first}-{last}"

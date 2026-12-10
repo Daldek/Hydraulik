@@ -20,6 +20,7 @@ from hydraulik.catalog.dispatch import (
     validate_command,
 )
 from hydraulik.documents import (
+    BoundaryDocument,
     CommandsDocument,
     ConfigDocument,
     CoupleDocument,
@@ -36,6 +37,7 @@ from hydraulik.documents import (
     TerrainDocument,
 )
 from hydraulik.exceptions import HydraulikError
+from hydraulik.operations.boundary import build_boundary, read_boundary
 from hydraulik.operations.build import build_model
 from hydraulik.operations.config import show_config
 from hydraulik.operations.couple import couple_model
@@ -48,6 +50,7 @@ from hydraulik.operations.swmm import run_network
 from hydraulik.operations.terrain import download_terrain
 
 __all__ = [
+    "BoundaryDocument",
     "CommandsDocument",
     "ConfigDocument",
     "CoupleDocument",
@@ -64,6 +67,7 @@ __all__ = [
     "SwmmDocument",
     "TerrainDocument",
     "__version__",
+    "build_boundary",
     "build_model",
     "build_rainfall",
     "check_command",
@@ -73,6 +77,7 @@ __all__ = [
     "download_terrain",
     "export_results",
     "list_commands",
+    "read_boundary",
     "read_results",
     "render_guide",
     "run_command",
