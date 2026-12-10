@@ -23,7 +23,7 @@
 | End-to-end chain test (`tests/integration/test_terrain_to_model.py`) | done | a fake Kartograf delivers a real GeoTIFF, GeoPackage and soil raster; then the real commands `terrain download`, `rainfall build`, `model build` (land cover, soil groups, stations), `model run`, `results export`; the build is in the gate, the run is `live`; on SFINCS v2.4.1 and `main` the infiltration of each half of the catchment is the SCS equation of its curve number (51.4 and 6.0 mm of 100 mm; 286.9 m3 in all, 286.9 expected) and the balance closes (0.002 %) |
 | SFINCS BMI wrapper, coupler, command `model couple` (`engines/sfincs/{bmi,layout}.py`, `coupling/{coupler,worker,process}.py`, `operations/couple.py`) | done | ADR-0005; the coupled run is a worker process; live tests on the local `libsfincs` of SFINCS v2.4.1 (`ms`) and `main` (`m3s`); a wrong unit is flagged by the balance |
 | Hydrolog hand-off: the tables of `hydrolog route network` as the inflow of `swmm run` and `model couple` (`--inflow`, `--inflow-node`) | done | ADR-0009; a fixture made by the real command (`tests/fixtures/hydrolog`), tests on the real SWMM, a live test that makes the tables again, and a live coupled run on both local SFINCS builds: 279 m3 fill a 0.15 m pipe until the manhole floods, the street holds 0.44 m, the balance closes (-0.23 %); contract tests against `hydrolog.testing` (ADR-0010) run in the gate |
-| Producer pins of the `rainfall` extra | done | ADR-0011: Hydrolog `759d7ef0` (`develop`) and Obserwator `f9f4ee79` (`develop`, 3.0.0.dev0; IMGWTools before ECO-057, ADR-0011 erratum 3), the Nogat release set `candidate-2` (Nogat `587c909`, `ecosystem.py set apply`), by commit in `[tool.uv.sources]`, ranges `>=1.0.0.dev0,<2` and `obserwator>=3.0.0.dev0,<4` (REL-5.6); both commits are on GitHub, the tags replace them (Next 8). On `candidate-2` (2026-11-10) the tests of the rainfall, land cover, model build, Hydrolog hand-off and contract modules: 262 passed, 1 skipped; the water class follows Hydrolog's CN 98. Gate on the earlier IMGWTools pin `4faf884` (2026-10-25): 822 passed, 1 skipped (the python blocks of USAGE, none exist), 17 live deselected; `pytest -m live`: the Hydrolog test passed against the earlier pin `6bf2c5f` (tables equal the fixture of 10f8c44), 16 skip (SFINCS, `libsfincs` and Kartograf are not on this machine) |
+| Producer pins of the `rainfall` extra | done | ADR-0011 erratum 4 (2026-12-10): the release tags Hydrolog `v0.14.0` and Obserwator `v3.9.4` in `[tool.uv.sources]` (REL-5.1), ranges `hydrolog>=0.14.0,<0.15` and `obserwator>=3.9.4,<4`; Hydrolog's names since 0.12.0 (`BlockHyetograph`, `TriangularHyetograph`, `BetaHyetograph`, `EulerIIHyetograph`, `precip hyetograph`) and Hydraulik's own `--hyetograph-type`, `--hyetograph`; `euler_ii` from the PMAXTP curve; the Hydrolog fixtures recorded again from v0.14.0 |
 | `docs/USAGE.md`, the README links, the last review | done | the task guide with offline examples run by `tests/contract/test_docs_examples.py`; README links absolute; no `TODO`, stub or alias left; three definitions without a caller removed; the agent surfaces are English whatever `LANG` is; `--inp` run live on both SFINCS builds; gate on a clean clone |
 | Field run on a real catchment (Kamiennik, 37.22 km2, 2026-11-01/02) | done | Next 9: runs 1 to 3 done; run 3 (24 h, p = 1 %) is in Hydrograf production as `sfincs-kamiennik-24h-p1` (the 12 h result removed); compared with Hydrolog and ISOK MZP; eight findings for `model build`, `model run`, `results` and `rainfall build`, none fixed in the code yet |
 | Provider attribution (`attribution.py`, every command that writes provider data) | done | ADR-0012, Nogat DEV §20 / ECO-060 (2026-11-13), amended by ECO-065: a PMAXTP rain carries PS, PP, the monograph and the terms line RK („Regulamin danych PMAXTP: …”) in the result fields `attribution` and `terms_notice`, the trailing CSV columns, `ATTRIBUTION.txt` of the model, run and network-run directories and the GeoTIFF tags; Hydrolog and Obserwator documents and inflow tables pass their lines on, read without the retired H and N and with the old „Regulamin: …” lines in their new form. Not in this repository: the Kamiennik run 3 already in Hydrograf production (`sfincs-kamiennik-24h-p1`) was made before this and carries no attribution; Hydrograf shows it |
@@ -101,15 +101,10 @@ a Python string that holds backslashes.
       show`, `engines check` and the error document print English with `LANG=pl_PL` and
       no `HYDRAULIK_LANG` (Polish only in `i18n.pl` of the catalog and in human output,
       which defaults to `pl`); the gate passes on a clean clone.
-8. **Resolving the pins** (ADR-0011). The `rainfall` extra pins Hydrolog
-   `759d7ef0e99b654c4aff172d69439a6d8df42db2` (`develop`) and Obserwator
-   `f9f4ee7927ba520d3e82d3e289872090ae24e2ec` (`develop`), the Nogat release set
-   `candidate-2`, in
-   `[tool.uv.sources]`; both commits are on GitHub, so `uv lock`, `uv sync --locked`, the CI
-   jobs and a Docker build resolve them without a local git cache. When the tags exist, the
-   release pull request narrows the ranges to `>=1.0.0,<2` and `>=3.0.0,<4`, replaces the two
-   source entries with the tags (or removes them), runs `uv lock` and the gate, and records
-   the fixtures again if the producers changed them.
+8. **Resolving the pins**: done on 2026-12-10 (ADR-0011 erratum 4). The `rainfall` extra
+   pins the tags Hydrolog `v0.14.0` and Obserwator `v3.9.4`; the next release of either
+   producer is taken by moving the tag and the range together, then `uv lock`, the gate
+   and, when the producer changed a format, the fixtures recorded again.
 9. **Findings of the first field run (Kamiennik, 2026-11-01/02).** The catchment of the
    Kamiennik above segment 21911 of Hydrograf (37.22 km2; the dam of the Świerzawa
    reservoir has no bottom outlet in the model, the author's decision), the 5 m NMT from
@@ -251,9 +246,10 @@ a Python string that holds backslashes.
   new commands follow that and have Polish reason texts. Open: in Polish human output
   the hint and the notices stay English (ECO-042 wants the hint in the language of the
   message); a Polish table for hints and notice codes would close it.
-- `rainfall build` names its options after `hydrolog precip hietogram` (`hietogram_type`,
-  `total_mm`, `duration_min`, `timestep_min`, `alpha`, `beta`, `peak_position`) and
-  `obserwator pmaxtp fetch` (`latitude`, `longitude`, `method`), by AGI-1.2.
+- `rainfall build` names its options after `hydrolog precip hyetograph`
+  (`hyetograph_type`, `total_mm`, `duration_min`, `timestep_min`, `alpha`, `beta`,
+  `peak_position`) and `obserwator pmaxtp fetch` (`latitude`, `longitude`, `method`), by
+  AGI-1.2.
 - `hydromt_sfincs` and subgrid: the writer here is regular-grid only (ADR-0004);
   decide whether an optional adapter extra follows.
 - Which SFINCS build does the coupling target? The release v2.4.1 and the pinned
