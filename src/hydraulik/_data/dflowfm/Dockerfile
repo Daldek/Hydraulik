@@ -16,6 +16,7 @@
 #   docker build --target runtime -t hydraulik/dflowfm:dimrset_2027.01 .
 #   docker run --rm --user "$(id -u):$(id -g)" -v "$PWD":/data hydraulik/dflowfm:dimrset_2027.01 \
 #       dflowfm --autostartstop model.mdu
+#   (under rootless Docker leave out --user; see NOTES.txt, Run convention)
 
 ARG BASE_IMAGE=almalinux:8
 ARG DELFT3D_TAG=DIMRset_2027.01

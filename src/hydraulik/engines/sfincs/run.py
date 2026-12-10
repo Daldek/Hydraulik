@@ -19,7 +19,6 @@ import os
 import re
 import secrets
 import subprocess
-import sys
 import threading
 import time
 from collections import deque
@@ -28,7 +27,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
-from hydraulik.engines.detect import SfincsInstall
+from hydraulik.engines.detect import SfincsInstall, docker_user_options
 from hydraulik.exceptions import EngineError, InvalidInputError
 
 __all__ = ["LOG_TAIL_LINES", "SfincsRunInfo", "run_sfincs"]
@@ -65,13 +64,6 @@ class SfincsRunInfo:
     log_tail: str
 
 
-def _container_user() -> list[str]:
-    """Return ``--user uid:gid`` so that the files of the run belong to the caller."""
-    if sys.platform == "win32":  # no uid or gid: Docker Desktop maps the owner
-        return []
-    return ["--user", f"{os.getuid()}:{os.getgid()}"]
-
-
 def _command(
     install: SfincsInstall, directory: Path, threads: int | None, container: str
 ) -> list[str]:
@@ -85,7 +77,7 @@ def _command(
             reason="image_missing",
         )
     command = [*install.command, "run", "--rm", "--name", container]
-    command += ["-v", f"{directory}:/data", *_container_user()]
+    command += ["-v", f"{directory}:/data", *docker_user_options(install.rootless)]
     if threads is not None:
         command += ["-e", f"OMP_NUM_THREADS={threads}"]
     command.append(install.image)

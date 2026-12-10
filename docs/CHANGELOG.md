@@ -350,6 +350,13 @@ follows [Semantic Versioning](https://semver.org/).
   meshkernel call; the tests make that call first on macOS. The dependency audit skips
   every ecosystem package that comes from git (Meteorolog had no hash), as the Nogat
   template does. `mypy` on Windows narrows `os.getuid` and `os.getgid` by `sys.platform`.
+- Under rootless Docker, SFINCS and D-Flow FM images ran with `--user <uid>:<gid>`, which
+  the daemon maps to a subordinate uid that cannot use the mounted model directory:
+  `dflowfm` hung without output until the timeout. Detection asks `docker info` whether
+  the daemon is rootless (`name=rootless`), keeps it as `rootless` of `SfincsInstall` and
+  `DflowfmInstall` and says so in the detail of `engines check`; a rootless daemon runs
+  the container without `--user`, as its root is already the caller. The recipe's run
+  convention (`NOTES.txt`) names the exception.
 - The D-Flow FM results reader took the EPSG code from the value of
   `projected_coordinate_system`, which a map of DIMRset_2027.01 leaves unwritten, so
   `epsg` was `None` for every real run; it reads the attribute `epsg`. The fake map of the

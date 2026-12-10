@@ -24,7 +24,6 @@ import os
 import secrets
 import shutil
 import subprocess
-import sys
 import threading
 import time
 from collections import deque
@@ -35,7 +34,7 @@ from typing import Final
 import numpy as np
 
 from hydraulik._optional import require
-from hydraulik.engines.detect import DflowfmInstall
+from hydraulik.engines.detect import DflowfmInstall, docker_user_options
 from hydraulik.engines.dflowfm.layout import (
     DIA_ERROR_PREFIXES,
     OUTPUT_PREFIX,
@@ -100,13 +99,6 @@ class DflowfmRunInfo:
     log_tail: str
 
 
-def _container_user() -> list[str]:
-    """Return ``--user uid:gid`` so that the files of the run belong to the caller."""
-    if sys.platform == "win32":  # no uid or gid: Docker Desktop maps the owner
-        return []
-    return ["--user", f"{os.getuid()}:{os.getgid()}"]
-
-
 def _command(
     install: DflowfmInstall,
     directory: Path,
@@ -123,7 +115,8 @@ def _command(
             details={"option": "dflowfm.image"},
             reason="image_missing",
         )
-    command = [*install.command, "run", "--rm", "--name", container, *_container_user()]
+    command = [*install.command, "run", "--rm", "--name", container]
+    command += docker_user_options(install.rootless)
     command += ["-v", f"{directory}:/data", "-w", "/data"]
     if threads is not None:
         command += ["-e", f"OMP_NUM_THREADS={threads}"]

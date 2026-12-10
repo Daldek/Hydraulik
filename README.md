@@ -90,6 +90,10 @@ them and says what is missing:
 | SWMM | the `swmm` extra (`pyswmm`, with `swmm-toolkit`) | BSD-2-Clause, CC0-1.0 and MIT or Apache-2.0 |
 | `hydromt_sfincs` | not used by Hydraulik; install it yourself if you build subgrid models with it | GPL-3.0 |
 
+A Docker image runs with `--user <uid>:<gid>` of the caller so that the results are
+yours; under rootless Docker (`docker info` lists `name=rootless`) the container keeps
+its root, which the daemon already maps to you. `engines check` says which it found.
+
 ## Quick start
 
 ```bash

@@ -89,6 +89,11 @@ name relative to it. Run as your own user so that the results are owned by you:
 
 If the MDU file sits in a subdirectory, add --workdir /data/<subdir>.
 
+Rootless Docker (docker info lists name=rootless under Security Options) is the exception:
+leave out --user. The root of the container is already you there, and any other uid maps to
+a subordinate uid that cannot use the mounted directory (dflowfm then hangs without output).
+Hydraulik detects this and runs the container without --user.
+
 - --autostartstop loads the MDU, runs the simulation and exits. Without it (and without
   AutoStart in the MDU) the command-line build only loads the model and exits.
 - One process, no MPI: just start dflowfm (no mpirun). MPI is only initialised when MPI

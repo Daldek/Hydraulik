@@ -293,6 +293,9 @@ a Python string that holds backslashes.
      `tests/integration/test_dflowfm_live.py` (D-Flow FM), and build the D-Flow FM image
      once with the recipe (`build-dflowfm.sh`, 25-35 GB, 3-10 h). Until then the SFINCS
      boundary files and every D-Flow FM file rest on the engines' sources only.
+     2026-12-11: `test_dflowfm_live.py` passes on the image built by the recipe, under
+     rootless Docker (branch `fix/rootless-docker-user`: no `--user` there, and the
+     reader takes the EPSG code from the attribute `epsg` of the map).
   2. `hydraulik-model/1` now lets `rain` be null and `hydraulik-results/1` and
      `hydraulik-couple/1` gained `balance.forcing`, within `/1`, as `hydraulik-rain/1`
      renamed fields within `/1` before: Hydraulik is unreleased. Keep `/1`?

@@ -25,6 +25,11 @@ def _script(path: Path, body: str) -> str:
     return str(path)
 
 
+_ROOTLESS = ["name=seccomp,profile=builtin", "name=rootless", "name=cgroupns"]
+"""The security options that ``docker info`` lists for a rootless daemon."""
+_ROOTFUL = ["name=apparmor", "name=seccomp,profile=builtin", "name=cgroupns"]
+
+
 @posix_only
 def test_sfincs_executable_from_the_setting_reports_the_banner_version(
     tmp_path: Path,
@@ -80,12 +85,27 @@ def test_nothing_found_says_that_hydraulik_installs_nothing(
 
 
 @posix_only
+@pytest.mark.parametrize(
+    ("info", "rootless"),
+    [(_ROOTLESS, True), (_ROOTFUL, False), (None, False)],
+    ids=["rootless", "rootful", "info-fails"],
+)
 def test_a_docker_image_that_is_present_is_found_without_being_pulled(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    info: list[str] | None,
+    rootless: bool,
 ) -> None:
     docker = _script(
         tmp_path / "docker",
-        "import sys\nsys.exit(0 if sys.argv[1:3] == ['image', 'inspect'] else 9)",
+        "import json, sys\n"
+        f"info = {info!r}\n"
+        "if sys.argv[1:3] == ['image', 'inspect']:\n"
+        "    sys.exit(0)\n"
+        "if sys.argv[1:2] == ['info'] and info is not None:\n"
+        "    print(json.dumps(info))\n"
+        "    sys.exit(0)\n"
+        "sys.exit(9)",
     )
     monkeypatch.setenv("PATH", str(tmp_path / "empty"))
 
@@ -95,6 +115,8 @@ def test_a_docker_image_that_is_present_is_found_without_being_pulled(
 
     assert (status.found, status.via, status.version) == (True, "docker", "v2.4.1")
     assert install is not None and install.image == "deltares/sfincs-cpu:sfincs-v2.4.1"
+    assert install.rootless is rootless
+    assert ("rootless Docker" in status.detail) is rootless
 
 
 @posix_only
@@ -242,14 +264,23 @@ def _fake_dflowfm(folder: Path, banner: str) -> str:
     return _script(folder / "dflowfm", body)
 
 
-def _fake_docker(folder: Path, labels: dict[str, str] | None) -> tuple[str, Path]:
-    """A ``docker`` that records its calls and has one image when ``labels`` is set."""
+def _fake_docker(
+    folder: Path, labels: dict[str, str] | None, info: list[str] | None = None
+) -> tuple[str, Path]:
+    """A ``docker`` that records its calls and has one image when ``labels`` is set.
+
+    ``docker info`` prints the security options ``info``, or fails when it is None.
+    """
     calls = folder / "docker-calls.txt"
     body = (
         "import json, sys\n"
         f"with open({str(calls)!r}, 'a', encoding='utf-8') as log:\n"
         "    log.write(' '.join(sys.argv[1:]) + '\\n')\n"
         f"labels = {labels!r}\n"
+        f"info = {info!r}\n"
+        "if sys.argv[1:2] == ['info'] and info is not None:\n"
+        "    print(json.dumps(info))\n"
+        "    sys.exit(0)\n"
         "if sys.argv[1:3] != ['image', 'inspect'] or labels is None:\n"
         "    sys.stderr.write('Error: No such image: ' + sys.argv[-1])\n"
         "    sys.exit(1)\n"
@@ -325,7 +356,7 @@ def test_a_dflowfm_image_is_read_from_its_labels_without_being_pulled(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     docker, calls = _fake_docker(
-        tmp_path, {"nl.deltares.delft3d.tag": "DIMRset_2027.01"}
+        tmp_path, {"nl.deltares.delft3d.tag": "DIMRset_2027.01"}, _ROOTFUL
     )
     monkeypatch.setenv("PATH", str(tmp_path / "empty"))
 
@@ -345,10 +376,30 @@ def test_a_dflowfm_image_is_read_from_its_labels_without_being_pulled(
         "hydraulik/dflowfm:dimrset_2027.01",
         None,
         "DIMRset_2027.01",
+        rootless=False,
     )
     assert [line.split()[:2] for line in calls.read_text().splitlines()] == [
-        ["image", "inspect"]
+        ["image", "inspect"],
+        ["info", "--format"],
     ]
+
+
+@posix_only
+def test_a_dflowfm_image_of_a_rootless_docker_is_recorded_as_rootless(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    docker, _ = _fake_docker(
+        tmp_path, {"nl.deltares.delft3d.tag": "DIMRset_2027.01"}, _ROOTLESS
+    )
+    monkeypatch.setenv("PATH", str(tmp_path / "empty"))
+
+    status, install = detect.detect_dflowfm(
+        _settings(tmp_path, **{"docker.exe": docker})
+    )
+
+    assert install is not None and install.rootless
+    assert status.detail.startswith("image present in the local rootless Docker")
+    assert status.hint is None
 
 
 @posix_only
