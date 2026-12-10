@@ -44,6 +44,9 @@ EXTRAS: Final[dict[str, tuple[str, str]]] = {
     "pyswmm": ("pyswmm", "swmm"),
     "hydrolog": ("hydrolog", "rainfall"),
     "obserwator": ("obserwator", "rainfall"),
+    "hydrolib.core": ("hydrolib-core", "dflowfm"),
+    "meshkernel": ("meshkernel", "dflowfm"),
+    "xugrid": ("xugrid", "dflowfm"),
 }
 """Import name to (distribution, extra of Hydraulik that installs it)."""
 

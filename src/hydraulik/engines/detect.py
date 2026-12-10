@@ -4,41 +4,61 @@ Hydraulik never bundles, installs or downloads an engine. It looks where the use
 says (the settings of ``config show``), then on ``PATH``, and reports what it found
 and what to do when it found nothing. Looking never changes anything: the SFINCS
 version is read from the banner that the program prints when it is started in an empty
-directory, and a Docker image is only inspected, never pulled.
+directory, D-Flow FM is asked ``dflowfm --version`` in an empty directory, and a Docker
+image is only inspected, never pulled.
 """
 
 from __future__ import annotations
 
 import importlib.metadata
 import importlib.util
+import json
 import re
+import shlex
 import shutil
 import subprocess
 import tempfile
 from dataclasses import dataclass
+from importlib import resources
 from pathlib import Path
 from typing import Final, Literal
 
 from hydraulik.data.kartograf import KartografCli, plain_output_problem
 from hydraulik.exceptions import HydraulikError
-from hydraulik.settings import Settings
+from hydraulik.settings import DEFAULT_DFLOWFM_IMAGE, Settings
 
 __all__ = [
+    "DFLOWFM_COMMIT",
+    "DFLOWFM_RELEASE",
+    "DflowfmInstall",
     "EngineStatus",
     "SfincsInstall",
+    "detect_dflowfm",
     "detect_kartograf",
     "detect_sfincs",
     "detect_sfincs_library",
     "detect_swmm",
+    "dflowfm_recipe_dir",
     "find_kartograf",
     "inspect_kartograf",
 ]
+
+DFLOWFM_RELEASE: Final = "DIMRset_2027.01"
+"""The Delft3D release Hydraulik's D-Flow FM writer targets and the recipe builds."""
+DFLOWFM_COMMIT: Final = "c77c3eb1dde3970919f759cb6e48fbcf60843239"
+"""The commit of the tag ``DIMRset_2027.01`` of github.com/Deltares/Delft3D."""
 
 _PROBE_TIMEOUT_S: Final = 15.0
 _KARTOGRAF_PROBE: Final = "elevation download"
 """The Kartograf command whose schema tells whether it writes plain files."""
 _BANNER = re.compile(r"Build-Revision:\s*\$Rev:\s*(?P<version>[^\n]+)")
 _TAG = re.compile(r"sfincs-(?P<version>v[0-9][^\s]*)")
+_DFLOWFM_VERSION = re.compile(
+    r"D-Flow FM Version (?P<version>\d+\.\d+\.\d+(?:\.[^,\s]+)?)"
+)
+_DFLOWFM_SOURCE = re.compile(r"^Source:\s*(?P<source>\S+)", re.MULTILINE)
+_DFLOWFM_LABELS: Final = ("nl.deltares.delft3d.tag", "org.opencontainers.image.version")
+"""Image labels that name the release, in the order they are read."""
 
 
 @dataclass(frozen=True)
@@ -48,7 +68,7 @@ class EngineStatus:
     Attributes
     ----------
     name : str
-        ``sfincs``, ``sfincs-library``, ``swmm`` or ``kartograf``.
+        ``sfincs``, ``sfincs-library``, ``d-flow-fm``, ``swmm`` or ``kartograf``.
     found : bool
         True when the program can be used.
     via : str or None
@@ -56,11 +76,13 @@ class EngineStatus:
     location : str or None
         The executable, the library, the image or the package version.
     version : str or None
-        The version the program reports.
+        The version the program reports; for D-Flow FM the release it was built from
+        (``DIMRset_...``) when it says one, otherwise its kernel version.
     detail : str
         One line on what was looked at.
     hint : str or None
-        What to do when it was not found.
+        What to do when it was not found, or when what was found is not the release
+        Hydraulik is written for.
     """
 
     name: str
@@ -92,6 +114,34 @@ class SfincsInstall:
     command: tuple[str, ...]
     image: str | None = None
     version: str | None = None
+
+
+@dataclass(frozen=True)
+class DflowfmInstall:
+    """A D-Flow FM that can run a model directory.
+
+    Attributes
+    ----------
+    kind : {"exe", "docker"}
+        A program on this machine or a container image.
+    command : tuple of str
+        The program (``exe``) or the Docker command (``docker``).
+    image : str or None
+        The image of a Docker install.
+    version : str or None
+        The kernel version that ``dflowfm --version`` printed (``1.2.184.<build>``);
+        ``None`` for an image, which is only inspected.
+    source : str or None
+        The release it was built from: the ``Source:`` line of ``dflowfm --version``
+        or the label of the image; ``None`` when it does not say. Compare it with
+        `DFLOWFM_RELEASE`.
+    """
+
+    kind: Literal["exe", "docker"]
+    command: tuple[str, ...]
+    image: str | None = None
+    version: str | None = None
+    source: str | None = None
 
 
 def _run(
@@ -228,6 +278,185 @@ def _detect_docker_sfincs(
         "sfincs", True, "docker", image, version, "image present in the local Docker"
     )
     return status, SfincsInstall("docker", (docker,), image, version)
+
+
+def dflowfm_recipe_dir() -> Path:
+    """Return the directory of Hydraulik's recipe that builds the D-Flow FM image.
+
+    The recipe (``build-dflowfm.sh``, ``Dockerfile``, ``NOTES.txt``) ships inside the
+    package; the user runs it, Hydraulik never does.
+
+    Returns
+    -------
+    Path
+        The installed directory that holds ``build-dflowfm.sh``.
+    """
+    return Path(str(resources.files("hydraulik").joinpath("_data", "dflowfm")))
+
+
+def _dflowfm_build_hint(image: str) -> str:
+    script = shlex.quote(str(dflowfm_recipe_dir() / "build-dflowfm.sh"))
+    option = "" if image == DEFAULT_DFLOWFM_IMAGE else f" --image {shlex.quote(image)}"
+    return (
+        f"Build the image with Hydraulik's recipe: bash {script}{option} (it needs "
+        "Docker with BuildKit, about 25-35 GB of disk and 3-10 h; --check shows the "
+        "plan without doing anything), or set HYDRAULIK_DFLOWFM_EXE to a dflowfm "
+        f"built from {DFLOWFM_RELEASE}. Hydraulik never installs or pulls an engine."
+    )
+
+
+def _dflowfm_release(
+    found: str, source: str | None, image: str
+) -> tuple[str, str | None]:
+    """Return the detail and the hint of a D-Flow FM built from ``source``."""
+    if source == DFLOWFM_RELEASE:
+        return f"{found}, release {source} (the pinned release)", None
+    said = f"release {source}" if source else "release unknown"
+    detail = f"{found}, {said}, not the pinned release {DFLOWFM_RELEASE}"
+    hint = (
+        f"This D-Flow FM is not from {DFLOWFM_RELEASE}, the release Hydraulik is "
+        "written for; its results may differ. " + _dflowfm_build_hint(image)
+    )
+    return detail, hint
+
+
+def _dflowfm_exe(
+    path: str, via: str, found: str, image: str
+) -> tuple[EngineStatus, DflowfmInstall]:
+    """Ask an executable for its version; it runs in an empty directory."""
+    with tempfile.TemporaryDirectory(prefix="hydraulik-probe-") as empty:
+        try:
+            done = _run([path, "--version"], Path(empty))
+            text = done.stdout + done.stderr if done.returncode == 0 else ""
+        except (OSError, subprocess.TimeoutExpired):
+            text = ""
+    version_match = _DFLOWFM_VERSION.search(text)
+    source_match = _DFLOWFM_SOURCE.search(text)
+    version = version_match["version"] if version_match else None
+    source = source_match["source"] if source_match else None
+    if source == "Unknown":
+        source = None
+    if version is None:
+        found += " (dflowfm --version printed no D-Flow FM version)"
+    else:
+        found += f", D-Flow FM {version}"
+    detail, hint = _dflowfm_release(found, source, image)
+    status = EngineStatus("d-flow-fm", True, via, path, source or version, detail, hint)
+    return status, DflowfmInstall("exe", (path,), None, version, source)
+
+
+def detect_dflowfm(settings: Settings) -> tuple[EngineStatus, DflowfmInstall | None]:
+    """Find a D-Flow FM that can run a model: a setting, ``PATH`` or a Docker image.
+
+    The first that works wins: ``dflowfm.exe``, ``dflowfm`` on ``PATH``, then the
+    image of ``dflowfm.image`` that the local Docker already has (``docker image
+    inspect``; nothing is pulled). A ``dflowfm.exe`` that names a missing file is
+    reported as such and is not replaced by another. The kernel version (1.2.184) is
+    the same in several releases, so the release is read from the ``Source:`` line of
+    ``dflowfm --version`` or from the image labels and compared with
+    `DFLOWFM_RELEASE`; another or an unknown release is found, with a hint.
+
+    Parameters
+    ----------
+    settings : Settings
+        The resolved settings.
+
+    Returns
+    -------
+    tuple of (EngineStatus, DflowfmInstall or None)
+        What was found and how to run it; ``None`` when nothing was found.
+    """
+    image = str(settings.value("dflowfm.image"))
+    configured = settings.value("dflowfm.exe")
+    if configured:
+        path = shutil.which(str(configured)) or (
+            str(configured) if Path(str(configured)).is_file() else None
+        )
+        if path is None:
+            return (
+                EngineStatus(
+                    "d-flow-fm",
+                    False,
+                    None,
+                    str(configured),
+                    None,
+                    f"dflowfm.exe names a file that does not exist: {configured}",
+                    "Fix dflowfm.exe (HYDRAULIK_DFLOWFM_EXE) or unset it.",
+                ),
+                None,
+            )
+        return _dflowfm_exe(path, "setting", "executable from dflowfm.exe", image)
+    on_path = shutil.which("dflowfm")
+    if on_path:
+        return _dflowfm_exe(on_path, "path", "executable on PATH", image)
+    return _detect_docker_dflowfm(settings, image)
+
+
+def _detect_docker_dflowfm(
+    settings: Settings, image: str
+) -> tuple[EngineStatus, DflowfmInstall | None]:
+    docker = shutil.which(str(settings.value("docker.exe")))
+    hint = _dflowfm_build_hint(image)
+    if docker is None:
+        return (
+            EngineStatus(
+                "d-flow-fm",
+                False,
+                None,
+                None,
+                None,
+                "no dflowfm executable and no Docker command were found",
+                hint,
+            ),
+            None,
+        )
+    try:
+        done = _run(
+            [docker, "image", "inspect", "--format", "{{json .Config.Labels}}", image]
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return (
+            EngineStatus(
+                "d-flow-fm",
+                False,
+                None,
+                image,
+                None,
+                f"docker did not answer: {exc}",
+                hint,
+            ),
+            None,
+        )
+    if done.returncode != 0:
+        why = (done.stderr or done.stdout).strip().splitlines()[-1:] or ["no answer"]
+        return (
+            EngineStatus(
+                "d-flow-fm",
+                False,
+                None,
+                image,
+                None,
+                f"docker has no image {image}: {why[0]}",
+                hint,
+            ),
+            None,
+        )
+    try:
+        labels = json.loads(done.stdout.strip() or "null")
+    except json.JSONDecodeError:
+        labels = None
+    if not isinstance(labels, dict):
+        labels = {}
+    source = next(
+        (str(labels[key]) for key in _DFLOWFM_LABELS if labels.get(key)), None
+    )
+    detail, release_hint = _dflowfm_release(
+        "image present in the local Docker", source, image
+    )
+    status = EngineStatus(
+        "d-flow-fm", True, "docker", image, source, detail, release_hint
+    )
+    return status, DflowfmInstall("docker", (docker,), image, None, source)
 
 
 def detect_sfincs_library(settings: Settings) -> EngineStatus:

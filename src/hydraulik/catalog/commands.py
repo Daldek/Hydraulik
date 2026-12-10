@@ -241,14 +241,17 @@ _ENGINES_CHECK = CommandSpec(
     summary="Report the engines and packages Hydraulik can use on this machine.",
     description=(
         "Looks for SFINCS (the setting, then `sfincs` on PATH, then a Docker image "
-        "that is already present), the SFINCS library of the coupling, SWMM "
-        "(pyswmm) and Kartograf, and lists the Python packages of the extras. For "
-        "each command that needs more than the core package it says whether it can "
-        "run here and what is missing. Nothing is installed, pulled or written; "
-        "SFINCS is started only in an empty directory to read its banner. With "
-        "--require the call fails with missing_dependency (6) when a command cannot "
-        "run, which suits a script. Use `config show` to see why an engine is not "
-        "found."
+        "that is already present), the SFINCS library of the coupling, D-Flow FM (the "
+        "setting, then `dflowfm` on PATH, then a Docker image that is already present; "
+        "a release other than DIMRset_2027.01 is found with a hint), SWMM (pyswmm) and "
+        "Kartograf, and lists the Python packages of the extras. For each command that "
+        "needs more than the core package it says whether it can run here and what is "
+        "missing. Nothing is installed, pulled, built or written; SFINCS is started "
+        "only in an empty directory to read its banner, and D-Flow FM only to print "
+        "its version. When no D-Flow FM is found, the hint names the build recipe "
+        "that ships with Hydraulik, which you run yourself. With --require the call "
+        "fails with missing_dependency (6) when a command cannot run, which suits a "
+        "script. Use `config show` to see why an engine is not found."
     ),
     options=(
         OptionSpec(
@@ -291,15 +294,19 @@ _ENGINES_CHECK = CommandSpec(
         "summary": "Podaje silniki i pakiety, z których Hydraulik może tu korzystać.",
         "description": (
             "Szuka SFINCS (ustawienie, potem `sfincs` w PATH, potem obraz Dockera, "
-            "który już jest), biblioteki SFINCS do sprzężenia, SWMM (pyswmm) i "
+            "który już jest), biblioteki SFINCS do sprzężenia, D-Flow FM (ustawienie, "
+            "potem `dflowfm` w PATH, potem obraz Dockera, który już jest; wydanie inne "
+            "niż DIMRset_2027.01 jest znajdowane ze wskazówką), SWMM (pyswmm) i "
             "Kartografa oraz wypisuje pakiety Pythona z dodatków. Dla każdego "
-            "polecenia, które wymaga czegoś więcej niż pakietu podstawowego, mówi, czy "
-            "można je tu uruchomić i czego brakuje. Niczego nie instaluje, nie pobiera "
-            "ani nie zapisuje; SFINCS jest uruchamiany tylko w pustym katalogu, aby "
-            "odczytać jego nagłówek. Z --require wywołanie kończy się błędem "
-            "missing_dependency (6), gdy polecenie nie może działać, co ułatwia "
-            "skrypty. Aby zobaczyć, czemu silnik nie jest znaleziony, użyj `config "
-            "show`."
+            "polecenia, które wymaga czegoś więcej niż pakietu podstawowego, mówi, "
+            "czy można je tu uruchomić i czego brakuje. Niczego nie instaluje, nie "
+            "pobiera, nie buduje ani nie zapisuje; SFINCS jest uruchamiany tylko "
+            "w pustym katalogu, aby odczytać jego nagłówek, a D-Flow FM tylko po to, "
+            "by podał swoją wersję. Gdy D-Flow FM nie ma, wskazówka podaje przepis "
+            "budowy dołączony do Hydraulika, który uruchamiasz sam. Z --require "
+            "wywołanie kończy się błędem missing_dependency (6), gdy polecenie nie "
+            "może działać, co ułatwia skrypty. Aby zobaczyć, czemu silnik nie jest "
+            "znaleziony, użyj `config show`."
         ),
         "rules": [
             "Uruchom na nowym komputerze przed długim poleceniem; nie instaluj "

@@ -32,7 +32,8 @@ uv add git+https://github.com/Daldek/Hydraulik                   # library
 ```
 
 Python 3.12 or newer. Extras: `model` (rasters and vectors), `sfincs` (read
-results), `swmm` (pyswmm), `rainfall` (Hydrolog and Obserwator), `all`.
+results), `dflowfm` (D-Flow FM model files: hydrolib-core, meshkernel, xugrid),
+`swmm` (pyswmm), `rainfall` (Hydrolog and Obserwator), `all`.
 
 ### Settings
 
@@ -53,6 +54,9 @@ keeps no store or cache.
 | `HYDRAULIK_SFINCS_LIBRARY` | `libsfincs` for the coupling | none |
 | `HYDRAULIK_SFINCS_QEXT_UNIT` | unit of `qext` in that library, `m3s` or `ms` | `m3s` |
 | `HYDRAULIK_SFINCS_TIMEOUT_S`, `HYDRAULIK_SFINCS_THREADS` | run timeout, OpenMP threads | 7200, all cores |
+| `HYDRAULIK_DFLOWFM_EXE` | D-Flow FM executable (`dflowfm`) | `dflowfm` on `PATH` |
+| `HYDRAULIK_DFLOWFM_IMAGE` | Docker image used when there is no executable | `hydraulik/dflowfm:dimrset_2027.01` (built by the recipe) |
+| `HYDRAULIK_DFLOWFM_TIMEOUT_S`, `HYDRAULIK_DFLOWFM_THREADS` | run timeout, OpenMP threads | 7200, the engine's default |
 | `HYDRAULIK_DOCKER_EXE` | Docker command | `docker` |
 | `HYDRAULIK_KARTOGRAF_EXE`, `HYDRAULIK_KARTOGRAF_TIMEOUT_S` | Kartograf command, download timeout | `kartograf` on `PATH`, 3600 |
 
@@ -65,6 +69,7 @@ them and says what is missing:
 |---|---|---|
 | SFINCS executable | `HYDRAULIK_SFINCS_EXE`, `[hydraulik] sfincs_exe`, `sfincs` on `PATH`, or the Docker image `HYDRAULIK_SFINCS_IMAGE` | source GPL-3.0; executables and the `deltares/sfincs-cpu` image Deltares Freeware (no redistribution) |
 | SFINCS shared library (coupling only) | `HYDRAULIK_SFINCS_LIBRARY`, built by you from the SFINCS sources with `--enable-shared` | as above |
+| D-Flow FM | `HYDRAULIK_DFLOWFM_EXE`, `dflowfm` on `PATH`, or the Docker image `HYDRAULIK_DFLOWFM_IMAGE` that you built with the recipe shipped in the package (`hydraulik/_data/dflowfm/build-dflowfm.sh`; Docker with BuildKit, about 25-35 GB of disk and 3-10 h; `--check` prints the plan and runs nothing). Hydraulik is written for the release `DIMRset_2027.01`; another release is found, with a hint | AGPL-3.0-only (D-Flow FM), GPL-3.0 and LGPL-2.1 (other Delft3D parts); the recipe is MIT; the image holds Intel runtimes and Triangle under their own terms, see `NOTES.txt` of the recipe |
 | SWMM | the `swmm` extra (`pyswmm`, with `swmm-toolkit`) | BSD-2-Clause, CC0-1.0 and MIT or Apache-2.0 |
 | `hydromt_sfincs` | not used by Hydraulik; install it yourself if you build subgrid models with it | GPL-3.0 |
 

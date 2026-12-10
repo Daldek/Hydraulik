@@ -40,6 +40,9 @@ CONFIG_SCHEMA: Final = "hydraulik-config/1"
 DEFAULT_SFINCS_IMAGE: Final = "deltares/sfincs-cpu:sfincs-v2.4.1"
 """The engine release the author pinned (spec of 2026-08-20, decision 4)."""
 
+DEFAULT_DFLOWFM_IMAGE: Final = "hydraulik/dflowfm:dimrset_2027.01"
+"""The image that Hydraulik's recipe builds from the pinned release DIMRset_2027.01."""
+
 Kind = Literal["string", "integer", "number", "path", "choice"]
 
 
@@ -132,10 +135,34 @@ SETTINGS: Final[tuple[SettingSpec, ...]] = (
         "OpenMP threads of one SFINCS run (OMP_NUM_THREADS); all cores when not set.",
     ),
     SettingSpec(
+        "dflowfm.exe",
+        "path",
+        None,
+        "D-Flow FM executable (dflowfm); found on PATH when not set.",
+    ),
+    SettingSpec(
+        "dflowfm.image",
+        "string",
+        DEFAULT_DFLOWFM_IMAGE,
+        "Docker image that runs D-Flow FM when no executable is found.",
+    ),
+    SettingSpec(
+        "dflowfm.timeout_s",
+        "number",
+        7200.0,
+        "Seconds one D-Flow FM run may take before it is stopped.",
+    ),
+    SettingSpec(
+        "dflowfm.threads",
+        "integer",
+        None,
+        "OpenMP threads of one D-Flow FM run; the engine's default when not set.",
+    ),
+    SettingSpec(
         "docker.exe",
         "path",
         "docker",
-        "Docker command used to run the SFINCS image.",
+        "Docker command used to run the SFINCS and D-Flow FM images.",
     ),
     SettingSpec(
         "kartograf.exe",

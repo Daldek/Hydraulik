@@ -303,8 +303,11 @@ class EnginesDocument(_Carrier, Document):
     Attributes
     ----------
     engines : list of dict
-        ``name`` (``sfincs``, ``sfincs-library``, ``swmm``, ``kartograf``), ``found``,
-        ``via``, ``location``, ``version``, ``detail`` and ``hint`` of each program.
+        ``name`` (``sfincs``, ``sfincs-library``, ``d-flow-fm``, ``swmm``,
+        ``kartograf``), ``found``, ``via``, ``location``, ``version``, ``detail`` and
+        ``hint`` of each program. The ``version`` of ``d-flow-fm`` is the Delft3D
+        release it was built from (``DIMRset_2027.01``) when it says one; its ``hint``
+        is also set when it is found but is not that release.
     extras : list of dict
         ``name`` (the Python package), ``extra`` (the extra of Hydraulik that installs
         it), ``found`` and ``version``.
