@@ -1,0 +1,19 @@
+# Decisions
+
+Architecture decision records (DOC §8). Each ADR is a file in
+[`decisions/`](decisions/); this table is the index.
+
+| ID | Title | Status | Date |
+|---|---|---|---|
+| [ADR-0001](decisions/0001-plain-output-only.md) | Plain output only, Hydraulik has no store | accepted | 2026-10-24 |
+| [ADR-0002](decisions/0002-swmm-network-input.md) | SWMM network from a table or from the user's own input file | accepted | 2026-10-24 |
+| [ADR-0003](decisions/0003-engines-are-found-not-bundled.md) | Engines are found on the user's machine, never bundled, installed or pulled | accepted | 2026-10-24 |
+| [ADR-0004](decisions/0004-own-regular-grid-writer.md) | Write the regular-grid SFINCS model ourselves, without hydromt_sfincs | accepted | 2026-10-24 |
+| [ADR-0005](decisions/0005-coupler.md) | Couple SFINCS and SWMM by exchanging volumes through the BMI, in a process of its own | accepted | 2026-10-25 |
+| [ADR-0006](decisions/0006-kartograf-adapter.md) | Fetch the data through the Kartograf program and the data-output convention | accepted | 2026-10-25 |
+| [ADR-0007](decisions/0007-land-cover-classes.md) | Paint BDOT10k classes on a fine grid and average them into each cell | accepted (values provisional) | 2026-10-25 |
+| [ADR-0008](decisions/0008-land-cover-options-of-model-build.md) | The land cover enters `model build` through five options, and roofs are raised only on request | accepted (values provisional) | 2026-10-25 |
+| [ADR-0009](decisions/0009-network-inflow-of-model-couple.md) | A hydrograph enters one node of the coupled network, and the balance has a term for it | accepted | 2026-10-25 |
+| [ADR-0010](decisions/0010-producer-testing-modules.md) | Test against the testing modules of the producers where they build what Hydraulik reads | accepted | 2026-10-25 |
+| [ADR-0011](decisions/0011-producer-commit-pins.md) | The `rainfall` extra pins the producers' development heads by commit and declares their development range | accepted | 2026-10-25 |
+| [ADR-0012](decisions/0012-provider-attribution.md) | The attribution of provider data travels with the data, from the rain table to every export | accepted | 2026-11-13 |

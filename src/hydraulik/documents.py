@@ -1,0 +1,627 @@
+"""Typed result documents of Hydraulik (AGI-4.1, AGI-4.4).
+
+Every machine-readable document has a top-level ``schema`` of the form
+``hydraulik-<kind>/<n>``. A library function returns a :class:`Document`; its
+:meth:`Document.to_dict` is identical to what the CLI prints as ``result`` in the
+envelope. Adding an optional field keeps ``<n>``; removing a field or changing its
+meaning increments it (AGI-4.1). The JSON Schemas are in ``hydraulik/schemas/``.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import json
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from enum import Enum
+from pathlib import PurePath
+from typing import Any, ClassVar
+
+from hydraulik.attribution import Attribution
+
+__all__ = [
+    "CommandsDocument",
+    "ConfigDocument",
+    "CoupleDocument",
+    "Document",
+    "EnginesDocument",
+    "ExportDocument",
+    "GuideDocument",
+    "ModelDocument",
+    "PlanDocument",
+    "RainDocument",
+    "ResultsDocument",
+    "RunDocument",
+    "SwmmDocument",
+    "TerrainDocument",
+    "notice",
+    "to_jsonable",
+]
+
+
+def to_jsonable(value: object) -> Any:
+    """Return a JSON-compatible copy of ``value``.
+
+    Dataclasses become dictionaries, paths become strings, enums their value, tuples
+    and sets lists; unknown objects become their ``str``.
+
+    Parameters
+    ----------
+    value : object
+        Value to convert.
+
+    Returns
+    -------
+    object
+        ``None``, ``bool``, ``int``, ``float``, ``str``, ``list`` or ``dict``.
+
+    Examples
+    --------
+    >>> to_jsonable({"path": PurePath("a/b"), "ids": (1, 2)})["ids"]
+    [1, 2]
+    """
+    if value is None or isinstance(value, str | bool | int | float):
+        return value
+    if isinstance(value, Document):
+        return value.to_dict()
+    if dataclasses.is_dataclass(value) and not isinstance(value, type):
+        return {
+            field.name: to_jsonable(getattr(value, field.name))
+            for field in dataclasses.fields(value)
+        }
+    if isinstance(value, PurePath):
+        return str(value)
+    if isinstance(value, Enum):
+        return to_jsonable(value.value)
+    if isinstance(value, Mapping):
+        return {str(key): to_jsonable(item) for key, item in value.items()}
+    if isinstance(value, list | tuple):
+        return [to_jsonable(item) for item in value]
+    if isinstance(value, set | frozenset):
+        return sorted((to_jsonable(item) for item in value), key=str)
+    return str(value)
+
+
+def notice(level: str, code: str, message: str) -> dict[str, str]:
+    """Return a notice of the result envelope (AGI-4.2).
+
+    Parameters
+    ----------
+    level : {"info", "warning"}
+        How much attention it needs.
+    code : str
+        Short identifier in snake_case, for example ``balance_residual``.
+    message : str
+        One English sentence.
+
+    Returns
+    -------
+    dict
+        ``{"level", "code", "message"}``.
+
+    Examples
+    --------
+    >>> notice("warning", "dem_gaps", "12 cells have no elevation")["level"]
+    'warning'
+    """
+    return {"level": level, "code": code, "message": message}
+
+
+class Document:
+    """Base class of the result documents.
+
+    A subclass is a dataclass with a class attribute ``SCHEMA``
+    (``hydraulik-<kind>/<n>``); its fields are the keys of the document.
+    """
+
+    SCHEMA: ClassVar[str]
+
+    def to_dict(self) -> dict[str, Any]:
+        """Return the document as a JSON-compatible dictionary, ``schema`` first.
+
+        Returns
+        -------
+        dict
+            The same dictionary the CLI prints as ``result`` (AGI-4.4).
+        """
+        body: dict[str, Any] = {"schema": self.SCHEMA}
+        if dataclasses.is_dataclass(self):
+            for field in dataclasses.fields(self):
+                body[field.name] = to_jsonable(getattr(self, field.name))
+        return body
+
+    def to_json(self, indent: int | None = 2) -> str:
+        """Return the document as JSON text.
+
+        Parameters
+        ----------
+        indent : int or None, optional
+            Indentation; ``None`` gives one compact line.
+
+        Returns
+        -------
+        str
+            JSON with non-ASCII characters kept.
+        """
+        return json.dumps(self.to_dict(), indent=indent, ensure_ascii=False)
+
+
+@dataclass
+class _Carrier:
+    """Mixin for the envelope parts a document carries besides its own keys."""
+
+    def __post_init__(self) -> None:
+        self.notices: list[dict[str, str]] = []
+        self.items: list[dict[str, Any]] = []
+        self.status = "ok"
+
+
+@dataclass
+class _Attributed:
+    """Mixin for a document that may carry data of a provider whose terms need words.
+
+    Attributes
+    ----------
+    attribution : list of str
+        The lines the providers' terms require with the data or with what was made
+        from them (Polish, verbatim; :mod:`hydraulik.attribution`); empty when no
+        such data went in.
+    terms_notice : list of str
+        The links to the terms of that data that apply; empty when none.
+    """
+
+    attribution: list[str] = field(default_factory=list, kw_only=True)
+    terms_notice: list[str] = field(default_factory=list, kw_only=True)
+
+    def attribute(self, attribution: Attribution) -> None:
+        """Set both lists from an :class:`~hydraulik.attribution.Attribution`."""
+        self.attribution = list(attribution.lines)
+        self.terms_notice = list(attribution.notice)
+
+
+@dataclass
+class CommandsDocument(_Carrier, Document):
+    """``hydraulik-commands/1``: the command catalog or one entry of it.
+
+    Attributes
+    ----------
+    tool : str
+        ``hydraulik``.
+    version : str
+        Package version.
+    commands : list of dict
+        Command declarations as in the vendored ``commands-1`` schema.
+    """
+
+    SCHEMA: ClassVar[str] = "hydraulik-commands/1"
+    tool: str
+    version: str
+    commands: list[dict[str, Any]]
+
+
+@dataclass
+class ConfigDocument(_Carrier, Document):
+    """``hydraulik-config/1``: the settings with their sources (DEV-18.6).
+
+    Attributes
+    ----------
+    config_file : dict
+        ``path``, ``source`` and ``exists`` of the settings file looked for.
+    settings : list of dict
+        ``key``, ``value``, ``source``, ``env`` and ``description`` of each setting.
+    credentials : list
+        Credentials the tool reads; always empty for Hydraulik.
+    store : dict or None
+        The store root; always ``None`` for Hydraulik (ADR-0001).
+    """
+
+    SCHEMA: ClassVar[str] = "hydraulik-config/1"
+    config_file: dict[str, Any]
+    settings: list[dict[str, Any]]
+    credentials: list[dict[str, Any]] = field(default_factory=list)
+    store: dict[str, Any] | None = None
+
+
+@dataclass
+class GuideDocument(_Carrier, Document):
+    """``hydraulik-guide/1``: a rendered agent guide.
+
+    Attributes
+    ----------
+    format : str
+        ``agents``, ``llms`` or ``agents-md-block``.
+    text : str
+        The rendered text.
+    injected_into : str or None
+        File whose block was replaced (or would be, with ``--check``).
+    changed : bool
+        Whether that file changed (or would change).
+    """
+
+    SCHEMA: ClassVar[str] = "hydraulik-guide/1"
+    format: str
+    text: str
+    injected_into: str | None = None
+    changed: bool = False
+
+
+@dataclass
+class PlanDocument(_Carrier, Document):
+    """``hydraulik-plan/1``: the plan of ``--check`` without effects (DEV-19.10).
+
+    Attributes
+    ----------
+    output_dir : str
+        Directory the files would go into.
+    force : bool
+        Whether existing files would be replaced.
+    targets : list of dict
+        ``name``, ``path``, ``action`` (``write``, ``replace`` or ``conflict``) and,
+        for a conflict, ``reason``.
+    conflicts : list of str
+        Reasons that would make the real run fail; empty when it would succeed.
+    steps : list of str
+        What else the real run would do (for example the engine run).
+    blockers : list of dict
+        Reasons other than the output that would make the real run fail, each
+        ``{"reason", "message"}`` and, when there is one, ``"hint"`` (an engine or an
+        extra that is missing). Empty when the run would go ahead.
+    """
+
+    SCHEMA: ClassVar[str] = "hydraulik-plan/1"
+    output_dir: str
+    force: bool
+    targets: list[dict[str, Any]]
+    conflicts: list[str]
+    steps: list[str] = field(default_factory=list)
+    blockers: list[dict[str, str]] = field(default_factory=list)
+
+    @classmethod
+    def from_write_plan(
+        cls,
+        plan: Any,
+        steps: list[str] | None = None,
+        blockers: list[dict[str, str]] | None = None,
+    ) -> PlanDocument:
+        """Build the document from a :class:`hydraulik.output.WritePlan`."""
+        body = plan.to_dict()
+        return cls(
+            output_dir=body["output_dir"],
+            force=body["force"],
+            targets=body["targets"],
+            conflicts=body["conflicts"],
+            steps=list(steps or []),
+            blockers=list(blockers or []),
+        )
+
+
+@dataclass
+class EnginesDocument(_Carrier, Document):
+    """``hydraulik-engines/1``: what Hydraulik found on this machine.
+
+    Attributes
+    ----------
+    engines : list of dict
+        ``name`` (``sfincs``, ``sfincs-library``, ``swmm``, ``kartograf``), ``found``,
+        ``via``, ``location``, ``version``, ``detail`` and ``hint`` of each program.
+    extras : list of dict
+        ``name`` (the Python package), ``extra`` (the extra of Hydraulik that installs
+        it), ``found`` and ``version``.
+    features : list of dict
+        For each command that needs an engine or an extra: ``command``,
+        ``available``, ``needs`` and ``missing``.
+    """
+
+    SCHEMA: ClassVar[str] = "hydraulik-engines/1"
+    engines: list[dict[str, Any]]
+    extras: list[dict[str, Any]]
+    features: list[dict[str, Any]]
+
+
+@dataclass
+class ResultsDocument(_Carrier, _Attributed, Document):
+    """``hydraulik-results/1``: what a SFINCS run computed.
+
+    Attributes
+    ----------
+    source : str
+        The ``sfincs_map.nc`` that was read.
+    engine : dict
+        ``build_revision``, ``status``, ``runtime_s`` and ``average_dt_s`` of the run.
+    grid : dict
+        ``epsg``, ``dx_m``, ``x0_m``, ``y0_m``, ``rows``, ``columns``,
+        ``active_cells``, ``area_m2`` and ``huthresh_m``.
+    depth : dict
+        ``max_depth_m`` and its position, ``max_velocity_ms`` and the flooded area by
+        depth threshold.
+    balance : dict
+        ``rain_m3``, ``infiltration_m3``, ``stored_m3``, ``residual_m3``,
+        ``residual_percent``, ``open_boundary``, ``expected_rain_m3``, ``flags``.
+    stations : list of dict
+        ``name``, position, ``max_depth_m`` and ``time_of_max_s`` of each station.
+    """
+
+    SCHEMA: ClassVar[str] = "hydraulik-results/1"
+    source: str
+    engine: dict[str, Any]
+    grid: dict[str, Any]
+    depth: dict[str, Any]
+    balance: dict[str, Any]
+    stations: list[dict[str, Any]] = field(default_factory=list)
+
+
+@dataclass
+class RunDocument(_Carrier, _Attributed, Document):
+    """``hydraulik-run/1``: one SFINCS run and what it computed.
+
+    Attributes
+    ----------
+    engine : dict
+        ``kind`` (``exe`` or ``docker``), ``location`` and ``version`` of the SFINCS
+        that ran.
+    elapsed_s : float
+        Wall time of the run [s].
+    results : dict
+        The ``hydraulik-results/1`` document of the run.
+    files : list of dict
+        The files written: ``path``, ``size_bytes``, ``sha256``, ``status``.
+    """
+
+    SCHEMA: ClassVar[str] = "hydraulik-run/1"
+    engine: dict[str, Any]
+    elapsed_s: float
+    results: dict[str, Any]
+    files: list[dict[str, Any]]
+
+
+@dataclass
+class ExportDocument(_Carrier, _Attributed, Document):
+    """``hydraulik-export/1``: a map or a table written from the results of a run.
+
+    Attributes
+    ----------
+    variable : str
+        What was exported (``max_depth``, ``max_velocity``, ``final_depth``,
+        ``infiltration`` or ``stations``).
+    format : str
+        ``geotiff`` or ``csv``.
+    source : str
+        The result file it was made from.
+    files : list of dict
+        The file written: ``path``, ``size_bytes``, ``sha256``, ``status``.
+    """
+
+    SCHEMA: ClassVar[str] = "hydraulik-export/1"
+    variable: str
+    format: str
+    source: str
+    files: list[dict[str, Any]]
+
+
+@dataclass
+class SwmmDocument(_Carrier, _Attributed, Document):
+    """``hydraulik-swmm/1``: one SWMM run and what it computed.
+
+    Attributes
+    ----------
+    engine : dict
+        ``name`` (``pyswmm``), ``version`` and ``toolkit`` (the version of
+        ``swmm-toolkit``, which carries the SWMM engine).
+    source : dict
+        ``kind`` (``network`` for a network table, ``inp`` for the user's own SWMM
+        input), ``path`` and, when an inflow hydrograph was applied, ``inflow`` with
+        its ``path``, ``node``, ``volume_m3`` and ``duration_s``.
+    duration_s : float
+        Simulated time [s].
+    totals : dict
+        ``external_inflow_m3``, ``outflow_m3``, ``flooding_m3``, ``final_storage_m3``
+        and ``continuity_error_percent`` (SWMM's own flow-routing continuity error).
+    nodes : list of dict
+        ``name``, ``kind`` and the peaks of every node.
+    conduits : list of dict
+        ``name`` and the peaks of every conduit.
+    files : list of dict
+        The files written: ``path``, ``size_bytes``, ``sha256``, ``status``.
+    """
+
+    SCHEMA: ClassVar[str] = "hydraulik-swmm/1"
+    engine: dict[str, Any]
+    source: dict[str, Any]
+    duration_s: float
+    totals: dict[str, float]
+    nodes: list[dict[str, Any]]
+    conduits: list[dict[str, Any]]
+    files: list[dict[str, Any]]
+
+
+@dataclass
+class RainDocument(_Carrier, _Attributed, Document):
+    """``hydraulik-rain/1``: a design rain written as a rain table.
+
+    Attributes
+    ----------
+    source : str
+        ``design`` for a hyetograph that Hydrolog generated, ``hyetograph`` for one
+        read from the document of ``hydrolog precip hyetograph``.
+    hyetograph_type : str or None
+        ``block``, ``triangular``, ``beta`` or ``euler_ii``; ``None`` when a document
+        does not say.
+    parameters : dict
+        The shape parameters that were given or that the document lists: ``alpha``
+        and ``beta``, ``peak_position``, or the ``depth_duration_mm`` of an
+        ``euler_ii`` storm built from PMAXTP (depth [mm] by duration [min]).
+    total_mm, duration_min, timestep_min : float
+        Depth of the rain [mm], its length and the length of a step [min], as written.
+    n_steps : int
+        Number of steps.
+    peak_intensity_mm_h : float
+        Intensity of the heaviest step [mm/h].
+    depth : dict or None
+        How the depth was found: ``source`` (``given`` or ``pmaxtp``), ``value_mm``
+        and, for PMAXTP, ``via`` (``library`` or ``document``), ``duration_min``,
+        ``probability_percent``, ``method``, the point and the confidence bound
+        and error of the quantile. ``None`` for a document, which carries its depth.
+    files : list of dict
+        The file written: ``path``, ``size_bytes``, ``sha256``, ``status``.
+    """
+
+    SCHEMA: ClassVar[str] = "hydraulik-rain/1"
+    source: str
+    hyetograph_type: str | None
+    parameters: dict[str, Any]
+    total_mm: float
+    duration_min: float
+    timestep_min: float
+    n_steps: int
+    peak_intensity_mm_h: float
+    depth: dict[str, Any] | None
+    files: list[dict[str, Any]]
+
+
+@dataclass
+class ModelDocument(_Carrier, _Attributed, Document):
+    """``hydraulik-model/1``: a SFINCS model written from rasters (`model build`).
+
+    Attributes
+    ----------
+    grid : dict
+        ``epsg``, ``dx_m``, ``x0_m``, ``y0_m``, ``rows``, ``columns``, ``cells``,
+        ``active_cells``, ``area_m2`` and ``outflow_cells``.
+    domain : dict
+        ``source`` (``dem``, ``bbox`` or ``geometry``) and what describes it.
+    elevation : dict
+        ``min_m``, ``mean_m`` and ``max_m`` over the active cells (raised buildings
+        included), and ``sources``: for each raster its ``path``, ``cell_size_m``,
+        ``resampling`` (``average`` or ``bilinear``) and the number of ``cells`` it
+        supplied.
+    roughness : dict
+        ``source`` (``uniform``, ``raster`` or ``landcover``) and the Manning ``n``
+        (``value_s_m13``, or ``min_s_m13``, ``mean_s_m13`` and ``max_s_m13``, with
+        ``path`` and ``resampling`` for a raster).
+    infiltration : dict or None
+        ``None`` when infiltration is off; otherwise ``source``
+        (``curve_number_raster``, ``retention_mm_raster`` or ``landcover``), ``path``
+        and ``resampling`` of a raster, ``gap_cells`` (active cells without a curve
+        number), the ``curve_number`` statistics, ``initial_abstraction`` and, from the
+        land cover, ``hsg``: ``path`` of the soil raster, ``default`` group,
+        ``default_cells`` it filled and the ``cells`` of each group ``A`` to ``D``.
+    rain : dict
+        ``path``, ``total_mm``, ``duration_min``, ``timestep_min``,
+        ``peak_intensity_mm_h``, ``recession_min`` and ``tstop_s``.
+    outlet : dict or None
+        ``path``, ``layer`` and the number of outflow ``cells``; ``None`` for a closed
+        boundary.
+    observation_points : list of dict
+        ``name``, ``x_m`` and ``y_m`` of each station.
+    files : list of dict
+        The files written: ``path``, ``size_bytes``, ``sha256``, ``status``.
+    landcover : dict or None
+        ``None`` without ``--landcover``; otherwise ``path`` of the GeoPackage, the
+        class ``table`` (``source``, ``overridden``), ``layers`` (``missing``), the
+        ``classes`` with their ``area_m2`` and ``percent`` of the domain,
+        ``unclassified_percent``, the ``roads`` painted and skipped, the ``unmapped``
+        attribute values, ``painting_cell_m`` and ``buildings`` (``cells`` that are
+        ``share`` or more under roofs, ``raise_m``).
+    """
+
+    SCHEMA: ClassVar[str] = "hydraulik-model/1"
+    grid: dict[str, Any]
+    domain: dict[str, Any]
+    elevation: dict[str, Any]
+    roughness: dict[str, Any]
+    infiltration: dict[str, Any] | None
+    rain: dict[str, Any]
+    outlet: dict[str, Any] | None
+    observation_points: list[dict[str, Any]]
+    files: list[dict[str, Any]]
+    landcover: dict[str, Any] | None = None
+
+
+@dataclass
+class CoupleDocument(_Carrier, _Attributed, Document):
+    """``hydraulik-couple/1``: one coupled SFINCS and SWMM run (`model couple`).
+
+    Attributes
+    ----------
+    engine : dict
+        ``sfincs`` (``library``, ``build_revision``, ``qext_unit``) and ``swmm``
+        (``name``, ``version``, ``toolkit``).
+    coupling : dict
+        ``mode``, ``exchange_interval_s``, ``relaxation``, ``rim_tolerance_m``,
+        ``inlet`` (``area_m2``, ``weir_coefficient``, ``orifice_coefficient``),
+        ``intervals``, ``overshoot_s`` (``mean``, ``max``: how far SFINCS went beyond
+        the end of an interval), ``capped_steps``, ``nodes_outside`` (nodes with no
+        cell) and, when an inflow hydrograph was applied, ``inflow`` with its ``path``,
+        ``node``, ``volume_m3`` (the table), ``given_m3`` (what entered the node) and
+        ``duration_s``.
+    balance : dict
+        The water of the run in m3: ``rain_m3``, ``infiltration_m3``, ``surface_m3``,
+        ``network_m3``, ``network_inflow_m3`` (the inflow hydrograph),
+        ``outfall_net_m3``, ``outfall_gross_inflow_m3``, ``exchanged_m3``,
+        ``pending_m3``, ``lost_flooding_m3``, the three errors (``total_error_m3``,
+        ``surface_side_error_m3``, ``network_side_error_m3``), ``total_error_percent``,
+        ``open_boundary``, ``expected_rain_m3`` and ``flags``.
+    surface : dict
+        ``grid``, ``depth`` (maxima and flooded areas) and ``stations`` of the SFINCS
+        map, as in ``hydraulik-results/1``.
+    network : dict
+        ``duration_s``, ``totals`` (SWMM's water balance and continuity error; its
+        ``external_inflow_m3`` is the lateral inflow in all: the inflow hydrograph and
+        the net water taken from the surface, which is negative where the network
+        spilled), and the peaks of every ``nodes`` and ``conduits`` entry, as in
+        ``hydraulik-swmm/1``.
+    nodes : list of dict
+        For each exchange node: volumes (``exchanged_m3``, ``flooded_m3``,
+        ``returned_m3``, ``pending_m3``), peaks, ``held_max_head_m`` with
+        ``numerical_spike``, ``sign_flips`` and the ``spill`` summary.
+    elapsed_s : float
+        Wall time of the coupled run [s].
+    files : list of dict
+        The files written: ``path``, ``size_bytes``, ``sha256``, ``status``.
+    """
+
+    SCHEMA: ClassVar[str] = "hydraulik-couple/1"
+    engine: dict[str, Any]
+    coupling: dict[str, Any]
+    balance: dict[str, Any]
+    surface: dict[str, Any]
+    network: dict[str, Any]
+    nodes: list[dict[str, Any]]
+    elapsed_s: float
+    files: list[dict[str, Any]]
+
+
+@dataclass
+class TerrainDocument(_Carrier, Document):
+    """``hydraulik-terrain/1``: terrain, land cover and soil groups from Kartograf.
+
+    Attributes
+    ----------
+    engine : dict
+        ``name`` (``kartograf``), ``version`` and ``location`` of the program that ran.
+    area : dict
+        ``source`` (``bbox`` or ``geometry``) with ``bbox`` and ``crs``, or ``path`` and
+        ``layer``.
+    products : list of dict
+        One entry for each product asked for, in the order fetched: ``product``
+        (``elevation``, ``landcover`` or ``soil``), ``command`` (the Kartograf command),
+        ``directory``, ``status`` (``ok``, ``partial`` or ``failed``), ``files`` (the
+        paths of ``files`` that belong to it) and ``summary`` (what the product is).
+    files : list of dict
+        Every file written: ``path``, ``size_bytes``, ``sha256`` and ``status``
+        (``written`` or ``replaced``), as Kartograf reported them (DEV-19.19).
+    skipped : list of dict
+        The units that plain mode left out, ``id`` (with the product in front),
+        ``reason`` and ``message`` (DEV-19.4).
+    sources : list of dict
+        ``product``, ``provider``, ``licence``, ``attribution`` and ``url`` of the
+        data; plain files carry no sidecar, so the terms are named here.
+    """
+
+    SCHEMA: ClassVar[str] = "hydraulik-terrain/1"
+    engine: dict[str, Any]
+    area: dict[str, Any]
+    products: list[dict[str, Any]]
+    files: list[dict[str, Any]]
+    skipped: list[dict[str, Any]]
+    sources: list[dict[str, Any]]
