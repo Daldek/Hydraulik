@@ -69,13 +69,13 @@ def test_a_given_depth_makes_a_rain_table_that_reads_back_with_the_same_depth(
     out = tmp_path / "rain.csv"
 
     document = build_rainfall(
-        hietogram_type="euler_ii", total_mm=40.0, duration_min=120.0, output=out
+        hyetograph_type="beta", total_mm=40.0, duration_min=120.0, output=out
     )
 
     body = document.to_dict()
     table = read_rain_table(out)
     assert body["schema"] == "hydraulik-rain/1"
-    assert (body["source"], body["hietogram_type"]) == ("design", "euler_ii")
+    assert (body["source"], body["hyetograph_type"]) == ("design", "beta")
     assert body["parameters"] == {}
     assert body["depth"] == {"source": "given", "value_mm": 40.0}
     assert body["timestep_min"] == 5.0 and body["n_steps"] == 24
@@ -95,7 +95,7 @@ def test_a_pmaxtp_depth_carries_the_pmaxtp_terms_in_the_document_and_the_table(
 ) -> None:
     out = tmp_path / "rain.csv"
     document = build_rainfall(
-        hietogram_type="beta",
+        hyetograph_type="beta",
         pmaxtp=FIXTURES / "pmaxtp_fetch.json",
         probability_percent=10,
         duration_min=60.0,
@@ -126,12 +126,64 @@ def test_a_pmaxtp_depth_carries_the_pmaxtp_terms_in_the_document_and_the_table(
     assert read_rain_table(out).total_mm == pytest.approx(38.8, abs=1e-3)
 
 
+def test_an_euler_ii_storm_is_built_from_the_pmaxtp_depths_of_every_duration(
+    tmp_path: Path,
+) -> None:
+    out = tmp_path / "rain.csv"
+    document = build_rainfall(
+        hyetograph_type="euler_ii",
+        pmaxtp=FIXTURES / "pmaxtp_fetch.json",
+        probability_percent=10,
+        duration_min=60.0,
+        timestep_min=15.0,
+        output=out,
+    )
+
+    body = document.to_dict()
+    depths = read_rain_table(out).depth_mm
+    # The curve at 10 %: 18.9, 27.1, 33.4 and 38.8 mm in 15, 30, 45 and 60 min. The
+    # peak starts at 0.3 D rounded down to a step (15 min) and holds h(15); the next
+    # increment goes before it, the rest after: every m blocks around the peak hold
+    # h(m 15 min).
+    assert depths == pytest.approx((8.2, 18.9, 6.3, 5.4), abs=1e-4)
+    assert sum(depths[:2]) == pytest.approx(27.1) and sum(depths[:3]) == pytest.approx(
+        33.4
+    )
+    assert body["total_mm"] == pytest.approx(38.8)
+    assert body["parameters"]["depth_duration_mm"] == {
+        "15": 18.9,
+        "30": 27.1,
+        "45": 33.4,
+        "60": 38.8,
+        "90": 48.0,
+        "120": 55.7,
+        "180": 68.8,
+    }
+    assert body["attribution"] == PMAXTP_ATTRIBUTION
+
+
+def test_an_euler_ii_curve_that_does_not_reach_the_step_is_refused_by_hydrolog(
+    tmp_path: Path,
+) -> None:
+    with pytest.raises(InvalidInputError) as caught:
+        build_rainfall(
+            hyetograph_type="euler_ii",
+            pmaxtp=FIXTURES / "pmaxtp_fetch.json",  # its shortest duration is 15 min
+            probability_percent=10,
+            duration_min=60.0,
+            output=tmp_path / "rain.csv",  # the step is 5 min
+        )
+
+    assert _reason(caught) == "out_of_range"
+    assert not (tmp_path / "rain.csv").exists()
+
+
 def test_a_short_table_joins_the_rest_of_the_attribution_into_its_last_cell(
     tmp_path: Path,
 ) -> None:
     out = tmp_path / "rain.csv"
     build_rainfall(
-        hietogram_type="block",
+        hyetograph_type="block",
         pmaxtp=FIXTURES / "pmaxtp_fetch.json",
         probability_percent=10,
         duration_min=60.0,
@@ -147,16 +199,14 @@ def test_a_short_table_joins_the_rest_of_the_attribution_into_its_last_cell(
     assert read_csv_attribution(out).lines == tuple(PMAXTP_ATTRIBUTION)
 
 
-def test_a_hietogram_document_passes_its_attribution_on(tmp_path: Path) -> None:
-    source = json.loads(
-        (FIXTURES / "hietogram_euler_ii.json").read_text(encoding="utf-8")
-    )
+def test_a_hyetograph_document_passes_its_attribution_on(tmp_path: Path) -> None:
+    source = json.loads((FIXTURES / "hyetograph_beta.json").read_text(encoding="utf-8"))
     source["attribution"] = PMAXTP_ATTRIBUTION
     source["terms_notice"] = PMAXTP_TERMS_NOTICE
-    given = tmp_path / "hietogram.json"
+    given = tmp_path / "hyetograph.json"
     given.write_text(json.dumps(source), encoding="utf-8")
 
-    document = build_rainfall(hietogram=given, output=tmp_path / "rain.csv")
+    document = build_rainfall(hyetograph=given, output=tmp_path / "rain.csv")
 
     body = document.to_dict()
     assert body["attribution"] == PMAXTP_ATTRIBUTION
@@ -167,7 +217,7 @@ def test_a_point_is_fetched_once_through_obserwator_and_not_while_planning(
     tmp_path: Path, fetched: list[tuple[Any, ...]]
 ) -> None:
     options: dict[str, Any] = {
-        "hietogram_type": "block",
+        "hyetograph_type": "block",
         "latitude": 52.1,
         "longitude": 21.0,
         "probability_percent": 10,
@@ -196,7 +246,7 @@ def test_the_method_of_a_point_is_passed_on_and_a_missing_pair_is_no_data(
     tmp_path: Path, fetched: list[tuple[Any, ...]]
 ) -> None:
     build_rainfall(
-        hietogram_type="block",
+        hyetograph_type="block",
         latitude=52.1,
         longitude=21.0,
         method="AMP",
@@ -206,7 +256,7 @@ def test_the_method_of_a_point_is_passed_on_and_a_missing_pair_is_no_data(
     )
     with pytest.raises(NoDataError):
         build_rainfall(
-            hietogram_type="block",
+            hyetograph_type="block",
             latitude=52.1,
             longitude=21.0,
             probability_percent=5,  # allowed for PMAXTP, absent from the fake answer
@@ -231,7 +281,7 @@ def test_an_unreachable_imgw_is_source_unavailable_and_nothing_is_written(
 
     with pytest.raises(SourceUnavailableError) as caught:
         build_rainfall(
-            hietogram_type="block",
+            hyetograph_type="block",
             latitude=52.1,
             longitude=21.0,
             probability_percent=10,
@@ -245,13 +295,13 @@ def test_an_unreachable_imgw_is_source_unavailable_and_nothing_is_written(
 
 def test_a_hydrolog_document_is_converted_as_it_is(tmp_path: Path) -> None:
     document = build_rainfall(
-        hietogram=FIXTURES / "hietogram_euler_ii.json", output=tmp_path / "rain.csv"
+        hyetograph=FIXTURES / "hyetograph_beta.json", output=tmp_path / "rain.csv"
     )
 
     body = document.to_dict()
     table = read_rain_table(tmp_path / "rain.csv")
-    assert (body["source"], body["hietogram_type"]) == ("hietogram", "euler_ii")
-    assert body["parameters"] == {"peak_position": 0.33}
+    assert (body["source"], body["hyetograph_type"]) == ("hyetograph", "beta")
+    assert body["parameters"] == {"alpha": 2.0, "beta": 5.0}
     assert body["depth"] is None
     assert (body["timestep_min"], body["n_steps"], body["duration_min"]) == (
         10.0,
@@ -265,7 +315,7 @@ def test_a_hydrolog_document_is_converted_as_it_is(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     "extra",
     [
-        {"hietogram_type": "block"},
+        {"hyetograph_type": "block"},
         {"total_mm": 30.0},
         {"duration_min": 60.0},
         {"timestep_min": 5.0},
@@ -278,7 +328,7 @@ def test_nothing_of_a_design_may_be_given_with_a_document(
 ) -> None:
     with pytest.raises(InvalidInputError) as caught:
         build_rainfall(
-            hietogram=FIXTURES / "hietogram_euler_ii.json",
+            hyetograph=FIXTURES / "hyetograph_beta.json",
             output=tmp_path / "rain.csv",
             **extra,
         )
@@ -290,20 +340,25 @@ def test_nothing_of_a_design_may_be_given_with_a_document(
 @pytest.mark.parametrize(
     ("options", "reason", "option"),
     [
-        ({}, "missing_option", "hietogram_type"),
+        ({}, "missing_option", "hyetograph_type"),
         (
-            {"hietogram_type": "block", "duration_min": 60.0},
+            {"hyetograph_type": "block", "duration_min": 60.0},
             "missing_option",
             "total_mm",
         ),
         (
-            {"hietogram_type": "block", "total_mm": 30.0},
+            {"hyetograph_type": "block", "total_mm": 30.0},
             "missing_option",
             "duration_min",
         ),
         (
+            {"hyetograph_type": "euler_ii", "total_mm": 30.0, "duration_min": 60.0},
+            "option_not_applicable",
+            "total_mm",
+        ),
+        (
             {
-                "hietogram_type": "block",
+                "hyetograph_type": "block",
                 "total_mm": 30.0,
                 "pmaxtp": FIXTURES / "pmaxtp_fetch.json",
                 "duration_min": 60.0,
@@ -313,7 +368,7 @@ def test_nothing_of_a_design_may_be_given_with_a_document(
         ),
         (
             {
-                "hietogram_type": "block",
+                "hyetograph_type": "block",
                 "latitude": 52.0,
                 "probability_percent": 10,
                 "duration_min": 60.0,
@@ -323,7 +378,7 @@ def test_nothing_of_a_design_may_be_given_with_a_document(
         ),
         (
             {
-                "hietogram_type": "block",
+                "hyetograph_type": "block",
                 "pmaxtp": FIXTURES / "pmaxtp_fetch.json",
                 "duration_min": 60.0,
             },
@@ -332,7 +387,7 @@ def test_nothing_of_a_design_may_be_given_with_a_document(
         ),
         (
             {
-                "hietogram_type": "block",
+                "hyetograph_type": "block",
                 "total_mm": 30.0,
                 "probability_percent": 10,
                 "duration_min": 60.0,
@@ -342,7 +397,7 @@ def test_nothing_of_a_design_may_be_given_with_a_document(
         ),
         (
             {
-                "hietogram_type": "block",
+                "hyetograph_type": "block",
                 "pmaxtp": FIXTURES / "pmaxtp_fetch.json",
                 "method": "POT",
                 "probability_percent": 10,
@@ -353,7 +408,7 @@ def test_nothing_of_a_design_may_be_given_with_a_document(
         ),
         (
             {
-                "hietogram_type": "block",
+                "hyetograph_type": "block",
                 "latitude": 52.0,
                 "longitude": 21.0,
                 "method": "MEAN",
@@ -365,7 +420,7 @@ def test_nothing_of_a_design_may_be_given_with_a_document(
         ),
         (
             {
-                "hietogram_type": "block",
+                "hyetograph_type": "block",
                 "latitude": 52.0,
                 "longitude": 21.0,
                 "probability_percent": 10,
@@ -376,7 +431,7 @@ def test_nothing_of_a_design_may_be_given_with_a_document(
         ),
         (
             {
-                "hietogram_type": "block",
+                "hyetograph_type": "block",
                 "latitude": 52.0,
                 "longitude": 21.0,
                 "probability_percent": 3,
@@ -386,9 +441,9 @@ def test_nothing_of_a_design_may_be_given_with_a_document(
             "probability_percent",
         ),
         (
-            {"hietogram_type": "gauss", "total_mm": 30.0, "duration_min": 60.0},
+            {"hyetograph_type": "gauss", "total_mm": 30.0, "duration_min": 60.0},
             "not_allowed",
-            "hietogram_type",
+            "hyetograph_type",
         ),
     ],
 )
@@ -409,14 +464,14 @@ def test_the_catalog_refuses_two_shapes_or_two_depths_before_the_function_runs(
     with pytest.raises(InvalidInputError) as shapes:
         run_command(
             "rainfall build",
-            hietogram_type="block",
-            hietogram=str(FIXTURES / "hietogram_euler_ii.json"),
+            hyetograph_type="block",
+            hyetograph=str(FIXTURES / "hyetograph_beta.json"),
             output=str(tmp_path / "r.csv"),
         )
     with pytest.raises(InvalidInputError) as depths:
         run_command(
             "rainfall build",
-            hietogram_type="block",
+            hyetograph_type="block",
             total_mm=30.0,
             latitude=52.0,
             duration_min=60.0,
@@ -429,20 +484,20 @@ def test_the_catalog_refuses_two_shapes_or_two_depths_before_the_function_runs(
     )
 
 
-def test_a_duration_that_is_not_a_multiple_of_the_step_is_a_warning(
+def test_a_duration_that_is_not_a_whole_number_of_steps_is_refused(
     tmp_path: Path,
 ) -> None:
-    document = build_rainfall(
-        hietogram_type="block",
-        total_mm=30.0,
-        duration_min=62.0,
-        output=tmp_path / "rain.csv",
-    )
+    with pytest.raises(InvalidInputError) as caught:
+        build_rainfall(
+            hyetograph_type="block",
+            total_mm=30.0,
+            duration_min=62.0,
+            output=tmp_path / "rain.csv",
+        )
 
-    [warning] = document.notices
-    assert (warning["level"], warning["code"]) == ("warning", "duration_truncated")
-    assert "60 min" in warning["message"] and "30.0 mm" in warning["message"]
-    assert document.to_dict()["duration_min"] == 60.0
+    assert _reason(caught) == "out_of_range"
+    assert caught.value.details["tool"] == "hydrolog"
+    assert not (tmp_path / "rain.csv").exists()
 
 
 def test_check_plans_the_file_and_the_steps_and_reads_the_document_but_not_the_net(
@@ -450,7 +505,7 @@ def test_check_plans_the_file_and_the_steps_and_reads_the_document_but_not_the_n
 ) -> None:
     plan = check_command(
         "rainfall build",
-        hietogram_type="euler_ii",
+        hyetograph_type="euler_ii",
         pmaxtp=str(FIXTURES / "pmaxtp_fetch.json"),
         probability_percent=10,
         duration_min=60.0,
@@ -474,7 +529,7 @@ def test_check_of_a_missing_document_or_depth_is_an_error_not_a_plan(
     with pytest.raises(NoDataError):
         check_command(
             "rainfall build",
-            hietogram_type="block",
+            hyetograph_type="block",
             pmaxtp=str(FIXTURES / "pmaxtp_fetch.json"),
             probability_percent=10,
             duration_min=75.0,
@@ -489,7 +544,7 @@ def test_missing_packages_are_blockers_of_the_plan_and_refusals_of_the_run(
         "hydraulik.operations._support.extra_found", lambda module: False
     )
     options: dict[str, Any] = {
-        "hietogram_type": "block",
+        "hyetograph_type": "block",
         "latitude": 52.0,
         "longitude": 21.0,
         "probability_percent": 10,
@@ -515,7 +570,7 @@ def test_the_document_route_needs_neither_hydrolog_nor_obserwator(
     )
 
     document = build_rainfall(
-        hietogram=FIXTURES / "hietogram_euler_ii.json", output=tmp_path / "rain.csv"
+        hyetograph=FIXTURES / "hyetograph_beta.json", output=tmp_path / "rain.csv"
     )
 
     assert document.to_dict()["total_mm"] == pytest.approx(40.0)
@@ -525,7 +580,7 @@ def test_an_existing_table_is_a_conflict_until_force_replaces_it(
     tmp_path: Path,
 ) -> None:
     options: dict[str, Any] = {
-        "hietogram_type": "block",
+        "hyetograph_type": "block",
         "total_mm": 30.0,
         "duration_min": 60.0,
         "output": tmp_path / "rain.csv",
@@ -551,7 +606,7 @@ def test_the_cli_writes_the_table_and_prints_the_envelope(
         [
             "rainfall",
             "build",
-            "--hietogram-type",
+            "--hyetograph-type",
             "triangular",
             "--peak-position",
             "0.4",
@@ -584,5 +639,5 @@ def test_the_cli_reports_a_wrong_combination_as_a_validation_error(
     error = json.loads(stderr[-1])
     assert code == 2
     assert error["details"]["reason"] == "missing_option"
-    assert error["details"]["option"] == "hietogram_type"
+    assert error["details"]["option"] == "hyetograph_type"
     assert "Brakuje wymaganej opcji" in stderr[0]  # the human line is Polish by default

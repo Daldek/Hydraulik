@@ -441,14 +441,15 @@ class RainDocument(_Carrier, _Attributed, Document):
     Attributes
     ----------
     source : str
-        ``design`` for a hyetograph that Hydrolog generated, ``hietogram`` for one
-        read from the document of ``hydrolog precip hietogram``.
-    hietogram_type : str or None
+        ``design`` for a hyetograph that Hydrolog generated, ``hyetograph`` for one
+        read from the document of ``hydrolog precip hyetograph``.
+    hyetograph_type : str or None
         ``block``, ``triangular``, ``beta`` or ``euler_ii``; ``None`` when a document
         does not say.
     parameters : dict
-        The shape parameters (``alpha`` and ``beta``, or ``peak_position``) that were
-        given or that the document lists.
+        The shape parameters that were given or that the document lists: ``alpha``
+        and ``beta``, ``peak_position``, or the ``depth_duration_mm`` of an
+        ``euler_ii`` storm built from PMAXTP (depth [mm] by duration [min]).
     total_mm, duration_min, timestep_min : float
         Depth of the rain [mm], its length and the length of a step [min], as written.
     n_steps : int
@@ -466,7 +467,7 @@ class RainDocument(_Carrier, _Attributed, Document):
 
     SCHEMA: ClassVar[str] = "hydraulik-rain/1"
     source: str
-    hietogram_type: str | None
+    hyetograph_type: str | None
     parameters: dict[str, Any]
     total_mm: float
     duration_min: float

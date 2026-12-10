@@ -1,12 +1,12 @@
 """The real ``hydrolog route network`` still writes the tables of the fixture (live).
 
 The ``hydrolog`` console script of the environment (the ``rainfall`` extra pins the
-commit of ``feature/routing-network``) must be on ``PATH``: run ``uv run pytest -m
-live``. It runs offline. The command runs on the network document and the inflows of
+release tag of Hydrolog) must be on ``PATH``: run ``uv run pytest -m live``. It runs
+offline. The command runs on the network document and the inflows of
 ``tests/fixtures/hydrolog``; every table it writes must be the table of the fixture: the
-same header, the same times and the same discharges. When Hydrolog changes its numbers
-on purpose, make the fixture again with the command of ``result.json`` and record the
-Hydrolog commit there.
+same name, header, times and discharges. When Hydrolog changes its names or numbers on
+purpose, make the fixture again with the command of ``result.json`` and record the
+Hydrolog release there.
 """
 
 import shutil

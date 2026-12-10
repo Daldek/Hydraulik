@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import math
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -10,7 +9,7 @@ from typing import Any, Final
 
 from hydraulik.attribution import PMAXTP, Attribution
 from hydraulik.data.rainfall import (
-    HIETOGRAM_TYPES,
+    HYETOGRAPH_TYPES,
     PMAXTP_DURATIONS_MIN,
     PMAXTP_METHODS,
     PMAXTP_PROBABILITIES_PERCENT,
@@ -18,12 +17,13 @@ from hydraulik.data.rainfall import (
     PmaxtpDepth,
     fetch_pmaxtp,
     generate_hyetograph,
+    pmaxtp_curve,
     pmaxtp_depth,
-    read_hietogram_document,
+    read_hyetograph_document,
     read_pmaxtp_document,
 )
-from hydraulik.data.tables import RainTable, render_rain_table
-from hydraulik.documents import PlanDocument, RainDocument, notice
+from hydraulik.data.tables import render_rain_table
+from hydraulik.documents import PlanDocument, RainDocument
 from hydraulik.exceptions import InvalidInputError
 from hydraulik.operations._support import (
     extra_blocker,
@@ -40,7 +40,7 @@ DEFAULT_TIMESTEP_MIN: Final = 5.0
 """Length of a step when ``timestep_min`` is not given [min]; Hydrolog's default."""
 
 _DESIGN_ONLY: Final = (
-    "hietogram_type",
+    "hyetograph_type",
     "total_mm",
     "pmaxtp",
     "latitude",
@@ -78,7 +78,7 @@ def _missing(option: str, hint: str) -> InvalidInputError:
 class _Design:
     """A rain that Hydrolog generates, with the way its depth is found."""
 
-    hietogram_type: str
+    hyetograph_type: str
     duration_min: float
     timestep_min: float
     total_mm: float | None
@@ -90,7 +90,7 @@ class _Design:
 
 def _design(
     *,
-    hietogram_type: str,
+    hyetograph_type: str,
     total_mm: float | None,
     pmaxtp: str | os.PathLike[str] | None,
     latitude: float | None,
@@ -134,6 +134,16 @@ def _design(
     if duration_min is None:
         raise _missing("duration_min", "Give the length of the rain in minutes.")
     if total_mm is not None:
+        if hyetograph_type == "euler_ii":
+            raise _refuse(
+                "total_mm",
+                "cannot make an euler_ii storm, which is built from the PMAXTP depths "
+                "of every duration up to --duration-min",
+                "option_not_applicable",
+                "Give --pmaxtp, or --latitude and --longitude, with "
+                "--probability-percent; or convert a storm of `hydrolog precip "
+                "hyetograph --hyetograph-type euler_ii --json` with --hyetograph.",
+            )
         if probability_percent is not None:
             raise _refuse(
                 "probability_percent",
@@ -193,7 +203,7 @@ def _design(
         if value is not None
     }
     return _Design(
-        hietogram_type,
+        hyetograph_type,
         float(duration_min),
         DEFAULT_TIMESTEP_MIN if timestep_min is None else float(timestep_min),
         total_mm,
@@ -231,8 +241,8 @@ def _depth_block(
 
 def build_rainfall(
     *,
-    hietogram_type: str | None = None,
-    hietogram: str | os.PathLike[str] | None = None,
+    hyetograph_type: str | None = None,
+    hyetograph: str | os.PathLike[str] | None = None,
     total_mm: float | None = None,
     pmaxtp: str | os.PathLike[str] | None = None,
     latitude: float | None = None,
@@ -251,18 +261,20 @@ def build_rainfall(
     """Write a design rain as a rain table (``time_min``, ``depth_mm``).
 
     Two ways to a rain table. **Design**: a Hydrolog hyetograph shape
-    (``hietogram_type``) with a depth that is given (``total_mm``), or the PMAXTP depth
+    (``hyetograph_type``) with a depth that is given (``total_mm``), or the PMAXTP depth
     of IMGW-PIB for ``duration_min`` and ``probability_percent``, read from a document
     of ``obserwator pmaxtp fetch --json`` (``pmaxtp``) or fetched for a point with
-    Obserwator (``latitude`` and ``longitude``, needs the network). **Document**: the
-    result of ``hydrolog precip hietogram --json`` (``hietogram``), converted as it is.
+    Obserwator (``latitude`` and ``longitude``, needs the network); ``euler_ii`` is
+    built from the PMAXTP depths of every duration at that probability, so it takes no
+    ``total_mm``. **Document**: the result of ``hydrolog precip hyetograph --json``
+    (``hyetograph``), converted as it is.
 
     Parameters
     ----------
-    hietogram_type : {"block", "triangular", "beta", "euler_ii"} or None, optional
-        The shape, as in ``hydrolog precip hietogram``. Exactly one of
-        ``hietogram_type`` and ``hietogram``.
-    hietogram : path-like or None, optional
+    hyetograph_type : {"block", "triangular", "beta", "euler_ii"} or None, optional
+        The shape, as in ``hydrolog precip hyetograph``. Exactly one of
+        ``hyetograph_type`` and ``hyetograph``.
+    hyetograph : path-like or None, optional
         A Hydrolog hyetograph document. It carries its own depth, duration and step, so
         no design option may be given with it.
     total_mm : float or None, optional
@@ -276,14 +288,15 @@ def build_rainfall(
     probability_percent : int or None, optional
         Probability of exceedance of the PMAXTP depth [percent]: 1, 2, 5, 10, 20, 50.
     duration_min : float or None, optional
-        Length of the rain [min]; required for a design. For PMAXTP one of 15, 30, 45,
-        60, 90, 120, 180.
+        Length of the rain [min], a whole number of steps; required for a design. For
+        PMAXTP one of 15, 30, 45, 60, 90, 120, 180.
     timestep_min : float or None, optional
-        Length of a step [min]; 5 when not given.
+        Length of a step [min]; 5 when not given. For ``euler_ii`` PMAXTP must have the
+        depth of the step's duration.
     alpha, beta : float or None, optional
         Shape of the ``beta`` hyetograph.
     peak_position : float or None, optional
-        Position of the peak of ``triangular`` and ``euler_ii``, between 0 and 1.
+        Position of the peak of ``triangular``, between 0 and 1.
     output : path-like
         The rain table to write (exactly one file).
     force : bool, optional
@@ -295,8 +308,7 @@ def build_rainfall(
     -------
     RainDocument or PlanDocument
         ``hydraulik-rain/1`` (its ``attribution`` and ``terms_notice`` carry what the
-        PMAXTP terms require, also written as the comment lines of the table; the
-        notices carry a duration that was shortened to whole steps), or the
+        PMAXTP terms require, also written as the comment lines of the table), or the
         ``hydraulik-plan/1`` of ``check``.
 
     Raises
@@ -304,9 +316,10 @@ def build_rainfall(
     InvalidInputError
         If the combination of options is wrong (reasons ``missing_option``,
         ``exclusive_options``, ``option_not_applicable``), a value is not allowed, or
-        Hydrolog or Obserwator refuse it (``out_of_range``).
+        Hydrolog or Obserwator refuse it (``out_of_range``: among others a duration
+        that is not a whole number of steps).
     NotFoundError, InputDataError
-        If a document is missing or malformed (``invalid_hietogram``,
+        If a document is missing or malformed (``invalid_hyetograph``,
         ``invalid_pmaxtp``).
     NoDataError
         If PMAXTP has no depth for the duration and the probability.
@@ -322,10 +335,10 @@ def build_rainfall(
     >>> build_rainfall(output="rain.csv")
     Traceback (most recent call last):
         ...
-    hydraulik.exceptions.InvalidInputError: --hietogram-type: is required here
+    hydraulik.exceptions.InvalidInputError: --hyetograph-type: is required here
     """
     given = {
-        "hietogram_type": hietogram_type,
+        "hyetograph_type": hyetograph_type,
         "total_mm": total_mm,
         "pmaxtp": pmaxtp,
         "latitude": latitude,
@@ -338,7 +351,7 @@ def build_rainfall(
         "beta": beta,
         "peak_position": peak_position,
     }
-    if hietogram is not None:
+    if hyetograph is not None:
         for name in _DESIGN_ONLY:
             if given[name] is not None:
                 raise _refuse(
@@ -347,30 +360,30 @@ def build_rainfall(
                     "option_not_applicable",
                     "The document carries its depth, duration and step.",
                 )
-    elif hietogram_type is None:
+    elif hyetograph_type is None:
         raise _missing(
-            "hietogram_type",
+            "hyetograph_type",
             "Give the shape (block, triangular, beta, euler_ii) or a Hydrolog "
-            "document with --hietogram.",
+            "document with --hyetograph.",
         )
-    elif hietogram_type not in HIETOGRAM_TYPES:
+    elif hyetograph_type not in HYETOGRAPH_TYPES:
         raise InvalidInputError(
-            f"{_flag('hietogram_type')}: must be one of {', '.join(HIETOGRAM_TYPES)}",
+            f"{_flag('hyetograph_type')}: must be one of {', '.join(HYETOGRAPH_TYPES)}",
             details={
-                "option": "hietogram_type",
-                "value": hietogram_type,
-                "allowed": list(HIETOGRAM_TYPES),
+                "option": "hyetograph_type",
+                "value": hyetograph_type,
+                "allowed": list(HYETOGRAPH_TYPES),
             },
             reason="not_allowed",
         )
     plan = plan_file(output, force=force)
     name = Path(output).name
-    document = None if hietogram is None else read_hietogram_document(hietogram)
+    document = None if hyetograph is None else read_hyetograph_document(hyetograph)
     design = (
         None
-        if hietogram is not None or hietogram_type is None
+        if hyetograph is not None or hyetograph_type is None
         else _design(
-            hietogram_type=hietogram_type,
+            hyetograph_type=hyetograph_type,
             total_mm=total_mm,
             pmaxtp=pmaxtp,
             latitude=latitude,
@@ -401,7 +414,7 @@ def build_rainfall(
             steps = [
                 f"read the hyetograph {document.table.total_mm:.1f} mm in "
                 f"{len(document.table.depth_mm)} steps of "
-                f"{document.table.step_min:g} min from {hietogram}"
+                f"{document.table.step_min:g} min from {hyetograph}"
             ]
         else:
             assert design is not None
@@ -416,7 +429,7 @@ def build_rainfall(
             else:
                 found = f"{design.total_mm:g} mm"
             steps = [
-                f"generate a {design.hietogram_type} hyetograph of {found} over "
+                f"generate a {design.hyetograph_type} hyetograph of {found} over "
                 f"{design.duration_min:g} min in steps of {design.timestep_min:g} min "
                 f"with Hydrolog {extra_version('hydrolog') or '(not installed)'}"
             ]
@@ -437,15 +450,25 @@ def build_rainfall(
             )
         total = depth.depth_mm if depth is not None else design.total_mm
         assert total is not None
+        curve = (
+            pmaxtp_curve(pmaxtp_result, design.probability_percent)
+            if design.hyetograph_type == "euler_ii"
+            and pmaxtp_result is not None
+            and design.probability_percent is not None
+            else None
+        )
         table = generate_hyetograph(
-            design.hietogram_type,
+            design.hyetograph_type,
             total,
             design.duration_min,
             design.timestep_min,
+            depth_duration_mm=curve,
             **design.parameters,
         )
-        kind: str | None = design.hietogram_type
+        kind: str | None = design.hyetograph_type
         parameters: dict[str, Any] = dict(design.parameters)
+        if curve is not None:
+            parameters["depth_duration_mm"] = {f"{d:g}": mm for d, mm in curve.items()}
         depth_block: dict[str, Any] | None = _depth_block(design, pmaxtp_result, depth)
         attribution = (
             Attribution()
@@ -456,7 +479,7 @@ def build_rainfall(
         assert document is not None
         table = document.table
         kind, parameters, depth_block = (
-            document.hietogram_type,
+            document.hyetograph_type,
             document.parameters,
             None,
         )
@@ -468,8 +491,8 @@ def build_rainfall(
         )
         records = writer.commit()
     result = RainDocument(
-        source="design" if design is not None else "hietogram",
-        hietogram_type=kind,
+        source="design" if design is not None else "hyetograph",
+        hyetograph_type=kind,
         parameters=parameters,
         total_mm=round(table.total_mm, 6),
         duration_min=table.duration_min,
@@ -480,22 +503,4 @@ def build_rainfall(
         files=file_dicts(records),
     )
     result.attribute(attribution)
-    result.notices.extend(_notices(design, table))
     return result
-
-
-def _notices(design: _Design | None, table: RainTable) -> list[dict[str, str]]:
-    found: list[dict[str, str]] = []
-    if design is not None and not math.isclose(
-        table.duration_min, design.duration_min, rel_tol=1e-9
-    ):
-        found.append(
-            notice(
-                "warning",
-                "duration_truncated",
-                f"{design.duration_min:g} min is not a multiple of the step "
-                f"{design.timestep_min:g} min: the rain lasts {table.duration_min:g} "
-                f"min, with the whole depth of {table.total_mm:.1f} mm",
-            )
-        )
-    return found

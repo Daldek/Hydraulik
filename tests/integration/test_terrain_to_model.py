@@ -93,7 +93,7 @@ def make_model(
         capsys,
         "rainfall",
         "build",
-        "--hietogram-type",
+        "--hyetograph-type",
         "block",
         "--total-mm",
         str(RAIN_MM),

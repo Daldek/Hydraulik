@@ -79,23 +79,31 @@ def test_rain_document_validates_for_a_given_and_a_pmaxtp_depth(tmp_path: Any) -
     fixture = Path(__file__).resolve().parents[1] / "fixtures" / "rain"
     validator = Draft202012Validator(_schema("hydraulik-rain-1"))
     given = build_rainfall(
-        hietogram_type="beta",
+        hyetograph_type="beta",
         total_mm=30.0,
         duration_min=60.0,
         output=tmp_path / "a.csv",
     )
     pmaxtp = build_rainfall(
-        hietogram_type="block",
+        hyetograph_type="block",
         pmaxtp=fixture / "pmaxtp_fetch.json",
         probability_percent=10,
         duration_min=60.0,
         output=tmp_path / "b.csv",
     )
     converted = build_rainfall(
-        hietogram=fixture / "hietogram_euler_ii.json", output=tmp_path / "c.csv"
+        hyetograph=fixture / "hyetograph_beta.json", output=tmp_path / "c.csv"
+    )
+    euler = build_rainfall(
+        hyetograph_type="euler_ii",
+        pmaxtp=fixture / "pmaxtp_fetch.json",
+        probability_percent=10,
+        duration_min=60.0,
+        timestep_min=15.0,
+        output=tmp_path / "d.csv",
     )
 
-    for document in (given, pmaxtp, converted):
+    for document in (given, pmaxtp, converted, euler):
         validator.validate(document.to_dict())
 
 

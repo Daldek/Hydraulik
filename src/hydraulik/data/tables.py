@@ -5,10 +5,11 @@ All are CSV with a header and the units in the column names (DEV-8.2):
 * a **rain table** has ``time_min`` (the end of each step, strictly regular, the first
   step starts at 0) and ``depth_mm`` (the depth that fell in the step). It is what
   ``hydraulik rainfall build`` writes and ``hydraulik model build`` reads, and it has
-  the shape of a Hydrolog hyetograph (``HietogramResult``);
+  the shape of a Hydrolog hyetograph (``HyetographResult``);
 * a **hydrograph table** has ``time_min`` (elapsed) and ``discharge_m3s``, the form in
   which Hydrolog hands a hydrograph to Hydraulik (``hydrolog route network
-  --output-dir`` writes one ``<id>.csv`` for each node of a river network).
+  --output-dir`` writes one ``hydrolog_node-hydrograph_<id>.csv`` for each node of a
+  river network).
   ``hydraulik swmm run`` and ``hydraulik model couple`` read it as the inflow of a
   node;
 * a **station table** has ``name``, ``x_m`` and ``y_m``: the points where

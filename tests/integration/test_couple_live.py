@@ -232,7 +232,7 @@ def test_a_hydrograph_of_hydrolog_fills_the_pipe_until_the_street_floods(
     tmp_path: Path, dry_bowl: tuple[Path, Path], capsys: pytest.CaptureFixture[str]
 ) -> None:
     model, network = dry_bowl
-    table = HYDROLOG / "OUT.csv"
+    table = HYDROLOG / "hydrolog_node-hydrograph_OUT.csv"
     out = tmp_path / "coupled"
 
     code, envelope = couple(
@@ -273,7 +273,7 @@ def test_the_coordinator_mode_takes_the_hydrograph_too(
     tmp_path: Path, dry_bowl: tuple[Path, Path], capsys: pytest.CaptureFixture[str]
 ) -> None:
     model, network = dry_bowl
-    table = HYDROLOG / "OUT.csv"
+    table = HYDROLOG / "hydrolog_node-hydrograph_OUT.csv"
 
     code, envelope = couple(
         capsys, model, network, tmp_path / "c", "--mode", "coordinator",
