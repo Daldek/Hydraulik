@@ -112,13 +112,17 @@ def write_dflowfm_map(
     refdate: str = "2026-01-01",
     epsg: int = 2180,
 ) -> Path:
-    """Write a map with the face values of shape ``(times, faces)``; NaN as -999."""
+    """Write a map with the face values of shape ``(times, faces)``; NaN as -999.
+
+    As in a map of DIMRset_2027.01, ``projected_coordinate_system`` carries the code
+    as its attribute ``epsg`` and has no value.
+    """
     with netCDF4.Dataset(path, "w", format="NETCDF4") as dataset:
         dataset.createDimension("mesh2d_nFaces", face_x.size)
         _time(dataset, times_s, refdate)
         crs = dataset.createVariable("projected_coordinate_system", "i4", ())
         crs.grid_mapping_name = "transverse_mercator"
-        crs.assignValue(epsg)
+        crs.epsg = np.int32(epsg)
         for name, values in (("mesh2d_face_x", face_x), ("mesh2d_face_y", face_y)):
             dataset.createVariable(name, "f8", ("mesh2d_nFaces",))[:] = values
         fields = {"mesh2d_s1": water_level, "mesh2d_waterdepth": depth}

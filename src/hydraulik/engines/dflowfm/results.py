@@ -73,7 +73,8 @@ class DflowfmResults:
     stations : tuple of StationSeries
         The observation points, in the order of the history.
     epsg : int or None
-        The EPSG code of the map's ``projected_coordinate_system``.
+        The EPSG code of the map: the attribute ``epsg`` of its
+        ``projected_coordinate_system`` (D-Flow FM writes the variable without a value).
     """
 
     map_file: Path
@@ -175,8 +176,9 @@ def _read_map(netcdf4: Any, path: Path) -> dict[str, Any]:
             speeds = np.fmax(speeds, speed)
         epsg = None
         if "projected_coordinate_system" in dataset.variables:
-            value = np.ma.filled(dataset["projected_coordinate_system"][...], 0)
-            epsg = int(value) or None
+            crs = dataset["projected_coordinate_system"]
+            if "epsg" in crs.ncattrs():
+                epsg = int(crs.getncattr("epsg")) or None
         return {
             "face_x_m": np.ma.filled(dataset["mesh2d_face_x"][:], np.nan).astype(float),
             "face_y_m": np.ma.filled(dataset["mesh2d_face_y"][:], np.nan).astype(float),

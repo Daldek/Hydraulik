@@ -350,3 +350,7 @@ follows [Semantic Versioning](https://semver.org/).
   meshkernel call; the tests make that call first on macOS. The dependency audit skips
   every ecosystem package that comes from git (Meteorolog had no hash), as the Nogat
   template does. `mypy` on Windows narrows `os.getuid` and `os.getgid` by `sys.platform`.
+- The D-Flow FM results reader took the EPSG code from the value of
+  `projected_coordinate_system`, which a map of DIMRset_2027.01 leaves unwritten, so
+  `epsg` was `None` for every real run; it reads the attribute `epsg`. The fake map of the
+  tests now writes the variable as D-Flow FM does (found by the first live run).
