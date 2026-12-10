@@ -639,7 +639,9 @@ class CoupleDocument(_Carrier, _Attributed, Document):
         ``outfall_net_m3``, ``outfall_gross_inflow_m3``, ``exchanged_m3``,
         ``pending_m3``, ``lost_flooding_m3``, the three errors (``total_error_m3``,
         ``surface_side_error_m3``, ``network_side_error_m3``), ``total_error_percent``,
-        ``open_boundary``, ``expected_rain_m3`` and ``flags``.
+        ``open_boundary``, ``forcing`` (``water_level`` and ``discharge`` when the
+        model is forced at its boundary: then no residual or gain flag is raised),
+        ``expected_rain_m3`` and ``flags``.
     surface : dict
         ``grid``, ``depth`` (maxima and flooded areas) and ``stations`` of the SFINCS
         map, as in ``hydraulik-results/1``.

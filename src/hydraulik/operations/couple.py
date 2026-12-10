@@ -371,6 +371,17 @@ def _notices(
     }
     for flag in balance["flags"]:
         found.append(notice("warning", flag, messages[flag]))
+    if balance["forcing"]:
+        found.append(
+            notice(
+                "info",
+                "boundary_forcing",
+                "the model is forced at its boundary ("
+                + " and ".join(balance["forcing"])
+                + "): the water that crossed it is in neither part of the run, so the "
+                "residual is no check of the coupling and raises no flag",
+            )
+        )
     series = job.inflow
     if series is not None and series.times_s[-1] > job.duration_s:
         found.append(
@@ -527,13 +538,17 @@ def _document(
     )
     flags = [f for f in surface.flags if f not in ("balance_residual", "balance_gain")]
     percent = coupled.total_error_percent
-    if not surface.open_boundary and abs(percent) > BALANCE_WARNING_PERCENT:
+    # A run forced at its boundary (msk = 2 cells, a srcfile) takes or gives water
+    # that the map does not hold, so its residual is no check of the coupling.
+    checked = not surface.forcing
+    if checked and not surface.open_boundary and abs(percent) > BALANCE_WARNING_PERCENT:
         flags.append("balance_residual")
-    if surface.open_boundary and percent < -BALANCE_WARNING_PERCENT:
+    if checked and surface.open_boundary and percent < -BALANCE_WARNING_PERCENT:
         flags.append("balance_gain")
     balance = {
         **dataclasses.asdict(coupled),
         "open_boundary": surface.open_boundary,
+        "forcing": list(surface.forcing),
         "expected_rain_m3": surface.expected_rain_m3,
         "flags": flags,
     }
