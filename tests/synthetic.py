@@ -298,6 +298,22 @@ def write_vector(
     return path
 
 
+def toy_bay_bed_m(x: Float, y: Float) -> Float:
+    """Return the bed level [m above ``TOY_DATUM``] of the toy bay of hydraulik.testing.
+
+    The bed falls from +2 m at the south edge to -4 m at the north edge (the sea line
+    of the toy boundary); the coast (0 m) lies a third of the way north. A river
+    channel 120 m wide and 1.5 m deep runs north along x = 501000 from the river place
+    at the south edge to the sea.
+    """
+    from hydraulik.testing import TOY_EXTENT_M
+
+    _, south, _, north = TOY_EXTENT_M
+    plane = 2.0 - 6.0 * (np.asarray(y, dtype=np.float64) - south) / (north - south)
+    channel = np.abs(np.asarray(x, dtype=np.float64) - 501000.0) <= 60.0
+    return np.where(channel, np.minimum(plane, -1.5), plane)
+
+
 def read_model_array(directory: Path, name: str, dtype: str) -> Float:
     """Read a per-cell file of a model into ``(rows, columns)``, row 0 south, NaN where
     the cell is not active (the layout that ``write_model`` documents)."""
