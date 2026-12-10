@@ -75,6 +75,8 @@ def test_the_four_programs_the_packages_and_every_feature_are_listed(
         "results read",
         "results export",
         "swmm run",
+        "boundary build",
+        "boundary read",
         "model couple",
     }
     assert features["terrain download"]["missing"] == ["kartograf"]

@@ -169,6 +169,58 @@ REASONS_PL: Final[dict[str, str]] = {
     "kartograf_output": (
         "Kartograf odpowiedział czymś, co nie jest dokumentem kartograf-result/1."
     ),
+    "not_a_file": "--output musi wskazywać plik, nie katalog.",
+    "invalid_time": (
+        "Chwila nie jest datą ISO 8601 ze strefą czasu; zapisz ją jak "
+        "2026-01-01T00:00:00Z."
+    ),
+    "invalid_times": "Chwile szeregu muszą być co najmniej dwie i rosnąć.",
+    "invalid_values": "Szereg albo składowa ma wartość nieskończoną lub brakującą.",
+    "invalid_place": "Każde miejsce musi mieć nazwę i brzeg.",
+    "duplicate_place": "Miejsce o tej nazwie występuje dwa razy.",
+    "invalid_coordinates": "Miejsce nie ma poprawnych współrzędnych.",
+    "place_without_values": "Miejsce nie ma żadnej wartości.",
+    "datum_missing": (
+        "Poziom wody nie podaje układu wysokościowego i epoki; podaj je "
+        "(--datum-name, --datum-epoch)."
+    ),
+    "datum_mismatch": (
+        "Poziomy wody są na różnych układach wysokościowych; przenieś jeden jawnie "
+        "(--datum-shift z wynikiem `oceanolog sealevel datum`)."
+    ),
+    "datum_without_water_level": (
+        "Układ wysokościowy dotyczy tylko poziomu wody, a plik go nie ma."
+    ),
+    "invalid_series": (
+        "Szereg jest niepoprawny; podaj eksport `obserwator series export`."
+    ),
+    "unsupported_variable": (
+        "Hydraulik czyta z szeregu tylko sea_level [m] i Q [m3/s]."
+    ),
+    "invalid_harmonics": (
+        "Składowe pływu są niepoprawne; podaj wynik `oceanolog tide harmonics --json`."
+    ),
+    "several_analyses": (
+        "Dokument ma kilka analiz; warunek brzegowy bierze jedną (--periods record)."
+    ),
+    "unknown_constituent": "Analiza nie ma takiej składowej pływu.",
+    "duplicate_constituent": "Składowa pływu jest podana dwa razy.",
+    "no_constituents": (
+        "Nie zostaje żadna składowa pływu; wskaż je (--constituents) albo przeanalizuj "
+        "dłuższy szereg."
+    ),
+    "invalid_datum_shift": (
+        "Dokument przesunięcia układu jest niepoprawny; podaj wynik "
+        "`oceanolog sealevel datum --json`."
+    ),
+    "invalid_netcdf": "Plik nie jest czytelnym plikiem NetCDF.",
+    "not_a_boundary_file": "Plik NetCDF nie jest plikiem hydraulik-boundary/1.",
+    "invalid_boundary": (
+        "Plik brzegowy łamie kontrakt hydraulik-boundary/1; zobacz docs/BOUNDARY.md."
+    ),
+    "boundary_kind_unsupported": (
+        "Ta wersja nie czyta tego rodzaju warunku brzegowego (timeSeriesProfile, qh)."
+    ),
 }
 
 

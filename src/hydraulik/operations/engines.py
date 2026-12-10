@@ -27,6 +27,8 @@ FEATURES: Final[dict[str, tuple[tuple[str, ...], tuple[str, ...]]]] = {
     "results read": ((), ("numpy", "netCDF4")),
     "results export": ((), ("numpy", "netCDF4", "rasterio")),
     "swmm run": (("swmm",), ("pyswmm",)),
+    "boundary build": ((), ("numpy", "netCDF4", "pyproj")),
+    "boundary read": ((), ("numpy", "netCDF4", "pyproj")),
     "model couple": (
         ("sfincs-library", "swmm"),
         ("numpy", "netCDF4", "pyswmm"),

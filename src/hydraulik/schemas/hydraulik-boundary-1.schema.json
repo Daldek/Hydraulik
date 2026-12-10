@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Daldek/Hydraulik/schemas/hydraulik-boundary-1.schema.json",
+  "title": "hydraulik-boundary/1",
+  "description": "The JSON form of a hydraulik-boundary/1 NetCDF file: its metadata and a summary of each series, not the values (`boundary build`, `boundary read`; docs/BOUNDARY.md).",
+  "type": "object",
+  "required": [
+    "schema",
+    "kind",
+    "title",
+    "source",
+    "crs",
+    "datum",
+    "quantities",
+    "places",
+    "boundaries",
+    "time",
+    "series",
+    "constituents",
+    "mean_level_m",
+    "history",
+    "provenance",
+    "files"
+  ],
+  "properties": {
+    "schema": {"const": "hydraulik-boundary/1"},
+    "attribution": {"type": "array", "items": {"type": "string", "minLength": 1}, "description": "What the data providers' terms require with the boundary and with what is made from it (Polish, verbatim; Nogat DEV-20). Empty when no such data went in."},
+    "terms_notice": {"type": "array", "items": {"type": "string", "minLength": 1}, "description": "The links to the providers' terms that apply, one line each, „Regulamin <whose terms>: <address>” (Nogat DEV-20.7). Empty when none."},
+    "kind": {"enum": ["timeSeries", "harmonic"], "description": "The kind of the file; this version reads and writes these two."},
+    "title": {"type": "string"},
+    "source": {"type": "string"},
+    "crs": {"type": "string", "pattern": "^EPSG:[1-9][0-9]*$"},
+    "datum": {
+      "type": ["object", "null"],
+      "description": "The datum of the water level and its epoch; null when the file holds no water level.",
+      "required": ["name", "epoch"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "epoch": {"type": "string", "minLength": 1}
+      }
+    },
+    "quantities": {
+      "type": "array",
+      "items": {"enum": ["water_level", "discharge", "u", "v", "salinity", "temperature"]}
+    },
+    "places": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["name", "boundary", "x", "y", "quantities"],
+        "properties": {
+          "name": {"type": "string", "minLength": 1},
+          "boundary": {"type": "string", "minLength": 1},
+          "x": {"type": "number"},
+          "y": {"type": "number"},
+          "quantities": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    },
+    "boundaries": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Each boundary with its places in the order of the file: the points of a line, or a lone point.",
+      "items": {
+        "type": "object",
+        "required": ["name", "places"],
+        "properties": {
+          "name": {"type": "string", "minLength": 1},
+          "places": {"type": "array", "minItems": 1, "items": {"type": "string"}}
+        }
+      }
+    },
+    "time": {
+      "type": ["object", "null"],
+      "description": "The UTC instants of a time series; null for harmonics.",
+      "required": ["start", "end", "steps", "step_s"],
+      "properties": {
+        "start": {"type": "string"},
+        "end": {"type": "string"},
+        "steps": {"type": "integer", "minimum": 2},
+        "step_s": {"type": ["number", "null"], "exclusiveMinimum": 0, "description": "The step [s]; null when the steps differ."}
+      }
+    },
+    "series": {
+      "type": "object",
+      "description": "By quantity: its units, its smallest and largest finite value and the count of missing values. Empty for harmonics.",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["units", "min", "max", "missing"],
+        "properties": {
+          "units": {"type": "string"},
+          "min": {"type": ["number", "null"]},
+          "max": {"type": ["number", "null"]},
+          "missing": {"type": "integer", "minimum": 0}
+        }
+      }
+    },
+    "constituents": {
+      "type": ["array", "null"],
+      "description": "The constituents of harmonics, as the analysis names them, with one amplitude [m] and Greenwich phase lag [deg, UTC] per place; null for a time series.",
+      "items": {
+        "type": "object",
+        "required": ["name", "amplitude_m", "phase_deg"],
+        "properties": {
+          "name": {"type": "string", "minLength": 1},
+          "amplitude_m": {"type": "array", "items": {"type": "number", "minimum": 0}},
+          "phase_deg": {"type": "array", "items": {"type": "number"}}
+        }
+      }
+    },
+    "mean_level_m": {
+      "type": ["array", "null"],
+      "items": {"type": "number"},
+      "description": "The mean level of each place of harmonics [m above the datum]; null for a time series."
+    },
+    "history": {"type": "array", "items": {"type": "string"}},
+    "provenance": {
+      "type": "object",
+      "description": "Who made the file and from what: producer, version and the inputs (format, name, SHA-256).",
+      "properties": {
+        "producer": {"type": "string"},
+        "version": {"type": "string"},
+        "inputs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["format", "name", "sha256"],
+            "properties": {
+              "format": {"type": "string"},
+              "name": {"type": "string"},
+              "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+            }
+          }
+        }
+      }
+    },
+    "files": {
+      "type": "array",
+      "description": "The file `boundary build` wrote; empty for `boundary read`.",
+      "maxItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["path", "size_bytes", "sha256", "status"],
+        "properties": {
+          "path": {"type": "string"},
+          "size_bytes": {"type": "integer", "minimum": 0},
+          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "status": {"enum": ["written", "replaced"]}
+        }
+      }
+    }
+  }
+}

@@ -229,6 +229,8 @@ _FEATURE_COMMANDS = (
     ("results read", "NetCDF reading is available"),
     ("results export", "NetCDF and raster writing are available"),
     ("swmm run", "SWMM (pyswmm) is installed"),
+    ("boundary build", "NetCDF writing and pyproj are available"),
+    ("boundary read", "NetCDF reading and pyproj are available"),
     ("model couple", "the SFINCS library, pyswmm and NetCDF reading are available"),
 )
 
@@ -1865,6 +1867,314 @@ _RAINFALL_BUILD = CommandSpec(
     },
 )
 
+_BOUNDARY_BUILD = CommandSpec(
+    name="boundary build",
+    operation_id="hydraulik_boundary_build",
+    function="hydraulik.build_boundary",
+    summary="Write a producer's series or harmonics as a boundary file of a model.",
+    description=(
+        "Reads one producer's file and writes it as a hydraulik-boundary/1 NetCDF "
+        "file (docs/BOUNDARY.md), the boundary that the engines' writers take. "
+        "--hydrograph takes a node hydrograph of `hydrolog route network "
+        "--output-dir` (hydrolog_node-hydrograph_<id>.csv, a discharge from --start); "
+        "--series the CSV or JSON of `obserwator series export` (sea_level becomes a "
+        "water level, Q a discharge); --harmonics the result of `oceanolog tide "
+        "harmonics --json` (a harmonic water level on its series_datum). The file has "
+        "one place, --name at --x and --y, which is also its boundary. Levels on "
+        "different datums are never mixed: a water level always names its datum and "
+        "epoch, and only an explicit --datum-shift (the result of `oceanolog sealevel "
+        "datum --json`) moves it to another datum. Use it once per gauge or river "
+        "mouth; it reads no network and computes no tide or flow."
+    ),
+    options=(
+        OptionSpec(
+            name="hydrograph",
+            type="string",
+            path_role="input",
+            one_of="input",
+            examples=("./hydrolog_node-hydrograph_J2.csv",),
+            description=(
+                "Node hydrograph of `hydrolog route network --output-dir` (time_min, "
+                "discharge_m3s): a discharge; needs --start. Exactly one of "
+                "--hydrograph, --series and --harmonics."
+            ),
+        ),
+        OptionSpec(
+            name="series",
+            type="string",
+            path_role="input",
+            one_of="input",
+            examples=("./sea_level.csv",),
+            description=(
+                "CSV or JSON of `obserwator series export` (obserwator-series-csv, "
+                "obserwator-series-export/1) with sea_level [m] or Q [m3/s]; a sea "
+                "level needs --datum-name and --datum-epoch."
+            ),
+        ),
+        OptionSpec(
+            name="harmonics",
+            type="string",
+            path_role="input",
+            one_of="input",
+            examples=("./harmonics.json",),
+            description=(
+                "Result of `oceanolog tide harmonics --json` "
+                "(oceanolog-tide-harmonics/1) with one analysis; needs --datum-epoch."
+            ),
+        ),
+        OptionSpec(
+            name="name",
+            type="string",
+            required=True,
+            examples=("sea",),
+            description="Name of the place and of its boundary, for example sea.",
+        ),
+        OptionSpec(
+            name="x",
+            type="number",
+            required=True,
+            unit="m",
+            examples=(501000.0,),
+            description=(
+                "Easting of the place in --crs (degrees of longitude for a "
+                "geographic CRS)."
+            ),
+        ),
+        OptionSpec(
+            name="y",
+            type="number",
+            required=True,
+            unit="m",
+            examples=(601000.0,),
+            description=(
+                "Northing of the place in --crs (degrees of latitude for a "
+                "geographic CRS)."
+            ),
+        ),
+        OptionSpec(
+            name="crs",
+            type="string",
+            required=True,
+            pattern=r"EPSG:[1-9][0-9]*",
+            examples=("EPSG:2180",),
+            description="CRS of --x and --y as EPSG:<code>, for example EPSG:2180.",
+        ),
+        OptionSpec(
+            name="start",
+            type="string",
+            examples=("2026-01-01T00:00:00Z",),
+            description=(
+                "UTC instant (ISO 8601) of minute 0 of the hydrograph. Required with "
+                "--hydrograph, refused otherwise."
+            ),
+        ),
+        OptionSpec(
+            name="datum_name",
+            type="string",
+            examples=("PL-EVRF2007-NH",),
+            description=(
+                "Datum of an Obserwator sea level (the gauge's sea_level_datum); "
+                "--series only, not for a discharge."
+            ),
+        ),
+        OptionSpec(
+            name="datum_epoch",
+            type="string",
+            examples=("2000.0",),
+            description=(
+                "Epoch of the datum: with --datum-name for an Obserwator sea level, "
+                "or alone for --harmonics, whose document names its series_datum."
+            ),
+        ),
+        OptionSpec(
+            name="datum_shift",
+            type="string",
+            path_role="input",
+            examples=("./datum.json",),
+            description=(
+                "Result of `oceanolog sealevel datum --json` "
+                "(oceanolog-sealevel-datum/1): its shift_m moves the water level from "
+                "its series_datum to its datum."
+            ),
+        ),
+        OptionSpec(
+            name="constituents",
+            type="array",
+            items="string",
+            examples=(["M2", "S2", "K1", "O1"],),
+            description=(
+                "Constituents to keep, as the harmonics name them; the significant "
+                "ones when not given. --harmonics only."
+            ),
+        ),
+        OptionSpec(
+            name="output",
+            type="string",
+            required=True,
+            path_role="output",
+            examples=("./sea.nc",),
+            description="The boundary file to write, a .nc file (exactly one file).",
+        ),
+        OptionSpec(
+            name="force",
+            type="boolean",
+            default=False,
+            description="Replace the file when it exists.",
+        ),
+        OptionSpec(
+            name="check",
+            type="boolean",
+            default=False,
+            description="Plan without effects; the input is read and checked.",
+        ),
+    ),
+    result_schema="hydraulik-boundary/1",
+    effects=Effects(read_only=False, writes="replace", idempotent=True),
+    check="boundary build",
+    rules=(
+        "Give exactly one producer's file: --hydrograph with --start, --series, or "
+        "--harmonics with --datum-epoch.",
+        "Name the datum of an Obserwator sea level (--datum-name, --datum-epoch): its "
+        "exports name none. Never mix levels on different datums; only --datum-shift "
+        "moves one.",
+        "Keep attribution and terms_notice with everything made from the boundary: "
+        "the providers' terms require them, and the file carries them on.",
+    ),
+    examples=(
+        Example(
+            call=(
+                "hydraulik boundary build --series ./sea_level.csv --name sea "
+                "--x 501000 --y 601000 --crs EPSG:2180 --datum-name PL-EVRF2007-NH "
+                "--datum-epoch 2000.0 --output ./sea.nc --json"
+            ),
+            result={"schema": "hydraulik-boundary/1", "kind": "timeSeries"},
+        ),
+        Example(
+            call=(
+                "hydraulik boundary build --harmonics ./harmonics.json --name sea "
+                "--x 501000 --y 601000 --crs EPSG:2180 --datum-epoch 2000.0 "
+                "--datum-shift ./datum.json --constituents M2,S2,K1,O1 "
+                "--output ./tide.nc --json"
+            ),
+            result={"schema": "hydraulik-boundary/1", "kind": "harmonic"},
+        ),
+        Example(
+            call=(
+                "hydraulik boundary build --hydrograph "
+                "./hydrolog_node-hydrograph_J2.csv --name river --x 501000 "
+                "--y 600050 --crs EPSG:2180 --start 2026-01-01T00:00:00Z "
+                "--output ./river.nc --check --json"
+            ),
+            result={"schema": "hydraulik-plan/1"},
+        ),
+    ),
+    errors=(
+        "validation_error",
+        "not_found",
+        "conflict",
+        "data_error",
+        "missing_dependency",
+        "io_error",
+        "terminated",
+        "cancelled",
+        "internal_error",
+    ),
+    i18n_pl={
+        "summary": (
+            "Zapisuje szereg albo harmoniczne producenta jako plik brzegowy modelu."
+        ),
+        "description": (
+            "Czyta plik jednego producenta i zapisuje go jako plik NetCDF "
+            "hydraulik-boundary/1 (docs/BOUNDARY.md), warunek brzegowy, który "
+            "przyjmują zapisy silników. --hydrograph przyjmuje hydrogram węzła z "
+            "`hydrolog route network --output-dir` (hydrolog_node-hydrograph_<id>.csv, "
+            "przepływ od --start); --series CSV albo JSON z `obserwator series export` "
+            "(sea_level staje się poziomem wody, Q przepływem); --harmonics wynik "
+            "`oceanolog tide harmonics --json` (harmoniczny poziom wody na jego "
+            "series_datum). Plik ma jedno miejsce, --name w --x i --y, które jest też "
+            "jego brzegiem. Poziomów na różnych układach wysokościowych nigdy się nie "
+            "miesza: poziom wody zawsze podaje swój układ i epokę, a na inny układ "
+            "przenosi go tylko jawne --datum-shift (wynik `oceanolog sealevel datum "
+            "--json`). Użyj raz na wodowskaz albo ujście rzeki; nie korzysta z sieci "
+            "i nie liczy pływu ani przepływu."
+        ),
+        "rules": [
+            "Podaj dokładnie jeden plik producenta: --hydrograph z --start, --series "
+            "albo --harmonics z --datum-epoch.",
+            "Podaj układ wysokościowy poziomu morza z Obserwatora (--datum-name, "
+            "--datum-epoch): jego eksporty go nie podają. Nigdy nie mieszaj poziomów "
+            "na różnych układach; przenosi je tylko --datum-shift.",
+            "Zachowaj attribution i terms_notice przy wszystkim, co powstaje z "
+            "warunku brzegowego: wymagają ich regulaminy dostawców, a plik niesie je "
+            "dalej.",
+        ],
+    },
+)
+
+_BOUNDARY_READ = CommandSpec(
+    name="boundary read",
+    operation_id="hydraulik_boundary_read",
+    function="hydraulik.read_boundary",
+    summary="Describe a boundary file: its places, datum, time and series.",
+    description=(
+        "Reads a hydraulik-boundary/1 NetCDF file (docs/BOUNDARY.md), written by "
+        "`boundary build` or by another producer of the contract such as Koga, and "
+        "returns its metadata and a summary of each series (minimum, maximum, missing "
+        "values) or its constituents, not the values. Use it to check a boundary "
+        "before a model takes it: its places, CRS, datum and period. It changes "
+        "nothing. Kinds this version does not read (timeSeriesProfile, qh) are "
+        "refused, never averaged."
+    ),
+    options=(
+        OptionSpec(
+            name="boundary",
+            type="string",
+            required=True,
+            path_role="input",
+            examples=("./sea.nc",),
+            description="The hydraulik-boundary/1 NetCDF file.",
+        ),
+    ),
+    result_schema="hydraulik-boundary/1",
+    effects=Effects(),
+    check=None,
+    rules=(
+        "Compare the datum of the boundary with the datum of the model's terrain: "
+        "a water level on another datum is refused, not converted.",
+    ),
+    examples=(
+        Example(
+            call="hydraulik boundary read --boundary ./sea.nc --json",
+            result={"schema": "hydraulik-boundary/1", "files": []},
+        ),
+    ),
+    errors=(
+        "validation_error",
+        "not_found",
+        "data_error",
+        "missing_dependency",
+        "internal_error",
+    ),
+    i18n_pl={
+        "summary": (
+            "Opisuje plik brzegowy: jego miejsca, układ wysokościowy, czas i szeregi."
+        ),
+        "description": (
+            "Czyta plik NetCDF hydraulik-boundary/1 (docs/BOUNDARY.md), zapisany przez "
+            "`boundary build` albo innego producenta kontraktu, np. Kogę, i zwraca "
+            "jego metadane i podsumowanie każdego szeregu (minimum, maksimum, braki) "
+            "albo jego składowe, nie wartości. Użyj, aby sprawdzić warunek brzegowy "
+            "przed użyciem w modelu: miejsca, układ współrzędnych, układ wysokościowy "
+            "i okres. Niczego nie zmienia. Rodzaje, których ta wersja nie czyta "
+            "(timeSeriesProfile, qh), są odrzucane, nigdy uśredniane."
+        ),
+        "rules": [
+            "Porównaj układ wysokościowy warunku brzegowego z układem terenu modelu: "
+            "poziom wody na innym układzie jest odrzucany, nie przeliczany."
+        ],
+    },
+)
+
 COMMANDS: tuple[CommandSpec, ...] = (
     _COMMANDS_LIST,
     _COMMANDS_SCHEMA,
@@ -1873,6 +2183,8 @@ COMMANDS: tuple[CommandSpec, ...] = (
     _ENGINES_CHECK,
     _TERRAIN_DOWNLOAD,
     _RAINFALL_BUILD,
+    _BOUNDARY_BUILD,
+    _BOUNDARY_READ,
     _MODEL_BUILD,
     _MODEL_RUN,
     _MODEL_COUPLE,

@@ -20,6 +20,7 @@ from typing import Any, ClassVar
 from hydraulik.attribution import Attribution
 
 __all__ = [
+    "BoundaryDocument",
     "CommandsDocument",
     "ConfigDocument",
     "CoupleDocument",
@@ -475,6 +476,68 @@ class RainDocument(_Carrier, _Attributed, Document):
     n_steps: int
     peak_intensity_mm_h: float
     depth: dict[str, Any] | None
+    files: list[dict[str, Any]]
+
+
+@dataclass
+class BoundaryDocument(_Carrier, _Attributed, Document):
+    """``hydraulik-boundary/1``: a boundary file of a model (`boundary build`, `read`).
+
+    The JSON form of the NetCDF contract (``docs/BOUNDARY.md``): the metadata of the
+    file and a summary of each series, not its values.
+
+    Attributes
+    ----------
+    kind : str
+        ``timeSeries`` or ``harmonic``.
+    title, source : str
+        What the file holds and where it comes from, in words.
+    crs : str
+        ``EPSG:<code>`` of the places.
+    datum : dict or None
+        ``name`` and ``epoch`` of the datum of the water level; ``None`` without one.
+    quantities : list of str
+        The quantities of the contract the file holds (``water_level``,
+        ``discharge``, ...).
+    places : list of dict
+        ``name``, ``boundary``, ``x``, ``y`` and the ``quantities`` given there.
+    boundaries : list of dict
+        ``name`` and the ``places`` of each boundary, in the order of the file.
+    time : dict or None
+        ``start``, ``end`` (ISO 8601 UTC), ``steps`` and ``step_s`` (``None`` when
+        the steps differ) of a time series; ``None`` for harmonics.
+    series : dict
+        By quantity: ``units``, ``min``, ``max`` and ``missing`` (count of NaN).
+    constituents : list of dict or None
+        ``name``, ``amplitude_m`` and ``phase_deg`` (one value per place) of
+        harmonics; ``None`` for a time series.
+    mean_level_m : list of float or None
+        The mean level of each place of harmonics [m above the datum].
+    history : list of str
+        What was done to the data, in order.
+    provenance : dict
+        ``producer``, ``version`` and the ``inputs`` (``format``, ``name``,
+        ``sha256``).
+    files : list of dict
+        The file written by ``boundary build`` (``path``, ``size_bytes``, ``sha256``,
+        ``status``); empty for ``boundary read``.
+    """
+
+    SCHEMA: ClassVar[str] = "hydraulik-boundary/1"
+    kind: str
+    title: str
+    source: str
+    crs: str
+    datum: dict[str, str] | None
+    quantities: list[str]
+    places: list[dict[str, Any]]
+    boundaries: list[dict[str, Any]]
+    time: dict[str, Any] | None
+    series: dict[str, Any]
+    constituents: list[dict[str, Any]] | None
+    mean_level_m: list[float] | None
+    history: list[str]
+    provenance: dict[str, Any]
     files: list[dict[str, Any]]
 
 

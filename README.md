@@ -113,6 +113,8 @@ outside the model, such as a hydrograph routed by Hydrolog. Every writing comman
 | Read the maxima, flooded areas and water balance of a run | `results read` | `hydraulik.read_results` | nothing |
 | Write a map as a GeoTIFF or the station series as a CSV table | `results export` | `hydraulik.export_results` | `--output` |
 | Write a design rain as a rain table (Hydrolog shape, PMAXTP depth) | `rainfall build` | `hydraulik.build_rainfall` | `--output` |
+| Write a producer's sea level, tide or discharge as a boundary file (`hydraulik-boundary/1`) | `boundary build` | `hydraulik.build_boundary` | `--output` |
+| Describe a boundary file: places, datum, time, series | `boundary read` | `hydraulik.read_boundary` | nothing |
 | Run a SWMM sewer network with an inflow hydrograph, read its peaks | `swmm run` | `hydraulik.run_network` | `--output-dir` |
 | Run SFINCS and a SWMM network together, book the water they exchange | `model couple` | `hydraulik.couple_model` | `--output-dir` |
 
