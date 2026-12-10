@@ -182,6 +182,15 @@ follows [Semantic Versioning](https://semver.org/).
   own lines on.
   A later write of `ATTRIBUTION.txt` merges into the file already there (Nogat DEV-20.5),
   each line once and in the order of the standard, without `--force`.
+- The contract `hydraulik-boundary/1` (Nogat plan `2026-12-09-koga`, step H0;
+  ADR-0013, `docs/BOUNDARY.md`): the boundaries of a model as a CF NetCDF file, places
+  (points, or the points of a line) with their CRS, the closed vocabulary
+  `water_level`, `discharge`, `u`, `v`, `salinity`, `temperature`, UTC, the datum and
+  its epoch on every water level, the providers' lines and the provenance. The kinds
+  `timeSeries` and `harmonic` are read and written (`hydraulik.boundary.model`,
+  `hydraulik.boundary.netcdf`); `timeSeriesProfile` and `qh` are specified and
+  refused with `missing_dependency`. Levels on different datums are never mixed;
+  `shift_datum` moves one explicitly and records it in `history`.
 
 ### Changed
 
