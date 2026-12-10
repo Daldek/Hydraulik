@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "hydraulik"
 dynamic = ["version"]
-description = "Builds SFINCS flood models from Kartograf terrain and Hydrolog or Obserwator rainfall, runs the external SFINCS engine and couples it with an EPA SWMM sewer network. CLI and library."
+description = "Builds SFINCS and D-Flow FM models from terrain, rain and hydraulik-boundary/1 water levels and discharges, runs the external engines and couples SFINCS with an EPA SWMM network. CLI and library."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -14,6 +14,7 @@ requires-python = ">=3.12"
 keywords = [
     "flood",
     "sfincs",
+    "d-flow-fm",
     "swmm",
     "hydraulic-modelling",
     "urban-drainage",
@@ -59,8 +60,9 @@ rainfall = [
     "obserwator>=3.9.4,<4",
 ]
 # Write, run and read D-Flow FM 2D models: the mesh (MeshKernel), the model files
-# (HYDROLIB-core) and the UGRID results (xugrid). The meshkernel wheel bundles the
-# LGPL-2.1 MeshKernel library; the engine itself is never bundled (ECO-041).
+# (HYDROLIB-core) and xugrid, which the plan names for UGRID work (ADR-0016). The
+# meshkernel wheel bundles the LGPL-2.1 MeshKernel library; the engine itself is never
+# bundled (ECO-041).
 dflowfm = [
     "hydrolib-core>=1.6.1,<2",
     "meshkernel>=8.4.1,<9",

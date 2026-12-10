@@ -191,6 +191,59 @@ follows [Semantic Versioning](https://semver.org/).
   `hydraulik.boundary.netcdf`); `timeSeriesProfile` and `qh` are specified and
   refused with `missing_dependency`. Levels on different datums are never mixed;
   `shift_datum` moves one explicitly and records it in `history`.
+- The adapters of the producers' files (`hydraulik.boundary.adapters`): a Hydrolog node
+  hydrograph, an Obserwator sea-level or discharge series (CSV or JSON), Oceanolog's tide
+  harmonics, and Oceanolog's datum shift; each records the SHA-256 of its input and
+  passes the providers' lines on.
+- The commands `boundary build` (`hydraulik.build_boundary`) and `boundary read`
+  (`hydraulik.read_boundary`): one producer's file as a `hydraulik-boundary/1` file
+  (`--hydrograph` with `--start`, `--series` with the gauge's `--datum-name` and
+  `--datum-epoch`, `--harmonics` with `--datum-epoch` and `--constituents`), an explicit
+  `--datum-shift`, `--check`; the description of a file. The result document
+  `hydraulik-boundary/1` (`BoundaryDocument`), the agent flow „Prepare the boundary of a
+  model”, Polish texts of the boundary reasons, and `engines check` entries for both
+  commands.
+- `hydraulik.testing` (DEV-10.6): small valid `hydraulik-boundary/1` files of the kinds
+  `timeSeries` and `harmonic`, a toy bay with a sea line and a river, for the contract
+  tests of other projects. `hydraulik.engines.tide`: the 235 constituents of Delft3D's
+  table that SFINCS and D-Flow FM share, with UTide's names (`SIG1`, `EPS2`, `LDA2`, ...)
+  mapped to them and unknown ones refused.
+- `model build --boundary` (repeatable, ADR-0014): a water level drives the edge cells
+  of `--water-level-edge` (mask 2) through `sfincs.bnd` and `sfincs.bzs`, a tide also
+  through `sfincs.bca` (Delft3D's names, the mean level in `sfincs.bzs`); a discharge
+  enters at its place through `sfincs.src` and `sfincs.dis`. Also
+  `--water-level-edge-layer`, `--datum-name` and `--datum-epoch` (the datum of the
+  terrain, which every water level must equal), and `--start` and `--stop` (UTC; by
+  default the common span of the time series). Gaps inside the period are bridged in
+  time and counted. The result has a `boundary` part and `elevation.datum`. Checked
+  against the sources of SFINCS v2.4.1; `tests/integration/test_boundary_sfincs_live.py`
+  runs the toy bay on a real SFINCS (`-m live`).
+- `results read` and `model couple` list `balance.forcing`: a run with mask-2 cells or a
+  `srcfile` raises no `balance_residual` or `balance_gain` flag, and the notice
+  `boundary_forcing` says why.
+- D-Flow FM in `engines check` (ADR-0015): `d-flow-fm` is found through
+  `dflowfm.exe` (`HYDRAULIK_DFLOWFM_EXE`), `dflowfm` on `PATH` or an image the local
+  Docker already has (`dflowfm.image`, default `hydraulik/dflowfm:dimrset_2027.01`;
+  inspected, never pulled); its release (the `Source:` line of `dflowfm --version` or
+  the image labels) is compared with the pinned `DIMRset_2027.01` (commit `c77c3eb`).
+  The settings `dflowfm.timeout_s` and `dflowfm.threads`. The recipe that builds the
+  image from the Delft3D sources ships in the package (`hydraulik/_data/dflowfm`:
+  `build-dflowfm.sh`, `Dockerfile`, `NOTES.txt`; MIT): the user runs it (Docker with
+  BuildKit, about 25-35 GB, 3-10 h), `--check` prints the plan and runs nothing, and the
+  hint of `engines check` names it.
+- The extra `dflowfm` (hydrolib-core, meshkernel, xugrid, numpy, netCDF4, pyproj) and the
+  library `hydraulik.engines.dflowfm` (ADR-0016): `write_model` writes a D-Flow FM 2D
+  model of DIMRset_2027.01 from `hydraulik-boundary/1` (a MeshKernel mesh refined by the
+  wave Courant number of the bathymetry samples, the net file with the bed at the nodes
+  and its CRS, the ext in format 3.00, a `.pli` and `.bc` per water-level boundary, a
+  tide as constituents with its mean level as `A0`, 2D laterals for discharges, wind and
+  pressure in `meteo.nc`, observation points); `run_model` runs the found engine and
+  needs exit 0, no `** ERROR` or `** FATAL` line in the `.dia` and map and history files
+  that reach `TStop`; `read_results` reads the maxima per face and the stations. The
+  live test `tests/integration/test_dflowfm_live.py` builds, runs and reads the toy bay.
+- A test writes one boundary file and builds both engines' models from it: the same
+  places, UTC instants, water levels and discharges reach `sfincs.bnd`, `sfincs.bzs`,
+  `sfincs.src`, `sfincs.dis` and the `.pli`, `.bc` and laterals of D-Flow FM.
 
 ### Changed
 
@@ -267,6 +320,14 @@ follows [Semantic Versioning](https://semver.org/).
   `<id>.csv` of the earlier record), and `tests/fixtures/rain/hyetograph_beta.json` (the
   default envelope of `hydrolog.testing`, a Beta storm of 40 mm in 60 min) replaces
   `hietogram_euler_ii.json`.
+- `model build --rain` is optional: a model needs a rain, a boundary or both. `tref` and
+  `tstart` are the start of the model (the common span of the time-series boundaries,
+  `--start`, or 2000-01-01T00:00:00Z without either), and the rain starts with it;
+  `ModelInputs` takes `tref` instead of the constant `TREF`. A model without rain has no
+  `precipfile` and no `storecumprcp` and refuses the infiltration options;
+  `--recession-min` needs `--rain` and goes with neither `--stop` nor a time-series
+  boundary. `rain` of `hydraulik-model/1` may be null and has `start`; a run without a
+  rain file books no rain and raises no `no_rain_output` flag.
 
 ### Fixed
 
