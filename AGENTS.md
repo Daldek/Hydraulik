@@ -1,6 +1,6 @@
 # Hydraulik: agent guide
 
-> Builds SFINCS flood models from Kartograf terrain and Hydrolog or Obserwator rainfall, runs the external SFINCS engine and couples it with an EPA SWMM sewer network. CLI and library.
+> Builds SFINCS and D-Flow FM models from terrain, rain and hydraulik-boundary/1 water levels and discharges, runs the external engines and couples SFINCS with an EPA SWMM network. CLI and library.
 
 ## Purpose and scope
 

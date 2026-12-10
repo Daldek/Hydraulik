@@ -353,7 +353,9 @@ from hydraulik.settings import load_settings
 
 settings = load_settings()
 status, install = detect_dflowfm(settings)  # install is None: see status.hint
-run = run_model(install, "./model", "./run", timeout_s=settings.value("dflowfm.timeout_s"))
+run = run_model(
+    install, "./model", "./run", timeout_s=settings.value("dflowfm.timeout_s")
+)
 results = read_results("./run")  # maxima per face, the series of each station
 ```
 
