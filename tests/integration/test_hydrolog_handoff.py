@@ -28,7 +28,7 @@ NODES: list[dict[str, Any]] = json.loads((HYDROLOG / "result.json").read_text("u
 def test_the_table_of_any_node_runs_through_the_sewer_with_its_volume_and_peak(
     tmp_path: Path, node: dict[str, Any]
 ) -> None:
-    table = HYDROLOG / "out" / f"{node['id']}.csv"
+    table = HYDROLOG / "out" / f"hydrolog_node-hydrograph_{node['id']}.csv"
 
     document = run_network(
         network=NETWORK, inflow=table, inflow_node="J1", output_dir=tmp_path / "swmm"

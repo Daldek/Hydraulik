@@ -159,7 +159,7 @@ def precip_breakpoints(
     Parameters
     ----------
     step_depth_mm : array-like
-        Depth of rain in each step [mm], for example ``HietogramResult.intensities_mm``.
+        Depth of rain in each step [mm], such as ``HyetographResult.intensities_mm``.
     timestep_s : float
         Length of a step [s].
     tstop_s : float

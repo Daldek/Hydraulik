@@ -2,11 +2,11 @@
 
 Hydraulik makes the rain table of a model (:mod:`hydraulik.data.tables`) from
 
-* a **hyetograph shape** of Hydrolog: the classes ``BlockHietogram``,
-  ``TriangularHietogram``, ``BetaHietogram`` and ``EulerIIHietogram`` of
+* a **hyetograph shape** of Hydrolog: the classes ``BlockHyetograph``,
+  ``TriangularHyetograph``, ``BetaHyetograph`` and ``EulerIIHyetograph`` of
   ``hydrolog.precipitation`` (the library), or the document that
-  ``hydrolog precip hietogram --json`` prints (``hydrolog-precip-hietogram/1``, either
-  the whole ``hydrolog-result/1`` envelope or its ``result``);
+  ``hydrolog precip hyetograph --json`` prints (``hydrolog-precip-hyetograph/1``,
+  either the whole ``hydrolog-result/1`` envelope or its ``result``);
 * a **depth** that is given, or the PMAXTP depth of IMGW-PIB for a duration and a
   probability, from ``obserwator.fetch_pmaxtp`` (the library, needs the network) or from
   the document that ``obserwator pmaxtp fetch --json`` prints (``obserwator-result/1``
@@ -39,7 +39,7 @@ from hydraulik.exceptions import (
 )
 
 __all__ = [
-    "HIETOGRAM_TYPES",
+    "HYETOGRAPH_TYPES",
     "PMAXTP_DURATIONS_MIN",
     "PMAXTP_METHODS",
     "PMAXTP_PROBABILITIES_PERCENT",
@@ -48,13 +48,14 @@ __all__ = [
     "PmaxtpDepth",
     "fetch_pmaxtp",
     "generate_hyetograph",
+    "pmaxtp_curve",
     "pmaxtp_depth",
-    "read_hietogram_document",
+    "read_hyetograph_document",
     "read_pmaxtp_document",
 ]
 
-HIETOGRAM_TYPES: Final = ("block", "triangular", "beta", "euler_ii")
-"""The shapes of Hydrolog, by the names of ``hydrolog precip hietogram``."""
+HYETOGRAPH_TYPES: Final = ("block", "triangular", "beta", "euler_ii")
+"""The shapes of Hydrolog, by the names of ``hydrolog precip hyetograph``."""
 
 PMAXTP_METHODS: Final = ("POT", "AMP")
 """The estimation methods of PMAXTP (peak over threshold, annual maxima)."""
@@ -69,19 +70,19 @@ _SHAPE_PARAMETERS: Final = {
     "block": (),
     "triangular": ("peak_position",),
     "beta": ("alpha", "beta"),
-    "euler_ii": ("peak_position",),
+    "euler_ii": (),
 }
 
 _CLASSES: Final = {
-    "block": "BlockHietogram",
-    "triangular": "TriangularHietogram",
-    "beta": "BetaHietogram",
-    "euler_ii": "EulerIIHietogram",
+    "block": "BlockHyetograph",
+    "triangular": "TriangularHyetograph",
+    "beta": "BetaHyetograph",
+    "euler_ii": "EulerIIHyetograph",
 }
 
 
 def generate_hyetograph(
-    hietogram_type: str,
+    hyetograph_type: str,
     total_mm: float,
     duration_min: float,
     timestep_min: float,
@@ -89,26 +90,29 @@ def generate_hyetograph(
     alpha: float | None = None,
     beta: float | None = None,
     peak_position: float | None = None,
+    depth_duration_mm: Mapping[float, float] | None = None,
 ) -> RainTable:
     """Generate a design hyetograph with Hydrolog.
 
     Parameters
     ----------
-    hietogram_type : {"block", "triangular", "beta", "euler_ii"}
+    hyetograph_type : {"block", "triangular", "beta", "euler_ii"}
         The shape.
     total_mm : float
-        Total depth [mm], positive.
+        Total depth [mm], positive. For ``euler_ii`` it is the depth of the curve at
+        ``duration_min``, which Hydrolog checks.
     duration_min : float
-        Duration [min]. Hydrolog makes ``int(duration_min / timestep_min)`` steps, so
-        a duration that is not a multiple of the step is shortened to the last whole
-        step (the depth stays ``total_mm``).
+        Duration [min], a whole number of steps (Hydrolog refuses another).
     timestep_min : float
         Length of a step [min].
     alpha, beta : float or None, optional
         Shape of ``beta`` (Hydrolog defaults 2 and 5 when not given).
     peak_position : float or None, optional
-        Position of the peak of ``triangular`` (default 0.5) and ``euler_ii``
-        (default 0.33), between 0 and 1.
+        Position of the peak of ``triangular`` (default 0.5), between 0 and 1.
+    depth_duration_mm : mapping or None, optional
+        The depth-duration curve of one probability that ``euler_ii`` is built from
+        (ATV-DVWK-A 118), depth [mm] by duration [min], from the time step up to
+        ``duration_min``; required for ``euler_ii``, refused for the other shapes.
 
     Returns
     -------
@@ -119,8 +123,8 @@ def generate_hyetograph(
     ------
     InvalidInputError
         If the shape is unknown, a parameter does not belong to the shape (reason
-        ``option_not_applicable``) or Hydrolog refuses a value (reason
-        ``out_of_range``).
+        ``option_not_applicable``), ``euler_ii`` lacks its curve (``missing_option``)
+        or Hydrolog refuses a value (reason ``out_of_range``).
     MissingDependencyError
         If Hydrolog is not installed (extra ``rainfall``).
 
@@ -129,33 +133,48 @@ def generate_hyetograph(
     >>> generate_hyetograph("block", 30.0, 60.0, 15.0).depth_mm
     (7.5, 7.5, 7.5, 7.5)
     """
-    if hietogram_type not in HIETOGRAM_TYPES:
+    if hyetograph_type not in HYETOGRAPH_TYPES:
         raise InvalidInputError(
-            f"unknown hyetograph type {hietogram_type!r}",
+            f"unknown hyetograph type {hyetograph_type!r}",
             details={
-                "option": "hietogram_type",
-                "value": hietogram_type,
-                "allowed": list(HIETOGRAM_TYPES),
+                "option": "hyetograph_type",
+                "value": hyetograph_type,
+                "allowed": list(HYETOGRAPH_TYPES),
             },
             reason="not_allowed",
         )
     given = {"alpha": alpha, "beta": beta, "peak_position": peak_position}
     for name, value in given.items():
-        if value is not None and name not in _SHAPE_PARAMETERS[hietogram_type]:
+        if value is not None and name not in _SHAPE_PARAMETERS[hyetograph_type]:
             raise InvalidInputError(
-                f"--{name.replace('_', '-')} does not apply to the {hietogram_type} "
+                f"--{name.replace('_', '-')} does not apply to the {hyetograph_type} "
                 "hyetograph",
                 details={"option": name},
-                hint=(
-                    "alpha and beta belong to beta, peak_position to triangular and "
-                    "euler_ii."
-                ),
+                hint="alpha and beta belong to beta, peak_position to triangular.",
                 reason="option_not_applicable",
             )
+    if hyetograph_type == "euler_ii" and depth_duration_mm is None:
+        raise InvalidInputError(
+            "the euler_ii hyetograph is built from a depth-duration curve",
+            details={"option": "depth_duration_mm"},
+            hint="Give the PMAXTP depths of one probability, from the time step up "
+            "to the duration.",
+            reason="missing_option",
+        )
+    if hyetograph_type != "euler_ii" and depth_duration_mm is not None:
+        raise InvalidInputError(
+            f"a depth-duration curve does not apply to the {hyetograph_type} "
+            "hyetograph",
+            details={"option": "depth_duration_mm"},
+            hint="Only euler_ii is built from a curve.",
+            reason="option_not_applicable",
+        )
     hydrolog = require("hydrolog", "rainfall")
     precipitation = require("hydrolog.precipitation", "rainfall")
-    shape = getattr(precipitation, _CLASSES[hietogram_type])
-    parameters = {k: v for k, v in given.items() if v is not None}
+    shape = getattr(precipitation, _CLASSES[hyetograph_type])
+    parameters: dict[str, Any] = {k: v for k, v in given.items() if v is not None}
+    if depth_duration_mm is not None:
+        parameters["depth_duration_mm"] = dict(depth_duration_mm)
     try:
         result = shape(**parameters).generate(
             total_mm=total_mm, duration_min=duration_min, timestep_min=timestep_min
@@ -163,8 +182,8 @@ def generate_hyetograph(
     except hydrolog.InvalidParameterError as exc:
         raise InvalidInputError(
             str(exc),
-            details={"tool": "hydrolog", "hietogram_type": hietogram_type},
-            hint="Hydrolog refused the values; see `hydrolog precip hietogram`.",
+            details={"tool": "hydrolog", "hyetograph_type": hyetograph_type},
+            hint="Hydrolog refused the values; see `hydrolog precip hyetograph`.",
             reason="out_of_range",
         ) from exc
     except hydrolog.HydrologError as exc:
@@ -172,8 +191,8 @@ def generate_hyetograph(
     return rain_table_from_series(
         [float(t) for t in result.times_min],
         [float(d) for d in result.intensities_mm],
-        name=f"the {hietogram_type} hyetograph of Hydrolog",
-        reason="invalid_hietogram",
+        name=f"the {hyetograph_type} hyetograph of Hydrolog",
+        reason="invalid_hyetograph",
     )
 
 
@@ -221,7 +240,7 @@ class HyetographDocument:
     ----------
     table : RainTable
         The depth of every step.
-    hietogram_type : str or None
+    hyetograph_type : str or None
         The shape the document says it has.
     parameters : dict
         The shape parameters the document lists.
@@ -230,23 +249,23 @@ class HyetographDocument:
     """
 
     table: RainTable
-    hietogram_type: str | None
+    hyetograph_type: str | None
     parameters: dict[str, Any] = field(default_factory=dict)
     attribution: Attribution = field(default_factory=Attribution)
 
 
-def read_hietogram_document(path: str | os.PathLike[str]) -> HyetographDocument:
-    """Read the hyetograph document ``hydrolog precip hietogram --json`` prints.
+def read_hyetograph_document(path: str | os.PathLike[str]) -> HyetographDocument:
+    """Read the hyetograph document ``hydrolog precip hyetograph --json`` prints.
 
     Parameters
     ----------
     path : path-like
         A JSON file: the ``hydrolog-result/1`` envelope or its ``result``
-        (``hydrolog-precip-hietogram/1``).
+        (``hydrolog-precip-hyetograph/1``).
 
     Returns
     -------
-    Hietogram
+    HyetographDocument
         The steps (``times_min`` and ``depths_mm`` of the document) and the shape.
 
     Raises
@@ -255,7 +274,7 @@ def read_hietogram_document(path: str | os.PathLike[str]) -> HyetographDocument:
         If the file does not exist.
     InputDataError
         If it is not JSON, lacks ``times_min`` or ``depths_mm``, or the steps are not
-        a regular series from time zero (reason ``invalid_hietogram``).
+        a regular series from time zero (reason ``invalid_hyetograph``).
 
     Examples
     --------
@@ -263,19 +282,19 @@ def read_hietogram_document(path: str | os.PathLike[str]) -> HyetographDocument:
     >>> with tempfile.TemporaryDirectory() as tmp:
     ...     p = pathlib.Path(tmp) / "h.json"
     ...     _ = p.write_text(json.dumps({"times_min": [5, 10], "depths_mm": [1, 3]}))
-    ...     read_hietogram_document(p).table.total_mm
+    ...     read_hyetograph_document(p).table.total_mm
     4.0
     """
     source = Path(path)
-    raw = _load_json(source, "invalid_hietogram")
-    body = _document_body(raw, source.name, "invalid_hietogram")
+    raw = _load_json(source, "invalid_hyetograph")
+    body = _document_body(raw, source.name, "invalid_hyetograph")
     times, depths = body.get("times_min"), body.get("depths_mm")
     if not isinstance(times, list) or not isinstance(depths, list):
         raise InputDataError(
             f"{source.name}: lacks times_min and depths_mm",
             details={"path": str(source)},
-            hint="Give the result of `hydrolog precip hietogram --json`.",
-            reason="invalid_hietogram",
+            hint="Give the result of `hydrolog precip hyetograph --json`.",
+            reason="invalid_hyetograph",
         )
     try:
         table = rain_table_from_series(
@@ -283,15 +302,15 @@ def read_hietogram_document(path: str | os.PathLike[str]) -> HyetographDocument:
             [float(d) for d in depths],
             name=source.name,
             details={"path": str(source)},
-            reason="invalid_hietogram",
+            reason="invalid_hyetograph",
         )
     except (TypeError, ValueError) as exc:
         raise InputDataError(
             f"{source.name}: a time or a depth is not a number",
             details={"path": str(source)},
-            reason="invalid_hietogram",
+            reason="invalid_hyetograph",
         ) from exc
-    kind = body.get("hietogram_type")
+    kind = body.get("hyetograph_type")
     parameters = body.get("parameters")
     return HyetographDocument(
         table,
@@ -552,3 +571,33 @@ def pmaxtp_depth(
         pmaxtp.upper_bound_mm.get(duration, {}).get(probability_percent),
         pmaxtp.error_mm.get(duration, {}).get(probability_percent),
     )
+
+
+def pmaxtp_curve(pmaxtp: Pmaxtp, probability_percent: int) -> dict[float, float]:
+    """Return the depth-duration curve of one probability, the input of Euler II.
+
+    Parameters
+    ----------
+    pmaxtp : Pmaxtp
+        The result of a point.
+    probability_percent : int
+        A probability of exceedance PMAXTP gives [percent].
+
+    Returns
+    -------
+    dict
+        ``{duration_min: depth_mm}`` of every duration that has the probability,
+        shortest first. Hydrolog's ``EulerIIHyetograph`` takes it as it is and
+        refuses a curve that does not reach from the time step to the duration.
+
+    Examples
+    --------
+    >>> p = Pmaxtp("POT", 52.0, 21.0, {15: {10: 20.0}, 60: {10: 35.0, 50: 18.0}})
+    >>> pmaxtp_curve(p, 10)
+    {15: 20.0, 60: 35.0}
+    """
+    return {
+        duration: row[probability_percent]
+        for duration, row in sorted(pmaxtp.quantiles_mm.items())
+        if probability_percent in row
+    }

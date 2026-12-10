@@ -94,7 +94,7 @@ Codes come from the shared registry
 
 **Make the design rain of a model**
 
-1. Write a rain table from a Hydrolog shape and a depth, or from a Hydrolog or Obserwator document (add --check to plan, it fetches nothing): `hydraulik rainfall build --hietogram-type euler_ii --total-mm 40 --duration-min 120 --output ./rain.csv --json`
+1. Write a rain table from a Hydrolog shape and a depth, or from a Hydrolog or Obserwator document (add --check to plan, it fetches nothing): `hydraulik rainfall build --hyetograph-type beta --total-mm 40 --duration-min 120 --output ./rain.csv --json`
 
 **Build a model from your terrain**
 

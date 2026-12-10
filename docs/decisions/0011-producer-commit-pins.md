@@ -66,3 +66,21 @@ URL stays until the author renames it). Hydraulik calls `obserwator.fetch_pmaxtp
 `ObserwatorError` and its subclasses; the PMAXTP document is the `obserwator-result/1` envelope
 that `obserwator pmaxtp fetch` prints, and the store marker it refuses to write into is
 `obserwator-store.json`. The release pull request narrows the range to `>=3.0.0,<4` as above.
+
+**Erratum 4 (2026-12-10, Nogat plan `2026-12-09-koga`, step H0):** both producers are
+released, Hydrolog as `0.y` (the 1.0.0 that this ADR expected became 0.8.0 by the
+author's decision of 2026-11-14), so the extra pins their release tags (REL-5.1) with the
+compatible ranges of REL-5.2: `hydrolog>=0.14.0,<0.15` at `tag = "v0.14.0"` and
+`obserwator>=3.9.4,<4` at `tag = "v3.9.4"`. Hydrolog 0.12.0 removed the names Hydraulik
+called (Nogat ECO-101):
+`BlockHyetograph`, `TriangularHyetograph`, `BetaHyetograph` and `EulerIIHyetograph`, the
+command `precip hyetograph` with its `hyetograph_type` and `hydrolog.testing`'s
+`hyetograph_envelope` replace the `…Hietogram…` names, and Hydraulik's own options take
+the same word (`--hyetograph-type`, `--hyetograph`). Two earlier changes of Hydrolog 0.9.0
+reach Hydraulik with the pin: an Euler II storm is built from a depth-duration curve
+(ATV-DVWK-A 118), which `rainfall build` takes from the PMAXTP depths of every duration,
+and a duration must be a whole number of steps. Hydrolog 0.9.0 also names a node's table
+of `route network --output-dir` `hydrolog_node-hydrograph_<id>.csv`. The fixtures are
+recorded again from v0.14.0: `tests/fixtures/hydrolog` (the same bytes under the new
+names) and `tests/fixtures/rain/hyetograph_beta.json`, the default envelope of
+`hydrolog.testing`, which replaces `hietogram_euler_ii.json`.

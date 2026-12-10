@@ -1619,40 +1619,45 @@ _RAINFALL_BUILD = CommandSpec(
     ),
     description=(
         "Writes the rain table (`time_min,depth_mm`) that `model build` reads. "
-        "Design: a Hydrolog hyetograph shape (--hietogram-type, the options of "
-        "`hydrolog precip hietogram`) with a depth that you give (--total-mm) or "
+        "Design: a Hydrolog hyetograph shape (--hyetograph-type, the options of "
+        "`hydrolog precip hyetograph`) with a depth that you give (--total-mm) or "
         "the PMAXTP depth of IMGW-PIB for --duration-min and --probability-percent, "
         "taken from the document of `obserwator pmaxtp fetch --json` (--pmaxtp, "
         "offline) or fetched for a point through Obserwator (--latitude and "
-        "--longitude, needs the network). Document: --hietogram converts the result of "
-        "`hydrolog precip hietogram --json` as it is. With --check nothing is "
-        "fetched. Use it for the design storm of one model; it computes no runoff "
+        "--longitude, needs the network); euler_ii is built from the PMAXTP depths "
+        "of every duration at that probability. Document: --hyetograph converts the "
+        "result of `hydrolog precip hyetograph --json` as it is. With --check nothing "
+        "is fetched. Use it for the design storm of one model; it computes no runoff "
         "(that is Hydrolog) and has no depth for durations that PMAXTP lacks."
     ),
     options=(
         OptionSpec(
-            name="hietogram_type",
+            name="hyetograph_type",
             type="string",
             one_of="shape",
             enum=(
                 ("block", "uniform intensity over the whole duration"),
                 ("triangular", "linear rise to the peak at peak_position, then fall"),
                 ("beta", "shape of a Beta density with alpha and beta"),
-                ("euler_ii", "DVWK Euler type II, the peak at about a third"),
+                (
+                    "euler_ii",
+                    "Euler type II of ATV-DVWK-A 118 from the PMAXTP depths of every "
+                    "duration",
+                ),
             ),
             description=(
                 "Temporal distribution of the rain, as in `hydrolog precip "
-                "hietogram`. Exactly one of --hietogram-type and --hietogram."
+                "hyetograph`. Exactly one of --hyetograph-type and --hyetograph."
             ),
         ),
         OptionSpec(
-            name="hietogram",
+            name="hyetograph",
             type="string",
             path_role="input",
             one_of="shape",
-            examples=("./hietogram.json",),
+            examples=("./hyetograph.json",),
             description=(
-                "Document of `hydrolog precip hietogram --json` (the envelope or its "
+                "Document of `hydrolog precip hyetograph --json` (the envelope or its "
                 "result); it carries its depth, duration and step, so no design "
                 "option may be given with it."
             ),
@@ -1664,7 +1669,10 @@ _RAINFALL_BUILD = CommandSpec(
             min=0.0,
             one_of="depth",
             examples=(40.0,),
-            description="Depth of the rain. One source of the depth only.",
+            description=(
+                "Depth of the rain. One source of the depth only; not for euler_ii, "
+                "which takes the PMAXTP depths of every duration."
+            ),
         ),
         OptionSpec(
             name="pmaxtp",
@@ -1728,8 +1736,8 @@ _RAINFALL_BUILD = CommandSpec(
             min=0.0,
             examples=(60.0,),
             description=(
-                "Length of the rain. Required for a design; for PMAXTP one of 15, "
-                "30, 45, 60, 90, 120 or 180."
+                "Length of the rain, a whole number of steps. Required for a design; "
+                "for PMAXTP one of 15, 30, 45, 60, 90, 120 or 180."
             ),
         ),
         OptionSpec(
@@ -1737,7 +1745,10 @@ _RAINFALL_BUILD = CommandSpec(
             type="number",
             unit="min",
             min=0.0,
-            description="Length of a step of the table (default 5).",
+            description=(
+                "Length of a step of the table (default 5); for euler_ii a duration "
+                "that PMAXTP gives."
+            ),
         ),
         OptionSpec(
             name="alpha",
@@ -1757,8 +1768,8 @@ _RAINFALL_BUILD = CommandSpec(
             min=0.0,
             max=1.0,
             description=(
-                "Triangular and euler_ii only: position of the peak in the duration, "
-                "between 0 and 1 (defaults 0.5 and 0.33)."
+                "Triangular only: position of the peak in the duration, between 0 "
+                "and 1 (default 0.5)."
             ),
         ),
         OptionSpec(
@@ -1787,7 +1798,7 @@ _RAINFALL_BUILD = CommandSpec(
     check="rainfall build",
     rules=(
         "Take the depth from one source: --total-mm, --pmaxtp or --latitude with "
-        "--longitude.",
+        "--longitude; euler_ii needs PMAXTP.",
         "PMAXTP gives 15, 30, 45, 60, 90, 120 and 180 min at 1, 2, 5, 10, 20 and 50 %.",
         "Keep attribution and terms_notice with everything made from a PMAXTP depth: "
         "the PMAXTP terms require them; the table and the model carry them on.",
@@ -1795,14 +1806,14 @@ _RAINFALL_BUILD = CommandSpec(
     examples=(
         Example(
             call=(
-                "hydraulik rainfall build --hietogram-type euler_ii --total-mm 40 "
+                "hydraulik rainfall build --hyetograph-type beta --total-mm 40 "
                 "--duration-min 120 --output ./rain.csv --json"
             ),
             result={"schema": "hydraulik-rain/1", "source": "design"},
         ),
         Example(
             call=(
-                "hydraulik rainfall build --hietogram-type beta --latitude 52.23 "
+                "hydraulik rainfall build --hyetograph-type beta --latitude 52.23 "
                 "--longitude 21.01 --probability-percent 10 --duration-min 60 "
                 "--output ./rain.csv --check --json"
             ),
@@ -1830,19 +1841,21 @@ _RAINFALL_BUILD = CommandSpec(
         ),
         "description": (
             "Zapisuje tabelę opadu (`time_min,depth_mm`), którą czyta `model build`. "
-            "Projekt: kształt hietogramu Hydrologa (--hietogram-type, opcje `hydrolog "
-            "precip hietogram`) z wysokością podaną (--total-mm) albo wysokością "
-            "PMAXTP z IMGW-PIB dla --duration-min i --probability-percent, z "
-            "dokumentu `obserwator pmaxtp fetch --json` (--pmaxtp, bez sieci) albo "
+            "Projekt: kształt hietogramu Hydrologa (--hyetograph-type, opcje "
+            "`hydrolog precip hyetograph`) z wysokością podaną (--total-mm) albo "
+            "wysokością PMAXTP z IMGW-PIB dla --duration-min i --probability-percent, "
+            "z dokumentu `obserwator pmaxtp fetch --json` (--pmaxtp, bez sieci) albo "
             "pobraną dla punktu przez Obserwatora (--latitude i --longitude, wymaga "
-            "sieci). Dokument: --hietogram przelicza wynik `hydrolog precip "
-            "hietogram --json` bez zmian. Z --check niczego nie pobiera. Użyj dla "
-            "deszczu projektowego jednego modelu; nie liczy odpływu (to robi "
-            "Hydrolog) i nie ma wysokości dla czasów trwania, których PMAXTP nie ma."
+            "sieci); euler_ii powstaje z wysokości PMAXTP wszystkich czasów trwania "
+            "przy tym prawdopodobieństwie. Dokument: --hyetograph przelicza wynik "
+            "`hydrolog precip hyetograph --json` bez zmian. Z --check niczego nie "
+            "pobiera. Użyj dla deszczu projektowego jednego modelu; nie liczy odpływu "
+            "(to robi Hydrolog) i nie ma wysokości dla czasów trwania, których PMAXTP "
+            "nie ma."
         ),
         "rules": [
             "Wysokość weź z jednego źródła: --total-mm, --pmaxtp albo --latitude z "
-            "--longitude.",
+            "--longitude; euler_ii wymaga PMAXTP.",
             "PMAXTP daje 15, 30, 45, 60, 90, 120 i 180 min przy 1, 2, 5, 10, 20 i "
             "50 %.",
             "Zachowaj attribution i terms_notice przy wszystkim, co powstaje z "

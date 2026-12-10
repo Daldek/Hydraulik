@@ -51,14 +51,12 @@ model = [
 sfincs = ["numpy>=1.26", "netcdf4>=1.7"]
 # Run SWMM through pyswmm (the SWMM engine comes with its wheel).
 swmm = ["pyswmm>=2.0"]
-# Design rainfall: Hydrolog hyetographs and Obserwator PMAXTP depths. The ranges admit
-# the development version of the release that is pending (REL-5.6) and narrow to
-# `>=X.Y.0` in the release pull request. Neither release is tagged, so
-# `[tool.uv.sources]` pins each producer to a commit (REL-5.3); the release pull
-# request replaces the commits with tags (REL-2.1).
+# Design rainfall: Hydrolog hyetographs and Obserwator PMAXTP depths. Both producers
+# are Git tags, not on PyPI, so `[tool.uv.sources]` pins each tag (REL-5.1) and the
+# range is the compatible one of REL-5.2 (ADR-0011, erratum 4).
 rainfall = [
-    "hydrolog>=1.0.0.dev0,<2",
-    "obserwator>=3.0.0.dev0,<4",
+    "hydrolog>=0.14.0,<0.15",
+    "obserwator>=3.9.4,<4",
 ]
 all = [
     "hydraulik[model,sfincs,swmm,rainfall]",
@@ -85,10 +83,9 @@ dev = [
 ]
 
 [tool.uv.sources]
-# Commit pins of the producers' development heads (REL-5.3), both on GitHub:
-# docs/PROGRESS.md, "Resolving the pins".
-hydrolog = { git = "https://github.com/Daldek/Hydrolog", rev = "759d7ef0e99b654c4aff172d69439a6d8df42db2" }
-obserwator = { git = "https://github.com/Daldek/Obserwator", rev = "f9f4ee7927ba520d3e82d3e289872090ae24e2ec" }
+# The release tags of the producers (REL-5.1), within the ranges of the extra.
+hydrolog = { git = "https://github.com/Daldek/Hydrolog", tag = "v0.14.0" }
+obserwator = { git = "https://github.com/Daldek/Obserwator", tag = "v3.9.4" }
 
 [tool.hatch.version]
 path = "src/hydraulik/__init__.py"

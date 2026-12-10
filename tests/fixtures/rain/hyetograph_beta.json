@@ -1,0 +1,56 @@
+{
+ "schema": "hydrolog-result/1",
+ "tool": "hydrolog",
+ "version": "0.14.0",
+ "command": "precip hyetograph",
+ "check": false,
+ "status": "ok",
+ "result": {
+  "schema": "hydrolog-precip-hyetograph/1",
+  "hyetograph_type": "beta",
+  "total_mm": 40.0,
+  "duration_min": 60.0,
+  "timestep_min": 10.0,
+  "n_steps": 6,
+  "parameters": {
+   "alpha": 2.0,
+   "beta": 5.0
+  },
+  "peak_intensity_mm_per_h": 92.54629629629625,
+  "times_min": [
+   10.0,
+   20.0,
+   30.0,
+   40.0,
+   50.0,
+   60.0
+  ],
+  "depths_mm": [
+   10.528978052126199,
+   15.424382716049374,
+   9.671639231824427,
+   3.6616941015089166,
+   0.6867283950617287,
+   0.02657750342935472
+  ],
+  "intensities_mm_per_h": [
+   63.17386831275719,
+   92.54629629629625,
+   58.02983539094656,
+   21.970164609053498,
+   4.120370370370372,
+   0.15946502057612832
+  ]
+ },
+ "computation_version": 1,
+ "formula_versions": {
+  "beta_hyetograph": 1
+ },
+ "notices": [],
+ "inputs": {
+  "hyetograph_type": "beta",
+  "total_mm": 40.0,
+  "duration_min": 60.0,
+  "timestep_min": 10.0
+ }
+}

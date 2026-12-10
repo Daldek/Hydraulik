@@ -74,8 +74,8 @@ REASONS_PL: Final[dict[str, str]] = {
     "invalid_hydrograph": "Tabela hydrogramu jest niepoprawna.",
     "flow_units": "Plik SWMM musi używać jednostek SI (FLOW_UNITS CMS).",
     "invalid_rain_table": "Tabela opadu jest niepoprawna.",
-    "invalid_hietogram": (
-        "Hietogram jest niepoprawny; podaj wynik `hydrolog precip hietogram`."
+    "invalid_hyetograph": (
+        "Hietogram jest niepoprawny; podaj wynik `hydrolog precip hyetograph`."
     ),
     "invalid_pmaxtp": (
         "Dokument PMAXTP jest niepoprawny; podaj wynik "

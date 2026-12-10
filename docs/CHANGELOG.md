@@ -231,6 +231,33 @@ follows [Semantic Versioning](https://semver.org/).
   without the lines H and N, and their „Regulamin: <address>” lines of DEV-20 as the new
   RD, RH and RK; a later write of `ATTRIBUTION.txt` to a directory whose file holds them
   rewrites it without them, even when it adds no line.
+- The `rainfall` extra pins the release tags Hydrolog `v0.14.0` and Obserwator `v3.9.4`
+  (REL-5.1, ADR-0011 erratum 4) with the ranges `hydrolog>=0.14.0,<0.15` and
+  `obserwator>=3.9.4,<4`; a design shape comes from `BlockHyetograph`,
+  `TriangularHyetograph`, `BetaHyetograph` and `EulerIIHyetograph`, the names of
+  Hydrolog since 0.12.0.
+- **Breaking:** the hyetograph is `hyetograph` in every public name (Hydrolog 0.12.0,
+  Nogat ECO-101), with no alias: `rainfall build --hyetograph-type` and `--hyetograph`
+  (the keywords `hyetograph_type` and `hyetograph` of `build_rainfall`), the field
+  `hyetograph_type` and the `source` `hyetograph` of `hydraulik-rain/1`, the reason
+  `invalid_hyetograph`, and `HYETOGRAPH_TYPES` and `read_hyetograph_document` of
+  `hydraulik.data.rainfall`, which reads `hyetograph_type` of
+  `hydrolog-precip-hyetograph/1`. The schema keeps `/1`, no release has carried it.
+- **Breaking:** `euler_ii` is the Euler type II storm of ATV-DVWK-A 118, built from a
+  depth-duration curve as Hydrolog builds it since 0.9.0: `rainfall build` takes the
+  PMAXTP depths of every duration at `--probability-percent` (from `--pmaxtp` or a point),
+  the result carries the curve as `parameters.depth_duration_mm`, and `--total-mm` with
+  `euler_ii` is refused (`option_not_applicable`); `--peak-position` applies to
+  `triangular` only. `generate_hyetograph` takes `depth_duration_mm`, and `pmaxtp_curve`
+  gives it from a PMAXTP result.
+- **Breaking:** a duration that is not a whole number of steps is refused by Hydrolog
+  (`validation_error`, reason `out_of_range`) instead of being cut to whole steps, so the
+  notice `duration_truncated` is gone.
+- The fixtures of Hydrolog are recorded again from v0.14.0: `route network --output-dir`
+  names the table of a node `hydrolog_node-hydrograph_<id>.csv` (the same bytes as the
+  `<id>.csv` of the earlier record), and `tests/fixtures/rain/hyetograph_beta.json` (the
+  default envelope of `hydrolog.testing`, a Beta storm of 40 mm in 60 min) replaces
+  `hietogram_euler_ii.json`.
 
 ### Fixed
 

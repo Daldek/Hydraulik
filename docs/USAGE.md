@@ -63,25 +63,27 @@ data has two more columns, `attribution` and `terms_notice`, with the lines the
 provider's terms require.
 
 ```bash
-hydraulik rainfall build --hietogram-type euler_ii --total-mm 40 --duration-min 120 --output ./rain.csv --check
-hydraulik rainfall build --pmaxtp tests/fixtures/rain/pmaxtp_fetch.json --hietogram-type euler_ii --duration-min 60 --probability-percent 10 --output ./rain.csv --check
+hydraulik rainfall build --hyetograph-type beta --total-mm 40 --duration-min 120 --output ./rain.csv --check
+hydraulik rainfall build --pmaxtp tests/fixtures/rain/pmaxtp_fetch.json --hyetograph-type euler_ii --duration-min 60 --timestep-min 15 --probability-percent 10 --output ./rain.csv --check
 ```
 
 The second call takes the depth for a 60 minute rain of probability 10 % from the
 document of `obserwator pmaxtp fetch --json`; with `--latitude` and `--longitude` instead of
 `--pmaxtp` and with Obserwator installed it fetches the depth for a point (that needs the
-network). A PMAXTP depth brings the lines the PMAXTP terms require (the source with the
-page of PMAXTP, the mark of processed data, the monograph, the link to the PMAXTP
-terms): they are in `attribution` and `terms_notice` of the result and of the table, and
-they follow the rain into the model (`ATTRIBUTION.txt`), the run and every map or table
-exported from it. A shape that Hydrolog already computed (`hydrolog precip hietogram
---json`) goes in with `--hietogram FILE`, its own `attribution` and `terms_notice` with
-it.
+network). An `euler_ii` storm (ATV-DVWK-A 118) is built from the PMAXTP depths of every
+duration at that probability, from the step up to the duration, so it takes no
+`--total-mm`; the duration is a whole number of steps for every shape. A PMAXTP depth
+brings the lines the PMAXTP terms require (the source with the page of PMAXTP, the mark
+of processed data, the monograph, the link to the PMAXTP terms): they are in
+`attribution` and `terms_notice` of the result and of the table, and they follow the
+rain into the model (`ATTRIBUTION.txt`), the run and every map or table exported from
+it. A shape that Hydrolog already computed (`hydrolog precip hyetograph --json`) goes in
+with `--hyetograph FILE`, its own `attribution` and `terms_notice` with it.
 
 ```sh
-hydraulik rainfall build --hietogram-type euler_ii --latitude 52.23 --longitude 21.01 \
+hydraulik rainfall build --hyetograph-type euler_ii --latitude 52.23 --longitude 21.01 \
     --probability-percent 10 --duration-min 60 --output ./rain.csv
-hydraulik rainfall build --hietogram ./hietogram.json --output ./rain.csv
+hydraulik rainfall build --hyetograph ./hyetograph.json --output ./rain.csv
 ```
 
 ## 4. Build the model
@@ -154,11 +156,11 @@ test a design storm and not 5 mm.
 The network table has one row per node, upstream first, and one row with an empty `to`
 for the outfall: `name,x_m,y_m,rim_m,depth_m,to,diameter_m`. The inflow is a hydrograph
 table, `time_min,discharge_m3s`, applied at one node. The table of one node of
-`hydrolog route network --output-dir DIR` (which writes `<id>.csv` for every node of a
-river network) is read as it is.
+`hydrolog route network --output-dir DIR` (which writes
+`hydrolog_node-hydrograph_<id>.csv` for every node of a river network) is read as it is.
 
 ```bash
-hydraulik swmm run --network tests/fixtures/swmm/network_chain.csv --inflow tests/fixtures/hydrolog/out/OUT.csv --inflow-node J1 --output-dir ./swmm --check
+hydraulik swmm run --network tests/fixtures/swmm/network_chain.csv --inflow tests/fixtures/hydrolog/out/hydrolog_node-hydrograph_OUT.csv --inflow-node J1 --output-dir ./swmm --check
 ```
 
 Without `--check` it writes `network.inp` and `network.rpt` and reports the water
