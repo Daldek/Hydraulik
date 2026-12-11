@@ -17,8 +17,9 @@ it belongs to the Nogat ecosystem of Polish and Czech geodata and hydrology tool
   and river discharges: Obserwator's series, Oceanolog's tide and datum shift,
   Hydrolog's hydrographs or a sea model such as Koga, as `hydraulik-boundary/1`
   files ([BOUNDARY](https://github.com/Daldek/Hydraulik/blob/main/docs/BOUNDARY.md)).
-- Write a D-Flow FM 2D model (a mesh from bathymetry samples, boundaries, wind and
-  pressure) from Python, run it on an engine you built and read its maxima.
+- Write a D-Flow FM 2D model (a mesh of a domain with islands, refined in zones you
+  draw or by the bathymetry, boundaries, wind and pressure) from Python, run it on an
+  engine you built and read its maxima.
 - Check how a sewer network that surcharges returns water to the street, by
   coupling a SWMM model to the SFINCS surface model.
 
@@ -43,8 +44,8 @@ uv add git+https://github.com/Daldek/Hydraulik                   # library
 ```
 
 Python 3.12 or newer. Extras: `model` (rasters and vectors), `sfincs` (read
-results), `dflowfm` (D-Flow FM model files: hydrolib-core, meshkernel, xugrid),
-`swmm` (pyswmm), `rainfall` (Hydrolog and Obserwator), `all`.
+results), `dflowfm` (D-Flow FM model files: hydrolib-core, meshkernel, shapely,
+xugrid), `swmm` (pyswmm), `rainfall` (Hydrolog and Obserwator), `all`.
 
 On macOS, meshkernel (extra `dflowfm`) needs Homebrew's OpenMP runtime: `brew
 install libomp`. pyswmm (extra `swmm`) brings an older OpenMP runtime of its own:

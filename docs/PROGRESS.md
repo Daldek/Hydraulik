@@ -28,6 +28,7 @@
 | Field run on a real catchment (Kamiennik, 37.22 km2, 2026-11-01/02) | done | Next 9: runs 1 to 3 done; run 3 (24 h, p = 1 %) is in Hydrograf production as `sfincs-kamiennik-24h-p1` (the 12 h result removed); compared with Hydrolog and ISOK MZP; eight findings for `model build`, `model run`, `results` and `rainfall build`, none fixed in the code yet |
 | Provider attribution (`attribution.py`, every command that writes provider data) | done | ADR-0012, Nogat DEV §20 / ECO-060 (2026-11-13), amended by ECO-065: a PMAXTP rain carries PS, PP, the monograph and the terms line RK („Regulamin danych PMAXTP: …”) in the result fields `attribution` and `terms_notice`, the trailing CSV columns, `ATTRIBUTION.txt` of the model, run and network-run directories and the GeoTIFF tags; Hydrolog and Obserwator documents and inflow tables pass their lines on, read without the retired H and N and with the old „Regulamin: …” lines in their new form. Not in this repository: the Kamiennik run 3 already in Hydrograf production (`sfincs-kamiennik-24h-p1`) was made before this and carries no attribution; Hydrograf shows it |
 | Koga H0 (Nogat plan `2026-12-09-koga`): `hydraulik-boundary/1`, its adapters, SFINCS `bnd`/`bzs`/`bca`/`src`/`dis`, the D-Flow FM engine | done, engines not run | branch `feat/boundary-dflowfm`, not merged (2026-12-10). ADR-0013 to ADR-0016, `docs/BOUNDARY.md`. The contract with its adapters and `hydraulik.testing`; `boundary build` and `boundary read`; `model build --boundary`, `--water-level-edge`, `--datum-name`, `--datum-epoch`, `--start`, `--stop` with `--rain` optional, the forced balance in `results read` and `model couple`; D-Flow FM in `engines check` with the recipe in the package; `hydraulik.engines.dflowfm` (`write_model`, `run_model`, `read_results`) in the extra `dflowfm`; one boundary file builds both toy models (`tests/integration/test_boundary_toy_models.py`). No SFINCS and no D-Flow FM on this machine: the live tests `test_boundary_sfincs_live.py` and `test_dflowfm_live.py` and the recipe have never run (Open questions) |
+| D-Flow FM mesh of a domain with islands and refinement zones (`engines/dflowfm/{domain,mesh}.py`) | done | ADR-0017, for variant B of the Szczecin Lagoon trial (2026-12-11); branch `feature/dflowfm-mesh-holes`, merged into `develop` with the author's approval. `DflowfmInputs.holes` and `refinement_zones` (`RefinementZone`), `read_domain` and `read_refinement_zones`; faces stay when their centre lies in the water; `MeshSummary.closed_loops` and `detached_faces`. Unit tests on synthetic lakes; `tests/integration/test_dflowfm_live.py` runs a slanted bay with an island and a refined channel on DIMRset_2027.01 (D-Flow FM opened 38 cells of the sea line, `write_model` counted 40 edges) |
 | Weekly live workflow for the library tests | planned | Next 6; ADR-0005 is written |
 | Phase 2 items that need the author | blocked | see Open questions |
 
@@ -309,6 +310,8 @@ a Python string that holds backslashes.
      comes when a person needs one.
   6. Nogat registry (plan step N): Hydraulik provides `hydraulik-boundary/1`; its branch
      is `develop` since the merge of `feature/sfincs-swmm`.
+  7. `write_model` builds every mesh itself; a mesh file made elsewhere (ADR-0017, option
+     E) is not taken. Say whether Koga needs one.
 
 ### Decided
 
