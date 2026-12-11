@@ -2,6 +2,13 @@
 
 ## Status
 
+Release 0.1.0, the first, is prepared on `chore/release-0.1.0` from `develop` `90add78`
+(2026-12-11, Nogat REL-2.1): `__version__` 0.1.0, the CHANGELOG's `[0.1.0] -
+2026-12-11` from `[Unreleased]`, the status in the README and the classifier Alpha;
+`uv.lock` is unchanged, the version being dynamic. It is not merged and not tagged: the
+author approves the merge into `develop`, the merge of `develop` into `main` (which
+does not exist yet on GitHub) and the annotated tag `v0.1.0` on that merge commit.
+
 | Component | State | Note |
 |---|---|---|
 | Tooling: uv, gate, CI, live workflow, Dependabot | done | `scripts/gate.sh`, `.github/` |

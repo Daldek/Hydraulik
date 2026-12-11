@@ -10,7 +10,7 @@ exception (AGI-7.1, AGI-7.2). Importing the package does no network access, writ
 no file and imports no heavy dependency (AGI-7.3).
 """
 
-__version__ = "0.1.0.dev0"
+__version__ = "0.1.0"
 
 from hydraulik.catalog.dispatch import (
     check_command,
