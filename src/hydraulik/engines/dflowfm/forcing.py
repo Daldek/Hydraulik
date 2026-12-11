@@ -454,7 +454,7 @@ def plan_boundaries(
             if len(indices) > 1:
                 _refuse(
                     f"an edge is given for {name}, a discharge boundary of "
-                    f"{len(indices)} places; its places are point sources",
+                    f"{len(indices)} places; only one place enters across a line",
                     "option_not_applicable",
                     option="discharge_edges",
                     boundary=name,

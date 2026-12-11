@@ -438,6 +438,18 @@ def _sea_inside() -> BoundarySet:
     return replace(full, places=(*sea, full.places[3]))
 
 
+def _river_of_two_places() -> BoundarySet:
+    full = boundary_set()
+    river = full.places[3]
+    flow = full.series["discharge"][:, [3, 3]]
+    return replace(
+        full,
+        places=(replace(river, name="left"), replace(river, name="right", x=501060.0)),
+        series={"discharge": flow},
+        datum=None,
+    )
+
+
 REFUSALS: list[tuple[str, Callable[[], DflowfmInputs], type[HydraulikError], str]] = [
     (
         "geographic CRS",
@@ -478,6 +490,15 @@ REFUSALS: list[tuple[str, Callable[[], DflowfmInputs], type[HydraulikError], str
     (
         "discharge edge for the sea",
         lambda: toy_inputs(discharge_edges={"sea": RIVER_EDGE}),
+        InvalidInputError,
+        "option_not_applicable",
+    ),
+    (
+        "discharge edge for a boundary of two places",
+        lambda: toy_inputs(
+            boundaries=(_river_of_two_places(),),
+            discharge_edges={"river": RIVER_EDGE},
+        ),
         InvalidInputError,
         "option_not_applicable",
     ),
