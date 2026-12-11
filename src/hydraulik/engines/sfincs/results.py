@@ -10,7 +10,10 @@ the observation points). Checked on SFINCS v2.4.1 and ``main``:
   stays on the surface at the end is exact; ``cumprcp`` and ``cuminf`` are the rain
   and the infiltration accumulated to ``tstop`` (``storecumprcp = 1``);
 * the file carries the grid (``corner_x``, ``corner_y``), the CRS and every input key
-  (variable ``inp``), so a result needs nothing else to be read or exported.
+  (variable ``inp``), so a result needs nothing else to be read or exported;
+* ``average_dt`` holds the **sum** of the time steps up to v2.4.1, which writes it
+  before dividing by their number (fixed in v2.5.0); ``sfincs.log`` beside the map
+  has the right mean, so the mean time step is read from the log.
 
 The balance is ``rain - infiltration - stored = residual``. With a closed boundary the
 residual is the error of the run; with outflow cells (``msk = 3``) it is the water
@@ -26,6 +29,7 @@ from __future__ import annotations
 
 import csv
 import math
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -36,6 +40,7 @@ from numpy.typing import NDArray
 
 from hydraulik._optional import require
 from hydraulik.attribution import Attribution
+from hydraulik.engines.sfincs.inp import LOG_NAME
 from hydraulik.engines.sfincs.model import RegularGrid
 from hydraulik.exceptions import (
     InputDataError,
@@ -65,6 +70,15 @@ BALANCE_WARNING_PERCENT: Final = 1.0
 
 _RAIN_KEYS: Final = ("precipfile", "amprfile", "netamprfile", "spwfile")
 """The keys of the ``inp`` variable that name a source of rain."""
+
+_LOGGED_AVERAGE_DT: Final = re.compile(r"^\s*Average time step \(s\)\s*:\s*(\S+)", re.M)
+"""The line of ``sfincs.log`` with the mean time step of the run."""
+
+_RELEASE: Final = re.compile(r"\bv(\d+)\.(\d+)\.(\d+)\b")
+"""The release number in the ``Build-Revision`` of a map."""
+
+_MEAN_AVERAGE_DT: Final = (2, 5, 0)
+"""First SFINCS release whose ``average_dt`` is the mean, not the sum, of the steps."""
 
 
 Float = NDArray[np.float64]
@@ -116,8 +130,11 @@ class MapRun:
         they name one or do not say.
     status : int or None
         SFINCS' own status of the run (0 is no error).
-    runtime_s, average_dt_s : float or None
-        Wall time and mean time step of the run [s].
+    runtime_s : float or None
+        Wall time of the run [s].
+    average_dt_s : float or None
+        Mean time step of the run [s]: from ``sfincs.log`` beside the map, else from
+        the map when SFINCS v2.5.0 or later wrote it; ``None`` when neither says.
     build_revision : str or None
         The SFINCS version that wrote the file.
     """
@@ -163,6 +180,29 @@ def _scalar(dataset: Any, name: str) -> float | None:
     return float(flat[0]) if flat.size and np.isfinite(flat[0]) else None
 
 
+def _average_dt(dataset: Any, log: Path) -> float | None:
+    """Return the mean time step of a run [s], or ``None`` when it is not known.
+
+    SFINCS up to v2.4.1 writes ``average_dt`` into the map before it divides the sum
+    of the steps by their number, so the map holds about the simulated span; the
+    ``Average time step`` line of ``sfincs.log`` is right in every release.
+    """
+    if log.is_file():
+        found = _LOGGED_AVERAGE_DT.findall(
+            log.read_text(encoding="utf-8", errors="replace")
+        )
+        if found:
+            try:
+                value = float(found[-1])
+            except ValueError:  # Fortran prints asterisks for a value too wide
+                return None
+            return value if math.isfinite(value) else None
+    release = _RELEASE.search(str(getattr(dataset, "Build-Revision", "")))
+    if release and tuple(int(part) for part in release.groups()) >= _MEAN_AVERAGE_DT:
+        return _scalar(dataset, "average_dt")
+    return None
+
+
 def _open(path: Path) -> Any:
     netcdf4 = require("netCDF4", "sfincs")
     if not path.is_file():
@@ -193,7 +233,8 @@ def read_map(path: str | Path) -> MapRun:
     Returns
     -------
     MapRun
-        The grid, the masks and the maps, with gaps and masked cells as NaN.
+        The grid, the masks and the maps, with gaps and masked cells as NaN; the
+        mean time step comes from the ``sfincs.log`` beside the map when it is there.
 
     Raises
     ------
@@ -291,7 +332,7 @@ def read_map(path: str | Path) -> MapRun:
             or any(_names_a_file(value) for value in rain_files.values()),
             status=None if status is None else int(status),
             runtime_s=_scalar(dataset, "total_runtime"),
-            average_dt_s=_scalar(dataset, "average_dt"),
+            average_dt_s=_average_dt(dataset, source.parent / LOG_NAME),
             build_revision=getattr(dataset, "Build-Revision", None),
         )
 

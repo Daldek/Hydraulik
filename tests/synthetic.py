@@ -55,6 +55,7 @@ def write_map(
     with_accumulated: bool = True,
     with_rain: bool = True,
     revision: str = "$Rev: v2.4.1 Galibier+",
+    average_dt: float = 2.5,
 ) -> None:
     """Write a regular-grid ``sfincs_map.nc`` with two output frames.
 
@@ -122,7 +123,29 @@ def write_map(
         if status is not None:
             ds.createVariable("status", "f4", ("runtime",))[:] = [status]
         ds.createVariable("total_runtime", "f4", ("runtime",))[:] = [1.5]
-        ds.createVariable("average_dt", "f4", ("runtime",))[:] = [2.5]
+        ds.createVariable("average_dt", "f4", ("runtime",))[:] = [average_dt]
+
+
+V241_LOG_END = textwrap.dedent(
+    """
+    ---------- Simulation finished -----------
+
+     Total time             :   2885.061
+     Total simulation time  :   2885.018
+     Time in input          :      0.043
+     Time in boundaries     :     19.735 (  0.7%)
+     Time in discharges     :      0.044 (  0.0%)
+     Time in momentum       :   2421.651 ( 83.9%)
+     Time in continuity     :    440.186 ( 15.3%)
+     Time in output         :      6.962 (  0.2%)
+
+     Average time step (s)  :      4.070
+
+    ----------- Closing off SFINCS -----------
+    """
+)
+"""The end of ``sfincs.log`` of a 10-day run on SFINCS v2.4.1, whose map holds
+``average_dt = 863629.44``: the sum of the steps, written before the division."""
 
 
 def write_his(

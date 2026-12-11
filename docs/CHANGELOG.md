@@ -361,3 +361,9 @@ follows [Semantic Versioning](https://semver.org/).
   `projected_coordinate_system`, which a map of DIMRset_2027.01 leaves unwritten, so
   `epsg` was `None` for every real run; it reads the attribute `epsg`. The fake map of the
   tests now writes the variable as D-Flow FM does (found by the first live run).
+- `engine.average_dt_s` of `results read` and `model run` was the sum of
+  the time steps, about the simulated span (863629 s for a 10-day run whose mean step
+  was 4.07 s): SFINCS up to v2.4.1 writes `average_dt` into its maps before dividing by
+  the number of steps (fixed upstream in v2.5.0). The reader takes the mean from the
+  `Average time step` line of the `sfincs.log` beside the map, falls back on the map's
+  `average_dt` only when SFINCS v2.5.0 or later wrote it, and gives null otherwise.

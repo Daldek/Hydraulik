@@ -16,7 +16,7 @@ from hydraulik.exceptions import (
     NotFoundError,
 )
 
-from ..synthetic import write_his, write_map
+from ..synthetic import V241_LOG_END, write_his, write_map
 
 
 @pytest.fixture
@@ -61,6 +61,34 @@ def test_the_map_file_itself_names_a_run_too_and_the_station_file_is_optional(
 
     assert body["stations"] == []
     assert body["depth"]["flooded_area_m2"][0]["threshold_m"] == 0.1  # the default
+
+
+def test_the_mean_time_step_of_a_v2_4_1_run_comes_from_its_log_not_its_map(
+    tmp_path: Path,
+) -> None:
+    write_map(tmp_path / "sfincs_map.nc", average_dt=863629.44)  # the sum of steps
+    (tmp_path / "sfincs.log").write_text(V241_LOG_END, encoding="utf-8")
+
+    logged = read_results(run=tmp_path).to_dict()["engine"]["average_dt_s"]
+    (tmp_path / "sfincs.log").unlink()
+    unlogged = read_results(run=tmp_path).to_dict()["engine"]["average_dt_s"]
+
+    assert logged == pytest.approx(4.07)
+    assert unlogged is None  # the map of v2.4.1 has no mean to fall back on
+
+
+def test_the_mean_time_step_of_a_v2_5_0_map_is_read_when_there_is_no_log(
+    tmp_path: Path,
+) -> None:
+    write_map(
+        tmp_path / "sfincs_map.nc",
+        revision="$Rev: v2.5.0 Hautacam Release 2026.02",
+        average_dt=4.07,
+    )
+
+    body = read_results(run=tmp_path).to_dict()
+
+    assert body["engine"]["average_dt_s"] == pytest.approx(4.07)
 
 
 def test_a_threshold_under_huthresh_is_a_validation_error_naming_the_reason(
