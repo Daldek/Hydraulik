@@ -661,6 +661,7 @@ dflowfm = [
     { name = "netcdf4" },
     { name = "numpy" },
     { name = "pyproj" },
+    { name = "shapely" },
     { name = "xugrid" },
 ]
 model = [
@@ -720,6 +721,7 @@ requires-dist = [
     { name = "rasterio", marker = "extra == 'all'", specifier = ">=1.4" },
     { name = "rasterio", marker = "extra == 'model'", specifier = ">=1.4" },
     { name = "shapely", marker = "extra == 'all'", specifier = ">=2.0" },
+    { name = "shapely", marker = "extra == 'dflowfm'", specifier = ">=2.0" },
     { name = "shapely", marker = "extra == 'model'", specifier = ">=2.0" },
     { name = "xugrid", marker = "extra == 'all'", specifier = ">=0.15.3,<0.16" },
     { name = "xugrid", marker = "extra == 'dflowfm'", specifier = ">=0.15.3,<0.16" },

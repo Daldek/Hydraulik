@@ -1,7 +1,8 @@
 # ADR-0016: D-Flow FM 2D models are written with HYDROLIB-core and MeshKernel from `hydraulik-boundary/1`, run with three checks and read per face
 
 - Status: accepted (Nogat plan `2026-12-09-koga`, step H0 and Decision 3, approved by the
-  author on 2026-12-10)
+  author on 2026-12-10); the mesh is amended by ADR-0017 (holes, refinement zones, the
+  faces whose centre lies in the domain)
 - Date: 2026-12-10
 - Requirements: ADR-0003, ADR-0012, ADR-0013, ADR-0015, ECO-041, DEV-19.1; Nogat plan
   `2026-12-09-koga` Decisions 3, 5 and 13

@@ -295,12 +295,13 @@ the inlets is the main uncertainty.
 
 D-Flow FM, Deltares' engine on unstructured meshes, takes the same boundary files. No
 command drives it yet; Koga and your scripts call `hydraulik.engines.dflowfm` (the extra
-`dflowfm`). Its files are not those of SFINCS, its inputs are: a mesh made from
-bathymetry samples, the model definition (`.mdu`), the boundaries (`.pli` and `.bc`, a
-tide as constituents with its mean level as `A0`), point sources as laterals, wind and
-pressure fields (`MeteoField`) and observation points. On macOS the mesh library
-(meshkernel) needs Homebrew's OpenMP runtime, `brew install libomp`, and must run
-before pyswmm is imported in the same process (README, "Install").
+`dflowfm`). Its files are not those of SFINCS, its inputs are: a mesh of a domain
+polygon (with islands and refinement zones) and bathymetry samples, the model
+definition (`.mdu`), the boundaries (`.pli` and `.bc`, a tide as constituents with its
+mean level as `A0`), point sources as laterals, wind and pressure fields (`MeteoField`)
+and observation points. On macOS the mesh library (meshkernel) needs Homebrew's OpenMP
+runtime, `brew install libomp`, and must run before pyswmm is imported in the same
+process (README, "Install").
 
 ```python
 import tempfile
@@ -341,6 +342,84 @@ The bathymetry must be on the datum of every water level, as for SFINCS, and the
 projected (metres). A water-level line must follow the outline of the mesh; a lone gauge
 takes the edge you give in `water_level_edges`. The model runs over the common span of
 the series unless `start_s` and `stop_s` say otherwise.
+
+A domain can leave out the land inside its outline (`holes`, the islands) and refine
+its mesh in zones you draw (`refinement_zones`). In each `RefinementZone` the base cells
+are halved until they are no larger than its `size_m`; where zones overlap the smaller
+size wins, and triangles join the finer faces to the coarser ones. The zones replace the
+wave-Courant refinement, so `courant_time_s` is `None`. A face stays in the mesh when its
+centre lies in the domain and on none of its holes: the mesh follows the outline and the
+islands to half a face, and an open boundary drawn on the outline meets the edges of the
+faces that straddle it. `read_domain` and `read_refinement_zones` read both from vector
+files in any CRS (they need the extra `model` too): the domain is one polygon whose
+interior rings are the holes, every zone a polygon with its size in the field `size_m`
+(`layer=` and `size_field=` name others).
+
+```python
+import tempfile
+from pathlib import Path
+
+import geopandas
+import numpy as np
+from shapely import LineString, Point, Polygon
+
+from hydraulik.boundary.model import utc_seconds
+from hydraulik.engines.dflowfm import (
+    DflowfmInputs,
+    read_domain,
+    read_refinement_zones,
+    write_model,
+)
+from hydraulik.testing import TOY_CRS
+
+lagoon = Polygon(
+    [(500000, 600000), (506000, 600000), (506000, 604000), (500000, 604000)],
+    holes=[Point(502000, 602000).buffer(700).exterior.coords],  # an island
+)
+zones = geopandas.GeoDataFrame(
+    {"size_m": [200, 50]},  # a shallow bay and the channel dredged through it
+    geometry=[
+        Point(504500, 602000).buffer(1500),
+        LineString([(503000, 600000), (506000, 603000)]).buffer(300),
+    ],
+    crs=TOY_CRS,
+)
+x, y = np.meshgrid(
+    np.arange(499500.0, 506501.0, 100.0), np.arange(599500.0, 604501.0, 100.0)
+)
+with tempfile.TemporaryDirectory() as folder:
+    domain_file, zones_file = Path(folder) / "domain.gpkg", Path(folder) / "refine.gpkg"
+    geopandas.GeoDataFrame(geometry=[lagoon], crs=TOY_CRS).to_file(domain_file)
+    zones.to_file(zones_file)
+    outline, holes = read_domain(domain_file, TOY_CRS)
+    model = write_model(
+        Path(folder) / "model",
+        DflowfmInputs(
+            crs=TOY_CRS,
+            domain=outline,
+            holes=holes,
+            cell_size_m=400.0,  # the faces outside the zones
+            refinement_zones=read_refinement_zones(zones_file, TOY_CRS),
+            courant_time_s=None,
+            bathymetry_x_m=x.ravel(),
+            bathymetry_y_m=y.ravel(),
+            bathymetry_z_m=np.full(x.size, -3.0),
+            start_s=utc_seconds("2026-01-01T00:00:00Z"),
+            stop_s=utc_seconds("2026-01-02T00:00:00Z"),
+            name="lagoon",
+        ),
+    )
+    print(model.mesh.faces, model.mesh.min_cell_size_m, model.mesh.detached_faces)
+```
+
+`model.mesh` tells what came out besides the size: `detached_faces` counts the faces
+outside the largest connected part (a channel narrower than its faces has cut the domain
+apart: refine it), and `closed_loops` the faces that close a hole too small to stay open
+(MeshKernel and D-Flow FM make a face of every closed loop of up to six edges, so a hole
+that leaves out only one or two faces comes back as one). The faces on the outline reach
+up to half a face over the land, so give bathymetry samples beyond it, but not far:
+MeshKernel triangulates every sample, about 2 KB of memory each (1.2 million samples took
+2.3 GB), so leave out those away from the domain.
 
 To run it you need the engine. There is no free image, so Hydraulik ships a recipe that
 builds one from the Delft3D sources of `DIMRset_2027.01` (Docker with BuildKit, about

@@ -37,6 +37,28 @@ Float = NDArray[np.float64]
 TOY_STATIONS = ((501000.0, 600500.0, "mouth"), (500500.0, 600800.0, "bay"))
 """Two observation points of the toy bay: the river mouth and the open bay."""
 
+SLANTED_BAY = (
+    (500000.0, 600000.0),
+    (502000.0, 600000.0),
+    (502000.0, 601400.0),
+    (500000.0, 600800.0),
+)
+"""The toy bay with a sea coast that rises 0.3 m per metre to the east."""
+ISLET = (
+    (501250.0, 600400.0),
+    (501500.0, 600150.0),
+    (501750.0, 600400.0),
+    (501500.0, 600650.0),
+)
+"""An island in the slanted bay; twelve 100 m cells have their centre on it."""
+RIVER_CHANNEL = (
+    (500900.0, 599900.0),
+    (501100.0, 599900.0),
+    (501100.0, 601500.0),
+    (500900.0, 601500.0),
+)
+"""A strip of 200 m along the river channel of the toy bay, for a refinement zone."""
+
 
 def toy_domain() -> tuple[tuple[float, float], ...]:
     """Return the outline of the toy bay, the rectangle of ``TOY_EXTENT_M``."""
@@ -87,6 +109,32 @@ def toy_inputs(**changes: Any) -> DflowfmInputs:
         meteo=toy_meteo(),
         observation_points=TOY_STATIONS,
         name="toy",
+    )
+    return replace(inputs, **changes)
+
+
+def slanted_bay_inputs(**changes: Any) -> DflowfmInputs:
+    """Return the toy bay with a slanted sea coast and an island as a D-Flow FM model.
+
+    The sea places of the toy boundary lie on the slanted coast, the samples cover the
+    bay and the mesh keeps its 100 m cells (no wave-Courant refinement); ``changes``
+    replace fields.
+    """
+    full = boundary_set()
+    sea = tuple(
+        replace(p, y=600800.0 + 0.3 * (p.x - 500000.0)) for p in full.places[:3]
+    )
+    xx, yy = np.meshgrid(
+        np.arange(499900.0, 502101.0, 50.0), np.arange(599900.0, 601501.0, 50.0)
+    )
+    inputs = toy_inputs(
+        domain=SLANTED_BAY,
+        holes=(ISLET,),
+        bathymetry_x_m=xx.ravel(),
+        bathymetry_y_m=yy.ravel(),
+        bathymetry_z_m=toy_bay_bed_m(xx.ravel(), yy.ravel()),
+        boundaries=(replace(full, places=(*sea, full.places[3])),),
+        courant_time_s=None,
     )
     return replace(inputs, **changes)
 

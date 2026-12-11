@@ -1,14 +1,23 @@
 """The 2D mesh of a D-Flow FM model, built with MeshKernel (Koga H0).
 
-The mesh starts as square cells of the base size inside the domain polygon (a cell
-crossed by the outline is left out, so the mesh never reaches beyond the domain), is
-refined by MeshKernel's wave-Courant criterion on the bathymetry samples (a cell is
-split while a shallow-water wave crosses it slower than the Courant time, down to the
-base size halved ``levels`` times; hanging nodes are connected by triangles) and gets
-its bed level at the nodes and at the faces by triangulation of the samples. MeshKernel
-8.4.1 needs the mesh set again after it is changed (``mesh2d_set(mesh2d_get())``),
-otherwise the interpolation answers for an uncompacted node list; holes of the
-triangulation (-999, outside the hull of the samples) take the closest sample.
+The mesh starts as square cells of the base size on the bounding box of the domain, of
+which the cells that touch the domain are kept. They are refined either in refinement
+zones (:class:`~hydraulik.engines.dflowfm.domain.RefinementZone`: MeshKernel's
+refinement by levels on a lattice of samples in each zone, a cell halved until it is no
+larger than the size of its zone) or by MeshKernel's wave-Courant criterion on the
+bathymetry samples (a cell is split while a shallow-water wave crosses it slower than
+the Courant time, down to the base size halved ``levels`` times); hanging nodes are
+connected by triangles. Then only the faces whose centre lies in the domain, outside
+its holes, stay: the mesh follows the outline and the coast of every island to half a
+face, and an open boundary drawn on the outline meets the edges of the faces that
+straddle it. MeshKernel finds the faces again in the edges that are left, and, like
+D-Flow FM, it makes a face of every closed loop of up to six edges: a hole that leaves
+out only one or two faces comes back as a face (``closed_loops``). A part that a passage
+narrower than the faces cuts off stays in the mesh and is counted (``detached_faces``).
+Setting the mesh again after the cut also compacts its node list, which MeshKernel 8.4.1
+needs before an interpolation. The bed level at the nodes and at the faces comes from a
+triangulation of the samples; holes of the triangulation (-999, outside the hull of the
+samples) take the closest sample.
 
 HYDROLIB-core 1.6.1 writes the net file (``mesh2d_node_z`` with the standard name
 ``altitude``, which D-Flow FM reads as the bed level at the nodes) but no grid mapping,
@@ -21,6 +30,7 @@ and treats every code but 4326 as Cartesian.
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Final
@@ -29,6 +39,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from hydraulik._optional import require
+from hydraulik.engines.dflowfm.domain import RefinementZone
 from hydraulik.exceptions import CalculationError, InvalidInputError
 
 __all__ = [
@@ -52,6 +63,9 @@ _ON_EDGE_M: Final = 1e-3
 """A point this close to the edge of a face [m] is in the face, as D-Flow FM's
 point-in-polygon test (``pinpok``) counts a point on an edge as inside."""
 
+_LATTICE_POINTS: Final = 1_000_000
+"""The most lattice points of a refinement zone tested at once."""
+
 
 @dataclass(frozen=True)
 class MeshSummary:
@@ -62,15 +76,23 @@ class MeshSummary:
     nodes, edges, faces : int
         The size of the mesh.
     base_faces : int
-        Cells of the base mesh, before the refinement.
+        Cells of the base size whose centre lies in the domain, before the refinement.
+    closed_loops : int
+        Faces that close a hole or a notch of the outline too small to stay open:
+        MeshKernel, like D-Flow FM, makes a face of every closed loop of up to six
+        edges, so a hole that leaves out only one or two faces comes back as a face
+        with the bed level of the samples.
+    detached_faces : int
+        Faces outside the largest connected part of the mesh: a passage narrower than
+        the faces cuts the domain apart. They stay in the mesh.
     refinement : str
-        ``wave_courant`` or ``none``.
+        ``zones`` (the refinement zones), ``wave_courant`` or ``none``.
     courant_time_s : float or None
         The Courant time of the refinement [s].
     min_cell_size_m : float or None
         The smallest cell size the refinement may reach [m].
     levels : int
-        How many times a base cell may be halved.
+        How many times a base cell may be halved (the most of any zone).
     bed_level_min_m, bed_level_max_m : float
         The range of the bed level at the nodes [m above the datum].
     bed_nodes_filled : int
@@ -81,6 +103,8 @@ class MeshSummary:
     edges: int
     faces: int
     base_faces: int
+    closed_loops: int
+    detached_faces: int
     refinement: str
     courant_time_s: float | None
     min_cell_size_m: float | None
@@ -102,6 +126,8 @@ class MeshSummary:
             "edges": self.edges,
             "faces": self.faces,
             "base_faces": self.base_faces,
+            "closed_loops": self.closed_loops,
+            "detached_faces": self.detached_faces,
             "refinement": {
                 "type": self.refinement,
                 "courant_time_s": self.courant_time_s,
@@ -130,13 +156,6 @@ class MeshGeometry:
     node_y: Float
     faces: Index
 
-    def _edges(self) -> tuple[NDArray[np.bool_], Index, Index]:
-        valid = self.faces >= 0
-        counts = valid.sum(axis=1)
-        following = np.roll(self.faces, -1, axis=1)
-        following[np.arange(self.faces.shape[0]), counts - 1] = self.faces[:, 0]
-        return valid, np.where(valid, self.faces, 0), np.where(valid, following, 0)
-
     def contains(self, x_m: Float, y_m: Float) -> NDArray[np.bool_]:
         """Tell which points lie in a face of the mesh or on its edge.
 
@@ -150,7 +169,7 @@ class MeshGeometry:
         ndarray of bool
             True for each point inside or on the outline of a face.
         """
-        valid, first, second = self._edges()
+        valid, first, second = _face_edges(self.faces)
         x1, y1 = self.node_x[first], self.node_y[first]
         x2, y2 = self.node_x[second], self.node_y[second]
         dx, dy = x2 - x1, y2 - y1
@@ -190,7 +209,7 @@ class MeshGeometry:
             The number of edges with one face whose middle is within ``tolerance_m``
             of the line, and their total length [m].
         """
-        valid, first, second = self._edges()
+        valid, first, second = _face_edges(self.faces)
         pairs = np.sort(np.stack([first[valid], second[valid]], axis=1), axis=1)
         unique, counts = np.unique(pairs, axis=0, return_counts=True)
         outline = unique[counts == 1]
@@ -242,6 +261,107 @@ def _face_table(mesh: Any) -> Index:
     return table
 
 
+def _face_edges(faces: Index) -> tuple[NDArray[np.bool_], Index, Index]:
+    """Return which slots of a face table hold a node, and both nodes of each edge."""
+    valid = faces >= 0
+    counts = valid.sum(axis=1)
+    following = np.roll(faces, -1, axis=1)
+    following[np.arange(faces.shape[0]), counts - 1] = faces[:, 0]
+    return valid, np.where(valid, faces, 0), np.where(valid, following, 0)
+
+
+def _face_polygons(shapely: Any, mesh: Any) -> Any:
+    """Return every face of a MeshKernel mesh as a shapely polygon."""
+    faces = _face_table(mesh)
+    first = faces[:, :1]
+    ring = np.concatenate([np.where(faces >= 0, faces, first), first], axis=1)
+    x = np.asarray(mesh.node_x, dtype=np.float64)[ring]
+    y = np.asarray(mesh.node_y, dtype=np.float64)[ring]
+    return shapely.polygons(np.stack([x, y], axis=-1))
+
+
+def _keep_faces(mk: Any, kernel: Any, mesh: Any, keep: NDArray[np.bool_]) -> None:
+    """Set the mesh to the edges of the kept faces and the nodes of those edges."""
+    valid, first, second = _face_edges(_face_table(mesh)[keep])
+    pairs = np.unique(
+        np.sort(np.stack([first[valid], second[valid]], axis=1), axis=1), axis=0
+    )
+    nodes, index = np.unique(pairs, return_inverse=True)
+    kernel.mesh2d_set(
+        mk.Mesh2d(
+            node_x=np.asarray(mesh.node_x, dtype=np.float64)[nodes],
+            node_y=np.asarray(mesh.node_y, dtype=np.float64)[nodes],
+            edge_nodes=index.reshape(-1).astype(np.int32),
+        )
+    )
+
+
+def _largest_part(mk: Any, mesh: Any) -> int:
+    """Return the faces of the largest connected part of a mesh."""
+    probe = mk.MeshKernel()
+    probe.mesh2d_set(mesh)
+    probe.mesh2d_remove_disconnected_regions()
+    return int(np.asarray(probe.mesh2d_get().face_x).size)
+
+
+def _domain_polygon(shapely: Any, outline: Float, holes: Sequence[Float]) -> Any:
+    """Return the domain as a valid shapely polygon, or refuse it."""
+    rings = [np.asarray(hole, dtype=np.float64) for hole in holes]
+    polygon = shapely.Polygon(outline, rings)
+    if not polygon.is_valid:
+        option = "holes" if shapely.Polygon(outline).is_valid else "domain"
+        raise InvalidInputError(
+            f"the domain of the model is not a valid polygon: "
+            f"{shapely.is_valid_reason(polygon)}",
+            details={"option": option},
+            hint="Keep the outline from crossing itself and every hole inside it, "
+            "apart from the other holes.",
+            reason="invalid_domain",
+        )
+    return polygon
+
+
+def _zone_samples(
+    shapely: Any, zones: Sequence[RefinementZone], cell_size_m: float, extent: Any
+) -> tuple[Float, Float, Float]:
+    """Return samples whose value is the number of levels of their zone.
+
+    A zone gets a lattice at the spacing of its smallest faces and the vertices of its
+    outline at that spacing, so every larger face that overlaps the zone holds one of
+    its samples. ``extent`` (the base mesh) clips the zones.
+    """
+    blocks = [np.empty((0, 3))]
+    for index, zone in enumerate(zones):
+        polygon = shapely.Polygon(zone.outline)
+        if not polygon.is_valid:
+            raise InvalidInputError(
+                f"refinement zone {index} is not a valid polygon: "
+                f"{shapely.is_valid_reason(polygon)}",
+                details={"option": "refinement_zones", "zone": index},
+                hint="Draw the outline of the zone without crossing itself.",
+                reason="invalid_zone",
+            )
+        level = zone.levels(cell_size_m)
+        area = shapely.intersection(polygon, extent)
+        if level == 0 or area.is_empty:
+            continue
+        step = cell_size_m / 2**level
+        shapely.prepare(area)
+        west, south, east, north = area.bounds
+        columns = np.arange(west + 0.5 * step, east, step)
+        rows = np.arange(south + 0.5 * step, north, step)
+        band = max(1, _LATTICE_POINTS // max(columns.size, 1))
+        points = [shapely.get_coordinates(shapely.segmentize(area, step))]
+        for start in range(0, rows.size, band):
+            x, y = (a.ravel() for a in np.meshgrid(columns, rows[start : start + band]))
+            inside = shapely.contains_xy(area, x, y)
+            points.append(np.column_stack([x[inside], y[inside]]))
+        found = np.concatenate(points)
+        blocks.append(np.column_stack([found, np.full(found.shape[0], float(level))]))
+    table = np.concatenate(blocks)
+    return table[:, 0], table[:, 1], table[:, 2]
+
+
 def _interpolate(
     mk: Any, kernel: Any, samples: Any, location: Any, where: Float
 ) -> tuple[Float, int]:
@@ -276,6 +396,8 @@ def build_mesh(
     cell_size_m: float,
     samples_xyz: tuple[Float, Float, Float],
     *,
+    holes: Sequence[Float] = (),
+    zones: Sequence[RefinementZone] = (),
     courant_time_s: float | None,
     levels: int,
 ) -> BuiltMesh:
@@ -290,10 +412,18 @@ def build_mesh(
         of the outline's bounding box.
     samples_xyz : tuple of ndarray
         Bed-level samples x, y [m] and z [m above the datum].
+    holes : sequence of ndarray, optional
+        The land inside the outline that the mesh leaves out, each ring of shape
+        ``(vertices, 2)`` [m].
+    zones : sequence of RefinementZone, optional
+        Where the faces are smaller than the base cells. Zones replace the wave-Courant
+        refinement (:class:`~hydraulik.engines.dflowfm.model.DflowfmInputs` refuses
+        both).
     courant_time_s : float or None
-        The Courant time of the wave-Courant refinement [s]; ``None`` refines nothing.
+        The Courant time of the wave-Courant refinement [s]; ``None`` refines nothing
+        but the zones.
     levels : int
-        How many times a base cell may be halved.
+        How many times the wave-Courant refinement may halve a base cell.
 
     Returns
     -------
@@ -303,21 +433,24 @@ def build_mesh(
     Raises
     ------
     InvalidInputError
-        If no whole base cell fits in the domain (reason ``empty_domain``) or the
-        samples do not reach a part of the mesh (``bathymetry_gap``).
+        If the outline and the holes are not a valid polygon (reason
+        ``invalid_domain``), a zone is not one (``invalid_zone``), no face has its
+        centre in the domain (``empty_domain``) or the samples do not reach a part of
+        the mesh (``bathymetry_gap``).
     """
     mk = require("meshkernel", "dflowfm")
+    shapely = require("shapely", "dflowfm")
     net_models = require("hydrolib.core.dflowfm.net.models", "dflowfm")
     outline = np.asarray(domain, dtype=np.float64)
-    if not np.array_equal(outline[0], outline[-1]):
-        outline = np.vstack([outline, outline[:1]])
+    polygon = _domain_polygon(shapely, outline, holes)
+    shapely.prepare(polygon)
     west, south = outline.min(axis=0)
     east, north = outline.max(axis=0)
     columns = max(1, math.ceil((east - west) / cell_size_m - 1e-9))
     rows = max(1, math.ceil((north - south) / cell_size_m - 1e-9))
     network = net_models.Network(is_geographic=False)
     kernel = network.meshkernel
-    kernel.mesh2d_make_rectangular_mesh_from_polygon(
+    kernel.mesh2d_make_rectangular_mesh(
         mk.MakeGridParameters(
             num_columns=columns,
             num_rows=rows,
@@ -325,42 +458,66 @@ def build_mesh(
             origin_y=float(south),
             block_size_x=cell_size_m,
             block_size_y=cell_size_m,
-        ),
-        mk.GeometryList(
-            x_coordinates=np.ascontiguousarray(outline[:, 0]),
-            y_coordinates=np.ascontiguousarray(outline[:, 1]),
-        ),
-    )
-    base_faces = int(kernel.mesh2d_get().face_x.size)
-    if base_faces == 0:
-        raise InvalidInputError(
-            f"no whole cell of {cell_size_m:g} m fits in the domain",
-            details={"option": "cell_size_m", "value": cell_size_m},
-            hint="Make the cells smaller or the domain larger.",
-            reason="empty_domain",
         )
+    )
+    base = kernel.mesh2d_get()
+    cells = _face_polygons(shapely, base)
+    base_faces = int(shapely.intersects(polygon, shapely.centroid(cells)).sum())
+    _keep_faces(mk, kernel, base, shapely.intersects(polygon, cells))
     x, y, z = (np.ascontiguousarray(a, dtype=np.float64) for a in samples_xyz)
     samples = mk.GeometryList(x_coordinates=x, y_coordinates=y, values=z)
-    refine = courant_time_s is not None and levels > 0
-    min_cell_size_m = cell_size_m / 2**levels if refine else None
-    if refine:
+    refinement, depth = "none", 0
+    if zones:
+        extent = shapely.box(
+            west, south, west + columns * cell_size_m, south + rows * cell_size_m
+        )
+        zone_x, zone_y, zone_levels = _zone_samples(shapely, zones, cell_size_m, extent)
+        refinement, depth = "zones", int(zone_levels.max(initial=0))
+        if depth > 0:
+            kernel.mesh2d_refine_based_on_samples(
+                samples=mk.GeometryList(
+                    x_coordinates=zone_x, y_coordinates=zone_y, values=zone_levels
+                ),
+                relative_search_radius=1.0,
+                minimum_num_samples=1,
+                mesh_refinement_params=mk.MeshRefinementParameters(
+                    refinement_type=mk.RefinementType.REFINEMENT_LEVELS,
+                    min_edge_size=0.5 * cell_size_m / 2**depth,
+                    max_refinement_iterations=depth,
+                    connect_hanging_nodes=True,
+                    smoothing_iterations=0,
+                ),
+            )
+    elif courant_time_s is not None and levels > 0:
+        refinement, depth = "wave_courant", levels
         kernel.mesh2d_refine_based_on_samples(
             samples=samples,
             relative_search_radius=0.5,
             minimum_num_samples=1,
             mesh_refinement_params=mk.MeshRefinementParameters(
                 refinement_type=mk.RefinementType.WAVE_COURANT,
-                max_courant_time=float(courant_time_s or 0.0),
-                min_edge_size=float(min_cell_size_m or cell_size_m),
+                max_courant_time=float(courant_time_s),
+                min_edge_size=cell_size_m / 2**levels,
                 max_refinement_iterations=levels,
                 connect_hanging_nodes=True,
                 smoothing_iterations=0,
             ),
         )
-    # MeshKernel 8.4.1 interpolates for an uncompacted node list after a change;
-    # setting the mesh again compacts it.
-    kernel.mesh2d_set(kernel.mesh2d_get())
+    refined = kernel.mesh2d_get()
+    inside = shapely.intersects(
+        polygon, shapely.centroid(_face_polygons(shapely, refined))
+    )
+    kept = int(inside.sum())
+    if kept == 0:
+        raise InvalidInputError(
+            f"no cell of {cell_size_m / 2**depth:g} m has its centre in the domain",
+            details={"option": "cell_size_m", "value": cell_size_m},
+            hint="Make the cells smaller or the domain larger.",
+            reason="empty_domain",
+        )
+    _keep_faces(mk, kernel, refined, inside)
     mesh = kernel.mesh2d_get()
+    faces = int(mesh.face_x.size)
     node_z, filled = _interpolate(
         mk, kernel, samples, mk.Mesh2dLocation.NODES, np.asarray(mesh.node_x)
     )
@@ -378,12 +535,14 @@ def build_mesh(
     summary = MeshSummary(
         nodes=int(mesh.node_x.size),
         edges=int(mesh.edge_x.size),
-        faces=int(mesh.face_x.size),
+        faces=faces,
         base_faces=base_faces,
-        refinement="wave_courant" if refine else "none",
-        courant_time_s=courant_time_s if refine else None,
-        min_cell_size_m=min_cell_size_m,
-        levels=levels if refine else 0,
+        closed_loops=faces - kept,
+        detached_faces=faces - _largest_part(mk, mesh),
+        refinement=refinement,
+        courant_time_s=courant_time_s if refinement == "wave_courant" else None,
+        min_cell_size_m=cell_size_m / 2**depth if depth else None,
+        levels=depth,
         bed_level_min_m=float(node_z.min()),
         bed_level_max_m=float(node_z.max()),
         bed_nodes_filled=filled,

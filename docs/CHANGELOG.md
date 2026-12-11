@@ -244,6 +244,19 @@ follows [Semantic Versioning](https://semver.org/).
 - A test writes one boundary file and builds both engines' models from it: the same
   places, UTC instants, water levels and discharges reach `sfincs.bnd`, `sfincs.bzs`,
   `sfincs.src`, `sfincs.dis` and the `.pli`, `.bc` and laterals of D-Flow FM.
+- D-Flow FM meshes of a domain with islands and refinement zones (ADR-0017):
+  `DflowfmInputs.holes` leaves out the land inside the outline, and
+  `DflowfmInputs.refinement_zones` (`RefinementZone(outline, size_m)`) halves the base
+  cells in each zone until they are no larger than its size, the smaller size winning
+  where zones overlap and triangles joining the sizes (MeshKernel's refinement by levels
+  on a lattice of samples in each zone; zones replace the wave-Courant refinement, so
+  `courant_time_s` must be `None`). `read_domain` and `read_refinement_zones` read the
+  polygon with its holes and the zones (`size_m`) from vector files in any CRS (with the
+  extra `model`). The mesh summary gains `closed_loops` (a hole that leaves out only one or
+  two faces comes back as a face) and `detached_faces` (faces outside the largest
+  connected part). The extra `dflowfm` takes shapely. A live test runs a bay with a
+  slanted sea coast, an island and a refined channel on DIMRset_2027.01: D-Flow FM opened
+  38 boundary cells along the sea line where `write_model` counted 40 edges.
 
 ### Changed
 
@@ -328,6 +341,13 @@ follows [Semantic Versioning](https://semver.org/).
   `--recession-min` needs `--rain` and goes with neither `--stop` nor a time-series
   boundary. `rain` of `hydraulik-model/1` may be null and has `start`; a run without a
   rain file books no rain and raises no `no_rain_output` flag.
+- A D-Flow FM mesh keeps the faces whose centre lies in the domain (ADR-0017), no longer
+  only the cells wholly inside it, and its base cells cover the bounding box of the
+  outline and are refined before the cut. The mesh follows the outline to half a face,
+  and a water-level line on a slanted or curved outline meets the faces that straddle it:
+  cells wholly inside the outline followed 48 % of a slanted line and a third of an 88 km
+  arc within half a cell, so `write_model` refused them (`boundary_off_edge`). An outline
+  that is not a valid polygon is refused (`invalid_domain`). The toy bay keeps its mesh.
 
 ### Fixed
 

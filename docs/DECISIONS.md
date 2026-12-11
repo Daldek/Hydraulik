@@ -20,4 +20,5 @@ Architecture decision records (DOC §8). Each ADR is a file in
 | [ADR-0013](decisions/0013-hydraulik-boundary-contract.md) | The boundaries of a model travel as `hydraulik-boundary/1`, a CF NetCDF file Hydraulik owns | accepted | 2026-12-10 |
 | [ADR-0014](decisions/0014-sfincs-boundaries.md) | SFINCS takes its water level and discharges from `hydraulik-boundary/1`, written by Hydraulik | accepted | 2026-12-10 |
 | [ADR-0015](decisions/0015-dflowfm-engine-and-recipe.md) | D-Flow FM is found as SFINCS is, built by a recipe Hydraulik ships and the user runs, pinned to DIMRset_2027.01 | accepted | 2026-12-10 |
-| [ADR-0016](decisions/0016-dflowfm-model-files.md) | D-Flow FM 2D models are written with HYDROLIB-core and MeshKernel from `hydraulik-boundary/1`, run with three checks and read per face | accepted | 2026-12-10 |
+| [ADR-0016](decisions/0016-dflowfm-model-files.md) | D-Flow FM 2D models are written with HYDROLIB-core and MeshKernel from `hydraulik-boundary/1`, run with three checks and read per face | accepted (mesh amended by ADR-0017) | 2026-12-10 |
+| [ADR-0017](decisions/0017-dflowfm-mesh-holes-and-zones.md) | A D-Flow FM mesh covers a domain with holes, is refined in zones by size and keeps the faces whose centre lies in the water | accepted | 2026-12-11 |
