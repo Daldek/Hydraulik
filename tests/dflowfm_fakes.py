@@ -58,6 +58,8 @@ RIVER_CHANNEL = (
     (500900.0, 601500.0),
 )
 """A strip of 200 m along the river channel of the toy bay, for a refinement zone."""
+RIVER_EDGE = ((500950.0, 600000.0), (501050.0, 600000.0))
+"""Across the river where it enters the toy bay: two 100 m edges of the south coast."""
 
 
 def toy_domain() -> tuple[tuple[float, float], ...]:

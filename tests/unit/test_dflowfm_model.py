@@ -27,6 +27,7 @@ from hydraulik.testing import TOY_START, boundary_set
 from ..dflowfm_fakes import (
     ISLET,
     RIVER_CHANNEL,
+    RIVER_EDGE,
     slanted_bay_inputs,
     toy_inputs,
     toy_meteo,
@@ -180,6 +181,31 @@ def test_a_lateral_holds_only_the_keys_that_dimrset_2027_01_reads(
             blocks[-1].add(line.split("=", 1)[0].strip().lower())
 
     assert blocks and all(block <= LATERAL_KEYS for block in blocks)
+
+
+def test_a_river_given_an_edge_enters_across_it_as_a_discharge_boundary(
+    tmp_path: Path,
+) -> None:
+    boundary = boundary_set()
+
+    written = write_model(tmp_path, toy_inputs(discharge_edges={"river": RIVER_EDGE}))
+
+    forcing = FMModel(filepath=tmp_path / "toy.mdu").external_forcing.extforcefilenew
+    line = PolyFile(filepath=tmp_path / "river.pli").objects[0]
+    blocks = _blocks(tmp_path / "river.bc")
+    assert [b.quantity for b in forcing.boundary] == ["waterlevelbnd", "dischargebnd"]
+    assert forcing.lateral == []
+    assert "laterals" not in written.files
+    assert [(p.x, p.y) for p in line.points] == list(RIVER_EDGE)
+    assert [b.name for b in blocks] == ["river_0001", "river_0002"]
+    for block in blocks:
+        assert [(q.quantity, q.unit) for q in block.quantityunitpair][1] == (
+            "dischargebnd",
+            "m3/s",
+        )
+        table = np.array(block.datablock, dtype=np.float64)
+        np.testing.assert_allclose(table[:, 1], boundary.series["discharge"][:, 3])
+    assert written.boundary_edges["river"] == 2
 
 
 def test_the_water_starts_at_the_initial_level(tmp_path: Path) -> None:
@@ -446,6 +472,20 @@ REFUSALS: list[tuple[str, Callable[[], DflowfmInputs], type[HydraulikError], str
     (
         "sea line off the edge",
         lambda: toy_inputs(boundaries=(_sea_inside(),)),
+        InvalidInputError,
+        "boundary_off_edge",
+    ),
+    (
+        "discharge edge for the sea",
+        lambda: toy_inputs(discharge_edges={"sea": RIVER_EDGE}),
+        InvalidInputError,
+        "option_not_applicable",
+    ),
+    (
+        "discharge edge inside the bay",
+        lambda: toy_inputs(
+            discharge_edges={"river": ((500950.0, 600500.0), (501050.0, 600500.0))}
+        ),
         InvalidInputError,
         "boundary_off_edge",
     ),

@@ -12,8 +12,8 @@ File                   Content
 ``<name>_net.nc``      the UGRID mesh, ``mesh2d_node_z`` (``BedLevType = 3``) and
                        ``projected_coordinate_system``
 ``<name>.ext``         the new external forcing format, ``fileVersion = 3.00``
-``<boundary>.pli``     the line of a water-level boundary
-``<boundary>.bc``      its levels: one block per point of the line
+``<boundary>.pli``     the line of a water-level or a discharge boundary
+``<boundary>.bc``      its levels or its discharge: one block per point of the line
 ``laterals.bc``        the discharge of every point source (``[Lateral]``)
 ``meteo.nc``           wind and air pressure (``[Spatial]`` windx, windy and
                        airpressure)
@@ -57,9 +57,9 @@ from hydraulik.engines.dflowfm.forcing import (
     BoundaryPlan,
     MeteoField,
     lateral_forcing,
+    line_forcing,
     model_period,
     plan_boundaries,
-    water_level_forcing,
     write_meteo,
 )
 from hydraulik.engines.dflowfm.mesh import (
@@ -111,6 +111,11 @@ class DflowfmInputs:
         For each water-level boundary of one place (a lone gauge), the polyline along
         which its level applies, by boundary name. A boundary of two or more places
         is its own line.
+    discharge_edges : mapping of str to tuple of (x_m, y_m)
+        For each discharge boundary of one place that enters across a line (a river
+        at the edge of the domain), that line, on the outline of the mesh, by boundary
+        name: its discharge is the discharge of the whole line (``dischargebnd``).
+        Every other discharge place is a point source (a 2D lateral).
     meteo : MeteoField or None
         Wind and air pressure.
     start_s, stop_s : float or None
@@ -156,6 +161,9 @@ class DflowfmInputs:
     bathymetry_datum: Datum | None = None
     boundaries: tuple[BoundarySet, ...] = ()
     water_level_edges: Mapping[str, tuple[tuple[float, float], ...]] = field(
+        default_factory=dict
+    )
+    discharge_edges: Mapping[str, tuple[tuple[float, float], ...]] = field(
         default_factory=dict
     )
     meteo: MeteoField | None = None
@@ -331,7 +339,8 @@ class WrittenModel:
     filled_values : mapping of str to int
         Values of each series bridged by interpolation, by ``<place>:<quantity>``.
     boundary_edges : mapping of str to int
-        Edges of the outline of the mesh along each water-level line, by boundary.
+        Edges of the outline of the mesh along each boundary line (water level or
+        discharge), by boundary.
     attribution : Attribution
         The attribution of the inputs and of the boundaries, for the documents of the
         model.
@@ -472,11 +481,13 @@ def _check_places(
         length_m = float(np.hypot(np.diff(line.x_m), np.diff(line.y_m)).sum())
         if along_m < _ALONG_OUTLINE * length_m:
             raise InvalidInputError(
-                f"the water-level line {line.boundary} runs along the outline of the "
+                f"the {line.what} line {line.boundary} runs along the outline of the "
                 f"mesh for {along_m:.0f} m of its {length_m:.0f} m; D-Flow FM opens a "
                 "boundary only where a line meets the outline",
                 details={
-                    "option": "boundaries",
+                    "option": "discharge_edges"
+                    if line.quantity == "discharge"
+                    else "boundaries",
                     "boundary": line.boundary,
                     "along_outline_m": along_m,
                     "length_m": length_m,
@@ -515,8 +526,8 @@ def write_model(directory: str | Path, inputs: DflowfmInputs) -> WrittenModel:
         the outline and the holes, or a refinement zone, are not a valid polygon
         (``invalid_domain``, ``invalid_zone``) or no whole face fits in the domain
         (``empty_domain``); a point source or a station lies off the mesh
-        (``place_outside_domain``, ``station_outside_domain``) or a water-level line
-        off its outline (``boundary_off_edge``).
+        (``place_outside_domain``, ``station_outside_domain``) or a boundary line off
+        its outline (``boundary_off_edge``).
     CalculationError
         If a link of the mesh is less orthogonal than D-Flow FM takes
         (``mesh_not_orthogonal``, :data:`~hydraulik.engines.dflowfm.mesh.MAX_COS_PHI`).
@@ -535,6 +546,7 @@ def write_model(directory: str | Path, inputs: DflowfmInputs) -> WrittenModel:
         epsg=epsg,
         bathymetry_datum=inputs.bathymetry_datum,
         water_level_edges=inputs.water_level_edges,
+        discharge_edges=inputs.discharge_edges,
     )
     start_s, stop_s = model_period(plan, inputs.start_s, inputs.stop_s)
     if inputs.meteo is not None:
@@ -565,14 +577,14 @@ def write_model(directory: str | Path, inputs: DflowfmInputs) -> WrittenModel:
     ext_models = require("hydrolib.core.dflowfm.ext.models", "dflowfm")
     boundaries = []
     for line in plan.lines:
-        polyfile, forcing = water_level_forcing(
+        polyfile, forcing = line_forcing(
             line, plan, period=period, refdate_s=refdate_s, filled=filled
         )
         polyfile.save(folder / files[f"pli:{line.boundary}"])
         forcing.filepath = Path(files[f"bc:{line.boundary}"])
         boundaries.append(
             ext_models.Boundary(
-                quantity="waterlevelbnd",
+                quantity=line.engine_quantity,
                 locationfile=Path(files[f"pli:{line.boundary}"]),
                 forcingfile=forcing,
             )

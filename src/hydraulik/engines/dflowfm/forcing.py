@@ -2,16 +2,20 @@
 
 A water-level boundary is the places of one ``boundary_name`` that have a water level:
 two or more places are a line in the order of the file; a lone gauge needs the polyline
-along which its level applies (``water_level_edges``). Each line is a ``.pli`` with a
-``.bc`` that has one block per point, ``<boundary>_0001``, ``<boundary>_0002``, ...: a
-time series of ``waterlevelbnd``, or the ``astronomic`` constituents with Delft3D's
-names and the mean level as the component ``A0`` (DIMRset_2027.01 maps ``A0`` to a
-constant term: ``ec_astro.f90``, ``asc_map_components`` and ``asc``). A place with a
-discharge is a point source: a ``[Lateral]`` with ``locationType = 2d`` and one
-coordinate, which D-Flow FM gives to the cell that holds the point (``meteo1.f90``,
-``selectelset_internal_nodes``), and a ``lateral_discharge`` series in ``laterals.bc``;
-the block has only the keys that DIMRset_2027.01 reads (``init_lateral_forcings``), so
-no ``name``.
+along which its level applies (``water_level_edges``). A discharge boundary of one place
+given a polyline (``discharge_edges``, a river at the edge of the domain) is a line too,
+across which the discharge of its place enters (``dischargebnd``: D-Flow FM takes the
+value of a point as the discharge of the whole line and shares it among the cells of
+the line by their conveyance, ``setau.f90``). Each line is a ``.pli`` with a ``.bc``
+that has one block per point, ``<boundary>_0001``, ``<boundary>_0002``, ...: a time
+series of ``waterlevelbnd`` or ``dischargebnd``, or the ``astronomic`` constituents
+with Delft3D's names and the mean level as the component ``A0`` (DIMRset_2027.01 maps
+``A0`` to a constant term: ``ec_astro.f90``, ``asc_map_components`` and ``asc``). Every
+other place with a discharge is a point source: a ``[Lateral]`` with ``locationType =
+2d`` and one coordinate, which D-Flow FM gives to the cell that holds the point
+(``meteo1.f90``, ``selectelset_internal_nodes``), and a ``lateral_discharge`` series in
+``laterals.bc``; the block has only the keys that DIMRset_2027.01 reads
+(``init_lateral_forcings``), so no ``name``.
 
 The rules every engine shares come from :mod:`hydraulik.boundary.forcing`: a quantity
 the writer does not drive is refused, the water levels are of one kind and on the datum
@@ -53,15 +57,15 @@ from hydraulik.exceptions import InvalidInputError
 
 __all__ = [
     "DRIVEN_QUANTITIES",
+    "BoundaryLine",
     "BoundaryPlan",
     "MeteoField",
     "PointSource",
-    "WaterLevelLine",
     "bc_time_unit",
     "lateral_forcing",
+    "line_forcing",
     "model_period",
     "plan_boundaries",
-    "water_level_forcing",
     "write_meteo",
 ]
 
@@ -78,6 +82,12 @@ METEO_NAME: Final = "meteo.nc"
 
 _NAME: Final = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*")
 _ENGINE: Final = "D-Flow FM"
+_LINE_QUANTITIES: Final = {
+    "water_level": ("waterlevelbnd", "m", "water-level"),
+    "discharge": ("dischargebnd", "m3/s", "discharge"),
+}
+"""The D-Flow FM quantity, its unit and the word for the messages of a boundary line
+of each quantity of the contract."""
 
 
 @dataclass(frozen=True, eq=False)
@@ -183,32 +193,45 @@ class MeteoField:
 
 
 @dataclass(frozen=True, eq=False)
-class WaterLevelLine:
-    """A water-level boundary: a polyline with a level at each of its points.
+class BoundaryLine:
+    """An open boundary on a polyline, with a water level or a discharge at each point.
 
     Attributes
     ----------
     boundary : str
         The boundary name, the label of the ``.pli`` and the stem of its files.
+    quantity : str
+        ``water_level`` or ``discharge`` (the discharge of the whole line).
     x_m, y_m : ndarray
         The points of the line [m].
     source : BoundaryFile
-        The set that holds the levels.
+        The set that holds the series or the constituents.
     places : tuple of int
-        For each point, the place of ``source`` whose level it takes (a lone gauge
-        gives its level to every point of its edge).
+        For each point, the place of ``source`` whose value it takes (a lone place
+        gives its value to every point of its edge).
     """
 
     boundary: str
+    quantity: str
     x_m: Float
     y_m: Float
     source: BoundaryFile
     places: tuple[int, ...]
 
     @property
-    def lone(self) -> bool:
-        """bool: whether one gauge gives the level of the whole line."""
-        return len(set(self.places)) == 1
+    def engine_quantity(self) -> str:
+        """str: the quantity of the ``[Boundary]`` block and the ``.bc`` series."""
+        return _LINE_QUANTITIES[self.quantity][0]
+
+    @property
+    def engine_unit(self) -> str:
+        """str: the unit of the ``.bc`` series."""
+        return _LINE_QUANTITIES[self.quantity][1]
+
+    @property
+    def what(self) -> str:
+        """str: ``water-level`` or ``discharge``, for the messages."""
+        return _LINE_QUANTITIES[self.quantity][2]
 
 
 @dataclass(frozen=True, eq=False)
@@ -242,8 +265,8 @@ class BoundaryPlan:
     ----------
     files : tuple of BoundaryFile
         The sets, labelled ``boundary set <n> (<title>)`` for the messages.
-    lines : tuple of WaterLevelLine
-        The water-level boundaries.
+    lines : tuple of BoundaryLine
+        The open boundaries on lines: water levels and discharges.
     laterals : tuple of PointSource
         The point sources.
     water_level_kind : str or None
@@ -255,7 +278,7 @@ class BoundaryPlan:
     """
 
     files: tuple[BoundaryFile, ...]
-    lines: tuple[WaterLevelLine, ...]
+    lines: tuple[BoundaryLine, ...]
     laterals: tuple[PointSource, ...]
     water_level_kind: str | None
     constituents: Mapping[str, tuple[str, ...]]
@@ -315,6 +338,7 @@ def plan_boundaries(
     epsg: int,
     bathymetry_datum: Datum | None,
     water_level_edges: Mapping[str, Sequence[tuple[float, float]]],
+    discharge_edges: Mapping[str, Sequence[tuple[float, float]]],
 ) -> BoundaryPlan:
     """Check the boundary sets of a model and sort them into lines and laterals.
 
@@ -328,11 +352,14 @@ def plan_boundaries(
         The datum of the bed level.
     water_level_edges : mapping of str to sequence of (x_m, y_m)
         The edge of each water-level boundary of one place, by boundary name.
+    discharge_edges : mapping of str to sequence of (x_m, y_m)
+        The line across which the discharge of a discharge boundary of one place
+        enters, by boundary name; the other discharge places are point sources.
 
     Returns
     -------
     BoundaryPlan
-        The water-level lines, the point sources and the attribution.
+        The boundary lines, the point sources and the attribution.
 
     Raises
     ------
@@ -343,9 +370,9 @@ def plan_boundaries(
         and a discharge (``mixed_place_quantities``); a name cannot name a file
         (``invalid_name``) or is used twice (``duplicate_boundary_name``,
         ``duplicate_place``); a lone gauge has no edge (``edge_missing``); an edge is
-        given for a boundary that is a line or is not a water-level boundary
-        (``option_not_applicable``); a line has fewer than two distinct points
-        (``invalid_boundary_line``).
+        given for a boundary that is not a water-level boundary (or a discharge
+        boundary) of one place (``option_not_applicable``); a line has fewer than two
+        distinct points (``invalid_boundary_line``).
     UnsupportedError
         If a set holds a quantity the writer does not drive
         (``boundary_quantity_unsupported``) or a constituent that Delft3D's table
@@ -370,11 +397,24 @@ def plan_boundaries(
     kind = water_level_kind(files)
     check_datums(files, bathymetry_datum, option="bathymetry_datum")
     groups: dict[str, tuple[BoundaryFile, list[int]]] = {}
+    flows: dict[str, tuple[BoundaryFile, list[int]]] = {}
     laterals: list[PointSource] = []
     constituents: dict[str, tuple[str, ...]] = {}
+
+    def claim(name: str) -> None:
+        _check_name(name, "boundary")
+        if name in groups or name in flows:
+            _refuse(
+                f"two boundaries are called {name}",
+                "duplicate_boundary_name",
+                option="boundaries",
+                boundary=name,
+            )
+
     for item in files:
         boundary = item.boundary
         levels: list[int] = []
+        own_flows: dict[str, list[int]] = {}
         for index, place in enumerate(boundary.places):
             taken = boundary.quantities_at(index)
             if "water_level" in taken and "discharge" in taken:
@@ -387,6 +427,8 @@ def plan_boundaries(
                 )
             if "water_level" in taken:
                 levels.append(index)
+            elif "discharge" in taken and place.boundary in discharge_edges:
+                own_flows.setdefault(place.boundary, []).append(index)
             elif "discharge" in taken:
                 _check_name(place.name, "place")
                 if any(source.name == place.name for source in laterals):
@@ -404,27 +446,36 @@ def plan_boundaries(
         for index in levels:
             own.setdefault(boundary.places[index].boundary, []).append(index)
         for name, indices in own.items():
-            _check_name(name, "boundary")
-            if name in groups:
-                _refuse(
-                    f"two water-level boundaries are called {name}",
-                    "duplicate_boundary_name",
-                    option="boundaries",
-                    boundary=name,
-                )
+            claim(name)
             groups[name] = (item, indices)
             if boundary.harmonics is not None:
                 constituents[name] = names
-    for name in water_level_edges:
-        if name not in groups or len(groups[name][1]) > 1:
-            _refuse(
-                f"an edge is given for {name}, which is not a water-level boundary of "
-                "one place",
-                "option_not_applicable",
-                option="water_level_edges",
-                boundary=name,
-            )
-    lines: list[WaterLevelLine] = []
+        for name, indices in own_flows.items():
+            if len(indices) > 1:
+                _refuse(
+                    f"an edge is given for {name}, a discharge boundary of "
+                    f"{len(indices)} places; its places are point sources",
+                    "option_not_applicable",
+                    option="discharge_edges",
+                    boundary=name,
+                )
+            claim(name)
+            flows[name] = (item, indices)
+    for option, edges, found in (
+        ("water_level_edges", water_level_edges, groups),
+        ("discharge_edges", discharge_edges, flows),
+    ):
+        what = "water-level" if option == "water_level_edges" else "discharge"
+        for name in edges:
+            if name not in found or len(found[name][1]) > 1:
+                _refuse(
+                    f"an edge is given for {name}, which is not a {what} boundary of "
+                    "one place",
+                    "option_not_applicable",
+                    option=option,
+                    boundary=name,
+                )
+    lines: list[BoundaryLine] = []
     for name, (item, indices) in groups.items():
         if len(indices) == 1:
             if name not in water_level_edges:
@@ -447,7 +498,21 @@ def plan_boundaries(
                 name,
             )
             places = tuple(indices)
-        lines.append(WaterLevelLine(name, edge[:, 0], edge[:, 1], item, places))
+        lines.append(
+            BoundaryLine(name, "water_level", edge[:, 0], edge[:, 1], item, places)
+        )
+    for name, (item, indices) in flows.items():
+        edge = _polyline(discharge_edges[name], "discharge_edges", name)
+        lines.append(
+            BoundaryLine(
+                name,
+                "discharge",
+                edge[:, 0],
+                edge[:, 1],
+                item,
+                tuple(indices * edge.shape[0]),
+            )
+        )
     return BoundaryPlan(
         files=files,
         lines=tuple(lines),
@@ -528,19 +593,19 @@ def _hydrolib() -> tuple[Any, Any, Any]:
     return bc, ext, poly
 
 
-def water_level_forcing(
-    line: WaterLevelLine,
+def line_forcing(
+    line: BoundaryLine,
     plan: BoundaryPlan,
     *,
     period: tuple[float, float],
     refdate_s: float,
     filled: dict[str, int],
 ) -> tuple[Any, Any]:
-    """Return the ``.pli`` and the ``.bc`` of a water-level line.
+    """Return the ``.pli`` and the ``.bc`` of a boundary line.
 
     Parameters
     ----------
-    line : WaterLevelLine
+    line : BoundaryLine
         The line.
     plan : BoundaryPlan
         The plan it belongs to (kind and constituents).
@@ -574,7 +639,7 @@ def water_level_forcing(
     blocks = []
     unit = bc_time_unit(refdate_s)
     harmonics = line.source.boundary.harmonics
-    axis = time_axis((line.source,), "water_level", *period)
+    axis = time_axis((line.source,), line.quantity, *period)
     for number, index in enumerate(line.places, start=1):
         name = f"{line.boundary}_{number:04d}"
         if harmonics is not None:
@@ -605,8 +670,8 @@ def water_level_forcing(
                 )
             )
             continue
-        values, count = series_on(line.source, "water_level", index, axis)
-        filled[f"{line.source.boundary.places[index].name}:water_level"] = count
+        values, count = series_on(line.source, line.quantity, index, axis)
+        filled[f"{line.source.boundary.places[index].name}:{line.quantity}"] = count
         blocks.append(
             bc.TimeSeries(
                 name=name,
@@ -614,7 +679,9 @@ def water_level_forcing(
                 timeinterpolation="linear",
                 quantityunitpair=[
                     bc.QuantityUnitPair(quantity="time", unit=unit),
-                    bc.QuantityUnitPair(quantity="waterlevelbnd", unit="m"),
+                    bc.QuantityUnitPair(
+                        quantity=line.engine_quantity, unit=line.engine_unit
+                    ),
                 ],
                 datablock=[
                     [float(t - refdate_s), float(v)]
