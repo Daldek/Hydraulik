@@ -27,6 +27,7 @@ from hydraulik.testing import TOY_START, boundary_set
 from ..dflowfm_fakes import (
     ISLET,
     RIVER_CHANNEL,
+    RIVER_EDGE,
     slanted_bay_inputs,
     toy_inputs,
     toy_meteo,
@@ -36,6 +37,16 @@ from ..synthetic import toy_bay_bed_m
 START = utc_seconds(TOY_START)
 UNIT = "seconds since 2026-01-01 00:00:00 +00:00"
 EDGE = ((500000.0, 601000.0), (501000.0, 601000.0), (502000.0, 601000.0))
+# The keys of a [Lateral] block that DIMRset_2027.01 reads (fm_external_forcings_
+# init.f90, init_lateral_forcings and read_lateral_discharge_definition); it warns of
+# any other.
+LATERAL_KEYS = frozenset(
+    {
+        "id", "locationtype", "type", "applytransport", "nodeid", "branchid",
+        "chainage", "numcoordinates", "xcoordinates", "ycoordinates", "locationfile",
+        "discharge", "flow",
+    }
+)  # fmt: skip
 
 # The MDU keywords that DIMRset_2027.01 refuses as obsolete
 # (fm_deprecated_keywords.f90, default_fm_deprecated_keywords).
@@ -152,6 +163,55 @@ def test_the_river_is_a_2d_lateral_at_its_place_with_its_discharge(
     assert [q.quantity for q in block.quantityunitpair] == ["time", "lateral_discharge"]
     table = np.array(block.datablock, dtype=np.float64)
     np.testing.assert_allclose(table[:, 1], boundary.series["discharge"][:, 3])
+
+
+def test_a_lateral_holds_only_the_keys_that_dimrset_2027_01_reads(
+    toy: tuple[Path, WrittenModel],
+) -> None:
+    folder, _ = toy
+    blocks: list[set[str]] = []
+    section = ""
+    for raw in (folder / "toy.ext").read_text().splitlines():
+        line = raw.split("#", 1)[0].strip()
+        if line.startswith("["):
+            section = line.strip("[]").lower()
+            if section == "lateral":
+                blocks.append(set())
+        elif "=" in line and section == "lateral":
+            blocks[-1].add(line.split("=", 1)[0].strip().lower())
+
+    assert blocks and all(block <= LATERAL_KEYS for block in blocks)
+
+
+def test_a_river_given_an_edge_enters_across_it_as_a_discharge_boundary(
+    tmp_path: Path,
+) -> None:
+    boundary = boundary_set()
+
+    written = write_model(tmp_path, toy_inputs(discharge_edges={"river": RIVER_EDGE}))
+
+    forcing = FMModel(filepath=tmp_path / "toy.mdu").external_forcing.extforcefilenew
+    line = PolyFile(filepath=tmp_path / "river.pli").objects[0]
+    blocks = _blocks(tmp_path / "river.bc")
+    assert [b.quantity for b in forcing.boundary] == ["waterlevelbnd", "dischargebnd"]
+    assert forcing.lateral == []
+    assert "laterals" not in written.files
+    assert [(p.x, p.y) for p in line.points] == list(RIVER_EDGE)
+    assert [b.name for b in blocks] == ["river_0001", "river_0002"]
+    for block in blocks:
+        assert [(q.quantity, q.unit) for q in block.quantityunitpair][1] == (
+            "dischargebnd",
+            "m3/s",
+        )
+        table = np.array(block.datablock, dtype=np.float64)
+        np.testing.assert_allclose(table[:, 1], boundary.series["discharge"][:, 3])
+    assert written.boundary_edges["river"] == 2
+
+
+def test_the_water_starts_at_the_initial_level(tmp_path: Path) -> None:
+    write_model(tmp_path, toy_inputs(initial_water_level_m=0.21))
+
+    assert FMModel(filepath=tmp_path / "toy.mdu").geometry.waterlevini == 0.21
 
 
 def test_the_net_file_names_its_epsg_code_and_holds_the_bed_at_the_nodes(
@@ -341,6 +401,31 @@ def test_the_attribution_of_the_boundaries_goes_to_attribution_txt(
     assert written.to_dict()["terms_notice"] == list(lines.notice)
 
 
+def test_the_attribution_of_the_inputs_goes_to_attribution_txt_with_the_boundaries(
+    tmp_path: Path,
+) -> None:
+    bathymetry = Attribution(
+        ("EMODnet Bathymetry Consortium (2024): EMODnet DTM 2024",)
+    )
+    sea = Attribution(
+        ("Źródło danych: IMGW-PIB",),
+        ("Regulamin danych IMGW-PIB: https://danepubliczne.imgw.pl/regulations",),
+    )
+    boundary = replace(boundary_set(), attribution=sea)
+
+    alone = write_model(tmp_path / "a", toy_inputs(attribution=bathymetry))
+    both = write_model(
+        tmp_path / "b", toy_inputs(boundaries=(boundary,), attribution=bathymetry)
+    )
+
+    assert alone.files["attribution"] == "ATTRIBUTION.txt"
+    assert alone.attribution == bathymetry
+    assert both.attribution == Attribution.of(bathymetry, sea)
+    assert (tmp_path / "b" / "ATTRIBUTION.txt").read_text(encoding="utf-8") == (
+        Attribution.of(bathymetry, sea).to_file()
+    )
+
+
 def _moved_river(x: float) -> BoundarySet:
     full = boundary_set()
     river = replace(full.places[3], x=x)
@@ -351,6 +436,18 @@ def _sea_inside() -> BoundarySet:
     full = boundary_set()
     sea = tuple(replace(p, y=600500.0) for p in full.places[:3])
     return replace(full, places=(*sea, full.places[3]))
+
+
+def _river_of_two_places() -> BoundarySet:
+    full = boundary_set()
+    river = full.places[3]
+    flow = full.series["discharge"][:, [3, 3]]
+    return replace(
+        full,
+        places=(replace(river, name="left"), replace(river, name="right", x=501060.0)),
+        series={"discharge": flow},
+        datum=None,
+    )
 
 
 REFUSALS: list[tuple[str, Callable[[], DflowfmInputs], type[HydraulikError], str]] = [
@@ -389,6 +486,35 @@ REFUSALS: list[tuple[str, Callable[[], DflowfmInputs], type[HydraulikError], str
         lambda: toy_inputs(boundaries=(_sea_inside(),)),
         InvalidInputError,
         "boundary_off_edge",
+    ),
+    (
+        "discharge edge for the sea",
+        lambda: toy_inputs(discharge_edges={"sea": RIVER_EDGE}),
+        InvalidInputError,
+        "option_not_applicable",
+    ),
+    (
+        "discharge edge for a boundary of two places",
+        lambda: toy_inputs(
+            boundaries=(_river_of_two_places(),),
+            discharge_edges={"river": RIVER_EDGE},
+        ),
+        InvalidInputError,
+        "option_not_applicable",
+    ),
+    (
+        "discharge edge inside the bay",
+        lambda: toy_inputs(
+            discharge_edges={"river": ((500950.0, 600500.0), (501050.0, 600500.0))}
+        ),
+        InvalidInputError,
+        "boundary_off_edge",
+    ),
+    (
+        "initial water level not a number",
+        lambda: toy_inputs(initial_water_level_m=float("nan")),
+        InvalidInputError,
+        "out_of_range",
     ),
     (
         "refinement zones with the wave-Courant refinement",

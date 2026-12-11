@@ -491,13 +491,16 @@ def _read_harmonics(source: Path, dataset: Any, common: dict[str, Any]) -> Bound
     )
 
 
-def describe_boundary(boundary: BoundarySet) -> dict[str, Any]:
+def describe_boundary(
+    boundary: BoundarySet | str | os.PathLike[str],
+) -> dict[str, Any]:
     """Return the JSON form of a boundary: its metadata and a summary of each series.
 
     Parameters
     ----------
-    boundary : BoundarySet
-        The boundary.
+    boundary : BoundarySet or path-like
+        The boundary, or a ``hydraulik-boundary/1`` file, read with
+        :func:`read_boundary_file`.
 
     Returns
     -------
@@ -507,7 +510,14 @@ def describe_boundary(boundary: BoundarySet) -> dict[str, Any]:
         ``title``, ``source``, ``crs``, ``datum``, ``quantities``, ``places``,
         ``boundaries``, ``time``, ``series``, ``constituents``, ``history`` and
         ``provenance``.
+
+    Raises
+    ------
+    NotFoundError, InputDataError, MissingDependencyError
+        As :func:`read_boundary_file`, when ``boundary`` is a file.
     """
+    if not isinstance(boundary, BoundarySet):
+        boundary = read_boundary_file(boundary)
     places = [
         {
             "name": place.name,

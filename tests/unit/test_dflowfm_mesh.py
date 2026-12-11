@@ -14,8 +14,14 @@ from hydraulik.engines.dflowfm import (
     read_domain,
     read_refinement_zones,
 )
-from hydraulik.engines.dflowfm.mesh import BuiltMesh, MeshGeometry, build_mesh
-from hydraulik.exceptions import InputDataError
+from hydraulik.engines.dflowfm.mesh import (
+    MAX_COS_PHI,
+    BuiltMesh,
+    MeshGeometry,
+    _max_cos_phi,
+    build_mesh,
+)
+from hydraulik.exceptions import CalculationError, InputDataError
 from hydraulik.testing import TOY_CRS
 
 CELL_M = 400.0
@@ -120,14 +126,62 @@ def test_a_channel_narrower_than_the_cells_detaches_a_basin_until_refined() -> N
     assert refined.summary.detached_faces == 0
 
 
-def test_a_hole_that_leaves_out_one_face_comes_back_as_a_face() -> None:
-    islet = shapely.Point(502200.0, 601800.0).buffer(60.0)  # around a cell centre
+# Holes over the centres of faces of the open lake; no other centre lies in them.
+ONE_FACE = shapely.Point(502200.0, 601800.0).buffer(60.0)
+TWO_SQUARES = shapely.box(502100.0, 601700.0, 502700.0, 601900.0)
+# A 200 m zone east of x = 503000 refines the 400 m column it overlaps, and the column
+# west of it is joined to it by triangles; this hole covers a triangle and the 200 m
+# square east of it.
+EAST = RefinementZone(_ring(shapely.box(503000.0, 600000.0, 506000.0, 604000.0)), 200.0)
+TRIANGLE_AND_SQUARE = shapely.LineString(
+    [(502666.67, 602866.67), (502900.0, 602900.0)]
+).buffer(5.0)
 
-    open_water = _build()
-    with_islet = _build(holes=[np.asarray(_ring(islet))])
 
-    assert with_islet.summary.faces == open_water.summary.faces
-    assert with_islet.summary.closed_loops == 1
+@pytest.mark.parametrize(
+    ("hole", "zones"),
+    [(ONE_FACE, []), (TWO_SQUARES, []), (TRIANGLE_AND_SQUARE, [EAST])],
+    ids=["one face", "two squares", "a triangle and a square"],
+)
+def test_a_hole_too_small_to_stay_open_comes_back_as_the_faces_it_left_out(
+    hole: Any, zones: list[RefinementZone]
+) -> None:
+    # MeshKernel and D-Flow FM make a face of a closed loop of up to six edges; one
+    # face made of a triangle and a square has links at cos phi 0.75, which D-Flow FM
+    # refuses (more than 0.5).
+    open_water = _build(zones=zones)
+    with_hole = _build(holes=[np.asarray(_ring(hole))], zones=zones)
+
+    nodes = (with_hole.geometry.faces >= 0).sum(axis=1)
+    assert with_hole.summary.faces == open_water.summary.faces
+    assert nodes.max() <= 4
+    assert with_hole.summary.closed_loops == 1
+    assert with_hole.summary.max_cos_phi == pytest.approx(0.0, abs=1e-9)
+
+
+def test_a_mesh_whose_links_are_not_orthogonal_is_refused_at_its_worst_link() -> None:
+    # Two parallelograms sheared by 45 degrees: the link between their centres crosses
+    # the edge they share, from (100, 0) to (200, 100), at 45 degrees.
+    mk = pytest.importorskip("meshkernel")
+    kernel = mk.MeshKernel()
+    kernel.mesh2d_set(
+        mk.Mesh2d(
+            node_x=np.array([0.0, 100.0, 200.0, 100.0, 200.0, 300.0]),
+            node_y=np.array([0.0, 0.0, 0.0, 100.0, 100.0, 100.0]),
+            edge_nodes=np.array(
+                [0, 1, 1, 2, 3, 4, 4, 5, 0, 3, 1, 4, 2, 5], dtype=np.int32
+            ),
+        )
+    )
+
+    with pytest.raises(CalculationError) as caught:
+        _max_cos_phi(kernel, kernel.mesh2d_get())
+
+    details = caught.value.details
+    assert details["reason"] == "mesh_not_orthogonal"
+    assert details["max_cos_phi"] == pytest.approx(np.sqrt(0.5), abs=1e-6)
+    assert details["max_cos_phi"] > MAX_COS_PHI
+    assert (details["links"], details["x_m"], details["y_m"]) == (1, 150.0, 50.0)
 
 
 def _write(path: Path, shapes: list[Any], crs: str, **fields: list[Any]) -> Path:

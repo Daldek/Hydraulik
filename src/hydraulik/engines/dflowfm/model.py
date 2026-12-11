@@ -12,21 +12,25 @@ File                   Content
 ``<name>_net.nc``      the UGRID mesh, ``mesh2d_node_z`` (``BedLevType = 3``) and
                        ``projected_coordinate_system``
 ``<name>.ext``         the new external forcing format, ``fileVersion = 3.00``
-``<boundary>.pli``     the line of a water-level boundary
-``<boundary>.bc``      its levels: one block per point of the line
+``<boundary>.pli``     the line of a water-level or a discharge boundary
+``<boundary>.bc``      its levels or its discharge: one block per point of the line
 ``laterals.bc``        the discharge of every point source (``[Lateral]``)
 ``meteo.nc``           wind and air pressure (``[Spatial]`` windx, windy and
                        airpressure)
 ``<name>_obs.xyn``     the observation points
-``ATTRIBUTION.txt``    the attribution of the boundaries (ADR-0012)
+``ATTRIBUTION.txt``    the attribution of the inputs and of the boundaries
+                       (ADR-0012)
 =====================  =========================================================
 
 Names of quantities are lower case (D-Flow FM compares some of them with lower-case
 literals). HYDROLIB-core 1.6.1 writes three MDU keys that DIMRset_2027.01 lists as
 deprecated (``[geometry] sigmaGrowthFactor``, ``[numerics] vertAdvTypSal`` and
-``vertAdvTypTem``), which D-Flow FM reports as warnings; ``autoStart`` and the empty
-``iniFieldFile`` and ``extForceFile`` are left out. The model is in UTC (``Tzone = 0``),
-its ``RefDate`` the day of its start.
+``vertAdvTypTem``) and four it does not know (``[numerics] maxitverticalforester``,
+``[output] waterLevelClasses``, ``waterDepthClasses`` and
+``VelocityMagnitudeClasses``), which D-Flow FM reports as warnings; its models refuse
+to leave them out. ``autoStart`` and the empty ``iniFieldFile`` and ``extForceFile``
+are left out. The model is in UTC (``Tzone = 0``), its ``RefDate`` the day of its
+start; the water starts level at ``WaterLevIni``.
 """
 
 from __future__ import annotations
@@ -53,9 +57,9 @@ from hydraulik.engines.dflowfm.forcing import (
     BoundaryPlan,
     MeteoField,
     lateral_forcing,
+    line_forcing,
     model_period,
     plan_boundaries,
-    water_level_forcing,
     write_meteo,
 )
 from hydraulik.engines.dflowfm.mesh import (
@@ -107,6 +111,11 @@ class DflowfmInputs:
         For each water-level boundary of one place (a lone gauge), the polyline along
         which its level applies, by boundary name. A boundary of two or more places
         is its own line.
+    discharge_edges : mapping of str to tuple of (x_m, y_m)
+        For each discharge boundary of one place that enters across a line (a river
+        at the edge of the domain), that line, on the outline of the mesh, by boundary
+        name: its discharge is the discharge of the whole line (``dischargebnd``).
+        Every other discharge place is a point source (a 2D lateral).
     meteo : MeteoField or None
         Wind and air pressure.
     start_s, stop_s : float or None
@@ -116,12 +125,16 @@ class DflowfmInputs:
         Points whose water level D-Flow FM writes to the history file.
     manning_n : float
         Manning's ``n`` of the whole domain [s/m^(1/3)].
+    initial_water_level_m : float
+        The water level of the whole domain at the start [m above
+        ``bathymetry_datum``] (``WaterLevIni``); a face whose bed lies higher starts
+        dry.
     map_interval_s, his_interval_s : float
         Interval of the map output and of the history output [s], whole seconds.
     holes : tuple of tuple of (x_m, y_m)
         The land inside the domain that the mesh leaves out (islands), each a ring
-        inside the outline and apart from the others. A hole that would leave out only
-        one or two faces comes back as a face (``MeshSummary.closed_loops``).
+        inside the outline and apart from the others. A hole too small to stay open
+        becomes water again (``MeshSummary.closed_loops``).
     refinement_zones : tuple of RefinementZone
         Polygons whose faces are at most their ``size_m``; they replace the
         wave-Courant refinement, so ``courant_time_s`` must then be ``None``.
@@ -130,6 +143,10 @@ class DflowfmInputs:
         ``None`` keeps the base mesh outside the refinement zones.
     refinement_levels : int
         How many times the wave-Courant refinement may halve a base cell.
+    attribution : Attribution
+        The attribution of the data that made the bathymetry, the domain and the
+        meteo (ADR-0012); with the attribution of the boundaries it goes to
+        ``ATTRIBUTION.txt`` and :attr:`WrittenModel.attribution`.
     name : str
         The model name: ``<name>.mdu``, ``DFM_OUTPUT_<name>`` (letters, digits, ``_``
         and ``-``, at most 59 characters).
@@ -146,17 +163,22 @@ class DflowfmInputs:
     water_level_edges: Mapping[str, tuple[tuple[float, float], ...]] = field(
         default_factory=dict
     )
+    discharge_edges: Mapping[str, tuple[tuple[float, float], ...]] = field(
+        default_factory=dict
+    )
     meteo: MeteoField | None = None
     start_s: float | None = None
     stop_s: float | None = None
     observation_points: tuple[tuple[float, float, str], ...] = ()
     manning_n: float = 0.023
+    initial_water_level_m: float = 0.0
     map_interval_s: float = 3600.0
     his_interval_s: float = 600.0
     holes: tuple[tuple[tuple[float, float], ...], ...] = ()
     refinement_zones: tuple[RefinementZone, ...] = ()
     courant_time_s: float | None = 120.0
     refinement_levels: int = 3
+    attribution: Attribution = Attribution()
     name: str = "model"
 
     def validate(self) -> None:
@@ -166,13 +188,13 @@ class DflowfmInputs:
         ------
         InvalidInputError
             If the name cannot name the model (reason ``invalid_name``), a size, an
-            interval or Manning's ``n`` is out of range (``out_of_range``), the
-            domain or a hole is not a polygon (``invalid_domain``), a refinement zone
-            is not one (``invalid_zone``) or comes with ``courant_time_s``
-            (``option_not_applicable``), the samples are not three or more finite
-            points (``shape_mismatch``, ``invalid_bathymetry``) or an observation
-            point is unnamed, named twice or has no coordinates
-            (``invalid_station_name``, ``duplicate_station``).
+            interval, Manning's ``n`` or the initial water level is out of range
+            (``out_of_range``), the domain or a hole is not a polygon
+            (``invalid_domain``), a refinement zone is not one (``invalid_zone``) or
+            comes with ``courant_time_s`` (``option_not_applicable``), the samples are
+            not three or more finite points (``shape_mismatch``,
+            ``invalid_bathymetry``) or an observation point is unnamed, named twice or
+            has no coordinates (``invalid_station_name``, ``duplicate_station``).
         """
         if not _MODEL_NAME.fullmatch(self.name):
             _refuse(
@@ -202,6 +224,13 @@ class DflowfmInputs:
                     "out_of_range",
                     option,
                 )
+        if not math.isfinite(self.initial_water_level_m):
+            _refuse(
+                "initial_water_level_m must be a number, not "
+                f"{self.initial_water_level_m}",
+                "out_of_range",
+                "initial_water_level_m",
+            )
         if not 0 <= self.refinement_levels <= _MAX_LEVELS:
             _refuse(
                 f"refinement_levels must be 0 to {_MAX_LEVELS}, not "
@@ -310,9 +339,11 @@ class WrittenModel:
     filled_values : mapping of str to int
         Values of each series bridged by interpolation, by ``<place>:<quantity>``.
     boundary_edges : mapping of str to int
-        Edges of the outline of the mesh along each water-level line, by boundary.
+        Edges of the outline of the mesh along each boundary line (water level or
+        discharge), by boundary.
     attribution : Attribution
-        The attribution of the boundaries, for the documents of the model.
+        The attribution of the inputs and of the boundaries, for the documents of the
+        model.
     """
 
     files: Mapping[str, str]
@@ -385,7 +416,7 @@ def _user_step_s(map_interval_s: float, his_interval_s: float) -> float:
 
 
 def _planned_files(
-    name: str, inputs: DflowfmInputs, plan: BoundaryPlan
+    name: str, inputs: DflowfmInputs, plan: BoundaryPlan, attribution: Attribution
 ) -> dict[str, str]:
     files = {"mdu": f"{name}.mdu", "net": f"{name}_net.nc", "ext": f"{name}.ext"}
     for line in plan.lines:
@@ -397,7 +428,7 @@ def _planned_files(
         files["meteo"] = METEO_NAME
     if inputs.observation_points:
         files["observations"] = f"{name}_obs.xyn"
-    if plan.attribution:
+    if attribution:
         files["attribution"] = ATTRIBUTION_NAME
     names = list(files.values())
     twice = sorted({n for n in names if names.count(n) > 1})
@@ -450,11 +481,13 @@ def _check_places(
         length_m = float(np.hypot(np.diff(line.x_m), np.diff(line.y_m)).sum())
         if along_m < _ALONG_OUTLINE * length_m:
             raise InvalidInputError(
-                f"the water-level line {line.boundary} runs along the outline of the "
+                f"the {line.what} line {line.boundary} runs along the outline of the "
                 f"mesh for {along_m:.0f} m of its {length_m:.0f} m; D-Flow FM opens a "
                 "boundary only where a line meets the outline",
                 details={
-                    "option": "boundaries",
+                    "option": "discharge_edges"
+                    if line.quantity == "discharge"
+                    else "boundaries",
                     "boundary": line.boundary,
                     "along_outline_m": along_m,
                     "length_m": length_m,
@@ -493,8 +526,11 @@ def write_model(directory: str | Path, inputs: DflowfmInputs) -> WrittenModel:
         the outline and the holes, or a refinement zone, are not a valid polygon
         (``invalid_domain``, ``invalid_zone``) or no whole face fits in the domain
         (``empty_domain``); a point source or a station lies off the mesh
-        (``place_outside_domain``, ``station_outside_domain``) or a water-level line
-        off its outline (``boundary_off_edge``).
+        (``place_outside_domain``, ``station_outside_domain``) or a boundary line off
+        its outline (``boundary_off_edge``).
+    CalculationError
+        If a link of the mesh is less orthogonal than D-Flow FM takes
+        (``mesh_not_orthogonal``, :data:`~hydraulik.engines.dflowfm.mesh.MAX_COS_PHI`).
     UnsupportedError
         If the CRS is geographic (``geographic_crs_unsupported``) or not metric
         (``crs_not_supported``), or a boundary holds a quantity or a constituent the
@@ -510,11 +546,13 @@ def write_model(directory: str | Path, inputs: DflowfmInputs) -> WrittenModel:
         epsg=epsg,
         bathymetry_datum=inputs.bathymetry_datum,
         water_level_edges=inputs.water_level_edges,
+        discharge_edges=inputs.discharge_edges,
     )
     start_s, stop_s = model_period(plan, inputs.start_s, inputs.stop_s)
     if inputs.meteo is not None:
         inputs.meteo.validate(outline, start_s, stop_s)
-    files = _planned_files(inputs.name, inputs, plan)
+    attribution = Attribution.of(inputs.attribution, plan.attribution)
+    files = _planned_files(inputs.name, inputs, plan, attribution)
     built = build_mesh(
         outline,
         inputs.cell_size_m,
@@ -539,14 +577,14 @@ def write_model(directory: str | Path, inputs: DflowfmInputs) -> WrittenModel:
     ext_models = require("hydrolib.core.dflowfm.ext.models", "dflowfm")
     boundaries = []
     for line in plan.lines:
-        polyfile, forcing = water_level_forcing(
+        polyfile, forcing = line_forcing(
             line, plan, period=period, refdate_s=refdate_s, filled=filled
         )
         polyfile.save(folder / files[f"pli:{line.boundary}"])
         forcing.filepath = Path(files[f"bc:{line.boundary}"])
         boundaries.append(
             ext_models.Boundary(
-                quantity="waterlevelbnd",
+                quantity=line.engine_quantity,
                 locationfile=Path(files[f"pli:{line.boundary}"]),
                 forcingfile=forcing,
             )
@@ -591,9 +629,9 @@ def write_model(directory: str | Path, inputs: DflowfmInputs) -> WrittenModel:
         attributes,
         stamp=("mesh2d_node_z", "mesh2d_face_z"),
     )
-    if plan.attribution:
+    if attribution:
         (folder / files["attribution"]).write_text(
-            plan.attribution.to_file(), encoding="utf-8"
+            attribution.to_file(), encoding="utf-8"
         )
     return WrittenModel(
         files=MappingProxyType(files),
@@ -603,7 +641,7 @@ def write_model(directory: str | Path, inputs: DflowfmInputs) -> WrittenModel:
         refdate_s=refdate_s,
         filled_values=MappingProxyType(filled),
         boundary_edges=MappingProxyType(boundary_edges),
-        attribution=plan.attribution,
+        attribution=attribution,
     )
 
 
@@ -632,6 +670,7 @@ def _write_mdu(
     model.geometry.netfile = netfile
     model.geometry.bedlevtype = 3
     model.geometry.anglat = latitude
+    model.geometry.waterlevini = inputs.initial_water_level_m
     model.time.refdate = int(refdate.strftime("%Y%m%d"))
     model.time.tzone = 0.0
     model.time.tunit = "S"

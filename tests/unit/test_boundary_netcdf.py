@@ -123,6 +123,21 @@ def test_a_harmonic_water_level_comes_back_with_its_constituents(
     assert describe_boundary(read)["mean_level_m"] == [0.2645]
 
 
+def test_a_file_is_described_by_its_path_as_the_set_read_from_it(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "b.nc"
+    write_boundary_file(path, _sea_and_river())
+
+    by_path = describe_boundary(path)
+
+    assert by_path == describe_boundary(read_boundary_file(path))
+    assert describe_boundary(str(path))["places"][1]["quantities"] == ["discharge"]
+    assert by_path["series"]["discharge"]["missing"] == 5  # 4 at the sea, 1 gap
+    with pytest.raises(NotFoundError):
+        describe_boundary(tmp_path / "none.nc")
+
+
 @pytest.mark.parametrize("kind", ["timeSeriesProfile", "qh"])
 def test_a_kind_this_version_does_not_read_is_a_missing_dependency(
     tmp_path: Path, kind: str

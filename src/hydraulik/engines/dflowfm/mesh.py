@@ -11,11 +11,15 @@ connected by triangles. Then only the faces whose centre lies in the domain, out
 its holes, stay: the mesh follows the outline and the coast of every island to half a
 face, and an open boundary drawn on the outline meets the edges of the faces that
 straddle it. MeshKernel finds the faces again in the edges that are left, and, like
-D-Flow FM, it makes a face of every closed loop of up to six edges: a hole that leaves
-out only one or two faces comes back as a face (``closed_loops``). A part that a passage
-narrower than the faces cuts off stays in the mesh and is counted (``detached_faces``).
-Setting the mesh again after the cut also compacts its node list, which MeshKernel 8.4.1
-needs before an interpolation. The bed level at the nodes and at the faces comes from a
+D-Flow FM, it makes a face of every closed loop of up to six edges: a hole or a notch of
+the outline that leaves out only one or two faces would come back as one face, and one
+face made of two (a hexagon of two squares, a square and a triangle) has links that are
+not orthogonal. So the faces that such a loop encloses are put back as they were
+(``closed_loops``): the loop is water either way. Then every link is checked against
+D-Flow FM's limit of orthogonality (:data:`MAX_COS_PHI`). A part that a passage narrower
+than the faces cuts off stays in the mesh and is counted (``detached_faces``). Setting
+the mesh again after the cut also compacts its node list, which MeshKernel 8.4.1 needs
+before an interpolation. The bed level at the nodes and at the faces comes from a
 triangulation of the samples; holes of the triangulation (-999, outside the hull of the
 samples) take the closest sample.
 
@@ -44,6 +48,7 @@ from hydraulik.exceptions import CalculationError, InvalidInputError
 
 __all__ = [
     "CRS_VARIABLE",
+    "MAX_COS_PHI",
     "BuiltMesh",
     "MeshGeometry",
     "MeshSummary",
@@ -58,7 +63,15 @@ Index = NDArray[np.intp]
 CRS_VARIABLE: Final = "projected_coordinate_system"
 """The grid mapping variable that D-Flow FM looks for first."""
 
-_HOLE: Final = -999.0
+MAX_COS_PHI: Final = 0.5
+"""The largest cosine of the angle between a link (from the centre of a face to the
+centre of its neighbour) and the edge it crosses that D-Flow FM takes: its default
+``Cosphiutrsh``, which Hydraulik does not change. A larger one stops the run with
+"network is not orthogonal" (``cosphiunetcheck.f90``, DIMRset_2027.01)."""
+
+_MISSING: Final = -999.0
+"""MeshKernel's missing value: a node outside the hull of the samples, or the
+orthogonality of an edge on the outline."""
 _ON_EDGE_M: Final = 1e-3
 """A point this close to the edge of a face [m] is in the face, as D-Flow FM's
 point-in-polygon test (``pinpok``) counts a point on an edge as inside."""
@@ -78,13 +91,16 @@ class MeshSummary:
     base_faces : int
         Cells of the base size whose centre lies in the domain, before the refinement.
     closed_loops : int
-        Faces that close a hole or a notch of the outline too small to stay open:
-        MeshKernel, like D-Flow FM, makes a face of every closed loop of up to six
-        edges, so a hole that leaves out only one or two faces comes back as a face
-        with the bed level of the samples.
+        Holes or notches of the outline too small to stay open: MeshKernel, like D-Flow
+        FM, makes a face of every closed loop of up to six edges, so the faces that
+        such a loop encloses are put back as they were, with the bed level of the
+        samples, rather than merged into one face.
     detached_faces : int
         Faces outside the largest connected part of the mesh: a passage narrower than
         the faces cuts the domain apart. They stay in the mesh.
+    max_cos_phi : float
+        The largest cosine of the angle between a link and the edge it crosses (0 for
+        a link at right angles to its edge); at most :data:`MAX_COS_PHI`.
     refinement : str
         ``zones`` (the refinement zones), ``wave_courant`` or ``none``.
     courant_time_s : float or None
@@ -105,6 +121,7 @@ class MeshSummary:
     base_faces: int
     closed_loops: int
     detached_faces: int
+    max_cos_phi: float
     refinement: str
     courant_time_s: float | None
     min_cell_size_m: float | None
@@ -128,6 +145,7 @@ class MeshSummary:
             "base_faces": self.base_faces,
             "closed_loops": self.closed_loops,
             "detached_faces": self.detached_faces,
+            "max_cos_phi": self.max_cos_phi,
             "refinement": {
                 "type": self.refinement,
                 "courant_time_s": self.courant_time_s,
@@ -304,6 +322,46 @@ def _largest_part(mk: Any, mesh: Any) -> int:
     return int(np.asarray(probe.mesh2d_get().face_x).size)
 
 
+def _loop_faces(shapely: Any, mesh: Any, centres: Any, kept: NDArray[np.bool_]) -> Any:
+    """Return the faces left out of a mesh that a closed loop of the cut mesh encloses.
+
+    Only a loop holds the centre of a face that was left out, since the kept faces do
+    not overlap the others.
+    """
+    left_out = np.flatnonzero(~kept)
+    tree = shapely.STRtree(_face_polygons(shapely, mesh))
+    enclosed, _ = tree.query(centres[left_out], predicate="within")
+    return left_out[enclosed]
+
+
+def _max_cos_phi(kernel: Any, mesh: Any) -> float:
+    """Return the largest cos phi of the links of a mesh, or refuse the mesh."""
+    values = np.asarray(kernel.mesh2d_get_orthogonality().values, dtype=np.float64)
+    cosine = np.where(values == _MISSING, 0.0, np.abs(values))
+    if cosine.size == 0:
+        return 0.0
+    worst = int(np.argmax(cosine))
+    largest = float(cosine[worst])
+    if largest > MAX_COS_PHI:
+        x, y = float(mesh.edge_x[worst]), float(mesh.edge_y[worst])
+        raise CalculationError(
+            f"{int((cosine > MAX_COS_PHI).sum())} links of the mesh are not orthogonal "
+            f"enough for D-Flow FM: cos phi up to {largest:.3f} (at x {x:.1f}, y "
+            f"{y:.1f}), above its limit of {MAX_COS_PHI}",
+            details={
+                "max_cos_phi": largest,
+                "limit": MAX_COS_PHI,
+                "links": int((cosine > MAX_COS_PHI).sum()),
+                "x_m": x,
+                "y_m": y,
+            },
+            hint="Change the cell size, the refinement zones or the holes near that "
+            "point.",
+            reason="mesh_not_orthogonal",
+        )
+    return largest
+
+
 def _domain_polygon(shapely: Any, outline: Float, holes: Sequence[Float]) -> Any:
     """Return the domain as a valid shapely polygon, or refuse it."""
     rings = [np.asarray(hole, dtype=np.float64) for hole in holes]
@@ -374,13 +432,13 @@ def _interpolate(
             details={"values": int(values.size), "locations": int(where.size)},
             reason="mesh_interpolation",
         )
-    holes = values == _HOLE
+    holes = values == _MISSING
     if holes.any():
         closest = kernel.mesh2d_averaging_interpolation(
             samples, location, mk.AveragingMethod.CLOSEST_POINT, 1.01, 1
         )
         values[holes] = np.asarray(closest.values, dtype=np.float64)[holes]
-        left = int((values == _HOLE).sum())
+        left = int((values == _MISSING).sum())
         if left:
             raise InvalidInputError(
                 f"the bathymetry samples do not reach {left} points of the mesh",
@@ -437,6 +495,9 @@ def build_mesh(
         ``invalid_domain``), a zone is not one (``invalid_zone``), no face has its
         centre in the domain (``empty_domain``) or the samples do not reach a part of
         the mesh (``bathymetry_gap``).
+    CalculationError
+        If a link of the mesh is less orthogonal than D-Flow FM takes
+        (:data:`MAX_COS_PHI`, reason ``mesh_not_orthogonal``).
     """
     mk = require("meshkernel", "dflowfm")
     shapely = require("shapely", "dflowfm")
@@ -504,9 +565,8 @@ def build_mesh(
             ),
         )
     refined = kernel.mesh2d_get()
-    inside = shapely.intersects(
-        polygon, shapely.centroid(_face_polygons(shapely, refined))
-    )
+    centres = shapely.centroid(_face_polygons(shapely, refined))
+    inside = shapely.intersects(polygon, centres)
     kept = int(inside.sum())
     if kept == 0:
         raise InvalidInputError(
@@ -517,6 +577,13 @@ def build_mesh(
         )
     _keep_faces(mk, kernel, refined, inside)
     mesh = kernel.mesh2d_get()
+    # Each closed loop is one face more than the kept faces.
+    loops = int(mesh.face_x.size) - kept
+    if loops > 0:
+        inside[_loop_faces(shapely, mesh, centres, inside)] = True
+        _keep_faces(mk, kernel, refined, inside)
+        mesh = kernel.mesh2d_get()
+    max_cos_phi = _max_cos_phi(kernel, mesh)
     faces = int(mesh.face_x.size)
     node_z, filled = _interpolate(
         mk, kernel, samples, mk.Mesh2dLocation.NODES, np.asarray(mesh.node_x)
@@ -537,8 +604,9 @@ def build_mesh(
         edges=int(mesh.edge_x.size),
         faces=faces,
         base_faces=base_faces,
-        closed_loops=faces - kept,
+        closed_loops=loops,
         detached_faces=faces - _largest_part(mk, mesh),
+        max_cos_phi=max_cos_phi,
         refinement=refinement,
         courant_time_s=courant_time_s if refinement == "wave_courant" else None,
         min_cell_size_m=cell_size_m / 2**depth if depth else None,

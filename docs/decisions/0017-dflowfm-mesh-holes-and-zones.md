@@ -1,7 +1,8 @@
 # ADR-0017: A D-Flow FM mesh covers a domain with holes, is refined in zones by size and keeps the faces whose centre lies in the water
 
 - Status: accepted (variant B of the Szczecin Lagoon trial and the merge of this change,
-  approved by the author on 2026-12-11; amends the mesh of ADR-0016)
+  approved by the author on 2026-12-11; amends the mesh of ADR-0016); closed loops
+  amended by ADR-0018 on 2026-12-11: their faces are put back, never merged into one
 - Date: 2026-12-11
 - Requirements: ADR-0016, DEV-6.5; Nogat plan `2026-12-09-koga` Decision 3
 

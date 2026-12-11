@@ -117,11 +117,12 @@ increasing with the level. No `time`.
 
 ## The JSON form
 
-`hydraulik.boundary.netcdf.describe_boundary` gives the metadata of a file and a summary
-of each series (minimum, maximum, missing values), not the values: `kind`, `title`,
-`source`, `crs`, `datum`, `quantities`, `places` (each with its quantities),
-`boundaries`, `time` (start, end, steps, step), `series`, `constituents`,
-`mean_level_m`, `history` and `provenance`.
+`hydraulik.boundary.netcdf.describe_boundary` gives the metadata of a file (its path, or
+the set `read_boundary_file` read from it) and a summary of each series (minimum,
+maximum, missing values), not the values: `kind`, `title`, `source`, `crs`, `datum`,
+`quantities`, `places` (each with its quantities), `boundaries`, `time` (start, end,
+steps, step), `series`, `constituents`, `mean_level_m`, `history` and `provenance`.
+`hydraulik boundary read` prints it with the attribution and the terms notice.
 
 ## Producers
 
