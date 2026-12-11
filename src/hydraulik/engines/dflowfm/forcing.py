@@ -9,7 +9,9 @@ names and the mean level as the component ``A0`` (DIMRset_2027.01 maps ``A0`` to
 constant term: ``ec_astro.f90``, ``asc_map_components`` and ``asc``). A place with a
 discharge is a point source: a ``[Lateral]`` with ``locationType = 2d`` and one
 coordinate, which D-Flow FM gives to the cell that holds the point (``meteo1.f90``,
-``selectelset_internal_nodes``), and a ``lateral_discharge`` series in ``laterals.bc``.
+``selectelset_internal_nodes``), and a ``lateral_discharge`` series in ``laterals.bc``;
+the block has only the keys that DIMRset_2027.01 reads (``init_lateral_forcings``), so
+no ``name``.
 
 The rules every engine shares come from :mod:`hydraulik.boundary.forcing`: a quantity
 the writer does not drive is refused, the water levels are of one kind and on the datum
@@ -676,7 +678,6 @@ def lateral_forcing(
     laterals = [
         ext.Lateral(
             id=lateral.name,
-            name=lateral.name,
             locationtype="2d",
             numcoordinates=1,
             xcoordinates=[float(lateral.x_m)],

@@ -36,6 +36,16 @@ from ..synthetic import toy_bay_bed_m
 START = utc_seconds(TOY_START)
 UNIT = "seconds since 2026-01-01 00:00:00 +00:00"
 EDGE = ((500000.0, 601000.0), (501000.0, 601000.0), (502000.0, 601000.0))
+# The keys of a [Lateral] block that DIMRset_2027.01 reads (fm_external_forcings_
+# init.f90, init_lateral_forcings and read_lateral_discharge_definition); it warns of
+# any other.
+LATERAL_KEYS = frozenset(
+    {
+        "id", "locationtype", "type", "applytransport", "nodeid", "branchid",
+        "chainage", "numcoordinates", "xcoordinates", "ycoordinates", "locationfile",
+        "discharge", "flow",
+    }
+)  # fmt: skip
 
 # The MDU keywords that DIMRset_2027.01 refuses as obsolete
 # (fm_deprecated_keywords.f90, default_fm_deprecated_keywords).
@@ -152,6 +162,24 @@ def test_the_river_is_a_2d_lateral_at_its_place_with_its_discharge(
     assert [q.quantity for q in block.quantityunitpair] == ["time", "lateral_discharge"]
     table = np.array(block.datablock, dtype=np.float64)
     np.testing.assert_allclose(table[:, 1], boundary.series["discharge"][:, 3])
+
+
+def test_a_lateral_holds_only_the_keys_that_dimrset_2027_01_reads(
+    toy: tuple[Path, WrittenModel],
+) -> None:
+    folder, _ = toy
+    blocks: list[set[str]] = []
+    section = ""
+    for raw in (folder / "toy.ext").read_text().splitlines():
+        line = raw.split("#", 1)[0].strip()
+        if line.startswith("["):
+            section = line.strip("[]").lower()
+            if section == "lateral":
+                blocks.append(set())
+        elif "=" in line and section == "lateral":
+            blocks[-1].add(line.split("=", 1)[0].strip().lower())
+
+    assert blocks and all(block <= LATERAL_KEYS for block in blocks)
 
 
 def test_the_net_file_names_its_epsg_code_and_holds_the_bed_at_the_nodes(
