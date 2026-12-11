@@ -46,6 +46,7 @@ __all__ = [
     "polygon_mask",
     "raster_extent",
     "read_geometry",
+    "read_layer",
     "resample_codes",
     "resample_raster",
     "write_grid_raster",
@@ -403,6 +404,65 @@ def write_grid_raster(
             target.update_tags(**tags)
 
 
+def read_layer(path: Path, layer: str | None, epsg: int) -> Any:
+    """Read a vector layer in the model CRS, without the features that hold no shape.
+
+    Parameters
+    ----------
+    path : Path
+        A vector file that geopandas reads (GeoPackage, GeoJSON, Shapefile, ...).
+    layer : str or None
+        The layer of a multi-layer file; the first layer when ``None``.
+    epsg : int
+        EPSG code of the CRS of the model; the geometries are reprojected to it.
+
+    Returns
+    -------
+    geopandas.GeoDataFrame
+        The features with a geometry and their fields.
+
+    Raises
+    ------
+    NotFoundError
+        If the file does not exist.
+    InputDataError
+        If it cannot be read, has no CRS (reason ``crs_missing``) or holds no geometry
+        (reason ``empty_geometry``).
+    """
+    geopandas = require("geopandas", "model")
+    if not path.is_file():
+        raise NotFoundError(
+            f"vector file not found: {path}",
+            details={"path": str(path)},
+            reason="path_missing",
+        )
+    try:
+        frame = geopandas.read_file(path, layer=layer)
+    except Exception as exc:  # noqa: BLE001 - the readers raise several error types
+        raise InputDataError(
+            f"{path.name} cannot be read as a vector layer: {exc}",
+            details={"path": str(path), "layer": layer},
+            hint="Name an existing layer of the file.",
+            reason="vector_unreadable",
+        ) from exc
+    if frame.crs is None:
+        raise InputDataError(
+            f"{path.name} has no CRS",
+            details={"path": str(path)},
+            hint="Assign the CRS of the data to the layer.",
+            reason="crs_missing",
+        )
+    frame = frame.to_crs(epsg=epsg)
+    frame = frame[frame.geometry.notna() & ~frame.geometry.is_empty]
+    if frame.empty:
+        raise InputDataError(
+            f"{path.name} holds no geometry",
+            details={"path": str(path), "layer": layer},
+            reason="empty_geometry",
+        )
+    return frame
+
+
 def read_geometry(path: Path, layer: str | None, epsg: int) -> Any:
     """Read a vector file and return its geometries as one shape in the model CRS.
 
@@ -428,38 +488,7 @@ def read_geometry(path: Path, layer: str | None, epsg: int) -> Any:
         If it cannot be read, has no CRS (reason ``crs_missing``) or holds no geometry
         (reason ``empty_geometry``).
     """
-    geopandas = require("geopandas", "model")
-    if not path.is_file():
-        raise NotFoundError(
-            f"vector file not found: {path}",
-            details={"path": str(path)},
-            reason="path_missing",
-        )
-    try:
-        frame = geopandas.read_file(path, layer=layer)
-    except Exception as exc:  # noqa: BLE001 - the readers raise several error types
-        raise InputDataError(
-            f"{path.name} cannot be read as a vector layer: {exc}",
-            details={"path": str(path), "layer": layer},
-            hint="Name an existing layer with --layer or --outlet-layer.",
-            reason="vector_unreadable",
-        ) from exc
-    if frame.crs is None:
-        raise InputDataError(
-            f"{path.name} has no CRS",
-            details={"path": str(path)},
-            hint="Assign the CRS of the data to the layer.",
-            reason="crs_missing",
-        )
-    shapes = frame.to_crs(epsg=epsg).geometry.dropna()
-    shapes = shapes[~shapes.is_empty]
-    if shapes.empty:
-        raise InputDataError(
-            f"{path.name} holds no geometry",
-            details={"path": str(path), "layer": layer},
-            reason="empty_geometry",
-        )
-    return shapes.union_all()
+    return read_layer(path, layer, epsg).geometry.union_all()
 
 
 def polygon_mask(shape: Any, grid: RegularGrid, *, all_touched: bool) -> Bool:

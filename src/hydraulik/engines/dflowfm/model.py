@@ -46,6 +46,7 @@ from numpy.typing import NDArray
 from hydraulik._optional import require
 from hydraulik.attribution import ATTRIBUTION_NAME, Attribution
 from hydraulik.boundary.model import BoundarySet, Datum, utc_text
+from hydraulik.engines.dflowfm.domain import RefinementZone, projected_crs
 from hydraulik.engines.dflowfm.forcing import (
     LATERALS_BC,
     METEO_NAME,
@@ -64,7 +65,7 @@ from hydraulik.engines.dflowfm.mesh import (
     build_mesh,
     crs_attributes,
 )
-from hydraulik.exceptions import InvalidInputError, UnsupportedError
+from hydraulik.exceptions import InvalidInputError
 
 __all__ = ["DflowfmInputs", "WrittenModel", "write_model"]
 
@@ -78,6 +79,8 @@ _MAX_TIME_STEP_S: Final = 30.0
 _ALONG_OUTLINE: Final = 0.5
 """A water-level line must follow the outline of the mesh for this share of its
 length; elsewhere D-Flow FM opens no boundary."""
+_MAX_LEVELS: Final = 10
+"""The most times the refinement may halve a base cell."""
 
 
 @dataclass(frozen=True, eq=False)
@@ -92,7 +95,8 @@ class DflowfmInputs:
     domain : tuple of (x_m, y_m)
         The outline of the model, closed or not; the mesh lies inside it.
     cell_size_m : float
-        The size of the square cells of the base mesh [m].
+        The size of the square cells of the base mesh [m], the faces outside the
+        refinement zones.
     bathymetry_x_m, bathymetry_y_m, bathymetry_z_m : ndarray
         Bed-level samples [m]; ``z`` above ``bathymetry_datum``, positive up.
     bathymetry_datum : Datum or None
@@ -114,11 +118,18 @@ class DflowfmInputs:
         Manning's ``n`` of the whole domain [s/m^(1/3)].
     map_interval_s, his_interval_s : float
         Interval of the map output and of the history output [s], whole seconds.
+    holes : tuple of tuple of (x_m, y_m)
+        The land inside the domain that the mesh leaves out (islands), each a ring
+        inside the outline and apart from the others. A hole that would leave out only
+        one or two faces comes back as a face (``MeshSummary.closed_loops``).
+    refinement_zones : tuple of RefinementZone
+        Polygons whose faces are at most their ``size_m``; they replace the
+        wave-Courant refinement, so ``courant_time_s`` must then be ``None``.
     courant_time_s : float or None
         The Courant time of MeshKernel's wave-Courant refinement on the samples [s];
-        ``None`` keeps the base mesh.
+        ``None`` keeps the base mesh outside the refinement zones.
     refinement_levels : int
-        How many times the refinement may halve a base cell.
+        How many times the wave-Courant refinement may halve a base cell.
     name : str
         The model name: ``<name>.mdu``, ``DFM_OUTPUT_<name>`` (letters, digits, ``_``
         and ``-``, at most 59 characters).
@@ -142,6 +153,8 @@ class DflowfmInputs:
     manning_n: float = 0.023
     map_interval_s: float = 3600.0
     his_interval_s: float = 600.0
+    holes: tuple[tuple[tuple[float, float], ...], ...] = ()
+    refinement_zones: tuple[RefinementZone, ...] = ()
     courant_time_s: float | None = 120.0
     refinement_levels: int = 3
     name: str = "model"
@@ -154,9 +167,11 @@ class DflowfmInputs:
         InvalidInputError
             If the name cannot name the model (reason ``invalid_name``), a size, an
             interval or Manning's ``n`` is out of range (``out_of_range``), the
-            domain is not a polygon (``invalid_domain``), the samples are not three
-            or more finite points (``shape_mismatch``, ``invalid_bathymetry``) or an
-            observation point is unnamed, named twice or has no coordinates
+            domain or a hole is not a polygon (``invalid_domain``), a refinement zone
+            is not one (``invalid_zone``) or comes with ``courant_time_s``
+            (``option_not_applicable``), the samples are not three or more finite
+            points (``shape_mismatch``, ``invalid_bathymetry``) or an observation
+            point is unnamed, named twice or has no coordinates
             (``invalid_station_name``, ``duplicate_station``).
         """
         if not _MODEL_NAME.fullmatch(self.name):
@@ -187,25 +202,29 @@ class DflowfmInputs:
                     "out_of_range",
                     option,
                 )
-        if not 0 <= self.refinement_levels <= 10:
+        if not 0 <= self.refinement_levels <= _MAX_LEVELS:
             _refuse(
-                f"refinement_levels must be 0 to 10, not {self.refinement_levels}",
+                f"refinement_levels must be 0 to {_MAX_LEVELS}, not "
+                f"{self.refinement_levels}",
                 "out_of_range",
                 "refinement_levels",
             )
-        outline = np.asarray(self.domain, dtype=np.float64)
-        if (
-            outline.ndim != 2
-            or outline.shape[1:] != (2,)
-            or np.unique(outline, axis=0).shape[0] < 3
-            or not np.all(np.isfinite(outline))
-            or _area(outline) <= 0.0
-        ):
+        if not _is_polygon(self.domain):
             _refuse(
                 "the domain must be a polygon of three or more points with an area",
                 "invalid_domain",
                 "domain",
             )
+        for index, hole in enumerate(self.holes):
+            if not _is_polygon(hole):
+                _refuse(
+                    f"hole {index} must be a polygon of three or more points with an "
+                    "area",
+                    "invalid_domain",
+                    "holes",
+                    hole=index,
+                )
+        self._validate_zones()
         arrays = (self.bathymetry_x_m, self.bathymetry_y_m, self.bathymetry_z_m)
         if any(np.ndim(a) != 1 or np.size(a) != np.size(arrays[0]) for a in arrays):
             _refuse(
@@ -239,6 +258,37 @@ class DflowfmInputs:
                     "invalid_station_name",
                     "observation_points",
                 )
+
+    def _validate_zones(self) -> None:
+        for index, zone in enumerate(self.refinement_zones):
+            if not _is_polygon(zone.outline):
+                _refuse(
+                    f"refinement zone {index} must be a polygon of three or more "
+                    "points with an area",
+                    "invalid_zone",
+                    "refinement_zones",
+                    zone=index,
+                )
+            size = zone.size_m
+            if not (
+                math.isfinite(size)
+                and 0.0 < size <= self.cell_size_m
+                and zone.levels(self.cell_size_m) <= _MAX_LEVELS
+            ):
+                _refuse(
+                    f"refinement zone {index}: size_m must lie between "
+                    f"{self.cell_size_m / 2**_MAX_LEVELS:g} and {self.cell_size_m:g} "
+                    f"(the base cells halved at most {_MAX_LEVELS} times), not {size}",
+                    "out_of_range",
+                    "refinement_zones",
+                    zone=index,
+                )
+        if self.refinement_zones and self.courant_time_s is not None:
+            _refuse(
+                "the refinement zones set the face sizes; set courant_time_s to None",
+                "option_not_applicable",
+                "courant_time_s",
+            )
 
 
 @dataclass(frozen=True, eq=False)
@@ -304,41 +354,17 @@ def _refuse(message: str, reason: str, option: str, **details: object) -> NoRetu
     )
 
 
-def _area(outline: Float) -> float:
-    x, y = outline[:, 0], outline[:, 1]
-    return 0.5 * abs(float(np.dot(x, np.roll(y, -1)) - np.dot(y, np.roll(x, -1))))
-
-
-def _projected_crs(crs: str) -> tuple[int, Any]:
-    """Return the EPSG code and the pyproj CRS of a projected CRS in metres."""
-    pyproj = require("pyproj", "dflowfm")
+def _is_polygon(points: object) -> bool:
+    """Tell whether points are three or more finite vertices around an area."""
     try:
-        parsed = pyproj.CRS.from_user_input(crs)
-    except pyproj.exceptions.CRSError as exc:
-        raise InvalidInputError(
-            f"{crs} is not a CRS that PROJ knows",
-            details={"option": "crs", "value": crs},
-            hint="Name it by its EPSG code, for example EPSG:2180.",
-            reason="invalid_crs",
-        ) from exc
-    if parsed.is_geographic:
-        raise UnsupportedError(
-            f"{crs} is geographic; Hydraulik writes D-Flow FM models in a projected "
-            "CRS (H0)",
-            details={"option": "crs", "value": crs},
-            hint="Use a projected CRS in metres, for Poland EPSG:2180.",
-            reason="geographic_crs_unsupported",
-        )
-    epsg = parsed.to_epsg()
-    units = {axis.unit_name.lower() for axis in parsed.axis_info}
-    if epsg is None or not parsed.is_projected or not units <= {"metre", "meter"}:
-        raise UnsupportedError(
-            f"{crs} is not a projected CRS in metres with an EPSG code",
-            details={"option": "crs", "value": crs},
-            hint="Use a projected CRS in metres, for Poland EPSG:2180.",
-            reason="crs_not_supported",
-        )
-    return int(epsg), parsed
+        ring = np.asarray(points, dtype=np.float64)
+    except (TypeError, ValueError):
+        return False
+    if ring.ndim != 2 or ring.shape[1:] != (2,) or not np.all(np.isfinite(ring)):
+        return False
+    x, y = ring[:, 0], ring[:, 1]
+    area = 0.5 * abs(float(np.dot(x, np.roll(y, -1)) - np.dot(y, np.roll(x, -1))))
+    return bool(np.unique(ring, axis=0).shape[0] >= 3 and area > 0.0)
 
 
 def _latitude(crs: Any, outline: Float) -> float:
@@ -464,9 +490,11 @@ def write_model(directory: str | Path, inputs: DflowfmInputs) -> WrittenModel:
         If the inputs, the boundaries or the places break a rule (see
         :meth:`DflowfmInputs.validate`, :func:`~hydraulik.engines.dflowfm.forcing.
         plan_boundaries`, :func:`~hydraulik.engines.dflowfm.forcing.model_period`);
-        a point source or a station lies off the mesh (``place_outside_domain``,
-        ``station_outside_domain``) or a water-level line off its outline
-        (``boundary_off_edge``).
+        the outline and the holes, or a refinement zone, are not a valid polygon
+        (``invalid_domain``, ``invalid_zone``) or no whole face fits in the domain
+        (``empty_domain``); a point source or a station lies off the mesh
+        (``place_outside_domain``, ``station_outside_domain``) or a water-level line
+        off its outline (``boundary_off_edge``).
     UnsupportedError
         If the CRS is geographic (``geographic_crs_unsupported``) or not metric
         (``crs_not_supported``), or a boundary holds a quantity or a constituent the
@@ -475,7 +503,7 @@ def write_model(directory: str | Path, inputs: DflowfmInputs) -> WrittenModel:
         If the extra ``dflowfm`` is not installed.
     """
     inputs.validate()
-    epsg, crs = _projected_crs(inputs.crs)
+    epsg, crs = projected_crs(inputs.crs)
     outline = np.asarray(inputs.domain, dtype=np.float64)
     plan = plan_boundaries(
         inputs.boundaries,
@@ -491,6 +519,8 @@ def write_model(directory: str | Path, inputs: DflowfmInputs) -> WrittenModel:
         outline,
         inputs.cell_size_m,
         (inputs.bathymetry_x_m, inputs.bathymetry_y_m, inputs.bathymetry_z_m),
+        holes=[np.asarray(hole, dtype=np.float64) for hole in inputs.holes],
+        zones=inputs.refinement_zones,
         courant_time_s=inputs.courant_time_s,
         levels=inputs.refinement_levels,
     )

@@ -8,17 +8,29 @@ from typing import Any
 import netCDF4
 import numpy as np
 import pytest
+import shapely
 from hydrolib.core.dflowfm.bc.models import ForcingModel
 from hydrolib.core.dflowfm.mdu.models import FMModel
 from hydrolib.core.dflowfm.polyfile.models import PolyFile
 
 from hydraulik.attribution import Attribution
 from hydraulik.boundary.model import BoundarySet, utc_seconds
-from hydraulik.engines.dflowfm import DflowfmInputs, WrittenModel, write_model
+from hydraulik.engines.dflowfm import (
+    DflowfmInputs,
+    RefinementZone,
+    WrittenModel,
+    write_model,
+)
 from hydraulik.exceptions import HydraulikError, InvalidInputError, UnsupportedError
 from hydraulik.testing import TOY_START, boundary_set
 
-from ..dflowfm_fakes import toy_inputs, toy_meteo
+from ..dflowfm_fakes import (
+    ISLET,
+    RIVER_CHANNEL,
+    slanted_bay_inputs,
+    toy_inputs,
+    toy_meteo,
+)
 from ..synthetic import toy_bay_bed_m
 
 START = utc_seconds(TOY_START)
@@ -259,6 +271,28 @@ def test_a_lone_gauge_gives_its_level_to_every_point_of_its_edge(
     assert written.boundary_edges["sea"] > 0
 
 
+def test_a_sea_line_on_a_slanted_outline_meets_the_faces_that_straddle_it(
+    tmp_path: Path,
+) -> None:
+    # Cells wholly inside the outline would follow 48 % of the line within half a cell,
+    # under the half that a water-level line must follow (boundary_off_edge).
+    written = write_model(tmp_path, slanted_bay_inputs())
+
+    with netCDF4.Dataset(tmp_path / "toy_net.nc") as net:
+        x, y = net["mesh2d_node_x"][:], net["mesh2d_node_y"][:]
+        nodes = net["mesh2d_face_nodes"]
+        faces = nodes[:]
+        index = np.ma.filled(faces, nodes.start_index) - nodes.start_index
+    used = ~np.ma.getmaskarray(faces)
+    count = used.sum(axis=1)
+    centres = (
+        (x[index] * used).sum(axis=1) / count,
+        (y[index] * used).sum(axis=1) / count,
+    )
+    assert not shapely.contains_xy(shapely.Polygon(ISLET), *centres).any()
+    assert written.boundary_edges["sea"] >= np.hypot(2000.0, 600.0) / 100.0
+
+
 def test_the_period_is_the_common_span_and_a_gap_inside_it_is_bridged(
     tmp_path: Path,
 ) -> None:
@@ -355,6 +389,58 @@ REFUSALS: list[tuple[str, Callable[[], DflowfmInputs], type[HydraulikError], str
         lambda: toy_inputs(boundaries=(_sea_inside(),)),
         InvalidInputError,
         "boundary_off_edge",
+    ),
+    (
+        "refinement zones with the wave-Courant refinement",
+        lambda: toy_inputs(refinement_zones=(RefinementZone(RIVER_CHANNEL, 50.0),)),
+        InvalidInputError,
+        "option_not_applicable",
+    ),
+    (
+        "zone with faces larger than the base cells",
+        lambda: slanted_bay_inputs(
+            refinement_zones=(RefinementZone(RIVER_CHANNEL, 150.0),)
+        ),
+        InvalidInputError,
+        "out_of_range",
+    ),
+    (
+        "zone halving the base cells more than ten times",
+        lambda: slanted_bay_inputs(
+            refinement_zones=(RefinementZone(RIVER_CHANNEL, 0.05),)
+        ),
+        InvalidInputError,
+        "out_of_range",
+    ),
+    (
+        "zone crossing itself",
+        lambda: slanted_bay_inputs(
+            refinement_zones=(
+                RefinementZone(RIVER_CHANNEL[::2] + RIVER_CHANNEL[1::2], 50.0),
+            )
+        ),
+        InvalidInputError,
+        "invalid_zone",
+    ),
+    (
+        "hole of two points",
+        lambda: slanted_bay_inputs(holes=(ISLET[:2],)),
+        InvalidInputError,
+        "invalid_domain",
+    ),
+    (
+        "hole crossing the outline",
+        lambda: slanted_bay_inputs(
+            holes=(((501500.0, 600500.0), (503000.0, 600500.0), (501500.0, 600700.0)),)
+        ),
+        InvalidInputError,
+        "invalid_domain",
+    ),
+    (
+        "station on an island",
+        lambda: slanted_bay_inputs(observation_points=((501500.0, 600400.0, "islet"),)),
+        InvalidInputError,
+        "station_outside_domain",
     ),
 ]
 

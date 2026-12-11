@@ -59,10 +59,10 @@ rainfall = [
     "hydrolog>=0.14.0,<0.15",
     "obserwator>=3.9.4,<4",
 ]
-# Write, run and read D-Flow FM 2D models: the mesh (MeshKernel), the model files
-# (HYDROLIB-core) and xugrid, which the plan names for UGRID work (ADR-0016). The
-# meshkernel wheel bundles the LGPL-2.1 MeshKernel library; the engine itself is never
-# bundled (ECO-041).
+# Write, run and read D-Flow FM 2D models: the mesh (MeshKernel; shapely cuts it to the
+# domain and its holes), the model files (HYDROLIB-core) and xugrid, which the plan
+# names for UGRID work (ADR-0016, ADR-0017). The meshkernel wheel bundles the LGPL-2.1
+# MeshKernel library; the engine itself is never bundled (ECO-041).
 dflowfm = [
     "hydrolib-core>=1.6.1,<2",
     "meshkernel>=8.4.1,<9",
@@ -70,6 +70,7 @@ dflowfm = [
     "numpy>=1.26",
     "netcdf4>=1.7",
     "pyproj>=3.6",
+    "shapely>=2.0",
 ]
 all = [
     "hydraulik[model,sfincs,swmm,rainfall,dflowfm]",
