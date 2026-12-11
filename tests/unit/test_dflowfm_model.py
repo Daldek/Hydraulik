@@ -182,6 +182,12 @@ def test_a_lateral_holds_only_the_keys_that_dimrset_2027_01_reads(
     assert blocks and all(block <= LATERAL_KEYS for block in blocks)
 
 
+def test_the_water_starts_at_the_initial_level(tmp_path: Path) -> None:
+    write_model(tmp_path, toy_inputs(initial_water_level_m=0.21))
+
+    assert FMModel(filepath=tmp_path / "toy.mdu").geometry.waterlevini == 0.21
+
+
 def test_the_net_file_names_its_epsg_code_and_holds_the_bed_at_the_nodes(
     toy: tuple[Path, WrittenModel],
 ) -> None:
@@ -369,6 +375,31 @@ def test_the_attribution_of_the_boundaries_goes_to_attribution_txt(
     assert written.to_dict()["terms_notice"] == list(lines.notice)
 
 
+def test_the_attribution_of_the_inputs_goes_to_attribution_txt_with_the_boundaries(
+    tmp_path: Path,
+) -> None:
+    bathymetry = Attribution(
+        ("EMODnet Bathymetry Consortium (2024): EMODnet DTM 2024",)
+    )
+    sea = Attribution(
+        ("Źródło danych: IMGW-PIB",),
+        ("Regulamin danych IMGW-PIB: https://danepubliczne.imgw.pl/regulations",),
+    )
+    boundary = replace(boundary_set(), attribution=sea)
+
+    alone = write_model(tmp_path / "a", toy_inputs(attribution=bathymetry))
+    both = write_model(
+        tmp_path / "b", toy_inputs(boundaries=(boundary,), attribution=bathymetry)
+    )
+
+    assert alone.files["attribution"] == "ATTRIBUTION.txt"
+    assert alone.attribution == bathymetry
+    assert both.attribution == Attribution.of(bathymetry, sea)
+    assert (tmp_path / "b" / "ATTRIBUTION.txt").read_text(encoding="utf-8") == (
+        Attribution.of(bathymetry, sea).to_file()
+    )
+
+
 def _moved_river(x: float) -> BoundarySet:
     full = boundary_set()
     river = replace(full.places[3], x=x)
@@ -417,6 +448,12 @@ REFUSALS: list[tuple[str, Callable[[], DflowfmInputs], type[HydraulikError], str
         lambda: toy_inputs(boundaries=(_sea_inside(),)),
         InvalidInputError,
         "boundary_off_edge",
+    ),
+    (
+        "initial water level not a number",
+        lambda: toy_inputs(initial_water_level_m=float("nan")),
+        InvalidInputError,
+        "out_of_range",
     ),
     (
         "refinement zones with the wave-Courant refinement",
