@@ -5,7 +5,9 @@ says (the settings of ``config show``), then on ``PATH``, and reports what it fo
 and what to do when it found nothing. Looking never changes anything: the SFINCS
 version is read from the banner that the program prints when it is started in an empty
 directory, D-Flow FM is asked ``dflowfm --version`` in an empty directory, and a Docker
-image is only inspected, never pulled.
+image is only inspected, never pulled. For a Docker image, ``docker info`` also tells
+whether the daemon runs rootless, which decides the user of the container
+(:func:`docker_user_options`).
 """
 
 from __future__ import annotations
@@ -13,10 +15,12 @@ from __future__ import annotations
 import importlib.metadata
 import importlib.util
 import json
+import os
 import re
 import shlex
 import shutil
 import subprocess
+import sys
 import tempfile
 from dataclasses import dataclass
 from importlib import resources
@@ -39,6 +43,7 @@ __all__ = [
     "detect_sfincs_library",
     "detect_swmm",
     "dflowfm_recipe_dir",
+    "docker_user_options",
     "find_kartograf",
     "inspect_kartograf",
 ]
@@ -108,12 +113,15 @@ class SfincsInstall:
         The image of a Docker install.
     version : str or None
         The version it reported.
+    rootless : bool
+        True when the Docker daemon of a Docker install runs rootless.
     """
 
     kind: Literal["exe", "docker"]
     command: tuple[str, ...]
     image: str | None = None
     version: str | None = None
+    rootless: bool = False
 
 
 @dataclass(frozen=True)
@@ -135,6 +143,8 @@ class DflowfmInstall:
         The release it was built from: the ``Source:`` line of ``dflowfm --version``
         or the label of the image; ``None`` when it does not say. Compare it with
         `DFLOWFM_RELEASE`.
+    rootless : bool
+        True when the Docker daemon of a Docker install runs rootless.
     """
 
     kind: Literal["exe", "docker"]
@@ -142,6 +152,58 @@ class DflowfmInstall:
     image: str | None = None
     version: str | None = None
     source: str | None = None
+    rootless: bool = False
+
+
+def docker_user_options(rootless: bool) -> list[str]:
+    """Return the ``docker run`` options that make the files of a run the caller's.
+
+    A rootful daemon on Linux or macOS runs the container as ``--user uid:gid`` of the
+    caller. A rootless daemon maps the root of the container to the caller and any
+    other uid to a subordinate one that cannot use the mounted directory, so the
+    container keeps its root. On Windows there is no uid; Docker Desktop maps the owner.
+
+    Parameters
+    ----------
+    rootless : bool
+        True when the daemon runs rootless (``SfincsInstall.rootless``,
+        ``DflowfmInstall.rootless``).
+
+    Returns
+    -------
+    list of str
+        ``["--user", "<uid>:<gid>"]`` or an empty list.
+    """
+    if sys.platform == "win32" or rootless:  # the platform first: mypy narrows on it
+        return []
+    return ["--user", f"{os.getuid()}:{os.getgid()}"]
+
+
+def _docker_rootless(docker: str) -> bool:
+    """Tell whether the daemon of ``docker`` runs rootless; False when it cannot say.
+
+    ``docker info`` lists ``name=rootless`` among the security options of a rootless
+    daemon.
+    """
+    try:
+        done = _run([docker, "info", "--format", "{{json .SecurityOptions}}"])
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    if done.returncode != 0:
+        return False
+    try:
+        options = json.loads(done.stdout.strip() or "null")
+    except json.JSONDecodeError:
+        return False
+    if not isinstance(options, list):
+        return False
+    return any("name=rootless" in str(option).split(",") for option in options)
+
+
+def _docker_found(rootless: bool) -> str:
+    """Return the start of the detail of an image that the local Docker has."""
+    daemon = "rootless Docker" if rootless else "Docker"
+    return f"image present in the local {daemon}"
 
 
 def _run(
@@ -274,10 +336,11 @@ def _detect_docker_sfincs(
         )
     tag = _TAG.search(image)
     version = tag["version"] if tag else None
+    rootless = _docker_rootless(docker)
     status = EngineStatus(
-        "sfincs", True, "docker", image, version, "image present in the local Docker"
+        "sfincs", True, "docker", image, version, _docker_found(rootless)
     )
-    return status, SfincsInstall("docker", (docker,), image, version)
+    return status, SfincsInstall("docker", (docker,), image, version, rootless)
 
 
 def dflowfm_recipe_dir() -> Path:
@@ -450,13 +513,12 @@ def _detect_docker_dflowfm(
     source = next(
         (str(labels[key]) for key in _DFLOWFM_LABELS if labels.get(key)), None
     )
-    detail, release_hint = _dflowfm_release(
-        "image present in the local Docker", source, image
-    )
+    rootless = _docker_rootless(docker)
+    detail, release_hint = _dflowfm_release(_docker_found(rootless), source, image)
     status = EngineStatus(
         "d-flow-fm", True, "docker", image, source, detail, release_hint
     )
-    return status, DflowfmInstall("docker", (docker,), image, None, source)
+    return status, DflowfmInstall("docker", (docker,), image, None, source, rootless)
 
 
 def detect_sfincs_library(settings: Settings) -> EngineStatus:

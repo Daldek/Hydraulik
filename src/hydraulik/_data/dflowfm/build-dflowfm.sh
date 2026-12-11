@@ -236,6 +236,7 @@ print_plan() {
     echo
     echo "Run a model afterwards (model directory mounted at /data):"
     echo "    ${run_example/IMAGE/$image}"
+    echo "  Rootless Docker: leave out --user (see NOTES.txt, Run convention)."
     echo "  Results: /path/to/model/DFM_OUTPUT_model/model_map.nc, model_his.nc, model.dia"
 }
 
@@ -307,3 +308,4 @@ docker run --rm "$image" dflowfm --version
 echo
 echo "Built $image (Delft3D $tag, commit $commit). Run a model with:"
 echo "    ${run_example/IMAGE/$image}"
+echo "Rootless Docker: leave out --user (see NOTES.txt, Run convention)."

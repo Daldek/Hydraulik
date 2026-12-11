@@ -346,7 +346,9 @@ To run it you need the engine. There is no free image, so Hydraulik ships a reci
 builds one from the Delft3D sources of `DIMRset_2027.01` (Docker with BuildKit, about
 25-35 GB of disk and 3-10 hours): the hint of `hydraulik engines check` names the script,
 and `bash <recipe dir>/build-dflowfm.sh --check` prints every step without doing any.
-Or set `HYDRAULIK_DFLOWFM_EXE` to a `dflowfm` you built. Then:
+Or set `HYDRAULIK_DFLOWFM_EXE` to a `dflowfm` you built. The container runs as you
+(`--user <uid>:<gid>`), or as its root under rootless Docker, whose root is already you;
+the detail of `engines check` says `rootless Docker` then. Then:
 
 ```py
 from hydraulik.engines.detect import detect_dflowfm

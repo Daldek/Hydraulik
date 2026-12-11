@@ -1,5 +1,6 @@
 """Running D-Flow FM: the run directory, the three checks of success, Docker."""
 
+import dataclasses
 import os
 import sys
 import time
@@ -182,6 +183,21 @@ def test_docker_runs_dflowfm_in_the_mounted_directory_as_the_caller(
         "toy.mdu",
     ]
     assert caught.value.details["reason"] == "output_missing"  # the fake ran nothing
+
+
+def test_a_rootless_docker_keeps_the_root_of_the_container(
+    tmp_path: Path, model: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    log = tmp_path / "docker.log"
+    monkeypatch.setenv("FAKE_DOCKER_LOG", str(log))
+    install = dataclasses.replace(fake_docker(tmp_path), rootless=True)
+
+    with pytest.raises(EngineError):
+        run_model(install, model, tmp_path / "run", timeout_s=60)
+
+    words = log.read_text().split()
+    assert "--user" not in words
+    assert words[4:8] == ["-v", f"{tmp_path / 'run'}:/data", "-w", "/data"]
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="the fake program sleeps")

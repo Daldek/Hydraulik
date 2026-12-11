@@ -1,5 +1,6 @@
 """Running SFINCS: progress, failure, timeout, threads and the Docker command."""
 
+import dataclasses
 import os
 import sys
 import time
@@ -108,6 +109,20 @@ def test_docker_mounts_the_directory_and_runs_as_the_caller(
     assert words[-3:-1] == ["-e", "OMP_NUM_THREADS=2"]
     assert words[-1] == "deltares/sfincs-cpu:sfincs-v2.4.1"
     assert info.kind == "docker"
+
+
+def test_a_rootless_docker_keeps_the_root_of_the_container(
+    tmp_path: Path, model: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    log = tmp_path / "docker.log"
+    monkeypatch.setenv("FAKE_DOCKER_LOG", str(log))
+    install = dataclasses.replace(fake_docker(tmp_path), rootless=True)
+
+    run_sfincs(install, model, timeout_s=60)
+
+    words = log.read_text().split()
+    assert "--user" not in words
+    assert words[4:6] == ["-v", f"{model.resolve()}:/data"]
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="the fake program sleeps")
