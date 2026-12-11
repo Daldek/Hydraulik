@@ -298,10 +298,11 @@ command drives it yet; Koga and your scripts call `hydraulik.engines.dflowfm` (t
 `dflowfm`). Its files are not those of SFINCS, its inputs are: a mesh of a domain
 polygon (with islands and refinement zones) and bathymetry samples, the model
 definition (`.mdu`), the boundaries (`.pli` and `.bc`, a tide as constituents with its
-mean level as `A0`), point sources as laterals, wind and pressure fields (`MeteoField`)
-and observation points. On macOS the mesh library (meshkernel) needs Homebrew's OpenMP
-runtime, `brew install libomp`, and must run before pyswmm is imported in the same
-process (README, "Install").
+mean level as `A0`), point sources as laterals or discharges across a line, wind and
+pressure fields (`MeteoField`), the initial water level and observation points. On
+macOS the mesh library (meshkernel) needs Homebrew's OpenMP runtime, `brew install
+libomp`, and must run before pyswmm is imported in the same process (README,
+"Install").
 
 ```python
 import tempfile
@@ -309,6 +310,7 @@ from pathlib import Path
 
 import numpy as np
 
+from hydraulik.attribution import Attribution
 from hydraulik.boundary.netcdf import read_boundary_file
 from hydraulik.engines.dflowfm import DflowfmInputs, write_model
 from hydraulik.testing import TOY_CRS, TOY_DATUM, TOY_EXTENT_M, write_boundary
@@ -332,6 +334,9 @@ with tempfile.TemporaryDirectory() as folder:
             bathymetry_z_m=bed.ravel(),
             bathymetry_datum=TOY_DATUM,
             boundaries=(boundary,),
+            discharge_edges={"river": ((500950.0, south), (501050.0, south))},
+            initial_water_level_m=0.2,
+            attribution=Attribution(("Bathymetry: soundings of the bay, 2026",)),
             name="bay",
         ),
     )
@@ -340,7 +345,14 @@ with tempfile.TemporaryDirectory() as folder:
 
 The bathymetry must be on the datum of every water level, as for SFINCS, and the CRS
 projected (metres). A water-level line must follow the outline of the mesh; a lone gauge
-takes the edge you give in `water_level_edges`. The model runs over the common span of
+takes the edge you give in `water_level_edges`. A discharge is a point source in the
+cell that holds its place, unless its boundary is one place and you give the line it
+enters across in `discharge_edges` (a river at the edge of the domain): then it is the
+discharge of the whole line, which D-Flow FM shares among the cells along it; the line
+must follow the outline too. `initial_water_level_m` is where the water starts, above
+the datum of the bathymetry (0 by default). `attribution` takes the lines of the data
+that the bathymetry, the domain and the meteo came from; they go to the model's
+`ATTRIBUTION.txt` with those of the boundaries. The model runs over the common span of
 the series unless `start_s` and `stop_s` say otherwise.
 
 A domain can leave out the land inside its outline (`holes`, the islands) and refine
@@ -414,12 +426,15 @@ with tempfile.TemporaryDirectory() as folder:
 
 `model.mesh` tells what came out besides the size: `detached_faces` counts the faces
 outside the largest connected part (a channel narrower than its faces has cut the domain
-apart: refine it), and `closed_loops` the faces that close a hole too small to stay open
-(MeshKernel and D-Flow FM make a face of every closed loop of up to six edges, so a hole
-that leaves out only one or two faces comes back as one). The faces on the outline reach
-up to half a face over the land, so give bathymetry samples beyond it, but not far:
-MeshKernel triangulates every sample, about 2 KB of memory each (1.2 million samples took
-2.3 GB), so leave out those away from the domain.
+apart: refine it), and `closed_loops` the holes or notches of the outline too small to
+stay open (MeshKernel and D-Flow FM would make one face of each, so the faces they left
+out come back as water). `max_cos_phi` is the worst angle of a link to its edge (its
+cosine; 0 is a right angle): D-Flow FM stops on a mesh above 0.5 ("network is not
+orthogonal"), so `write_model` refuses one first (`calculation_error`,
+`mesh_not_orthogonal`, with the place). The faces on the outline reach up to half a
+face over the land, so give bathymetry samples beyond it, but not far: MeshKernel
+triangulates every sample, about 2 KB of memory each (1.2 million samples took 2.3 GB),
+so leave out those away from the domain.
 
 To run it you need the engine. There is no free image, so Hydraulik ships a recipe that
 builds one from the Delft3D sources of `DIMRset_2027.01` (Docker with BuildKit, about

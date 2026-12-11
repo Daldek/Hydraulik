@@ -257,6 +257,18 @@ follows [Semantic Versioning](https://semver.org/).
   connected part). The extra `dflowfm` takes shapely. A live test runs a bay with a
   slanted sea coast, an island and a refined channel on DIMRset_2027.01: D-Flow FM opened
   38 boundary cells along the sea line where `write_model` counted 40 edges.
+- D-Flow FM models take what the Szczecin Lagoon trials set by hand (ADR-0018):
+  `DflowfmInputs.initial_water_level_m`, the level the water starts at (`WaterLevIni`,
+  above the datum of the bathymetry); `DflowfmInputs.discharge_edges`, the line across
+  which the discharge of a discharge boundary of one place enters (`dischargebnd`: a
+  `.pli` and a `.bc` with a block per point, the discharge of the whole line, which
+  D-Flow FM shares among the cells along it) instead of a point source; and
+  `DflowfmInputs.attribution`, the lines of the data of the bathymetry, the domain and
+  the meteo, which go to `ATTRIBUTION.txt` and `WrittenModel.attribution` with those of
+  the boundaries. `MeshSummary.max_cos_phi` is the worst orthogonality of a link. A live
+  test fills a closed toy bay through a river line on DIMRset_2027.01: 445,035 m3
+  entered in 6 h against 444,988 m3 of the river, and the stations start at the initial
+  level.
 
 ### Changed
 
@@ -387,3 +399,17 @@ follows [Semantic Versioning](https://semver.org/).
   the number of steps (fixed upstream in v2.5.0). The reader takes the mean from the
   `Average time step` line of the `sfincs.log` beside the map, falls back on the map's
   `average_dt` only when SFINCS v2.5.0 or later wrote it, and gives null otherwise.
+- A hole or a notch of the outline of a D-Flow FM mesh that left out two faces came
+  back as one face of both (MeshKernel, like D-Flow FM, makes a face of every closed
+  loop of up to six edges): a hexagon of two squares, or a square and a triangle at the
+  edge of a refinement zone, whose links are not orthogonal (cos phi 0.548 in variant B
+  of the Szczecin Lagoon trial, 0.75 for a triangle and a square), so D-Flow FM stopped
+  with "network is not orthogonal". The faces that such a loop encloses are put back as
+  they were (ADR-0018, amending ADR-0017), and a mesh with a link above cos phi 0.5,
+  D-Flow FM's `Cosphiutrsh`, is refused before a file is written (`calculation_error`,
+  reason `mesh_not_orthogonal`, with the place of the worst link). On DIMRset_2027.01 the
+  merged face stopped the run and the restored faces ran.
+- The `[Lateral]` blocks of a D-Flow FM model carried `name`, which DIMRset_2027.01 does
+  not read and warned of; they hold only the keys it reads.
+- `hydraulik.boundary.netcdf.describe_boundary` failed with `AttributeError` when given
+  the path of a file, as `docs/BOUNDARY.md` describes it; it reads the file.
