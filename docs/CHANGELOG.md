@@ -272,6 +272,14 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- `DflowfmInputs.courant_time_s` is `None` by default (was 120 s): the wave-Courant
+  refinement runs only when a Courant time is given, and `refinement_levels` (still 3)
+  has no effect without it. Zones with a Courant time stay refused.
+- `DflowfmInputs.initial_water_level_m` is `None` by default (was 0): the water starts
+  at the mean over the water-level places of the boundaries of each place's level at the
+  start of the model (a series interpolated linearly to the start, a harmonic place its
+  mean level `A0`), at 0 without a water-level boundary; a number is taken as before
+  (`WaterLevIni`).
 - Hydrolog and Obserwator are pinned at the Nogat release set `candidate-2` (Nogat
   `587c909`, `ecosystem.py set apply`): Hydrolog `1ffcd6b` -> `759d7ef`, Obserwator
   `1ee5457` -> `f9f4ee7`. Hydrolog gives open water CN 98 instead of 100 (NEH 630 ch. 9),

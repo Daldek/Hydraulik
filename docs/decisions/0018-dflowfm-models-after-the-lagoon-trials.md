@@ -48,8 +48,12 @@ workarounds in their build scripts:
   with a link above it is refused with `calculation_error`, reason
   `mesh_not_orthogonal`, the number of such links and the place of the worst one.
   `MeshSummary.max_cos_phi` is the largest cos phi of the mesh.
-- `DflowfmInputs.initial_water_level_m` (default 0, D-Flow FM's) is `[geometry]
-  WaterLevIni`, above the datum of the bathymetry.
+- `DflowfmInputs.initial_water_level_m` is `[geometry] WaterLevIni`, above the datum of
+  the bathymetry. Amended on 2026-12-12 (approved by the author before v0.1.0): its
+  default is `None`, the mean over the water-level places of the boundaries of each
+  place's level at the model start (a series interpolated linearly to the start, a
+  harmonic place its `A0`), and 0 (D-Flow FM's default) only without a water-level
+  boundary, so a model whose sea stands far from the datum does not start with a wave.
 - `DflowfmInputs.discharge_edges` maps a discharge boundary of one place to a polyline on
   the outline of the mesh: its discharge enters across the line as `dischargebnd`, a
   `.pli` with a `.bc` block per point that each hold the series of the place. D-Flow FM
