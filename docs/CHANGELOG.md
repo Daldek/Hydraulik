@@ -4,7 +4,14 @@ All notable changes to Hydraulik are recorded here. The format follows
 [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) and the project
 follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.1.0] - 2026-12-12
+
+The first release of Hydraulik, an individual release by Nogat REL-2.1: SFINCS models
+from terrain, land cover and design rain, their runs and results, the coupling with an
+EPA SWMM sewer network, the boundary contract `hydraulik-boundary/1` with its adapters,
+and D-Flow FM 2D models of DIMRset_2027.01 written, run and read from Python (ADR-0001
+to ADR-0018). A tool depends on it by its tag,
+`hydraulik @ git+https://github.com/Daldek/Hydraulik@v0.1.0` (REL-5.1).
 
 ### Added
 

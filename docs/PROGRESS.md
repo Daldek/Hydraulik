@@ -2,6 +2,13 @@
 
 ## Status
 
+Release 0.1.0, the first, was prepared on `chore/release-0.1.0` from `develop` `90add78`
+(2026-12-11, Nogat REL-2.1) and released on 2026-12-12 with the author's approval:
+`__version__` 0.1.0, the CHANGELOG's `[0.1.0] - 2026-12-12` from `[Unreleased]`, the
+status in the README and the classifier Alpha; `uv.lock` is unchanged, the version being
+dynamic. The release branch, with the two default changes of 2026-12-12, was merged into
+`develop`, `develop` became the first `main` and the annotated tag `v0.1.0` is on it.
+
 | Component | State | Note |
 |---|---|---|
 | Tooling: uv, gate, CI, live workflow, Dependabot | done | `scripts/gate.sh`, `.github/` |

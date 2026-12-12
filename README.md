@@ -232,6 +232,9 @@ See [CLAUDE.md](https://github.com/Daldek/Hydraulik/blob/main/CLAUDE.md). The ga
 
 ## Status, licence, author
 
-Pre-alpha (registry status `research`). MIT licence, see
-[LICENSE](https://github.com/Daldek/Hydraulik/blob/main/LICENSE).
+Alpha: release `0.1.0` (tag `v0.1.0`), the first; registry status `research`.
+Semantic versioning applies: in 0.y a minor release may break the public interface,
+from 1.0.0 only a major one. A tool depends on it by its tag,
+`hydraulik @ git+https://github.com/Daldek/Hydraulik@v0.1.0` (Nogat REL-5.1). MIT
+licence, see [LICENSE](https://github.com/Daldek/Hydraulik/blob/main/LICENSE).
 Author: Piotr de Bever.
