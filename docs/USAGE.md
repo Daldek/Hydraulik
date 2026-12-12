@@ -336,6 +336,7 @@ with tempfile.TemporaryDirectory() as folder:
             boundaries=(boundary,),
             discharge_edges={"river": ((500950.0, south), (501050.0, south))},
             initial_water_level_m=0.2,
+            courant_time_s=120.0,  # wave-Courant refinement on the samples
             attribution=Attribution(("Bathymetry: soundings of the bay, 2026",)),
             name="bay",
         ),
@@ -350,7 +351,12 @@ cell that holds its place, unless its boundary is one place and you give the lin
 enters across in `discharge_edges` (a river at the edge of the domain): then it is the
 discharge of the whole line, which D-Flow FM shares among the cells along it; the line
 must follow the outline too. `initial_water_level_m` is where the water starts, above
-the datum of the bathymetry (0 by default). `attribution` takes the lines of the data
+the datum of the bathymetry; left out, it is the mean over the water-level places of
+each place's level at the model start (a series interpolated linearly to the start, a
+harmonic place its mean level `A0`), and 0 without a water-level boundary. The mesh is
+the base cells of `cell_size_m` unless you refine it: `courant_time_s` (none by
+default, 120 s is usual) refines it by the wave Courant number of the samples, each cell
+halved at most `refinement_levels` times (3). `attribution` takes the lines of the data
 that the bathymetry, the domain and the meteo came from; they go to the model's
 `ATTRIBUTION.txt` with those of the boundaries. The model runs over the common span of
 the series unless `start_s` and `stop_s` say otherwise.
@@ -359,7 +365,7 @@ A domain can leave out the land inside its outline (`holes`, the islands) and re
 its mesh in zones you draw (`refinement_zones`). In each `RefinementZone` the base cells
 are halved until they are no larger than its `size_m`; where zones overlap the smaller
 size wins, and triangles join the finer faces to the coarser ones. The zones replace the
-wave-Courant refinement, so `courant_time_s` is `None`. A face stays in the mesh when its
+wave-Courant refinement, so leave `courant_time_s` out. A face stays in the mesh when its
 centre lies in the domain and on none of its holes: the mesh follows the outline and the
 islands to half a face, and an open boundary drawn on the outline meets the edges of the
 faces that straddle it. `read_domain` and `read_refinement_zones` read both from vector
@@ -412,7 +418,6 @@ with tempfile.TemporaryDirectory() as folder:
             holes=holes,
             cell_size_m=400.0,  # the faces outside the zones
             refinement_zones=read_refinement_zones(zones_file, TOY_CRS),
-            courant_time_s=None,
             bathymetry_x_m=x.ravel(),
             bathymetry_y_m=y.ravel(),
             bathymetry_z_m=np.full(x.size, -3.0),

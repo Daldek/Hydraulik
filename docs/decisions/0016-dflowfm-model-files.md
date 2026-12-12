@@ -3,7 +3,9 @@
 - Status: accepted (Nogat plan `2026-12-09-koga`, step H0 and Decision 3, approved by the
   author on 2026-12-10); the mesh is amended by ADR-0017 (holes, refinement zones, the
   faces whose centre lies in the domain), the laterals, the discharge lines and the
-  attribution of the inputs by ADR-0018 on 2026-12-11
+  attribution of the inputs by ADR-0018 on 2026-12-11; on 2026-12-12 (approved by the
+  author before v0.1.0) the wave-Courant refinement became optional: it runs only with
+  `courant_time_s`, whose default is `None`
 - Date: 2026-12-10
 - Requirements: ADR-0003, ADR-0012, ADR-0013, ADR-0015, ECO-041, DEV-19.1; Nogat plan
   `2026-12-09-koga` Decisions 3, 5 and 13
@@ -36,7 +38,8 @@ xugrid, numpy, netCDF4, pyproj); `import hydraulik` loads none of it:
 
 - **`write_model(directory, DflowfmInputs)`.**
   - The mesh is a MeshKernel rectangular mesh of the domain polygon (cells wholly inside
-    it), refined by the wave Courant number of the bathymetry samples
+    it), refined by the wave Courant number of the bathymetry samples when
+    `courant_time_s` is given (amended 2026-12-12; before, 120 s by default)
     (`WAVE_COURANT`, hanging nodes connected, no smoothing); after every change the mesh
     is set again (`mesh2d_set(mesh2d_get())`), else MeshKernel 8.4.1 interpolates for an
     uncompacted node list. The bed is interpolated by triangulation at the nodes, holes
