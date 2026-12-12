@@ -4,7 +4,7 @@ All notable changes to Hydraulik are recorded here. The format follows
 [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) and the project
 follows [Semantic Versioning](https://semver.org/).
 
-## [0.1.0] - 2026-12-11
+## [0.1.0] - 2026-12-12
 
 The first release of Hydraulik, an individual release by Nogat REL-2.1: SFINCS models
 from terrain, land cover and design rain, their runs and results, the coupling with an
