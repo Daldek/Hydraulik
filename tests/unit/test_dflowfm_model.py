@@ -214,6 +214,71 @@ def test_the_water_starts_at_the_initial_level(tmp_path: Path) -> None:
     assert FMModel(filepath=tmp_path / "toy.mdu").geometry.waterlevini == 0.21
 
 
+def test_without_a_level_the_water_starts_at_the_mean_of_the_gauges_at_the_start(
+    tmp_path: Path,
+) -> None:
+    boundary = boundary_set()
+    start_s = START + 300.0  # between the first two records of the series
+    write_model(tmp_path, toy_inputs(start_s=start_s, stop_s=start_s + 3 * 3600.0))
+
+    levels = boundary.series["water_level"]
+    gauges = [i for i in range(len(boundary.places)) if np.isfinite(levels[0, i])]
+    expected = np.mean(
+        [np.interp(start_s, boundary.times_s, levels[:, i]) for i in gauges]
+    )
+    assert len(gauges) >= 2
+    waterlevini = FMModel(filepath=tmp_path / "toy.mdu").geometry.waterlevini
+    assert waterlevini == pytest.approx(expected)
+    assert waterlevini != pytest.approx(np.mean(levels[0, gauges]))
+
+
+def test_without_a_level_a_harmonic_tide_starts_the_water_at_its_mean_level(
+    tmp_path: Path,
+) -> None:
+    tide = boundary_set("harmonic")
+    assert tide.harmonics is not None
+    write_model(
+        tmp_path,
+        toy_inputs(boundaries=(tide,), start_s=START, stop_s=START + 6 * 3600.0),
+    )
+
+    assert FMModel(filepath=tmp_path / "toy.mdu").geometry.waterlevini == (
+        pytest.approx(float(np.mean(tide.harmonics.mean_level_m)))
+    )
+
+
+def test_without_a_level_or_a_water_level_boundary_the_water_starts_at_zero(
+    tmp_path: Path,
+) -> None:
+    boundary = boundary_set()
+    rivers = [
+        i
+        for i in range(len(boundary.places))
+        if np.all(np.isnan(boundary.series["water_level"][:, i]))
+    ]
+    river_only = replace(
+        boundary,
+        places=tuple(boundary.places[i] for i in rivers),
+        series={"discharge": boundary.series["discharge"][:, rivers]},
+        datum=None,
+    )
+    write_model(tmp_path, toy_inputs(boundaries=(river_only,)))
+
+    assert FMModel(filepath=tmp_path / "toy.mdu").geometry.waterlevini == 0.0
+
+
+def test_the_wave_courant_refinement_runs_only_with_a_courant_time(
+    tmp_path: Path,
+) -> None:
+    plain = write_model(tmp_path / "plain", toy_inputs(refinement_levels=3))
+    refined = write_model(tmp_path / "refined", toy_inputs(courant_time_s=120.0))
+
+    assert plain.mesh.refinement == "none"
+    assert refined.mesh.faces > plain.mesh.faces
+    assert refined.mesh.refinement == "wave_courant"
+    assert refined.mesh.courant_time_s == 120.0
+
+
 def test_the_net_file_names_its_epsg_code_and_holds_the_bed_at_the_nodes(
     toy: tuple[Path, WrittenModel],
 ) -> None:
@@ -518,7 +583,10 @@ REFUSALS: list[tuple[str, Callable[[], DflowfmInputs], type[HydraulikError], str
     ),
     (
         "refinement zones with the wave-Courant refinement",
-        lambda: toy_inputs(refinement_zones=(RefinementZone(RIVER_CHANNEL, 50.0),)),
+        lambda: toy_inputs(
+            refinement_zones=(RefinementZone(RIVER_CHANNEL, 50.0),),
+            courant_time_s=120.0,
+        ),
         InvalidInputError,
         "option_not_applicable",
     ),

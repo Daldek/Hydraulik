@@ -49,6 +49,7 @@ from numpy.typing import NDArray
 
 from hydraulik._optional import require
 from hydraulik.attribution import ATTRIBUTION_NAME, Attribution
+from hydraulik.boundary.forcing import series_on
 from hydraulik.boundary.model import BoundarySet, Datum, utc_text
 from hydraulik.engines.dflowfm.domain import RefinementZone, projected_crs
 from hydraulik.engines.dflowfm.forcing import (
@@ -125,10 +126,13 @@ class DflowfmInputs:
         Points whose water level D-Flow FM writes to the history file.
     manning_n : float
         Manning's ``n`` of the whole domain [s/m^(1/3)].
-    initial_water_level_m : float
+    initial_water_level_m : float or None
         The water level of the whole domain at the start [m above
         ``bathymetry_datum``] (``WaterLevIni``); a face whose bed lies higher starts
-        dry.
+        dry. ``None`` takes the mean over the water-level places of the boundaries
+        (each place once) of its level at the start of the model: a time series
+        interpolated linearly to the start (its gaps bridged as in the ``.bc``), a
+        harmonic place its mean level ``A0``; 0 without a water-level boundary.
     map_interval_s, his_interval_s : float
         Interval of the map output and of the history output [s], whole seconds.
     holes : tuple of tuple of (x_m, y_m)
@@ -139,10 +143,12 @@ class DflowfmInputs:
         Polygons whose faces are at most their ``size_m``; they replace the
         wave-Courant refinement, so ``courant_time_s`` must then be ``None``.
     courant_time_s : float or None
-        The Courant time of MeshKernel's wave-Courant refinement on the samples [s];
-        ``None`` keeps the base mesh outside the refinement zones.
+        The Courant time of MeshKernel's wave-Courant refinement on the samples [s]
+        (120 is a usual value); ``None``, the default, keeps the base mesh outside
+        the refinement zones.
     refinement_levels : int
-        How many times the wave-Courant refinement may halve a base cell.
+        How many times the wave-Courant refinement may halve a base cell; without
+        ``courant_time_s`` it has no effect.
     attribution : Attribution
         The attribution of the data that made the bathymetry, the domain and the
         meteo (ADR-0012); with the attribution of the boundaries it goes to
@@ -171,12 +177,12 @@ class DflowfmInputs:
     stop_s: float | None = None
     observation_points: tuple[tuple[float, float, str], ...] = ()
     manning_n: float = 0.023
-    initial_water_level_m: float = 0.0
+    initial_water_level_m: float | None = None
     map_interval_s: float = 3600.0
     his_interval_s: float = 600.0
     holes: tuple[tuple[tuple[float, float], ...], ...] = ()
     refinement_zones: tuple[RefinementZone, ...] = ()
-    courant_time_s: float | None = 120.0
+    courant_time_s: float | None = None
     refinement_levels: int = 3
     attribution: Attribution = Attribution()
     name: str = "model"
@@ -224,7 +230,9 @@ class DflowfmInputs:
                     "out_of_range",
                     option,
                 )
-        if not math.isfinite(self.initial_water_level_m):
+        if self.initial_water_level_m is not None and not math.isfinite(
+            self.initial_water_level_m
+        ):
             _refuse(
                 "initial_water_level_m must be a number, not "
                 f"{self.initial_water_level_m}",
@@ -413,6 +421,29 @@ def _user_step_s(map_interval_s: float, his_interval_s: float) -> float:
     return float(
         max(d for d in range(1, min(common, _MAX_USER_STEP_S) + 1) if common % d == 0)
     )
+
+
+def _initial_level(inputs: DflowfmInputs, plan: BoundaryPlan, start_s: float) -> float:
+    """Return ``WaterLevIni``: the given level or the boundaries' level at the start."""
+    if inputs.initial_water_level_m is not None:
+        return float(inputs.initial_water_level_m)
+    levels: dict[tuple[int, int], float] = {}
+    for line in plan.lines:
+        if line.quantity != "water_level":
+            continue
+        harmonics = line.source.boundary.harmonics
+        for index in line.places:
+            key = (id(line.source), index)
+            if key in levels:
+                continue
+            if harmonics is not None:
+                levels[key] = float(harmonics.mean_level_m[index])
+            else:
+                values, _ = series_on(
+                    line.source, "water_level", index, np.array([start_s])
+                )
+                levels[key] = float(values[0])
+    return sum(levels.values()) / len(levels) if levels else 0.0
 
 
 def _planned_files(
@@ -622,6 +653,7 @@ def write_model(directory: str | Path, inputs: DflowfmInputs) -> WrittenModel:
         latitude=latitude,
         refdate=day,
         period=period,
+        initial_level_m=_initial_level(inputs, plan, start_s),
     )
     add_crs_variable(
         folder / files["net"],
@@ -655,6 +687,7 @@ def _write_mdu(
     latitude: float,
     refdate: datetime,
     period: tuple[float, float],
+    initial_level_m: float,
 ) -> None:
     """Assemble the MDU with HYDROLIB-core and save the model with its files."""
     mdu_models = require("hydrolib.core.dflowfm.mdu.models", "dflowfm")
@@ -670,7 +703,7 @@ def _write_mdu(
     model.geometry.netfile = netfile
     model.geometry.bedlevtype = 3
     model.geometry.anglat = latitude
-    model.geometry.waterlevini = inputs.initial_water_level_m
+    model.geometry.waterlevini = initial_level_m
     model.time.refdate = int(refdate.strftime("%Y%m%d"))
     model.time.tzone = 0.0
     model.time.tunit = "S"

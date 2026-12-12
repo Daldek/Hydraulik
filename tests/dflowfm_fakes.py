@@ -136,7 +136,6 @@ def slanted_bay_inputs(**changes: Any) -> DflowfmInputs:
         bathymetry_y_m=yy.ravel(),
         bathymetry_z_m=toy_bay_bed_m(xx.ravel(), yy.ravel()),
         boundaries=(replace(full, places=(*sea, full.places[3])),),
-        courant_time_s=None,
     )
     return replace(inputs, **changes)
 
