@@ -66,6 +66,10 @@ FORMULA_MODULES: Final[tuple[str, ...]] = (
     "hydraulik.model.scs",
     "hydraulik.coupling.laws",
     "hydraulik.coupling.scheme",
+    "hydraulik.data.formulas",
+    "hydraulik.engines.sfincs.model",
+    "hydraulik.engines.sfincs.bmi",
+    "hydraulik.engines.dflowfm.layout",
 )
 """The modules that declare formulas, in the order of ``docs/FORMULAS.md``."""
 
@@ -182,7 +186,7 @@ def specs() -> tuple[FormulaSpec, ...]:
     found: list[FormulaSpec] = []
     for name in FORMULA_MODULES:
         module = importlib.import_module(name)
-        found += cast("tuple[FormulaSpec, ...]", module.SPECS)
+        found += cast("tuple[FormulaSpec, ...]", getattr(module, "SPECS", ()))
     return tuple(found)
 
 

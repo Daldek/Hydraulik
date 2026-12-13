@@ -832,7 +832,7 @@ def build_inputs(
     tstop_s = period.tstop_s
     precip = None
     if rain is not None:
-        precip = precip_breakpoints(list(rain.depth_mm), rain.step_min * 60.0, tstop_s)
+        precip = precip_breakpoints(list(rain.depth_mm), rain.step_s, tstop_s)
 
     outflow: Bool | None = None
     outlet: dict[str, Any] | None = None
