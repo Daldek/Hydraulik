@@ -25,6 +25,7 @@ follows [Semantic Versioning](https://semver.org/).
   and include `command-list-1.schema.json`; `hydraulik._errors` is regenerated:
   `STANDARD_VERSION` is `1.9` and `not_found`, `conflict` and `forbidden` have the
   registry's wider meanings, with the same codes (ERR-3, AGI-4.1).
+- CI runs the gate on Windows as reported, not blocking (DEV-7.7, ECO-097).
 
 ## [0.1.0] - 2026-12-12
 
