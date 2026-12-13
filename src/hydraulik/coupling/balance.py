@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from typing import Final
 
 from hydraulik.nogat_formulas import Constant, Source, TierBSpec
 

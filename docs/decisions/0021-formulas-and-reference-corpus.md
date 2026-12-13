@@ -6,7 +6,7 @@
   and step C3 amends [Specs](#specs-c3) (C3a on 2026-12-13; C3b follows).
 - Date: 2026-12-13
 - Requirements: CMP-1.1, CMP-1.2, CMP-2.1 to CMP-2.9, CMP-3.6, CMP-4.3, CMP-5.1, CMP-6.6,
-  CMP-8.1, CMP-9.3 and ECO-107 of standard 1.9
+  CMP-6.9, CMP-7.1, CMP-8.1, CMP-9.3 and ECO-107 of standard 1.9
   (<https://github.com/Daldek/Nogat/blob/std-1.9/standards/COMPUTATIONS.md>); [ADR-0005](0005-coupler.md),
   [ADR-0007](0007-land-cover-classes.md), [ADR-0008](0008-land-cover-options-of-model-build.md)
 
@@ -697,6 +697,39 @@ no oracle their status is `unreferenced`, so `checked_inputs` adds the `info` no
   (`--hyetograph`) is not recorded. `formula_versions` is outside the canonical result,
   so the reference corpus does not change.
 - **Kartograf's soil groups** enter nothing: Kartograf reports no versions yet.
+
+#### Mutation testing (C3b-5)
+
+- **mutmut (CMP-7.1).** `[tool.mutmut]` of `pyproject.toml` (mutmut 3) mutates the three
+  Tier A modules, `model/scs.py`, `coupling/laws.py` and `coupling/scheme.py`, and runs
+  their `formula` tests (`tests/unit/test_formulas_scs.py`,
+  `tests/unit/test_formulas_coupling.py`) with the profile `gate`; a run takes about a
+  minute. mutmut 3 mutates only the bodies of functions: the specs, their constants and
+  ranges included, are checked by their reference cases, oracles and `spec_problems`,
+  not by mutants. The oracles of the limits and the residuals of the conservation laws
+  are test code that only `assert_limits` and `assert_properties` run, so
+  `# pragma: no mutate start` … `end` leaves them out with that reason; the
+  preconditions and the applicability constraint, which `validate` runs, are mutated.
+- **The first run** (2026-12-13) left 23 of 492 mutants alive. Nine died to new tests: a
+  curve number refused for its overflow without NumPy's overflow warning; the bound
+  0.062 D of `free_weir_tested_depth` walked over three areas, at the bound and the next
+  float64 above it, and no notice where the head reaches the surface; the three bounds
+  of `normal_water` (h A and the sum of the inflows at the smallest normal number, and
+  water that just suffices) and just below them. Two went with dead code: the
+  `divide="ignore"` of `finite_retention`, whose physical range refuses CN = 0 first.
+  Twelve are equivalent and their lines carry `# pragma: no mutate` with the reason: a
+  bound where both sides give the same number (the spill and the weir at h2 = h1, a dry
+  cell, Villemonte's factor at h2 = 0, the two branches of the orifice at 0.01 m within
+  an ulp, the share at h A = W ΣQ, a zero discharge times the share), and the notices of
+  the three specs that state no applicability range, always empty like the default.
+- **The run of the result:** 467 mutants (112, 291 and 64), all killed; 15 annotations
+  (2, 11 and 2); a score of 100 % for each module. `scripts/mutation_scores.py` prints
+  that summary per module (a timeout counts as killed), exits 1 on a surviving mutant,
+  and with `--write` records the scores in `tests/fixtures/formulas/mutation-scores.json`,
+  which `docs/FORMULAS.md` shows.
+- **The workflow (CMP-6.9).** `.github/workflows/formulas.yml`, nightly (02:00 UTC) and on
+  demand, runs the formula tests with the profiles `ci` and `nightly`, then the mutation
+  run with its summary, and fails on a surviving mutant; the gate runs none of it.
 
 ## Consequences
 

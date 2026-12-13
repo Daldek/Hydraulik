@@ -64,6 +64,8 @@ uv run pytest                      # tests without live (default)
 uv run pytest -m live              # tests that use the real engines
 uv run scripts/generate_errors.py  # regenerate src/hydraulik/_errors.py
 uv run scripts/generate_formulas.py   # docs/FORMULAS.md, formulas/*.toml, _formula_constants.py
+uv run mutmut run                  # mutation testing of the Tier A formulas (CMP-7.1), not in the gate
+uv run scripts/mutation_scores.py --write   # its summary, exit 1 on a survivor; the scores for FORMULAS.md
 uv run hydraulik commands guide --format agents > AGENTS.md   # and llms.txt
 uv run python -m tests.contract.test_reference_corpus ["<group> <verb>"]   # record the corpus
 ```
@@ -145,12 +147,10 @@ libraries, all optional.
   (`cli/messages.py`); other messages stay English.
 - AGI-8.2: `commands guide --inject` rewrites the named file in place (temporary
   file and `os.replace` in its directory); it is not a DEV §19 write.
-- CMP §1 to §9 (`computes: true`): the reference corpus (CMP-2.9), the Tier A specs, the
-  Tier B tables and the delegated entries exist; until step C3b-5 of
-  `docs/plans/2026-12-13-hydraulik-0.2.0.md` there is no mutation testing (CMP-6.9,
-  CMP-8.3); until C4, CMP-2.4 and CMP-2.5 do not hold for the class tables, the per-cell
-  values, the thresholds and the 1 cm branch of the exchange law, whose specs are
-  `unreferenced`.
+- CMP §1 to §9 (`computes: true`): until step C4 of
+  `docs/plans/2026-12-13-hydraulik-0.2.0.md`, CMP-2.4 and CMP-2.5 do not hold for the
+  class tables, the per-cell values, the thresholds and the 1 cm branch of the exchange
+  law, whose specs are `unreferenced` until the author sets their values.
 - DEV-19.21: the engine files keep the engines' names (`sfincs.inp` and the files it
   names, `sfincs_map.nc`, `sfincs_his.nc`, `sfincs.log`, `network.inp`, `network.rpt`),
   not `hydraulik_<content>_…`; the exception is asked for in

@@ -124,6 +124,9 @@ def _finite_volumes(x: Values) -> bool:
     return all(math.isfinite(value) for value in _volumes(x).values())
 
 
+# pragma: no mutate start, test code: the residuals of the conservation laws and the
+# oracle of the spec's limits (CMP-6.2, CMP-6.5), run only by the tests; their
+# mutants change the checks, not the formula
 def _network_gets_the_surface_water(x: Values, out: Values) -> float:
     """Return (lateral - inflow) dt_c - V over the larger, which must vanish."""
     interval = x.real("interval_s")
@@ -174,6 +177,7 @@ def _interval_oracle(run: Callable[..., Values]) -> None:
         )
 
 
+# pragma: no mutate end
 INTERVAL: Final = FormulaSpec(
     name="coupling_interval",
     title="Volumes of one node in one interval of the explicit coupling of SFINCS and "
@@ -453,7 +457,7 @@ def interval_volumes(
         out.real("taken_m3"),
         out.real("returned_m3"),
         out.real("lateral_inflow_m3s"),
-        notices,
+        notices,  # pragma: no mutate: the spec has no applicability range: always ()
     )
 
 

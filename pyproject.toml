@@ -181,3 +181,19 @@ source = ["hydraulik"]
 
 [tool.coverage.report]
 fail_under = 80
+
+[tool.mutmut]
+# Mutation testing of the Tier A formula modules (Nogat CMP-7.1), nightly and on demand
+# (.github/workflows/formulas.yml), never in the gate: their `formula` tests, with the
+# Hypothesis profile `gate`. scripts/mutation_scores.py summarises the run. A line whose
+# mutants no test can tell apart carries `# pragma: no mutate` with the reason.
+source_paths = ["src"]
+only_mutate = [
+    "src/hydraulik/model/scs.py",
+    "src/hydraulik/coupling/laws.py",
+    "src/hydraulik/coupling/scheme.py",
+]
+pytest_add_cli_args_test_selection = [
+    "tests/unit/test_formulas_scs.py",
+    "tests/unit/test_formulas_coupling.py",
+]
