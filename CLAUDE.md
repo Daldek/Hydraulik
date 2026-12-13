@@ -6,7 +6,8 @@ Hydraulik builds SFINCS flood models from terrain, land cover, design rain and
 boundaries (`hydraulik-boundary/1`, a contract it owns: `docs/BOUNDARY.md`), runs the
 external SFINCS engine, optionally couples it with an EPA SWMM sewer network, and
 writes, runs and reads D-Flow FM 2D models (a library, for Koga). Profile: `tool` (DEV
-§1), registry status `research`. Overview: [README.md](README.md).
+§1), registry status `research`, `computes: true` (CMP). Standard: Nogat 1.9
+(`std-1.9`), copied in `schemas/nogat/`. Overview: [README.md](README.md).
 
 SFINCS (GPL-3.0 source, Deltares Freeware binaries and image), D-Flow FM (AGPL-3.0,
 built by the user with the recipe in `_data/dflowfm`), `hydromt_sfincs` (GPL-3.0) and
@@ -110,10 +111,6 @@ libraries, all optional.
 - DEV-3.1: `main` is not yet the default branch on GitHub (author's setting).
 - DEV-13.7: `SECURITY.md` exists; private vulnerability reporting is a GitHub
   setting for the author.
-- ERR-3, AGI-4.1: the copies in `schemas/nogat/` come from Nogat commit `cc656e7`,
-  the draft then called standard 2.1 and published as 1.0, not from a tag; the
-  current standard is `std-1.9`, whose registry, result and catalog schemas differ
-  (`docs/PROGRESS.md`, Open questions).
 - AGI §5, §6: not applicable, the registry declares no MCP server and no REST API.
 - DOC-4.2: the command index of AGENTS.md points to `commands schema` for each
   command, not to a page of a generated reference.

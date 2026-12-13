@@ -314,12 +314,6 @@ a Python string that holds backslashes.
   `feature/sfincs-swmm` into `develop` (2026-12-10, plan in
   [docs/plans/2026-10-25-merge-into-develop.md](plans/2026-10-25-merge-into-develop.md))
   and the tag `v0.1.0` (2026-12-12).
-- The copies of the Nogat standard in `schemas/nogat/` are from Nogat `cc656e7`, the
-  draft published as standard 1.0, not from a tag (ERR-3). Standard 1.9 (`std-1.9`,
-  2026-12-13) has the same error codes with wider meanings, `computation_version` in the
-  result envelope and `effects`, `check` and `rest` in the catalog. Copying it means
-  `uv run scripts/generate_errors.py` and the contract tests against the new schemas;
-  not done.
 - Koga H0 (2026-12-10), for the author:
   1. Run the two live tests on a machine with the engines: `pytest -m live
      tests/integration/test_boundary_sfincs_live.py` (SFINCS v2.4.1) and

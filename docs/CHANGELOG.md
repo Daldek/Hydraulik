@@ -4,6 +4,15 @@ All notable changes to Hydraulik are recorded here. The format follows
 [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) and the project
 follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- The copies in `schemas/nogat/` come from the tag `std-1.9` of Nogat (standard 1.9)
+  and include `command-list-1.schema.json`; `hydraulik._errors` is regenerated:
+  `STANDARD_VERSION` is `1.9` and `not_found`, `conflict` and `forbidden` have the
+  registry's wider meanings, with the same codes (ERR-3, AGI-4.1).
+
 ## [0.1.0] - 2026-12-12
 
 The first release of Hydraulik, an individual release by Nogat REL-2.1: SFINCS models
