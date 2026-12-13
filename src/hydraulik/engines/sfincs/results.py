@@ -48,10 +48,10 @@ from hydraulik.exceptions import (
     NotFoundError,
     UnsupportedError,
 )
+from hydraulik.flags import Flag, balance_flag, rain_flag, time_flag
 from hydraulik.terrain.grid import write_grid_raster
 
 __all__ = [
-    "BALANCE_WARNING_PERCENT",
     "EXPORT_VARIABLES",
     "DepthStatistics",
     "MapRun",
@@ -64,9 +64,6 @@ __all__ = [
     "surface_balance",
     "write_stations_csv",
 ]
-
-BALANCE_WARNING_PERCENT: Final = 1.0
-"""Residual [percent of the rain] above which the balance is flagged (spec 6)."""
 
 _RAIN_KEYS: Final = ("precipfile", "amprfile", "netamprfile", "spwfile")
 """The keys of the ``inp`` variable that name a source of rain."""
@@ -479,6 +476,10 @@ class SurfaceBalance:
         forced run; ``rain_mismatch`` (rain differs from the file by more than the
         threshold), ``time_mismatch`` (the last depth map is not at the end of the
         run), ``no_rain_output`` (a run with rain whose map has no accumulated rain).
+        The thresholds are the specs ``balance_residual``, ``rain_check`` and
+        ``time_check`` (:mod:`hydraulik.flags`).
+    notices : tuple of dict
+        ``unreferenced_formula`` of each threshold that was applied.
     """
 
     rain_m3: float
@@ -490,6 +491,7 @@ class SurfaceBalance:
     forcing: tuple[str, ...]
     expected_rain_m3: float | None
     flags: tuple[str, ...]
+    notices: tuple[dict[str, Any], ...] = ()
 
     @property
     def flagged(self) -> bool:
@@ -512,8 +514,8 @@ def surface_balance(
     Returns
     -------
     SurfaceBalance
-        The volumes, the residual and the flags (see :class:`SurfaceBalance`). A run
-        without rain books none.
+        The volumes, the residual, the flags and the notices of their thresholds (see
+        :class:`SurfaceBalance`). A run without rain books none.
     """
     area = run.cell_area_m2
     inside = run.active
@@ -541,20 +543,23 @@ def surface_balance(
         else expected_rain_mm / 1000.0 * float(inside.sum()) * area
     )
     flags: list[str] = []
+    notices: list[dict[str, Any]] = []
     rain_output = bool(np.isfinite(run.rain_m[inside]).any())
     if run.rain_input and not rain_output:
         flags.append("no_rain_output")  # storecumprcp was off: nothing to book
     elif run.rain_input:
+        checks: list[Flag] = []
         if rain > 0.0 and not forcing:
-            if not open_boundary and abs(percent) > BALANCE_WARNING_PERCENT:
-                flags.append("balance_residual")
-            if open_boundary and percent < -BALANCE_WARNING_PERCENT:
-                flags.append("balance_gain")
-        limit = BALANCE_WARNING_PERCENT / 100.0 * (expected or 0.0)
-        if expected and abs(rain - expected) > limit:
-            flags.append("rain_mismatch")
-    if math.isfinite(run.end_time_s) and abs(run.depth_time_s - run.end_time_s) > 1.0:
-        flags.append("time_mismatch")
+            checks.append(balance_flag(percent, "yes" if open_boundary else "no"))
+        if expected:
+            checks.append(rain_flag(rain, expected))
+        for check in checks:
+            notices.extend(check.notices)
+            flags.extend(() if check.flag == "none" else (check.flag,))
+    if math.isfinite(run.end_time_s) and math.isfinite(run.depth_time_s):
+        offset = time_flag(run.depth_time_s, run.end_time_s)
+        notices.extend(offset.notices)
+        flags.extend(() if offset.flag == "none" else (offset.flag,))
     return SurfaceBalance(
         rain_m3=rain,
         infiltration_m3=infiltration,
@@ -565,6 +570,7 @@ def surface_balance(
         forcing=forcing,
         expected_rain_m3=expected,
         flags=tuple(flags),
+        notices=tuple(notices),
     )
 
 

@@ -89,6 +89,8 @@ src/hydraulik/
   data/                                    Kartograf CLI, Obserwator PMAXTP, Hydrolog rain
   terrain/, model/                         DEM and land cover to model files
   model/scs.py                             SCS retention and curve number (specs)
+  model/landcover.py                       land cover to n and CN (unreferenced specs)
+  flags.py                                 thresholds that flag a result (unreferenced)
   schemas/                                 JSON Schemas of the result documents
 tests/{unit,integration,contract,fixtures}
 ```
@@ -132,11 +134,11 @@ libraries, all optional.
 - AGI-8.2: `commands guide --inject` rewrites the named file in place (temporary
   file and `os.replace` in its directory); it is not a DEV §19 write.
 - CMP §1 to §9 (`computes: true`), until steps C3b and C4 of
-  `docs/plans/2026-12-13-hydraulik-0.2.0.md`: no Tier B tables (`TierBSpec`), no specs
-  with status `unreferenced` (class tables, per-cell values, thresholds), no `Delegated`
-  entries and no mutation testing (CMP-1.2, CMP-2.2, CMP-5.1, CMP-6.9, CMP-8.3);
-  CMP-2.4 and CMP-2.5 for the class tables, the thresholds and the 1 cm branch of the
-  exchange law until C4; no reference corpus (CMP-2.9) until step C2 merges.
+  `docs/plans/2026-12-13-hydraulik-0.2.0.md`: no Tier B tables (`TierBSpec`), no
+  `Delegated` entries and no mutation testing (CMP-1.2, CMP-2.2, CMP-6.9, CMP-8.3);
+  CMP-2.4 and CMP-2.5 for the class tables, the per-cell values, the thresholds and the
+  1 cm branch of the exchange law, whose specs are `unreferenced` until C4; no reference
+  corpus (CMP-2.9) until step C2 merges.
 - DEV-20.9, DEV-20.10: `model build` drops the lines G and SG of its GUGiK and
   SoilGrids inputs (`docs/PROGRESS.md`, Next 10).
 - DEV-19.21: the engine files keep the engines' names (`sfincs.inp` and the files it

@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from hydraulik import check_command, run_command, run_network
+from hydraulik._formula_versions import recording
 from hydraulik.cli import main
 from hydraulik.engines.swmm.network import SwmmSettings, read_network_table, write_inp
 from hydraulik.engines.swmm.run import SwmmSummary
@@ -61,7 +62,8 @@ def test_a_continuity_error_above_five_percent_is_a_warning_with_the_value(
 
     monkeypatch.setattr("hydraulik.operations.swmm.run_swmm", fake_run)
 
-    document = run_network(inp=inp, output_dir=tmp_path / "o")
+    with recording() as used:
+        document = run_network(inp=inp, output_dir=tmp_path / "o")
 
     found = [n for n in document.notices if n["code"] == "continuity_error"]
     assert bool(found) is warned
@@ -70,6 +72,12 @@ def test_a_continuity_error_above_five_percent_is_a_warning_with_the_value(
         assert f"{error_percent:.2f} %" in found[0]["message"]
         assert "network.rpt" in found[0]["message"]
     assert document.to_dict()["totals"]["continuity_error_percent"] == error_percent
+    # the threshold is the author's: its notice on every run (Nogat CMP-5.1)
+    (unreferenced,) = (
+        n for n in document.notices if n["code"] == "unreferenced_formula"
+    )
+    assert unreferenced["details"]["formula"] == "continuity_check"
+    assert used == {"continuity_check": 1}
 
 
 def test_exactly_one_of_the_two_sources_is_required(tmp_path: Path, inp: Path) -> None:

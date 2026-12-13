@@ -450,6 +450,63 @@ CMP-3.5); every envelope, and the tags of the GeoTIFFs Hydraulik writes (Q7), ca
   the mutation run; the mutation scores in `docs/FORMULAS.md` (CMP-6.9, CMP-7.1,
   CMP-8.3).
 
+#### C3b-3: the specs with status `unreferenced` (2026-12-13)
+
+Fifteen specs, all at `formula_version` 1, declare the class tables, the values of the
+cells and the thresholds of the inventory. Their constants are the values of 0.2.0, each
+with the record that holds it (ADR-0005, ADR-0007, ADR-0008, `docs/LAND_COVER.md`, open)
+or README 7.1 of the feasibility test (`author-provided`), marked provisional until C4;
+no result changes but for the notices and `formula_versions`. With no reference case and
+no oracle their status is `unreferenced`, so `checked_inputs` adds the `info` notice
+`unreferenced_formula` (CMP-5.1) and `checked_outputs` records the version:
+
+| Spec | Module, function | Constants | Its notice reaches |
+|---|---|---|---|
+| `land_class_values` | `model/landcover.py`, `class_values` | the bounds of a table: n 0.001 to 1, CN 30 ([TR-55] table 2-2c, footnote 4) to 100 | `model build` with `--landcover` |
+| `bdot10k_land_class` | `model/landcover.py`, `land_class_of` | – (`mapping.csv`) | the same |
+| `painting_subdivision` | `model/landcover.py`, `subdivision` | `painting_cell` 1 m, `max_subdivision` 10 | the same |
+| `road_buffer` | `model/landcover.py`, `road_buffer_m` | `default_width` 5 m | the same, with a road |
+| `landcover_manning_n` | `model/landcover.py`, `cell_manning_n` | – | the same |
+| `landcover_curve_number` | `model/landcover.py`, `cell_curve_number` | – ([TR-55] figure 2-3) | the same, with a soil group |
+| `building_raise` | `model/landcover.py`, `raised_elevation` | `building_share` 0.5 | the same |
+| `unclassified_land` | `model/landcover.py`, `unclassified_land` | `unclassified_limit` 1 % | the same |
+| `exchange_oscillation` | `coupling/diagnostics.py`, `exchange_oscillation` | `noise_floor` 1e-6 m3/s, `sign_change_limit` 20 | `model couple` |
+| `numerical_spike` | `coupling/diagnostics.py`, `numerical_spike` | `hold` 10 s, `spike_tolerance` 0.05 m | `model couple` |
+| `sustained_spill` | `coupling/diagnostics.py`, `sustained_spill` | `spill_floor` 1e-9 m3/s, `min_spell` 10 s, `min_volume` 1 m3, `lone_interval` 1 s | `model couple` |
+| `balance_residual` | `flags.py`, `balance_flag` | `residual_limit` 1 % | `model run`, `results read`, `model couple` (a run with rain, not forced at its boundary) |
+| `rain_check` | `flags.py`, `rain_flag` | `rain_tolerance` 0.01 | the same, when the precipitation file is known |
+| `time_check` | `flags.py`, `time_flag` | `time_tolerance` 1 s | `model run`, `results read`, `model couple` |
+| `continuity_check` | `flags.py`, `continuity_flag` | `continuity_limit` 5 % | `swmm run`, `model couple` |
+
+- **The class tables stay data files** (CMP-2.5): `classes.csv` and `mapping.csv` are
+  the tables of `land_class_values` and `bdot10k_land_class`, whose inputs are the class
+  and the soil group, or the layer and the attribute value (`any` for a layer without
+  one). The painter takes every value from them that a `--classes` file does not
+  replace (`ClassTable.replaced`); `model/classes.py` keeps its own check of a table and
+  reads its bounds from `_formula_constants`, since `model build --check` must not import
+  NumPy (C3a: the check stays until C4, reason `invalid_classes_table`).
+- **The values of the cells** are computed as before, in the same order of operations:
+  the area-weighted n with the roofs where the buildings are raised, the composite CN
+  for the soil group of the cell, the buffer of the roads (a width that BDOT10k leaves
+  empty, at zero or below is a gap), the painting grid and the raise of the cells half or
+  more under roofs, now `_raise_buildings` through `raised_elevation`.
+- **The thresholds** moved out of the code that reports them: `BALANCE_WARNING_PERCENT`
+  (both), `OSCILLATION_FLIPS`, `CONTINUITY_WARNING_PERCENT`, `DEFAULT_HOLD_S`,
+  `DEFAULT_SPIKE_TOLERANCE_M`, `BUILDING_SHARE`, `DEFAULT_ROAD_WIDTH_M`,
+  `CoupledBalance.flagged`, `held_maximum`, `is_numerical_spike`, `sign_flips` and the
+  job's `hold_s` are gone. The worker computes the three diagnostics inside its
+  `recording()`, hands the nodes whose exchange oscillates to the parent in
+  `coupling.json` (`exchange_oscillation`) and the notices with the coupler's.
+- **Once per run.** A spec evaluated per row of the mapping, per class, per tile or per
+  node gives one notice: `merged_notices` of `_formulas.py` keeps the first per formula,
+  code and subject. A threshold that is not applied gives none: no road, no soil group, a
+  run without rain or forced at its boundary, an unknown precipitation file.
+- **Homogeneous by declaration.** The reference module's `spec_problems` asks a
+  reference case of a unit-specific spec, which an `unreferenced` one cannot have; each
+  spec declares the scaling that holds, or none, where its inputs have no unit (a class, a
+  percent) or its verdict compares an input with a constant in its units; the limits
+  check each class limit at the bound and the next float beyond.
+
 ## Consequences
 
 - The specs of C3 rest on the open sources of the constants table; nothing in it relies on

@@ -9,6 +9,13 @@ follows [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - `develop` carries the development version `0.2.0.dev0` (Nogat REL-1.1).
+- The class tables, the values of the cells and the thresholds are Tier A specs with
+  the status `unreferenced` until the author sets their values
+  ([ADR-0021](decisions/0021-formulas-and-reference-corpus.md), Nogat CMP-5.1): the
+  result of `model build` with `--landcover`, of `model run`, `results read` and
+  `model couple` (the flags of the balance, the diagnostics of the nodes) and of `swmm
+  run` (the continuity error) carries the `info` notice `unreferenced_formula` once per
+  formula it depends on, and `formula_versions` lists those formulas. No value changes.
 
 ### Added
 

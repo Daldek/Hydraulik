@@ -100,6 +100,7 @@ SUMMARY: dict[str, Any] = {
             },
         }
     ],
+    "exchange_oscillation": [],
     "swmm": {
         "duration_s": 7200.0,
         "external_inflow_m3": 15.0,
@@ -389,16 +390,45 @@ def test_oscillation_a_spike_a_cut_and_a_bad_continuity_error_are_reported(
 ) -> None:
     node = worker.summary["nodes"][0]
     node.update(sign_flips=30, numerical_spike=True, capped_steps=4)
+    worker.summary["exchange_oscillation"] = ["J1"]  # the worker's verdict
     worker.summary["swmm"]["continuity_error_percent"] = 7.5
 
     document = couple(model, network, tmp_path / "coupled")
 
-    codes = [n["code"] for n in document.notices]
+    codes = [n["code"] for n in document.notices if n["code"] != "unreferenced_formula"]
     assert codes == [
         "continuity_error",
         "exchange_oscillation",
         "numerical_spike",
         "exchange_capped",
+    ]
+
+
+def test_the_thresholds_of_the_parent_give_their_notice_once_each(
+    tmp_path: Path, model: Path, network: Path, worker: Worker
+) -> None:
+    worker.summary["notices"] = [  # what the worker gives of its diagnostics
+        {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "message": "numerical_spike: ...",
+            "details": {"formula": "numerical_spike", "formula_version": 1},
+        }
+    ]
+
+    document = couple(model, network, tmp_path / "coupled")
+
+    formulas = [
+        n["details"]["formula"]
+        for n in document.notices
+        if n["code"] == "unreferenced_formula"
+    ]
+    assert formulas == [
+        "numerical_spike",
+        "balance_residual",
+        "rain_check",
+        "time_check",
+        "continuity_check",
     ]
 
 

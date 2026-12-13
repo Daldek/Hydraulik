@@ -46,7 +46,12 @@ from hydraulik.engines.sfincs.model import (
 )
 from hydraulik.exceptions import InputDataError, InvalidInputError
 from hydraulik.model.classes import HSG_LETTERS, load_classes
-from hydraulik.model.landcover import BUILDING_SHARE, LandCoverResult, build_landcover
+from hydraulik.model.landcover import (
+    RAISE,
+    LandCoverResult,
+    build_landcover,
+    raised_elevation,
+)
 from hydraulik.model.options import (
     CURVE_NUMBER_RASTER,
     DEFAULT_MANNING,
@@ -424,21 +429,26 @@ def _raise_buildings(
     active: Bool,
     landcover: LandCoverResult,
     raise_m: float,
-    notices: list[dict[str, str]],
+    notices: list[dict[str, Any]],
 ) -> tuple[Float, dict[str, Any]]:
-    """Raise the cells that are mostly under roofs and describe what was done."""
-    roofs = active & (landcover.building_fraction >= BUILDING_SHARE)
-    count = int(roofs.sum())
+    """Raise the cells that are mostly under roofs (``building_raise``) and say so."""
+    raised = raised_elevation(
+        elevation[active], landcover.building_fraction[active], raise_m
+    )
+    share_of_cell = RAISE.constant("building_share")
+    count = raised.roof_cells
     report: dict[str, Any] = {
         "cells": count,
-        "share": BUILDING_SHARE,
+        "share": share_of_cell,
         "raise_m": raise_m,
     }
     if count == 0:
+        notices.extend(raised.notices)
         return elevation, report
-    share = f"{100.0 * BUILDING_SHARE:g} %"
+    share = f"{100.0 * share_of_cell:g} %"
     if raise_m > 0.0:
-        elevation = np.where(roofs, elevation + raise_m, elevation)
+        elevation = elevation.copy()
+        elevation[active] = raised.raised_elevation_m
         message = (
             f"{count} cells are {share} or more under roofs: raised by {raise_m:g} m, "
             "the water runs round them"
@@ -449,6 +459,7 @@ def _raise_buildings(
             "that the water crosses (--building-raise-m 0)"
         )
     notices.append(notice("info", "landcover_buildings", message))
+    notices.extend(raised.notices)
     return elevation, report
 
 

@@ -376,6 +376,9 @@ def test_a_curve_number_or_a_retention_raster_gives_the_scs_storage(
         25400.0 / 304.8, rel=1e-4
     )
     assert "scsfile" in read_inp(tmp_path / "m2")
+    # no class table, cell value or threshold of the land cover in these results
+    for document in (by_cn, by_s):
+        assert "unreferenced_formula" not in [n["code"] for n in document.notices]
 
 
 def test_cells_without_a_curve_number_are_a_warning_and_get_no_infiltration(

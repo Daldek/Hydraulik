@@ -12,6 +12,7 @@ pytest.importorskip("pyswmm")
 pytest.importorskip("netCDF4")
 
 from hydraulik.coupling.coupler import CouplerSettings, ExchangeNode  # noqa: E402
+from hydraulik.coupling.diagnostics import OSCILLATION, SPIKE, SPILL  # noqa: E402
 from hydraulik.coupling.laws import AVAILABLE_WATER, LAW, RELAXATION  # noqa: E402
 from hydraulik.coupling.process import run_worker  # noqa: E402
 from hydraulik.coupling.scheme import INTERVAL  # noqa: E402
@@ -98,10 +99,18 @@ def test_a_pipe_that_is_too_small_floods_and_the_water_is_booked_on_both_sides(
     assert abs(swmm["continuity_error_percent"]) < 1.0
     assert (stage / "network.rpt").is_file()
     assert summary["outside"] == [] and node["name"] == "J1"
+    diagnostics = (SPIKE, SPILL, OSCILLATION)
     assert summary["formula_versions"] == {  # the parent records them (CMP-2.8)
         spec.name: spec.formula_version
-        for spec in (LAW, RELAXATION, AVAILABLE_WATER, INTERVAL)
+        for spec in (LAW, RELAXATION, AVAILABLE_WATER, INTERVAL, *diagnostics)
     }
+    # the thresholds of the diagnostics are the author's: one notice each (CMP-5.1)
+    unreferenced = [
+        n["details"]["formula"]
+        for n in summary["notices"]
+        if n["code"] == "unreferenced_formula"
+    ]
+    assert unreferenced == [spec.name for spec in diagnostics]
 
 
 def test_the_series_has_a_row_for_every_interval_and_node(stage: Path) -> None:

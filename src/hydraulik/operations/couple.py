@@ -57,7 +57,6 @@ from hydraulik.operations._support import (
     unknown_inflow_node,
     write_attribution,
 )
-from hydraulik.operations.swmm import CONTINUITY_WARNING_PERCENT
 from hydraulik.output import Writer, plan_directory
 from hydraulik.settings import load_settings
 
@@ -77,9 +76,6 @@ and surveyed rims differ by centimetres to decimetres)."""
 
 DEFAULT_COORDINATOR_RELAXATION: Final = 0.1
 """Under-relaxation of the coordinator mode (README 3.9 of the feasibility test)."""
-
-OSCILLATION_FLIPS: Final = 20
-"""More sign changes than this of the exchange of one node are called an oscillation."""
 
 _PACKAGES = ("numpy", "netCDF4", "pyswmm")
 Mode = Literal["swmm_flooding", "coordinator"]
@@ -347,9 +343,15 @@ def _prepare(
 
 
 def _notices(
-    job: _Job, summary: dict[str, Any], balance: dict[str, Any]
+    job: _Job,
+    summary: dict[str, Any],
+    balance: dict[str, Any],
+    formulas: list[dict[str, Any]],
 ) -> list[dict[str, str]]:
-    """Return the notices of a finished run."""
+    """Return the notices of a finished run; add those of its specs to ``formulas``."""
+    from hydraulik.coupling.diagnostics import OSCILLATION, SPIKE
+    from hydraulik.flags import CONTINUITY, continuity_flag
+
     found: list[dict[str, str]] = []
     percent = balance["total_error_percent"]
     messages = {
@@ -393,26 +395,27 @@ def _notices(
         )
     swmm = summary["swmm"]
     error = swmm["continuity_error_percent"]
-    if abs(error) > CONTINUITY_WARNING_PERCENT:
+    continuity = continuity_flag(error)
+    formulas.extend(continuity.notices)
+    if continuity.flag == "continuity_error":
         found.append(
             notice(
                 "warning",
                 "continuity_error",
                 f"SWMM's flow routing continuity error is {error:.2f} %, above "
-                f"{CONTINUITY_WARNING_PERCENT:g} %: read {REPORT_NAME} before using "
-                "the result",
+                f"{CONTINUITY.constant('continuity_limit'):g} %: read {REPORT_NAME} "
+                "before using the result",
             )
         )
-    swinging = [
-        n["name"] for n in summary["nodes"] if n["sign_flips"] > OSCILLATION_FLIPS
-    ]
+    swinging = summary["exchange_oscillation"]
     if swinging:
+        limit = OSCILLATION.constant("sign_change_limit")
         found.append(
             notice(
                 "warning",
                 "exchange_oscillation",
-                f"the exchange changes direction more than {OSCILLATION_FLIPS} times "
-                f"at {', '.join(swinging[:5])}: a limit cycle; shorten "
+                f"the exchange changes direction more than {limit:g} times at "
+                f"{', '.join(swinging[:5])}: a limit cycle; shorten "
                 "--exchange-interval-s or lower --relaxation",
             )
         )
@@ -423,8 +426,9 @@ def _notices(
                 "warning",
                 "numerical_spike",
                 f"the head at {', '.join(spiking[:5])} has a spike above the head held "
-                "for 10 s: SWMM makes such spikes at the onset of pressurised "
-                "flow; use held_max_head_m of the node, not max_head_m",
+                f"for {SPIKE.constant('hold'):g} s: SWMM makes such spikes at the "
+                "onset of pressurised flow; use held_max_head_m of the node, not "
+                "max_head_m",
             )
         )
     capped = [n["name"] for n in summary["nodes"] if n["capped_steps"] > 0]
@@ -497,13 +501,15 @@ def _document(
     elapsed_s: float,
 ) -> CoupleDocument:
     """Read the map of the run, book the water and build the result document."""
-    from hydraulik.coupling.balance import BALANCE_WARNING_PERCENT, coupled_balance
+    from hydraulik._formulas import merged_notices
+    from hydraulik.coupling.balance import coupled_balance
     from hydraulik.engines.sfincs.results import (
         depth_statistics,
         read_map,
         read_stations,
         surface_balance,
     )
+    from hydraulik.flags import balance_flag
     from hydraulik.operations._results import (
         DEFAULT_THRESHOLDS_M,
         describe_depth,
@@ -536,14 +542,15 @@ def _document(
         network_inflow_m3=summary["network_inflow_m3"],
     )
     flags = [f for f in surface.flags if f not in ("balance_residual", "balance_gain")]
-    percent = coupled.total_error_percent
+    formulas = list(surface.notices)
     # A run forced at its boundary (msk = 2 cells, a srcfile) takes or gives water
     # that the map does not hold, so its residual is no check of the coupling.
-    checked = not surface.forcing
-    if checked and not surface.open_boundary and abs(percent) > BALANCE_WARNING_PERCENT:
-        flags.append("balance_residual")
-    if checked and surface.open_boundary and percent < -BALANCE_WARNING_PERCENT:
-        flags.append("balance_gain")
+    if not surface.forcing:
+        residual = balance_flag(
+            coupled.total_error_percent, "yes" if surface.open_boundary else "no"
+        )
+        formulas.extend(residual.notices)
+        flags.extend(() if residual.flag == "none" else (residual.flag,))
     balance = {
         **dataclasses.asdict(coupled),
         "open_boundary": surface.open_boundary,
@@ -610,8 +617,9 @@ def _document(
         elapsed_s=elapsed_s,
         files=[],
     )
-    document.notices.extend(_notices(job, summary, balance))
+    document.notices.extend(_notices(job, summary, balance, formulas))
     document.notices.extend(summary.get("notices", []))
+    document.notices.extend(merged_notices(formulas))
     return document
 
 

@@ -253,5 +253,9 @@ def test_the_cli_prints_the_envelope_of_a_read_and_of_an_export_plan(
         200.0,
     )
     assert any(n["code"] == "balance_residual" for n in read["notices"])
+    unreferenced = [n for n in read["notices"] if n["code"] == "unreferenced_formula"]
+    assert [n["details"]["formula"] for n in unreferenced][:1] == ["balance_residual"]
+    assert read["formula_versions"]["balance_residual"] == 1
+    assert "formula_versions" not in plan  # an export plan applies no threshold
     assert code == 0 and plan["check"] is True
     assert plan["result"]["schema"] == "hydraulik-plan/1" and not target.exists()
