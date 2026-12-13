@@ -313,6 +313,33 @@ def test_a_hydrolog_document_is_converted_as_it_is(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
+    ("kind", "options"),
+    [
+        ("block", {"total_mm": 30.0}),
+        ("triangular", {"total_mm": 30.0, "peak_position": 0.4}),
+        ("beta", {"total_mm": 30.0, "alpha": 2.0, "beta": 5.0}),
+        (
+            "euler_ii",
+            {"pmaxtp": str(FIXTURES / "pmaxtp_fetch.json"), "probability_percent": 10},
+        ),
+    ],
+)
+def test_the_envelope_passes_on_the_version_hydrolog_reports_for_its_hyetograph(
+    tmp_path: Path, kind: str, options: dict[str, Any]
+) -> None:
+    document = run_command(
+        "rainfall build",
+        hyetograph_type=kind,
+        duration_min=60.0,
+        timestep_min=15.0,
+        output=str(tmp_path / "rain.csv"),
+        **options,
+    )
+
+    assert document.formula_versions == {f"hydrolog.{kind}_hyetograph": 1}
+
+
+@pytest.mark.parametrize(
     "extra",
     [
         {"hyetograph_type": "block"},

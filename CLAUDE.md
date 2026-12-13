@@ -145,8 +145,8 @@ libraries, all optional.
 - CMP §1 to §9 (`computes: true`): the reference corpus (CMP-2.9) and the Tier A specs
   exist; until step C3b of `docs/plans/2026-12-13-hydraulik-0.2.0.md` there are no
   Tier B tables (`TierBSpec`), no specs with status `unreferenced` (class tables,
-  per-cell values, thresholds), no `Delegated` entries and no mutation testing (CMP-1.2,
-  CMP-2.2, CMP-5.1, CMP-6.9, CMP-8.3); until C4, CMP-2.4 and CMP-2.5 do not hold for the
+  per-cell values, thresholds) and no mutation testing (CMP-2.2, CMP-5.1,
+  CMP-6.9, CMP-8.3); until C4, CMP-2.4 and CMP-2.5 do not hold for the
   class tables, the thresholds and the 1 cm branch of the exchange law.
 - DEV-19.21: the engine files keep the engines' names (`sfincs.inp` and the files it
   names, `sfincs_map.nc`, `sfincs_his.nc`, `sfincs.log`, `network.inp`, `network.rpt`),
