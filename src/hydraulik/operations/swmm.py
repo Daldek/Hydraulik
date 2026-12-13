@@ -156,9 +156,10 @@ def _prepare(
         raise unknown_inflow_node(
             inflow_node, [j.name for j in table.junctions], junctions_only=True
         )
-    end_s = hydrograph.times_s[-1] + 60.0 * (
-        DEFAULT_RECESSION_MIN if recession_min is None else recession_min
-    )
+    from hydraulik.nogat_formulas import convert  # NumPy: only when a run is planned
+
+    recession = DEFAULT_RECESSION_MIN if recession_min is None else recession_min
+    end_s = hydrograph.times_s[-1] + convert(recession, "min", "s")
     duration_s = max(1, math.ceil(end_s))
     settings = SwmmSettings(
         float(duration_s),

@@ -132,9 +132,10 @@ libraries, all optional.
 - AGI-8.2: `commands guide --inject` rewrites the named file in place (temporary
   file and `os.replace` in its directory); it is not a DEV §19 write.
 - CMP §1 to §9 (`computes: true`), until steps C3b and C4 of
-  `docs/plans/2026-12-13-hydraulik-0.2.0.md`: no Tier B tables (`TierBSpec`), no specs
-  with status `unreferenced` (class tables, per-cell values, thresholds), no `Delegated`
-  entries and no mutation testing (CMP-1.2, CMP-2.2, CMP-5.1, CMP-6.9, CMP-8.3);
+  `docs/plans/2026-12-13-hydraulik-0.2.0.md`: no Tier B tables (`TierBSpec`) of the units,
+  `qext`, precipitation, the rain table, hydrographs and PMAXTP, no specs with status
+  `unreferenced` (class tables, per-cell values, thresholds), no `Delegated` entries and
+  no mutation testing (CMP-1.2, CMP-2.2, CMP-5.1, CMP-6.9, CMP-8.3);
   CMP-2.4 and CMP-2.5 for the class tables, the thresholds and the 1 cm branch of the
   exchange law until C4; no reference corpus (CMP-2.9) until step C2 merges.
 - DEV-20.9, DEV-20.10: `model build` drops the lines G and SG of its GUGiK and
