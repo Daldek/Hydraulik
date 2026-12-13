@@ -17,12 +17,13 @@ from hydraulik.attribution import (
 from hydraulik.documents import ModelDocument, PlanDocument
 from hydraulik.exceptions import NotFoundError
 from hydraulik.model.classes import HSG_LETTERS, load_classes
-from hydraulik.model.options import BuildOptions
+from hydraulik.model.options import OLD_RASTER_NAMES, BuildOptions
 from hydraulik.operations._support import (
     attribution_names,
     extra_blocker,
     file_dicts,
     missing_extras,
+    old_name_notices,
     refuse_option,
     require_extras,
     write_attribution,
@@ -536,8 +537,8 @@ def build_model(
     landcover : path-like or None, optional
         BDOT10k GeoPackage (``terrain download`` writes it to ``landcover/``): Manning
         ``n`` and, with a soil group, the curve number are made from its classes
-        (``docs/LAND_COVER.md``) and written as ``manning.tif`` and
-        ``curve_number.tif``. Excludes ``manning`` and ``manning_raster``.
+        (``docs/LAND_COVER.md``) and written as ``hydraulik_manning.tif`` and
+        ``hydraulik_curve-number.tif``. Excludes ``manning`` and ``manning_raster``.
     hsg : path-like or None, optional
         Raster of hydrologic soil groups (uint8: 1 A to 4 D, 0 no data; the nearest
         cell is taken). Needs ``landcover`` and ``rain``; excludes
@@ -565,10 +566,11 @@ def build_model(
     ModelDocument or PlanDocument
         ``hydraulik-model/1`` with the grid, the inputs that were used and the files,
         or the ``hydraulik-plan/1`` of ``check``. The notices name the defaults that
-        were applied and the gaps that were found. The attribution of the rain, of
-        every boundary and of the other inputs (the ``ATTRIBUTION.txt`` beside each
-        file, the tags ``attribution`` and ``terms_notice`` of a raster) goes into
-        ``ATTRIBUTION.txt`` and the document.
+        were applied, the gaps that were found and a raster left under its old name
+        (``old_file_name``). The attribution of the rain, of every boundary and of the
+        other inputs (the ``ATTRIBUTION.txt`` beside each file, the tags
+        ``attribution`` and ``terms_notice`` of a raster) goes into ``ATTRIBUTION.txt``
+        and the document.
 
     Raises
     ------
@@ -673,6 +675,7 @@ required
     document = ModelDocument(**built.report, files=file_dicts(records))
     document.attribute(attribution)
     document.notices.extend(built.notices)
+    document.notices.extend(old_name_notices(plan.directory, OLD_RASTER_NAMES, names))
     return document
 
 

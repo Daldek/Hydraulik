@@ -6,7 +6,7 @@ import importlib.metadata
 import importlib.util
 import os
 import shutil
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Final
 
@@ -15,6 +15,7 @@ from hydraulik.attribution import (
     Attribution,
     read_attribution_file,
 )
+from hydraulik.documents import notice
 from hydraulik.exceptions import InvalidInputError, MissingDependencyError
 from hydraulik.output import STAGING_DIR, FileRecord, Writer
 
@@ -27,6 +28,7 @@ __all__ = [
     "extra_version",
     "file_dicts",
     "missing_extras",
+    "old_name_notices",
     "refuse_option",
     "require_extras",
     "stage_model",
@@ -136,6 +138,42 @@ def require_extras(*modules: str) -> None:
 def file_dicts(records: Iterable[FileRecord]) -> list[dict[str, object]]:
     """Return the ``files[]`` entries of the written files (DEV-19.19)."""
     return [record.to_dict() for record in records]
+
+
+def old_name_notices(
+    directory: Path, renamed: Mapping[str, str], written: Iterable[str]
+) -> list[dict[str, str]]:
+    """Return an ``info`` notice for each file of the directory left under an old name.
+
+    The writer never deletes anything (Nogat DEV §19), so a file that an earlier
+    version wrote under its old name stays beside the one written under the new name;
+    the notice keeps a script that still reads the old name from taking it unknowingly.
+
+    Parameters
+    ----------
+    directory : Path
+        The output directory, after the commit.
+    renamed : mapping of str to str
+        Old name to new name of the files the command writes.
+    written : iterable of str
+        The names this run wrote.
+
+    Returns
+    -------
+    list of dict
+        One ``old_file_name`` notice per old file beside its newly written successor.
+    """
+    names = set(written)
+    return [
+        notice(
+            "info",
+            "old_file_name",
+            f"{old} in {directory} was left as it was: it is the name before 0.2.0 "
+            f"of {new}, which this run wrote",
+        )
+        for old, new in renamed.items()
+        if new in names and (directory / old).is_file()
+    ]
 
 
 def refuse_option(

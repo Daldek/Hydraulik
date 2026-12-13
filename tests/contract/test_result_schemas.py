@@ -57,10 +57,20 @@ def test_every_result_schema_of_the_catalog_has_a_file_or_is_vendored() -> None:
         assert schema in vendored or schema.replace("/", "-") in _names(), schema
 
 
-def test_config_document_validates() -> None:
-    Draft202012Validator(_schema("hydraulik-config-1")).validate(
-        show_config().to_dict()
-    )
+@pytest.mark.parametrize("exists", [False, True])
+def test_config_document_validates(
+    exists: bool, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = tmp_path / "models"
+    if exists:
+        (root / "kamiennik").mkdir(parents=True)
+        (root / "kamiennik" / "sfincs.inp").write_text("tref = 0\n", encoding="utf-8")
+    monkeypatch.setenv("HYDRAULIK_ROOT", str(root))
+
+    document = show_config().to_dict()
+
+    Draft202012Validator(_schema("hydraulik-config-1")).validate(document)
+    assert document["store"]["exists"] is exists
 
 
 @pytest.mark.parametrize("fmt", ["agents", "llms", "agents-md-block"])

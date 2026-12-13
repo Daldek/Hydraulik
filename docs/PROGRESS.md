@@ -13,7 +13,7 @@ dynamic. The release branch, with the two default changes of 2026-12-12, was mer
 |---|---|---|
 | Tooling: uv, gate, CI, live workflow, Dependabot | done | `scripts/gate.sh`, `.github/` |
 | Extraction note and plan | done | `docs/plans/2026-10-24-sfincs-swmm-*.md`; the plan is approved (delegated, 2026-10-24) |
-| Error registry, settings, plain output writer | done | `_errors.py`, `settings.py`, `output.py`; [ADR-0001](decisions/0001-plain-output-only.md) |
+| Error registry, settings, plain output writer | done | `_errors.py`, `settings.py`, `output.py`; [ADR-0001](decisions/0001-plain-output-only.md); since 0.2.0 the settings `data_dir` and `root` and the models root as `store` of `config show`, which no command writes to on its own ([ADR-0020](decisions/0020-models-root.md)); `nogat doctor` takes its `models` row from Hydraulik |
 | Command catalog, envelope, CLI, AGENTS.md, llms.txt, schemas | done | `commands list\|schema\|guide`, `config show` |
 | Exchange law, diagnostics, balance (`coupling/`) | done | pure functions from the experiment |
 | SWMM network table, INP writer and reader, report parser | done | [ADR-0002](decisions/0002-swmm-network-input.md); runs on the real SWMM in `tests/integration` |
@@ -38,6 +38,7 @@ dynamic. The release branch, with the two default changes of 2026-12-12, was mer
 | Koga H0 (Nogat plan `2026-12-09-koga`): `hydraulik-boundary/1`, its adapters, SFINCS `bnd`/`bzs`/`bca`/`src`/`dis`, the D-Flow FM engine | done, SFINCS boundaries not run | branch `feat/boundary-dflowfm`, merged into `develop` on 2026-12-10, released in 0.1.0. [ADR-0013](decisions/0013-hydraulik-boundary-contract.md) to [ADR-0016](decisions/0016-dflowfm-model-files.md), [`docs/BOUNDARY.md`](BOUNDARY.md). The contract with its adapters and `hydraulik.testing`; `boundary build` and `boundary read`; `model build --boundary`, `--water-level-edge`, `--datum-name`, `--datum-epoch`, `--start`, `--stop` with `--rain` optional, the forced balance in `results read` and `model couple`; D-Flow FM in `engines check` with the recipe in the package; `hydraulik.engines.dflowfm` (`write_model`, `run_model`, `read_results`) in the extra `dflowfm`; one boundary file builds both toy models (`tests/integration/test_boundary_toy_models.py`). The recipe built the D-Flow FM image and `test_dflowfm_live.py` passes on it (2026-12-11); no SFINCS on this machine, so `test_boundary_sfincs_live.py` has never run (Open questions) |
 | D-Flow FM mesh of a domain with islands and refinement zones (`engines/dflowfm/{domain,mesh}.py`) | done | [ADR-0017](decisions/0017-dflowfm-mesh-holes-and-zones.md), for variant B of the Szczecin Lagoon trial (2026-12-11); branch `feature/dflowfm-mesh-holes`, merged into `develop` with the author's approval. `DflowfmInputs.holes` and `refinement_zones` (`RefinementZone`), `read_domain` and `read_refinement_zones`; faces stay when their centre lies in the water; `MeshSummary.closed_loops` and `detached_faces`. Unit tests on synthetic lakes; `tests/integration/test_dflowfm_live.py` runs a slanted bay with an island and a refined channel on DIMRset_2027.01 (D-Flow FM opened 38 cells of the sea line, `write_model` counted 40 edges) |
 | D-Flow FM gaps found by the Szczecin Lagoon trials ([ADR-0018](decisions/0018-dflowfm-models-after-the-lagoon-trials.md)) | done | branch `feature/dflowfm-model-gaps` (night work of 2026-12-11, merged into `develop` with the author's approval). Closed loops come back as the faces they enclose and a mesh above cos phi 0.5 is refused (`mesh_not_orthogonal`; on DIMRset_2027.01 the merged face stopped the run, the restored faces ran); `initial_water_level_m` (`WaterLevIni`); `discharge_edges` (`dischargebnd` across a line; live: 445,035 m3 entered in 6 h against 444,988 m3 of the river); `DflowfmInputs.attribution`; `[Lateral]` without `name` (no warning left about the ext); `describe_boundary` takes a path. Not done: a ready-made mesh ([ADR-0017](decisions/0017-dflowfm-mesh-holes-and-zones.md) option E, open question 7) |
+| Formulas under Nogat CMP, step C1 of the 0.2.0 plan: the inventory | done | [ADR-0021](decisions/0021-formulas-and-reference-corpus.md) (2026-12-13): every function that returns a quantity in one class (own Tier A or Tier B, another Nogat project's formula, delegated library or engine), the plan's table corrected (the coupling scheme `coupler.couple` is Tier A, Kartograf's soil groups are another project's formula), and every constant of an own Tier A formula checked against open sources. C3 specifies the SCS retention, the exchange law, the relaxation, the limit to the available water and the coupling scheme; the class tables, the per-cell values, the thresholds and the 1 cm branch of the orifice law wait for C4. The corpus (C2) and the specs (C3) are not built yet |
 | Weekly live workflow for the library tests | planned | Next 6; [ADR-0005](decisions/0005-coupler.md) is written |
 | Phase 2 items that need the author | blocked | see Open questions |
 
@@ -73,8 +74,9 @@ a Python string that holds backslashes.
 4. **`model build`, step two: wire the land cover in**: done ([ADR-0008](decisions/0008-land-cover-options-of-model-build.md)). The options
    `landcover`, `hsg`, `default_hsg`, `classes` and `building_raise_m` are in
    `BuildOptions`, the catalog (English and Polish texts, rules, an example), the schema
-   (`landcover` key, `infiltration.hsg`) and the README; `manning.tif` and
-   `curve_number.tif` are written beside the model. Checked by hand on the real data of
+   (`landcover` key, `infiltration.hsg`) and the README; `hydraulik_manning.tif` and
+   `hydraulik_curve-number.tif` (named so since 0.2.0, ADR-0008 erratum 1) are written
+   beside the model. Checked by hand on the real data of
    the proof of concept (read only: `~/hydraulik-work/poznan_rataje_poc/data`, a 1 km
    square of Poznan at 10 m, group C, 40 mm in 2 h: 1.7 s to build, infiltration 66 %
    of the rain, balance residual -0.003 %; group D, 100 mm in 1 h, buildings raised by
@@ -287,6 +289,10 @@ a Python string that holds backslashes.
   default follow the recipe, or the unit come from the banner of the executable?
 - Provisional thresholds: the sustained-spill volume (1 m3) and the spike tolerance
   (0.05 m, hold time 10 s) are still open in the experiment's README 7.1.
+- The orifice law of the exchange is linear under a level difference of 1 cm
+  (`ORIFICE_LINEAR_BELOW_M`), a choice of the feasibility test that no open source confirms
+  ([ADR-0021](decisions/0021-formulas-and-reference-corpus.md)): keep 1 cm as your value, or choose another? Until you answer, it waits
+  for C4 with the thresholds, a CMP-2.4 deviation.
 - The Hydrolog hand-off ([ADR-0009](decisions/0009-network-inflow-of-model-couple.md)) has five questions for the author:
   1. Answered by Koga H0 ([ADR-0014](decisions/0014-sfincs-boundaries.md)): a discharge of `hydraulik-boundary/1` enters the
      SFINCS surface at its place (`sfincs.src`, `sfincs.dis`); `boundary build
@@ -359,6 +365,10 @@ Author's decisions of 2026-11-09 unless noted.
   SFINCS”): [ADR-0019](decisions/0019-sfincs-only-own-build.md). No image, no downloaded binary, no `docker pull` hint; the recipe
   `build-sfincs.sh` ships in the package. It also answers the earlier question whether
   CI may pull `deltares/sfincs-cpu`: no, a live workflow builds SFINCS with the recipe.
+- **A models root, never written on its own** (plan `2026-12-13-hydraulik-0.2.0`, answer
+  B1, `hydraulik-config/1` kept): [ADR-0020](decisions/0020-models-root.md). `HYDRAULIK_ROOT`, `[hydraulik] root`, default
+  `<data_dir>/models`; `config show` reports it as `store`; `--output-dir` stays required,
+  no `--root`, no marker.
 - **Road data source in the README.** BDOT10k of GUGiK, not OpenStreetMap (Hydraulik
   reads no OpenStreetMap data): done on 2026-11-09 (`d9d8536`).
 - **The integration plan and the SWMM coupling.** The coordinator, the author's delegate,

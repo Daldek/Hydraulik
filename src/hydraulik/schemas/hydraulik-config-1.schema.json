@@ -31,6 +31,18 @@
       }
     },
     "credentials": {"type": "array", "maxItems": 0},
-    "store": {"type": "null"}
+    "store": {
+      "description": "The models root (ADR-0020), in the form of DEV-18.6; no command writes there on its own.",
+      "type": "object",
+      "required": ["root", "source", "name", "exists", "size_bytes"],
+      "additionalProperties": false,
+      "properties": {
+        "root": {"type": "string"},
+        "source": {"enum": ["default", "env", "file"]},
+        "name": {"type": ["string", "null"], "description": "The variable (env) or the table (file); null for the default."},
+        "exists": {"type": "boolean"},
+        "size_bytes": {"type": ["integer", "null"], "minimum": 0, "description": "Bytes below the root, a hard-linked file counted once; null while the root is missing."}
+      }
+    }
   }
 }
