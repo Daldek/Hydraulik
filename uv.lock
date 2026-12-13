@@ -690,6 +690,7 @@ dev = [
     { name = "pytest" },
     { name = "pytest-cov" },
     { name = "ruff" },
+    { name = "szkarpawa" },
     { name = "types-jsonschema" },
 ]
 
@@ -735,6 +736,7 @@ dev = [
     { name = "pytest", specifier = ">=8.0" },
     { name = "pytest-cov", specifier = ">=5.0" },
     { name = "ruff", specifier = ">=0.6" },
+    { name = "szkarpawa", git = "https://github.com/Daldek/Szkarpawa?tag=v0.4.0" },
     { name = "types-jsonschema" },
 ]
 

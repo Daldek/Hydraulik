@@ -55,6 +55,20 @@ follows [Semantic Versioning](https://semver.org/).
 - `hydraulik-terrain/1` has the optional fields `attribution` and `terms_notice`: the
   lines that Kartograf wrote into the `ATTRIBUTION.txt` of each product directory, merged
   (AGI-4.1; the version stays `/1`).
+- The reference corpus (Nogat CMP-2.9, ECO-107): `tests/reference/` holds 94 recorded
+  cases of the ten commands that compute (`terrain download` 7, `rainfall build` 15,
+  `boundary build` 14, `boundary read` 6, `model build` 17, `model run` 7, `model
+  couple` 6, `results read` 5, `results export` 8, `swmm run` 9), each with its inputs
+  and its canonical result or error, and the gate checks them with Szkarpawa's
+  `testing.corpus` through an adapter of the catalog (`tests/reference_tool.py`,
+  `tests/contract/test_reference_corpus.py`). The canonical form leaves out the lines of
+  DEV §20, the texts of a plan and the wall time; the cases run on the fake engines, the
+  recorded PMAXTP answer and a fixed clock. From now on a change of a result raises the
+  command's `computation_version` and records it again in the same commit. The coupled
+  runs of `model couple` and a `model run` on SFINCS v2.4.1 form a live corpus,
+  `tests/reference_live/`, run by hand with `pytest -m live`.
+- Szkarpawa v0.4.0 is a development dependency, pinned by its tag (REL-5.1), for the
+  corpus helper.
 
 ### Changed
 
