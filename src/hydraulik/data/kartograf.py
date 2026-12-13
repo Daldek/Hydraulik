@@ -72,7 +72,7 @@ _INCOMPATIBLE_HINT: Final = (
 
 @dataclass(frozen=True)
 class Source:
-    """Who publishes the data of a product and under what terms.
+    """Who publishes the data of a product, under what terms, and with which line.
 
     Attributes
     ----------
@@ -80,31 +80,22 @@ class Source:
         Short name of the organisation.
     licence : str
         Licence identifier, as Kartograf names it (``kartograf <group> list-sources``).
-    attribution : str
-        The text to print with the data.
+    line : str
+        The code of the provider's line of Nogat DEV §20 (``G`` of GUGiK, ``SG`` of
+        ISRIC SoilGrids), which Kartograf writes into the ``ATTRIBUTION.txt`` of the
+        directory of the product.
     url : str
         Where the terms are.
     """
 
     provider: str
     licence: str
-    attribution: str
+    line: str
     url: str
 
 
-_GUGIK = Source(
-    "GUGiK",
-    "PL-PGiK-40a",
-    "Dane: Główny Urząd Geodezji i Kartografii (www.geoportal.gov.pl), "
-    "art. 40a ust. 2 pkt 1 ustawy Prawo geodezyjne i kartograficzne",
-    "https://www.geoportal.gov.pl",
-)
-_ISRIC = Source(
-    "ISRIC",
-    "CC-BY-4.0",
-    "SoilGrids - ISRIC World Soil Information, CC BY 4.0",
-    "https://www.isric.org/explore/soilgrids",
-)
+_GUGIK = Source("GUGiK", "PL-PGiK-40a", "G", "https://www.geoportal.gov.pl")
+_ISRIC = Source("ISRIC", "CC-BY-4.0", "SG", "https://www.isric.org/explore/soilgrids")
 
 
 @dataclass(frozen=True)
@@ -123,7 +114,7 @@ class Recipe:
     summary : str
         What the call fetches, for the plan.
     source : Source
-        Provider and terms of the data.
+        Provider, terms and line of Nogat DEV §20 of the data.
     """
 
     product: str

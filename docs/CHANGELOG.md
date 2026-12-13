@@ -42,6 +42,19 @@ follows [Semantic Versioning](https://semver.org/).
   DEV-18.7). `hydraulik-config/1` keeps its number: `store` widens from `null` to the
   object. No command writes to the root on its own: `--output-dir` stays required, and
   the usage guide shows `-o "$(hydraulik config show --json | jq -r .result.store.root)/<name>"`.
+- `model build` carries on the lines of Nogat DEV §20 of all its inputs: the
+  `ATTRIBUTION.txt` beside each path input (every `--dem`, `--geometry`,
+  `--manning-raster`, `--curve-number-raster`, `--retention-mm-raster`, `--landcover`,
+  `--hsg`, `--outlet`, `--water-level-edge`, `--observation-points`) and the GeoTIFF tags
+  `attribution` and `terms_notice` of a raster join those of the rain table and the
+  boundary files in the model's `ATTRIBUTION.txt` and result. A model of the data of
+  `terrain download` carries G (GUGiK) and SG (ISRIC SoilGrids), and `model run`, `model
+  couple` and `results` carry them on (DEV-20.9, DEV-20.10;
+  [ADR-0012](decisions/0012-provider-attribution.md), amendment of 2026-12-13). A raster
+  you derived without copying its `ATTRIBUTION.txt` carries no lines.
+- `hydraulik-terrain/1` has the optional fields `attribution` and `terms_notice`: the
+  lines that Kartograf wrote into the `ATTRIBUTION.txt` of each product directory, merged
+  (AGI-4.1; the version stays `/1`).
 
 ### Changed
 
@@ -87,6 +100,18 @@ follows [Semantic Versioning](https://semver.org/).
   `docs/LAND_COVER.md`; each option is one sentence with its unit; the rules keep what no
   option says. `commands schema --command 'model build' --json` prints about 17,600
   characters instead of 23,064 (AGI-1.5).
+- `hydraulik.attribution` takes every line from the whole table of Nogat DEV §20 of
+  standard 1.9, copied byte for byte into `hydraulik/_data/provider_lines.json` (24 rows
+  and the terms lines RD, RH, RK, RE, RW; DEV-20.4). Merged lines follow the order of the
+  table, a line of a provider it does not hold after them; the lines of one row whose
+  only values are products, years and days (G, Z, W, MM, RC, VZ, GU) become one line, so
+  one G names „NMT, BDOT10k” with the years and days of both; an old CP „Dane ČHMÚ
+  zostały przetworzone (…)” becomes the canonical CP, and an L of standards 1.2 to 1.5
+  keeps the place of L as it was read.
+- `sources[].attribution` of `hydraulik-terrain/1` takes a new value: the product's line
+  of DEV §20 (G or SG) as Kartograf wrote it, instead of Hydraulik's own text (ECO-085).
+  The notice `attribution` of `terrain download` („plain files carry no licence sidecar
+  …”) is gone.
 
 ### Removed
 

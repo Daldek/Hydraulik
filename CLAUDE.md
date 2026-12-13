@@ -127,8 +127,6 @@ libraries, all optional.
 - CMP §1 to §9 (`computes: true`): no formula specs, `docs/FORMULAS.md`, copy of
   `nogat_formulas.py` and `card-1`, `formula_versions` or reference corpus (CMP-2.9);
   every command declares `computation_version` 1 by hand (`docs/PROGRESS.md`).
-- DEV-20.9, DEV-20.10: `model build` drops the lines G and SG of its GUGiK and
-  SoilGrids inputs (`docs/PROGRESS.md`, Next 10).
 - DEV-19.21: the engine files keep the engines' names (`sfincs.inp` and the files it
   names, `sfincs_map.nc`, `sfincs_his.nc`, `sfincs.log`, `network.inp`, `network.rpt`),
   not `hydraulik_<content>_…`; the exception is asked for in

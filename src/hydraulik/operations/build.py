@@ -7,7 +7,13 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
-from hydraulik.attribution import ATTRIBUTION_NAME, Attribution, read_csv_attribution
+from hydraulik.attribution import (
+    ATTRIBUTION_NAME,
+    Attribution,
+    read_attribution_file,
+    read_csv_attribution,
+    read_raster_attribution,
+)
 from hydraulik.documents import ModelDocument, PlanDocument
 from hydraulik.exceptions import NotFoundError
 from hydraulik.model.classes import HSG_LETTERS, load_classes
@@ -389,6 +395,46 @@ def _read_boundaries(options: BuildOptions) -> tuple[BoundaryFile, ...]:
     return files
 
 
+def _input_attribution(options: BuildOptions, *, tags: bool) -> Attribution:
+    """Return the lines of Nogat DEV §20 that the path inputs carry (DEV-20.6).
+
+    The ``ATTRIBUTION.txt`` beside each input, where a plain write of Kartograf
+    leaves the lines of its data (G of GUGiK, SG of ISRIC SoilGrids), each directory
+    read once, and, with ``tags``, the GeoTIFF tags ``attribution`` and
+    ``terms_notice`` of each raster; in the order of the options.
+    """
+    rasters = {
+        *options.dem,
+        options.manning_raster,
+        options.curve_number_raster,
+        options.retention_mm_raster,
+        options.hsg,
+    }
+    inputs = (
+        *options.dem,
+        options.geometry,
+        options.manning_raster,
+        options.curve_number_raster,
+        options.retention_mm_raster,
+        options.landcover,
+        options.hsg,
+        options.outlet,
+        options.water_level_edge,
+        options.observation_points,
+    )
+    parts: list[Attribution] = []
+    read: set[Path] = set()
+    for path in inputs:
+        if path is None:
+            continue
+        if path.absolute().parent not in read:
+            read.add(path.absolute().parent)
+            parts.append(read_attribution_file(path.parent))
+        if tags and path in rasters:
+            parts.append(read_raster_attribution(path))
+    return Attribution.of(*parts)
+
+
 def build_model(
     *,
     dem: Sequence[str | os.PathLike[str]],
@@ -521,8 +567,10 @@ def build_model(
         ``hydraulik-model/1`` with the grid, the inputs that were used and the files,
         or the ``hydraulik-plan/1`` of ``check``. The notices name the defaults that
         were applied, the gaps that were found and a raster left under its old name
-        (``old_file_name``). The attribution of the rain and of every boundary goes
-        into ``ATTRIBUTION.txt`` and the document.
+        (``old_file_name``). The attribution of the rain, of every boundary and of the
+        other inputs (the ``ATTRIBUTION.txt`` beside each file, the tags
+        ``attribution`` and ``terms_notice`` of a raster) goes into ``ATTRIBUTION.txt``
+        and the document.
 
     Raises
     ------
@@ -605,6 +653,7 @@ required
     attribution = Attribution.of(
         read_csv_attribution(options.rain) if options.rain else Attribution(),
         *(item.boundary.attribution for item in files),
+        _input_attribution(options, tags="rasterio" not in missing),
     )
     names = options.planned_names(roles) + attribution_names(attribution, output_dir)
     plan = plan_directory(output_dir, names, force=force, merged=(ATTRIBUTION_NAME,))
