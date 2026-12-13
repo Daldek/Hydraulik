@@ -6,25 +6,6 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-### Changed
-
-- `develop` carries the development version `0.2.0.dev0` (Nogat REL-1.1).
-- The class tables, the values of the cells and the thresholds are Tier A specs with
-  the status `unreferenced` until the author sets their values
-  ([ADR-0021](decisions/0021-formulas-and-reference-corpus.md), Nogat CMP-5.1): the
-  result of `model build` with `--landcover`, of `model run`, `results read` and
-  `model couple` (the flags of the balance, the diagnostics of the nodes) and of `swmm
-  run` (the continuity error) carries the `info` notice `unreferenced_formula` once per
-  formula it depends on, and `formula_versions` lists those formulas. No value changes.
-- The notices `unreferenced_formula` change the canonical results of the reference
-  corpus (CMP-2.9), so five `computation_version`s rise: `model build` to 3 (its three
-  cases with `--landcover` carry the notices, and the check rasters
-  `hydraulik_manning.tif` and `hydraulik_curve-number.tif` differ in their tag
-  `formula_versions`; the values of `sfincs.man` and `sfincs.scs` keep their bits),
-  `model couple` to 3 (the five coupled runs of the live corpus carry the notices of the
-  diagnostics and the flags), and `model run`, `results read` and `swmm run` to 2 (the
-  notices of the balance, rain, time and continuity checks).
-
 ### Added
 
 - Every command declares its `computation_version`, 1 for all of them but `model build`
@@ -147,6 +128,22 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- `develop` carries the development version `0.2.0.dev0` (Nogat REL-1.1).
+- The class tables, the values of the cells and the thresholds are Tier A specs with
+  the status `unreferenced` until the author sets their values
+  ([ADR-0021](decisions/0021-formulas-and-reference-corpus.md), Nogat CMP-5.1): the
+  result of `model build` with `--landcover`, of `model run`, `results read` and
+  `model couple` (the flags of the balance, the diagnostics of the nodes) and of `swmm
+  run` (the continuity error) carries the `info` notice `unreferenced_formula` once per
+  formula it depends on, and `formula_versions` lists those formulas. No value changes.
+- The notices `unreferenced_formula` change the canonical results of the reference
+  corpus (CMP-2.9), so five `computation_version`s rise: `model build` to 3 (its three
+  cases with `--landcover` carry the notices, and the check rasters
+  `hydraulik_manning.tif` and `hydraulik_curve-number.tif` differ in their tag
+  `formula_versions`; the values of `sfincs.man` and `sfincs.scs` keep their bits),
+  `model couple` to 3 (the five coupled runs of the live corpus carry the notices of the
+  diagnostics and the flags), and `model run`, `results read` and `swmm run` to 2 (the
+  notices of the balance, rain, time and continuity checks).
 - The sums of the balances are exact (`math.fsum`, Nogat CMP-3.6): the totals of a
   coupled run over its nodes, the three residuals of the coupled balance, the residual of
   the surface balance, the outfall flow and the stored volume of the SWMM network and the
