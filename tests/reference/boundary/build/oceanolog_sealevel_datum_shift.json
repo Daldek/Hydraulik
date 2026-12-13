@@ -1,0 +1,46 @@
+{
+ "schema": "oceanolog-sealevel-datum/1",
+ "station": "CMEMS-WarnemuendeTG",
+ "dataset": "xx.cmems.tide_gauge_hourly",
+ "first_time": "2023-10-01T00:00:00Z",
+ "last_time": "2023-11-30T23:00:00Z",
+ "series_datum": "BSCD2000(DHHN2016)",
+ "datum": "PNP Warnemünde (NHN - 4.979 m)",
+ "datum_rule": "shift",
+ "first_year": null,
+ "last_year": null,
+ "years_used": [],
+ "years_left_out": [],
+ "mean_sea_level_m": null,
+ "shift_m": 4.979,
+ "hours": 1464,
+ "hours_with_value": 1464,
+ "months": [
+  {
+   "year": 2023,
+   "month": 10,
+   "days": 31,
+   "days_with_mean": 31,
+   "mean_m": 5.272741935483872
+  },
+  {
+   "year": 2023,
+   "month": 11,
+   "days": 30,
+   "days_with_mean": 30,
+   "mean_m": 5.199527777777777
+  }
+ ],
+ "years": [
+  {
+   "year": 2023,
+   "months_with_mean": 2,
+   "mean_m": null,
+   "hours_with_value": 1464,
+   "max_m": 6.48,
+   "max_time": "2023-10-20T22:00:00Z",
+   "min_m": 3.59,
+   "min_time": "2023-11-23T06:00:00Z"
+  }
+ ]
+}
