@@ -7,8 +7,10 @@ into ``schemas/nogat/``; the docstring of each formula's function names its spec
 holds no digit (CMP-2.7); the tests of the formulas carry the marker ``formula`` and
 compare numbers with explicit tolerances (CMP-6.8). ``tests/unit/test_formulas_*.py``
 hold each spec's generated and reference-case tests and its ``spec_problems``. Each
-Tier B row (``tier_b()``, CMP-2.2) names a function that exists, and the names of the
-specs and the rows are unique, since they key ``_formula_constants``.
+computation delegated to a library or an engine (``DELEGATED``, CMP-1.2) names a smoke
+test that exists. Each Tier B row (``tier_b()``, CMP-2.2) names a function that exists,
+and the names of the specs and the rows are unique, since they key
+``_formula_constants``.
 """
 
 import ast
@@ -22,8 +24,9 @@ from typing import Any
 
 import pytest
 
-from hydraulik._formulas import specs, tier_b
+from hydraulik._formulas import DELEGATED, specs, tier_b
 from hydraulik.nogat_formulas import (
+    Delegated,
     FormulaSpec,
     TierBSpec,
     card,
@@ -122,3 +125,26 @@ def test_the_tests_named_after_the_formulas_carry_the_marker() -> None:
 )
 def test_the_tests_of_a_formula_state_their_tolerances(path: Path) -> None:
     assert tolerance_problems(path.read_text(encoding="utf-8"), str(path)) == []
+
+
+def _defines(path: Path, names: list[str]) -> bool:
+    """Return whether ``path`` defines the nested classes and functions ``names``."""
+    body: list[ast.stmt] = ast.parse(path.read_text(encoding="utf-8"), str(path)).body
+    for name in names:
+        found = [
+            node
+            for node in body
+            if isinstance(node, ast.FunctionDef | ast.ClassDef) and node.name == name
+        ]
+        if not found:
+            return False
+        body = found[0].body
+    return True
+
+
+@pytest.mark.parametrize("delegated", DELEGATED, ids=lambda delegated: delegated.name)
+def test_a_delegated_computation_names_its_smoke_test(delegated: Delegated) -> None:
+    path, *names = delegated.test.split("::")
+
+    assert names
+    assert _defines(ROOT / path, names)

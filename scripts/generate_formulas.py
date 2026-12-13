@@ -25,6 +25,7 @@ Usage::
 
 import argparse
 import importlib
+import importlib.util
 import json
 import subprocess
 import sys
@@ -43,14 +44,20 @@ def _module(name: str) -> ModuleType:
     """Return ``hydraulik.<name>``, imported without the package's ``__init__``.
 
     ``import hydraulik`` loads the catalog, which reads the constants this script
-    writes (``_formula_constants.py``); the formula modules do not, so under a bare
-    package the script runs where that file is missing or behind the specs. Where
-    the package is imported already (the contract test), it is used as it is.
+    writes (``_formula_constants.py``) when it is imported; the formula modules read
+    none then, so under a bare package the script runs where that file is behind the
+    specs. The bare package has the spec of ``src/hydraulik``, unexecuted, so the
+    package data (``importlib.resources``) can be read. Where the package is imported
+    already (the contract test), it is used as it is.
     """
     if "hydraulik" not in sys.modules:
-        package = ModuleType("hydraulik")
-        package.__path__ = [str(MODULE.parent)]
-        sys.modules["hydraulik"] = package
+        found = importlib.util.spec_from_file_location(
+            "hydraulik",
+            MODULE.parent / "__init__.py",
+            submodule_search_locations=[str(MODULE.parent)],
+        )
+        assert found is not None
+        sys.modules["hydraulik"] = importlib.util.module_from_spec(found)
     return importlib.import_module(f"hydraulik.{name}")
 
 

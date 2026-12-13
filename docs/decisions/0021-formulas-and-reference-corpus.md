@@ -545,8 +545,10 @@ CMP-3.5); every envelope, and the tags of the GeoTIFFs Hydraulik writes (Q7), ca
   `boundary/netcdf.py` reads its CF factors from the units table, and its row is in
   `engines/dflowfm/layout.py` beside the other CF reader, since the generator imports
   the formula modules without the package's `__init__` and `boundary/netcdf.py` imports
-  `hydraulik.__version__`. `_formulas.specs()` takes a module without `SPECS` as one
-  without Tier A formulas.
+  `hydraulik.__version__`. That bare package now has the spec of `src/hydraulik`
+  (unexecuted), so a formula module that reads package data on import
+  (`attribution.py`, through `engines/sfincs/model.py`) imports under it.
+  `_formulas.specs()` takes a module without `SPECS` as one without Tier A formulas.
 - **Parts moved into functions of their own (CMP-1.1).** The inflow of a SWMM stride is
   `engines/swmm/run.py` `stride_inflow_m3s` (`run_swmm` calls it); the step of a rain
   table in seconds is `RainTable.step_s` (`model/build.py` calls it in place of
@@ -564,6 +566,40 @@ CMP-3.5); every envelope, and the tags of the GeoTIFFs Hydraulik writes (Q7), ca
 - **Contract test.** `tests/contract/test_formulas.py` checks that the function of each
   Tier B row exists and that the names of the specs and the rows are unique, since they
   key `_formula_constants`.
+- **Corpus.** The reference corpus and the live corpus (SFINCS v2.4.1) pass unchanged
+  after the merge with C3a and C3b-4: no canonical result moved beyond the corpus's
+  1e-12, so no `computation_version` rises.
+
+#### The delegated computations and Hydrolog's versions (C3b-4)
+
+- **`DELEGATED`** in `src/hydraulik/_formulas.py` (CMP-1.2), shown by the generator in
+  the section „Delegated computations” of `docs/FORMULAS.md`. Each entry names the
+  library or engine, the range Hydraulik declares and the version `uv.lock` holds (with
+  the GDAL, PROJ, netCDF-C or SWMM its wheel bundles), one smoke case with a known answer
+  and the test that holds it:
+  - the engines: SFINCS v2.4.1 of the recipe (the two halves of the chain test's
+    catchment infiltrate by the SCS equation of their curve numbers, a live test), SWMM
+    of pyswmm (the continuity of the chain network, a run of the real engine without the
+    network) and D-Flow FM DIMRset_2027.01 (the volume a discharge boundary lets into a
+    closed bay is the river's volume, a live test);
+  - the libraries, each with an offline test in `tests/unit/test_delegated.py`: GDAL
+    through rasterio (the average resampling of a 2 × 2 block is its mean), pyproj (Web
+    Mercator's closed form of IOGP Guidance Note 7-2 and the false easting of EPSG:2180
+    on its central meridian), Shapely and GeoPandas (the exact areas of two squares in
+    EPSG:2180, their intersection and their union), MeshKernel (the 6 faces, 12 nodes
+    and 17 edges of a base mesh of 3 × 2 cells), HYDROLIB-core (an MDU's values read
+    back) and netCDF4 (values read back bit for bit, and the fill value).
+  A contract test checks that each entry's test exists.
+- **Hydrolog's versions.** `rainfall build` runs Hydrolog's hyetographs inside
+  Szkarpawa's `recording_formulas` (Hydrolog records its specs' `formula_version`
+  through Szkarpawa, a dependency of Hydrolog) and records each again in Hydraulik's
+  record under `hydrolog.<spec name>`: `hydrolog.block_hyetograph`,
+  `hydrolog.triangular_hyetograph`, `hydrolog.beta_hyetograph`,
+  `hydrolog.euler_ii_hyetograph`. The prefix keeps another project's spec apart from
+  Hydraulik's own names, which carry none. A hyetograph read from Hydrolog's document
+  (`--hyetograph`) is not recorded. `formula_versions` is outside the canonical result,
+  so the reference corpus does not change.
+- **Kartograf's soil groups** enter nothing: Kartograf reports no versions yet.
 
 ## Consequences
 

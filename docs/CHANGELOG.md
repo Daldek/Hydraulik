@@ -90,6 +90,15 @@ follows [Semantic Versioning](https://semver.org/).
   sorted, and absent when none ran (CMP-2.8); the library's documents carry it as
   `Document.formula_versions`. Every GeoTIFF Hydraulik writes carries the same record of
   its operation in the tag `formula_versions` (compact JSON), unless it is empty.
+- `rainfall build` passes on the `formula_version` that Hydrolog reports for each
+  hyetograph it runs, in `formula_versions` under `hydrolog.<spec name>` (for example
+  `hydrolog.beta_hyetograph`); a hyetograph read from Hydrolog's document is not
+  recorded (Nogat CMP-2.8).
+- The computations delegated to engines and libraries (Nogat CMP-1.2) in
+  `hydraulik._formulas.DELEGATED` and in `docs/FORMULAS.md`: SFINCS v2.4.1, SWMM of
+  pyswmm, D-Flow FM DIMRset_2027.01, GDAL through rasterio, pyproj, Shapely and
+  GeoPandas, MeshKernel, HYDROLIB-core and netCDF4, each with its version range, the
+  locked version and one smoke case with a known answer, held by a test.
 - Hypothesis and mutmut in the `dev` group, at the versions of Nogat's release set
   (`hypothesis>=6.170.15`, `mutmut>=3.8.1`), and the pytest marker `formula`.
 - The Tier B tables of the units, the rain, the hydrographs and PMAXTP in
