@@ -94,6 +94,11 @@ dev = [
     "mypy>=1.11",
     "jsonschema>=4.18",
     "types-jsonschema",
+    # The generated range, type and property tests of the formulas (Hypothesis,
+    # Nogat CMP-6.5, CMP-6.9) and their mutation testing (mutmut, CMP-7.1), at the
+    # versions of Nogat's release set (CMP-8.3).
+    "hypothesis>=6.170.15",
+    "mutmut>=3.8.1",
     # The reference corpus (tests/contract/test_reference_corpus.py, Nogat CMP-2.9)
     # runs Szkarpawa's corpus helper; the tag is the one Hydrolog's pin requires.
     "szkarpawa>=0.4.0,<0.5",
@@ -168,6 +173,7 @@ markers = [
     "live: needs an engine, a data tool or the network; run deliberately (-m live)",
     "slow: more than ~10 s or Docker",
     "db: needs a database (none in this project)",
+    "formula: a test of a formula of the computation standard (Nogat CMP-6.8)",
 ]
 
 [tool.coverage.run]

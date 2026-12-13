@@ -26,6 +26,7 @@ from typing import Any, Final
 import numpy as np
 from numpy.typing import NDArray
 
+from hydraulik._formula_versions import as_tag, current
 from hydraulik._optional import require
 from hydraulik.engines.sfincs.model import RegularGrid
 from hydraulik.exceptions import (
@@ -367,6 +368,11 @@ def write_grid_raster(
 ) -> None:
     """Write an array on the grid as a GeoTIFF in the CRS of the model.
 
+    Every GeoTIFF Hydraulik writes comes from here: it carries the tag
+    ``formula_versions``, the ``formula_version`` of each Tier A formula that ran in
+    the operation before it (Nogat CMP-2.8, :func:`hydraulik._formula_versions.current`;
+    compact JSON, by the name of the spec), unless none ran.
+
     Parameters
     ----------
     path : Path
@@ -376,7 +382,7 @@ def write_grid_raster(
     values : ndarray
         One value per cell; a value that is not finite becomes :data:`NODATA`.
     tags : dict of str to str or None, optional
-        Tags of the band (the variable, what it was made from).
+        Tags of the dataset (the variable, what it was made from).
 
     Raises
     ------
@@ -386,6 +392,10 @@ def write_grid_raster(
     rasterio = require("rasterio", "model")
     north_up = np.flipud(values)
     data = np.where(np.isfinite(north_up), north_up, NODATA).astype(np.float32)
+    written = dict(tags or {})
+    versions = current()
+    if versions:
+        written["formula_versions"] = as_tag(versions)
     with rasterio.open(
         path,
         "w",
@@ -400,8 +410,8 @@ def write_grid_raster(
         compress="deflate",
     ) as target:
         target.write(data, 1)
-        if tags:
-            target.update_tags(**tags)
+        if written:
+            target.update_tags(**written)
 
 
 def read_layer(path: Path, layer: str | None, epsg: int) -> Any:

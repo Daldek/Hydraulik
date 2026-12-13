@@ -16,6 +16,12 @@ Rules that hold for every command:
 - `--json` prints one `hydraulik-result/1` envelope on stdout; logs go to stderr. On an
   error stdout is empty and the last line of stderr is the `hydraulik-error/1` document,
   with `code`, `details.reason` and a `hint`.
+- The envelope carries the command's `computation_version` and, when a formula of
+  [FORMULAS.md](https://github.com/Daldek/Hydraulik/blob/main/docs/FORMULAS.md) gave the
+  result, `formula_versions`: the version of each, by its name. Every GeoTIFF Hydraulik
+  writes carries the same record in its tag `formula_versions`. An input outside the
+  range a formula's source covers is used, with the notice `outside_applicability`
+  naming the formula, the input, the range and the source.
 - Human-readable text is Polish unless `--lang en` or `HYDRAULIK_LANG=en`; JSON is
   English always.
 - Times in every table are minutes elapsed since the start of the run
@@ -141,7 +147,10 @@ hydraulik model build --dem ./nmt_1m.tif --dx-m 5 --rain ./rain.csv \
 
 `--manning N` or `--manning-raster` set the roughness (0.04 without them),
 `--curve-number-raster` or `--retention-mm-raster` switch infiltration on (a gap in the
-raster means no infiltration there, and a warning counts the cells), `--outlet` (lines,
+raster means no infiltration there, and a warning counts the cells; a curve number below
+40, or a retention above 381 mm, is used with the notice `outside_applicability`, since
+TR-55 asks for another procedure there, and one outside 0 to 100, or a negative
+retention, is refused with the reason `outside_physical_range`), `--outlet` (lines,
 points or polygons) makes the cells it touches on the edge of the domain outflow cells,
 `--observation-points` (CSV `name,x_m,y_m`) makes SFINCS write the water level at
 stations, `--recession-min` sets how long the model runs after the rain (60).
@@ -169,7 +178,9 @@ hydraulik model build --dem ./data/elevation/nmt.tif --dx-m 5 --rain ./rain.csv 
   literature values that nobody has calibrated for Polish catchments, and `--classes`
   replaces any of them from a CSV.
 - The soil group is the nearest cell of `--hsg`; `--default-hsg` fills the cells it does
-  not cover. Without a soil group infiltration is off.
+  not cover. Without a soil group infiltration is off. On group A, forest (30) and
+  shrubs (35) are below the curve number 40 of TR-55, so a cell mostly under them brings
+  the notice `outside_applicability`.
 - A roof is ground that the water crosses unless `--building-raise-m` raises the cells
   that are half or more under roofs. A regular grid has no building footprints, so for an
   urban model raise them (3 m is what the checks of this project used); a notice says
@@ -305,7 +316,10 @@ How to read the result (`hydraulik-couple/1`):
   Use `exchanged_m3`.
 - Notices to act on: `exchange_oscillation` (more than 20 sign changes of one node's
   exchange: shorten `--exchange-interval-s`), `numerical_spike`, `nodes_outside_domain`,
-  `flooding_lost` and `continuity_error`.
+  `flooding_lost` and `continuity_error`. `outside_applicability` of `exchange_law` says
+  that water stood deeper over a manhole than the 0.062 of its diameter for which
+  Rubinato et al. (2017) tested the free weir; it counts the evaluations and names the
+  first node and time.
 - `hydraulik_coupling.csv` in the output directory is the exchange of every node and
   interval (a `coupling.csv` of a version before 0.2.0 stays, named by the notice
   `old_file_name`), and `sfincs_map.nc` is read with `results read --run ./coupled` as
@@ -678,7 +692,8 @@ Generic drivers for any command: `hydraulik.validate_command`,
   (`hydraulik-command-list/1`); `hydraulik commands schema --command '<group>
   <verb>' --json` is one command with its options, effects, errors and examples.
   No engine, network or credentials are needed. Every result envelope carries
-  the command's `computation_version`.
+  the command's `computation_version` and, when a formula gave the result, its
+  `formula_versions`.
 - Results are `hydraulik-result/1` envelopes, errors `hydraulik-error/1`.
 - Every command that writes has `--check`, which prints the plan and writes
   nothing; data goes only to `--output-dir` or `--output`, and existing files are
@@ -743,6 +758,8 @@ Keep them with whatever you publish from these files.
   tool is built the way it is
 - [Land cover to Manning n and curve number](https://github.com/Daldek/Hydraulik/blob/main/docs/LAND_COVER.md):
   the method, every value and its source
+- [FORMULAS](https://github.com/Daldek/Hydraulik/blob/main/docs/FORMULAS.md): every
+  formula with its equation, constants, ranges and sources (generated from the specs)
 - [BOUNDARY](https://github.com/Daldek/Hydraulik/blob/main/docs/BOUNDARY.md): the
   contract `hydraulik-boundary/1`, its kinds, quantities, datums and producers
 - [Extraction note](https://github.com/Daldek/Hydraulik/blob/main/docs/plans/2026-10-24-sfincs-swmm-extraction.md):

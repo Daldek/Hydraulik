@@ -72,14 +72,15 @@ def test_outflow_cells_get_mask_value_three(tmp_path: Path) -> None:
     assert mask.tolist() == [3, 1, 1, 1, 1, 1]
 
 
-def test_curve_number_is_written_as_storage_in_inches(tmp_path: Path) -> None:
-    cn = np.array([[80.0, 100.0, np.nan], [60.0, 80.0, 80.0]])
+def test_the_retention_is_written_per_active_cell_in_the_sfincs_order(
+    tmp_path: Path,
+) -> None:
+    retention = np.array([[2.5, 0.0, 1.0], [10.0, 0.25, 4.0]])  # S [in]
 
-    write_model(tmp_path, _inputs(curve_number=cn))
+    write_model(tmp_path, _inputs(retention_in=retention))
 
     storage = np.frombuffer((tmp_path / "sfincs.scs").read_bytes(), dtype=np.float32)
-    expected = [2.5, 1000 / 60 - 10, 0.0, 2.5, 0.0, 2.5]  # S = 1000 / CN - 10
-    assert storage.tolist() == pytest.approx(expected, abs=1e-5)
+    assert storage.tolist() == [2.5, 10.0, 0.0, 0.25, 1.0, 4.0]  # column by column
     keys = (tmp_path / "sfincs.inp").read_text().replace(" ", "").splitlines()
     assert "scsfile=sfincs.scs" in keys and "sfacinf=0.2" in keys
 
@@ -165,7 +166,6 @@ def test_invalid_rain_is_refused(
         ({"active": np.zeros((2, 3), dtype=bool)}, "empty_domain"),
         ({"manning": 0.0}, "out_of_range"),
         ({"manning": np.full((2, 3), np.nan)}, "out_of_range"),
-        ({"curve_number": np.full((2, 3), 20.0)}, "out_of_range"),
         ({"observation_points": ((0.0, 0.0, "x"),)}, "outside_grid"),
         ({"observation_points": ((115.0, 205.0, 'a"b'),)}, "invalid_station_name"),
         ({"observation_points": ((115.0, 205.0, ""),)}, "invalid_station_name"),

@@ -12,9 +12,9 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- Every command declares its `computation_version`, 1 for all of them today; `commands
-  list`, `commands schema` and every result envelope publish it (Nogat AGI-2.2,
-  AGI-4.2, CMP-2.9).
+- Every command declares its `computation_version`, 1 for all of them but `model build`
+  and `model couple` (2, see Changed); `commands list`, `commands schema` and every result
+  envelope publish it (Nogat AGI-2.2, AGI-4.2, CMP-2.9).
 - The recipe that builds SFINCS from its GPL source, `hydraulik/_data/sfincs/build-sfincs.sh`
   with `NOTES.txt` ([ADR-0019](decisions/0019-sfincs-only-own-build.md)): `--prefix DIR` (required), `--tag` (default v2.4.1, commit
   `850d3535`; another tag is resolved with `git ls-remote` when the build starts), `--jobs`
@@ -69,6 +69,29 @@ follows [Semantic Versioning](https://semver.org/).
   `tests/reference_live/`, run by hand with `pytest -m live`.
 - Szkarpawa v0.4.0 is a development dependency, pinned by its tag (REL-5.1), for the
   corpus helper.
+- Specs of Hydraulik's own Tier A formulas under Nogat's computation standard
+  ([ADR-0021](decisions/0021-formulas-and-reference-corpus.md), Nogat CMP §2 to §5):
+  `scs_retention` and `scs_curve_number` (`hydraulik.model.scs`), `exchange_law`,
+  `exchange_relaxation` and `available_water_limit` (`hydraulik.coupling.laws`) and
+  `coupling_interval` (`hydraulik.coupling.scheme`), each with its equation, constants,
+  ranges, sources and oracle. Their checks refuse an input outside its physical range
+  (`validation_error`, `details.reason` `outside_physical_range` or
+  `precondition_failed`, with `details.formula` and `details.variable` or
+  `details.constraint`) and add the `warning` notice `outside_applicability` outside the
+  range a source states (for example a free weir deeper than the 0.062 D that Rubinato et
+  al. tested; `model couple` reports one notice per formula and subject, with the count).
+  The copies `src/hydraulik/nogat_formulas.py` and `schemas/nogat/card-1.schema.json`
+  come from the tag `std-1.9` (CMP-8.1).
+- `docs/FORMULAS.md`, the catalogue of the formulas, and their cards `formulas/<name>.toml`
+  (`card-1`), both generated from the specs by `uv run scripts/generate_formulas.py` with
+  `src/hydraulik/_formula_constants.py` (CMP-2.6).
+- `formula_versions` in the result envelope, right after `computation_version`: the
+  `formula_version` of each formula that gave the result, by the name of its spec,
+  sorted, and absent when none ran (CMP-2.8); the library's documents carry it as
+  `Document.formula_versions`. Every GeoTIFF Hydraulik writes carries the same record of
+  its operation in the tag `formula_versions` (compact JSON), unless it is empty.
+- Hypothesis and mutmut in the `dev` group, at the versions of Nogat's release set
+  (`hypothesis>=6.170.15`, `mutmut>=3.8.1`), and the pytest marker `formula`.
 
 ### Changed
 
@@ -126,6 +149,36 @@ follows [Semantic Versioning](https://semver.org/).
   of DEV §20 (G or SG) as Kartograf wrote it, instead of Hydraulik's own text (ECO-085).
   The notice `attribution` of `terrain download` („plain files carry no licence sidecar
   …”) is gone.
+- `model build` computes a curve number below 30 instead of refusing it: the spec
+  `scs_retention` refuses only a curve number outside its physical range (0, 100], and
+  below 40, where TR-55 (p. 2-11) asks for another procedure, it adds the notice
+  `outside_applicability` (`details.variable` `curve_number`, the count of the cells and
+  the first value). The curve number is never replaced by 30, nor clipped.
+- **Breaking:** a curve number or a retention outside its physical range is
+  `validation_error` with `details.reason` `outside_physical_range` (CMP-3.1),
+  `details.formula` (`scs_retention`, `scs_curve_number`) and `details.variable`
+  (`curve_number`, `retention_mm`). A curve number above 100, or of 0 and below, was
+  `validation_error` `out_of_range` with `details.option`; a negative retention of
+  `--retention-mm-raster` was `data_error` (exit 7) with the reason `invalid_retention`,
+  which is gone. The relaxation and the inlet of the coupler are refused the same way
+  (the catalog's own option ranges, which `model couple` checks first, are unchanged).
+  Migration: match `outside_physical_range` and read the input from `details.variable`
+  where you matched `invalid_retention` or `out_of_range` of a curve number; a negative
+  retention now exits with 2, not 7.
+- The exchange law of `model couple` uses the standard acceleration of free fall,
+  g = 9.806 65 m/s2 (NIST SP 811), instead of 9.81: at the same levels every exchanged
+  discharge is about 0.017 % smaller, which changes the exchange of a coupled run by
+  about as much.
+- The coupler adds the volumes of its intervals with `math.fsum` (CMP-3.6).
+- `computation_version` 2 for `model build` and `model couple`, whose results the specs
+  change (the reference corpus, CMP-2.9). `model build`: the check rasters
+  `hydraulik_manning.tif` and `hydraulik_curve-number.tif` of a build from `--landcover`
+  with soil groups carry the tag `formula_versions`, so their content differs (the values
+  of `sfincs.scs` keep their bits). `model couple`: g = 9.806 65 m/s2 and the sums by
+  `math.fsum` change every coupled run, and water deeper over a manhole than the free
+  weir was tested for adds the notice `outside_applicability`; in the live corpus (all
+  five runs have that notice) the exchanged and flooded volumes move by 0.005 % to
+  0.08 % and the balance errors by up to 4 % of their value.
 
 ### Removed
 

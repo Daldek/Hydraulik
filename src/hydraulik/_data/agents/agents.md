@@ -45,7 +45,8 @@ the command index). There is no MCP server and no REST API.
 `schema`, `tool`, `version`, `command`, `check`, `status` (`ok`, `partial`,
 `failed`, `cancelled`), `result` (the domain document, `hydraulik-<kind>/<n>`),
 `computation_version` (raised when the command's result for the same input can
-change) and, when present, `items` (per-unit outcomes) and `notices`. Logs go
+change), `formula_versions` (the version of each formula that gave the result, when
+one did) and, when present, `items` (per-unit outcomes) and `notices`. Logs go
 to stderr. Exit code 0 is `ok`, 10 `partial`, 11 `failed`, 130 `cancelled`.
 
 ## Errors

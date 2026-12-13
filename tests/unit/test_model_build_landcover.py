@@ -31,6 +31,7 @@ from hydraulik.exceptions import (  # noqa: E402
     InputDataError,
     NotFoundError,
 )
+from hydraulik.model.scs import RETENTION  # noqa: E402
 
 from ..synthetic import (  # noqa: E402
     add_layer,
@@ -246,6 +247,9 @@ def test_the_manning_and_curve_number_rasters_are_written_beside_the_model(
         assert (manning.bounds.left, manning.bounds.top) == (X0, Y0 + 20.0)
         assert manning.tags()["variable"] == "manning_n"
         assert manning.tags()["source"] == "bdot10k.gpkg"
+        # the versions of the formulas of the operation (Nogat CMP-2.8)
+        versions = json.loads(manning.tags()["formula_versions"])
+        assert versions == {RETENTION.name: RETENTION.formula_version}
         # north-up: the first row of the file is the northern row of the model
         np.testing.assert_allclose(
             np.flipud(manning.read(1)), expected_n(raised=False), rtol=1e-5

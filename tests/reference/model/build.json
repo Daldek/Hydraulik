@@ -1,6 +1,6 @@
 {
   "command": "model build",
-  "computation_version": 1,
+  "computation_version": 2,
   "cases": [
     {
       "name": "own-rasters-curve-number",
@@ -656,12 +656,12 @@
             },
             {
               "path": "$CASE/model/hydraulik_manning.tif",
-              "content_sha256": "4ea42bc718435554be2b1b7b7f8f80c2f656457c164867c8eeaa1fc9c8042d14",
+              "content_sha256": "265664153069bfea06449d971d7688716c834317f4d8dc774498f496812e4000",
               "status": "written"
             },
             {
               "path": "$CASE/model/hydraulik_curve-number.tif",
-              "content_sha256": "c93b4a3d22234b9a5a52a74ebbaee4aa61d94e740adafd1a0f5dc3444a2b3c63",
+              "content_sha256": "38271a5d9d9b578fbd6f0ee38a7d359a6b8f5ba146160a28b08b39c6f1a1718e",
               "status": "written"
             }
           ],
@@ -747,7 +747,7 @@
           }
         ]
       },
-      "sha256": "c46a984b72da668bea5f0e7c747694077a2aeaa096fca744981bf92e50cba9bb"
+      "sha256": "100b345562da3815f344c7008cacff5202e56153e5c96a6a786273ce640b39cd"
     },
     {
       "name": "landcover-classes-building-raise",
@@ -880,12 +880,12 @@
             },
             {
               "path": "$CASE/model/hydraulik_manning.tif",
-              "content_sha256": "2413faa94713f982a8fd7913781b6dfefc471d5a512a31058f151c65be4cc960",
+              "content_sha256": "4d9716fdb80eaceb5a7d8a9818c0857c1b8bd33acd20618aec17fe0b3f4d1c7d",
               "status": "written"
             },
             {
               "path": "$CASE/model/hydraulik_curve-number.tif",
-              "content_sha256": "a021a348b33da4ba997b95e76d860f4d901818bca0d9eaa6bde6d21f31ce1357",
+              "content_sha256": "121511969e2eab0d54b7d9410f092d3d3edd762511a36be246b6d837f88dedc9",
               "status": "written"
             }
           ],
@@ -973,7 +973,7 @@
           }
         ]
       },
-      "sha256": "25f65bb4c917496d247d090e73c4fc320e833155d3f24519889b05bedda16adc"
+      "sha256": "7015c9eeed540ffee3b6250bc5a75c727fd861c0431a3d9270b90e805454c9cc"
     },
     {
       "name": "landcover-without-soil",

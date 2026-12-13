@@ -7,9 +7,13 @@ that they do.
 
 from __future__ import annotations
 
+from hydraulik._formula_constants import CONSTANTS
 from hydraulik.catalog.spec import CommandSpec, Effects, Example, OptionSpec
 
 __all__ = ["COMMANDS", "COMMAND_PATTERN"]
+
+_LAW = CONSTANTS["exchange_law"]
+"""The constants of the spec ``exchange_law``: the defaults of ``model couple``."""
 
 COMMAND_PATTERN = r"[a-z][a-z0-9-]* [a-z][a-z0-9-]*"
 """Pattern of a command name: ``<group> <verb>`` (AGI-2.2)."""
@@ -621,7 +625,9 @@ _MODEL_BUILD = CommandSpec(
             path_role="input",
             one_of="infiltration",
             examples=("./cn.tif",),
-            description="Raster of the SCS curve number (30 to 100); needs --rain.",
+            description=(
+                "Raster of the SCS curve number (spec scs_retention); needs --rain."
+            ),
         ),
         OptionSpec(
             name="retention_mm_raster",
@@ -630,8 +636,8 @@ _MODEL_BUILD = CommandSpec(
             one_of="infiltration",
             examples=("./retention.tif",),
             description=(
-                "Raster of the SCS retention S [mm], not negative, for CN = 25400 / "
-                "(S + 254); needs --rain."
+                "Raster of the SCS retention S [mm] (spec scs_curve_number); needs "
+                "--rain."
             ),
         ),
         OptionSpec(
@@ -826,6 +832,7 @@ _MODEL_BUILD = CommandSpec(
     result_schema="hydraulik-model/1",
     effects=Effects(read_only=False, writes="replace", idempotent=True),
     check="model build",
+    computation_version=2,
     rules=(
         "Without --outlet and --water-level-edge the boundary is closed: all the rain "
         "stays in the model.",
@@ -1174,20 +1181,26 @@ _MODEL_COUPLE = CommandSpec(
             min=0.01,
             description=(
                 "Area of a node in the exchange law, also SWMM's MIN_SURFAREA "
-                "(default 1.167, a manhole)."
+                f"(default {_LAW['default_node_area']:g}, a manhole)."
             ),
         ),
         OptionSpec(
             name="weir_coefficient",
             type="number",
             min=0.0,
-            description="C_w of the free weir (default 0.54, manhole).",
+            description=(
+                "C_w of the free weir (default "
+                f"{_LAW['default_weir_coefficient']:g}, manhole)."
+            ),
         ),
         OptionSpec(
             name="orifice_coefficient",
             type="number",
             min=0.0,
-            description="C_o of the orifice (default 0.167, manhole).",
+            description=(
+                "C_o of the orifice (default "
+                f"{_LAW['default_orifice_coefficient']:g}, manhole)."
+            ),
         ),
         OptionSpec(
             name="routing_step_s",
@@ -1240,6 +1253,7 @@ _MODEL_COUPLE = CommandSpec(
     result_schema="hydraulik-couple/1",
     effects=Effects(read_only=False, writes="replace", idempotent=True),
     check="model couple",
+    computation_version=2,
     rules=(
         "Run `engines check --require 'model couple'` first: it needs libsfincs and "
         "pyswmm.",

@@ -1,0 +1,132 @@
+schema = "nogat-formula-card/1"
+name = "scs_curve_number"
+title = "SCS curve number of a potential maximum retention S in mm"
+function = "hydraulik.model.scs.curve_number_from_retention"
+family = "empirical"
+formula_version = 1
+status = "referenced"
+equation = "CN = 1000 / (10 + S / 25.4) = 25400 / (S + 254) [S in mm]"
+latex = "CN = \\frac{1000}{10 + S / 25.4}"
+validation = "none: CN is the definition of the retention (NEH 630-10, eq. 10-13)"
+conventions = ["S in mm, the form of NEH 630-10 eq. 10-13: the inch form of eq. 10-12 with the exact 25.4 mm/in of the units table", "a gap of the retention raster stays a gap; the model takes it as a cell without a curve number (scs_retention)"]
+assumptions = []
+notices = ["outside_applicability"]
+reference_cases = ["tests/fixtures/formulas/scs-cases.json"]
+no_traps_reason = "the denominator S + 254 mm is at least 254 mm on the physical range, and the formula has no root, logarithm or exponential"
+constraints = []
+traps = []
+tables = []
+
+[properties]
+units = "unit_specific"
+scalings = []
+conservation = []
+symmetries = []
+
+[properties.monotonic]
+retention_mm = -1
+
+[[properties.limits]]
+name = "no_retention"
+text = "S = 0 gives CN = 100"
+
+[[properties.limits]]
+name = "exact_rational"
+text = "CN equals 25400 / (S + 254) in exact rational arithmetic for S on a grid of quarter mm up to 1000 mm"
+
+[[sources]]
+citation = "USDA-NRCS (2004). National Engineering Handbook, Part 630 Hydrology, Chapter 10: Estimation of Direct Runoff from Storm Rainfall (210-VI-NEH, July 2004)"
+access = "open"
+locator = "eq. 10-13, p. 10-4: CN = 1000 / (10 + S / 25.4), S in mm"
+url = "https://www.hydrocad.net/neh/630ch10.pdf"
+
+[[sources]]
+citation = "USDA-NRCS (2004). National Engineering Handbook, Part 630 Hydrology, Chapter 10: Estimation of Direct Runoff from Storm Rainfall (210-VI-NEH, July 2004)"
+access = "open"
+locator = "eq. 10-12, p. 10-4: CN = 1000 / (10 + S), S in inches"
+url = "https://www.hydrocad.net/neh/630ch10.pdf"
+
+[[variables]]
+name = "retention_mm"
+symbol = "S"
+unit = "mm"
+kind = "real_array"
+description = "Potential maximum retention of each cell, NaN where the raster has none."
+gaps_allowed = true
+dims = 1
+min_length = 1
+
+[variables.physical]
+low = 0.0
+low_inclusive = true
+test_high = 25146.0
+test_reason = "the retention of CN 1 by NEH 630-10 eq. 10-13; a larger S is a curve number below 1, which no table gives"
+
+[variables.applicability]
+low = 0.0
+low_inclusive = true
+high = 381.0
+high_inclusive = true
+
+[variables.applicability.source]
+citation = "USDA-SCS (1986). Urban Hydrology for Small Watersheds, Technical Release 55, 2nd ed. (210-VI-TR-55, June 1986)"
+access = "open"
+locator = "chapter 2, limitations, p. 2-11: a weighted CN of 40 or more, S = 25.4 (1000/40 - 10) = 381 mm by NEH 630-10 eq. 10-13"
+url = "http://caee.webhost.utexas.edu/prof/maidment/CE365KSpr15/Docs/TR55Manual.pdf"
+
+[variables.typical]
+low = 5.0
+low_inclusive = true
+high = 600.0
+high_inclusive = true
+
+[variables.typical.source]
+citation = "Hydraulik's land-class table, src/hydraulik/_data/landcover/classes.csv (ADR-0007), the curve numbers model build gives the cells"
+access = "open"
+locator = "the retention of its curve numbers 98 to 30 by NEH 630-10 eq. 10-13: 5.2 to 592.7 mm"
+url = "https://github.com/Daldek/Hydraulik/blob/develop/src/hydraulik/_data/landcover/classes.csv"
+
+[[constants]]
+name = "s_scale"
+value = 1000.0
+unit = "in"
+symbol = "1000"
+
+[constants.source]
+citation = "USDA-NRCS (2004). National Engineering Handbook, Part 630 Hydrology, Chapter 10: Estimation of Direct Runoff from Storm Rainfall (210-VI-NEH, July 2004)"
+access = "open"
+locator = "eq. 10-12, p. 10-4: CN = 1000 / (10 + S), S in inches"
+url = "https://www.hydrocad.net/neh/630ch10.pdf"
+
+[[constants]]
+name = "s_offset"
+value = 10.0
+unit = "in"
+symbol = "10"
+
+[constants.source]
+citation = "USDA-NRCS (2004). National Engineering Handbook, Part 630 Hydrology, Chapter 10: Estimation of Direct Runoff from Storm Rainfall (210-VI-NEH, July 2004)"
+access = "open"
+locator = "eq. 10-12, p. 10-4: CN = 1000 / (10 + S), S in inches"
+url = "https://www.hydrocad.net/neh/630ch10.pdf"
+
+[[outputs]]
+name = "curve_number"
+unit = "-"
+kind = "real_array"
+symbol = "CN"
+description = "Curve number of each cell; a gap where the retention has one."
+gaps_allowed = true
+gaps_from = "retention_mm"
+
+[outputs.physical]
+low = 0.0
+low_inclusive = false
+high = 100.0
+high_inclusive = true
+
+[[oracles]]
+kind = "exact"
+description = "CN = 25400 / (S + 254) in exact rational arithmetic (fractions) for S on a grid of quarter mm"
+test = "tests/unit/test_formulas_scs.py (limit exact_rational)"
+conventions = []

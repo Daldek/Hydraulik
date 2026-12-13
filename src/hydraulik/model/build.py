@@ -55,6 +55,7 @@ from hydraulik.model.options import (
     MANNING_RASTER,
     BuildOptions,
 )
+from hydraulik.model.scs import RETENTION, curve_number_from_retention, retention_in
 from hydraulik.terrain.grid import (
     Extent,
     edge_cells,
@@ -636,10 +637,10 @@ def build_inputs(
         If a file does not exist.
     InputDataError
         If a raster or a table cannot be read, a domain cell has no elevation (reason
-        ``dem_gaps``) or no Manning ``n`` (``manning_gaps``), a retention is negative
-        (``invalid_retention``), the soil raster holds a code that is no soil group
-        (``invalid_hsg``), or the land cover or the class table cannot be used
-        (``landcover_layers_missing``, ``invalid_classes_table``).
+        ``dem_gaps``) or no Manning ``n`` (``manning_gaps``), the soil raster holds a
+        code that is no soil group (``invalid_hsg``), or the land cover or the class
+        table cannot be used (``landcover_layers_missing``,
+        ``invalid_classes_table``).
     UnsupportedError
         If the CRS of the first elevation raster is not a metric EPSG CRS, or a
         boundary cannot be written for SFINCS (reasons
@@ -648,8 +649,10 @@ def build_inputs(
     InvalidInputError
         If the domain holds no cell, the outlet or the water-level edge lies outside
         the domain or not on its edge, a station or a discharge point is outside it,
-        the period cannot be made (:func:`model_period`), or the water levels are of
-        two kinds or on another datum than the terrain.
+        the period cannot be made (:func:`model_period`), the water levels are of two
+        kinds or on another datum than the terrain, or the spec of a formula refuses a
+        curve number or a retention of a cell (:mod:`hydraulik.model.scs`, reason
+        ``outside_physical_range`` or ``precondition_failed``).
     """
     rain = read_rain_table(options.rain) if options.rain is not None else None
     datum = terrain_datum(options)
@@ -747,6 +750,7 @@ def build_inputs(
             )
 
     curve_number: Float | None = None
+    storage_in: Float | None = None
     infiltration: dict[str, Any] | None = None
     resampling: str | None = None
     if options.curve_number_raster is not None:
@@ -759,15 +763,10 @@ def build_inputs(
         }
     elif options.retention_mm_raster is not None:
         layer = resample_raster(options.retention_mm_raster, grid)
-        retention = layer.values
-        if np.nanmin(np.where(active, retention, np.inf)) < 0.0:
-            raise InputDataError(
-                "the retention raster has negative values",
-                details={"path": str(options.retention_mm_raster)},
-                hint="SCS retention S is in mm and not negative.",
-                reason="invalid_retention",
-            )
-        curve_number = 25400.0 / (retention + 254.0)
+        converted = curve_number_from_retention(layer.values[active])
+        notices.extend(converted.notices)
+        curve_number = np.full(grid.shape, np.nan)
+        curve_number[active] = converted.curve_number
         resampling = layer.resampling
         origin = {
             "source": "retention_mm_raster",
@@ -783,7 +782,7 @@ def build_inputs(
             **origin,
             **({} if resampling is None else {"resampling": resampling}),
             "gap_cells": int(missing.sum()),
-            "initial_abstraction": 0.2,
+            "initial_abstraction": RETENTION.constant("initial_abstraction_ratio"),
         }
         if missing.all():
             from_soil = origin["source"] == "landcover"
@@ -796,6 +795,10 @@ def build_inputs(
                 + (", or give --default-hsg." if from_soil else "."),
                 reason="cn_gaps",
             )
+        storage = retention_in(curve_number[active])
+        notices.extend(storage.notices)
+        storage_in = np.full(grid.shape, np.nan)
+        storage_in[active] = storage.retention_in
         infiltration["curve_number"] = _statistics(curve_number, active)
         if soil is not None:
             infiltration["hsg"] = soil
@@ -901,7 +904,7 @@ def build_inputs(
         water_level=forcing.water_level,
         discharge=forcing.discharge,
         manning=manning,
-        curve_number=curve_number,
+        retention_in=storage_in,
         observation_points=stations,
         dtout_s=tstop_s,
         dthisout_s=min(60.0, tstop_s),

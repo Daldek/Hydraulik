@@ -114,9 +114,17 @@ class Document:
 
     A subclass is a dataclass with a class attribute ``SCHEMA``
     (``hydraulik-<kind>/<n>``); its fields are the keys of the document.
+
+    Attributes
+    ----------
+    formula_versions : dict of str to int
+        The ``formula_version`` of each Tier A formula that gave the result, by the
+        name of its spec (Nogat CMP-2.8); :func:`hydraulik.run_command` records it
+        and the envelope carries it. Not a key of the document.
     """
 
     SCHEMA: ClassVar[str]
+    formula_versions: dict[str, int]
 
     def to_dict(self) -> dict[str, Any]:
         """Return the document as a JSON-compatible dictionary, ``schema`` first.
@@ -153,9 +161,10 @@ class _Carrier:
     """Mixin for the envelope parts a document carries besides its own keys."""
 
     def __post_init__(self) -> None:
-        self.notices: list[dict[str, str]] = []
+        self.notices: list[dict[str, Any]] = []
         self.items: list[dict[str, Any]] = []
         self.status = "ok"
+        self.formula_versions: dict[str, int] = {}
 
 
 @dataclass

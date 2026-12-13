@@ -1,0 +1,259 @@
+schema = "nogat-formula-card/1"
+name = "coupling_interval"
+title = "Volumes of one node in one interval of the explicit coupling of SFINCS and SWMM"
+function = "hydraulik.coupling.scheme.interval_volumes"
+family = "scheme"
+formula_version = 1
+status = "oracle only"
+equation = "V = Q dt_s; R = s dt_s; q = Q dt_s / dt_c + q_in; the surface loses V - R, the network gets q dt_c; s = P / dt_c in swmm_flooding (P flooded by SWMM and not yet handed back), s = 0 in coordinator"
+latex = "V = Q\\,\\Delta t_s,\\quad R = s\\,\\Delta t_s,\\quad q = Q\\,\\frac{\\Delta t_s}{\\Delta t_c} + q_{in}"
+validation = "none; ADR-0005 reports the water balance of live runs of the bowl on SFINCS v2.4.1: a total error of -0.125 % of the rain at dt_c = 1 s, of which the interface adds none"
+conventions = ["an explicit scheme: each interval the law, the relaxation and the limit set the discharges, SFINCS advances, then SWMM advances in strides of 1 s to the end of the interval", "volumes, not rates, are exchanged: what left the surface in the time SFINCS advanced is what SWMM gets over the interval, so the interface adds no water; what remains is a shift of at most one step of SFINCS", "swmm_flooding: what SWMM floods out of a node in an interval comes back to its cell over the next interval, s = P / dt_c; coordinator: the law spills the node and s = 0", "an inflow from outside enters at its discharge at the middle of the interval (the midpoint rule); the outfalls' volume is booked by the trapezoid rule of SWMM's strides"]
+assumptions = []
+notices = []
+reference_cases = []
+constants = []
+tables = []
+
+[properties]
+units = "homogeneous"
+symmetries = []
+
+[properties.monotonic]
+discharge_m3s = 1
+
+[[properties.scalings]]
+name = "discharge"
+
+[properties.scalings.inputs]
+discharge_m3s = 1.0
+spill_m3s = 1.0
+inflow_m3s = 1.0
+
+[properties.scalings.outputs]
+taken_m3 = 1.0
+returned_m3 = 1.0
+lateral_inflow_m3s = 1.0
+
+[properties.scalings.tolerance]
+reason = "a power of two scales the products and the quotient exactly in binary, but for subnormal volumes"
+abs = 1e-300
+
+[[properties.scalings]]
+name = "time"
+
+[properties.scalings.inputs]
+interval_s = 1.0
+advanced_s = 1.0
+
+[properties.scalings.outputs]
+taken_m3 = 1.0
+returned_m3 = 1.0
+
+[properties.scalings.tolerance]
+reason = "a power of two scales the products and the quotient exactly in binary, but for subnormal volumes"
+abs = 1e-300
+
+[[properties.limits]]
+name = "exact_rational"
+text = "the volumes and the lateral inflow equal V = Q dt_s, R = s dt_s and Q dt_s / dt_c + q_in in exact rational arithmetic"
+
+[[properties.conservation]]
+name = "network_gets_the_surface_water"
+text = "over the interval SWMM gets the volume that left the surface, besides the inflow: (q - q_in) dt_c = V"
+
+[properties.conservation.tolerance]
+reason = "relative to the larger volume: the quotient by dt_c, the sum and the product round by a few ulp"
+abs = 1e-15
+
+[[properties.conservation]]
+name = "surface_loses_the_exchange"
+text = "the surface loses what the node took less what came back: (Q - s) dt_s = V - R"
+
+[properties.conservation.tolerance]
+reason = "relative to the larger volume: two products and a difference round by a few ulp"
+abs = 1e-15
+
+[[sources]]
+citation = "Hydraulik ADR-0005: couple SFINCS and SWMM by exchanging volumes through the BMI, in a process of its own (2026-10-25)"
+access = "open"
+locator = "Decision, the loop: V = Q (t_new - t_old), SWMM gets V / dt_c; two ways to spill"
+url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0005-coupler.md"
+
+[[sources]]
+citation = "Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes)"
+access = "author-provided"
+locator = "extraction note 3: the explicit scheme that exchanges volumes"
+
+[[variables]]
+name = "discharge_m3s"
+symbol = "Q"
+unit = "m3/s"
+kind = "real"
+description = "Discharge used in the interval: the law, relaxed and limited to the water of the cell; positive into the node."
+applicability = "unstated"
+
+[variables.physical]
+test_low = -1000.0
+test_high = 1000.0
+test_reason = "a thousand m3/s through one node, beyond any manhole"
+
+[variables.typical]
+low = -0.5
+low_inclusive = true
+high = 0.6
+high_inclusive = true
+
+[variables.typical.source]
+citation = "Hydraulik's tests and live runs of model couple: the bowl of ADR-0005 (20 x 20 cells of 5 m, a manhole of 1.167 m2) and the networks of tests/unit"
+access = "open"
+locator = "the live runs of the bowl on SFINCS v2.4.1 (the live corpus of model couple): up to 0.54 m3/s into the manhole, and the law spills up to 0.16 m3/s in coordinator"
+
+[[variables]]
+name = "spill_m3s"
+symbol = "s"
+unit = "m3/s"
+kind = "real"
+description = "Rate at which SWMM's flooding comes back to the cell in the interval."
+applicability = "unstated"
+
+[variables.physical]
+test_low = -1000.0
+test_high = 1000.0
+test_reason = "a thousand m3/s through one node, beyond any manhole"
+
+[variables.typical]
+low = 0.0
+low_inclusive = true
+high = 0.8
+high_inclusive = true
+
+[variables.typical.source]
+citation = "Hydraulik's tests and live runs of model couple: the bowl of ADR-0005 (20 x 20 cells of 5 m, a manhole of 1.167 m2) and the networks of tests/unit"
+access = "open"
+locator = "the live runs of the bowl: SWMM's flooding comes back at up to 0.71 m3/s"
+
+[[variables]]
+name = "interval_s"
+symbol = "\\Delta t_c"
+unit = "s"
+kind = "real"
+description = "Length of the exchange interval."
+applicability = "unstated"
+
+[variables.physical]
+low = 0.0
+low_inclusive = false
+test_high = 86400.0
+test_reason = "a day, longer than any exchange interval"
+
+[variables.typical]
+low = 1.0
+low_inclusive = true
+high = 30.0
+high_inclusive = true
+
+[variables.typical.source]
+citation = "Hydraulik ADR-0005: couple SFINCS and SWMM by exchanging volumes through the BMI, in a process of its own (2026-10-25)"
+access = "open"
+locator = "Evidence: dt_c of 1 s and 5 s; the catalog of model couple, 30 s halves the exchange of a surcharged network"
+url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0005-coupler.md"
+
+[[variables]]
+name = "advanced_s"
+symbol = "\\Delta t_s"
+unit = "s"
+kind = "real"
+description = "Time SFINCS advanced in the interval, up to one adaptive step beyond its end."
+applicability = "unstated"
+
+[variables.physical]
+low = 0.0
+low_inclusive = false
+test_high = 86400.0
+test_reason = "a day, longer than any exchange interval"
+
+[variables.typical]
+low = 0.5
+low_inclusive = true
+high = 60.0
+high_inclusive = true
+
+[variables.typical.source]
+citation = "Hydraulik ADR-0005: couple SFINCS and SWMM by exchanging volumes through the BMI, in a process of its own (2026-10-25)"
+access = "open"
+locator = "Decision, the loop: SFINCS overshoots the end of the interval by up to one step, dtmax at most dt_c"
+url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0005-coupler.md"
+
+[[variables]]
+name = "inflow_m3s"
+symbol = "q_{in}"
+unit = "m3/s"
+kind = "real"
+description = "Discharge of an inflow from outside the model at the middle of the interval."
+applicability = "unstated"
+
+[variables.physical]
+low = 0.0
+low_inclusive = true
+test_high = 1000.0
+test_reason = "a thousand m3/s into one node, beyond any sewer"
+
+[variables.typical]
+low = 0.0
+low_inclusive = true
+high = 0.2
+high_inclusive = true
+
+[variables.typical.source]
+citation = "Hydraulik's tests and live runs of model couple: the bowl of ADR-0005 (20 x 20 cells of 5 m, a manhole of 1.167 m2) and the networks of tests/unit"
+access = "open"
+locator = "the live runs of the bowl: the hydrograph of hydrolog route network peaks at 0.175 m3/s; the unit tests give 0.01 to 0.11 m3/s"
+
+[[constraints]]
+name = "finite_volumes"
+class = "precondition"
+text = "V, R and Q dt_s / dt_c + q_in are finite float64 numbers: an interval above about 1e-300 s at the discharges and times of the test ranges"
+
+[constraints.source]
+citation = "IEEE 754 binary64, the float64 of NumPy: largest finite number 1.8e308"
+access = "open"
+locator = "the quotient dt_s / dt_c of the lateral inflow"
+
+[[outputs]]
+name = "taken_m3"
+unit = "m3"
+kind = "real"
+symbol = "V"
+description = "Volume that left the surface into the node."
+
+[outputs.physical]
+
+[[outputs]]
+name = "returned_m3"
+unit = "m3"
+kind = "real"
+symbol = "R"
+description = "Volume of SWMM's flooding handed back to the cell."
+
+[outputs.physical]
+
+[[outputs]]
+name = "lateral_inflow_m3s"
+unit = "m3/s"
+kind = "real"
+symbol = "q"
+description = "Lateral inflow SWMM gets over the interval."
+
+[outputs.physical]
+
+[[traps]]
+name = "many_small_terms"
+description = "A sum of many small terms that loses precision."
+test = "the loop adds the volumes of every interval of a run (couple): math.fsum, against an exact sum over a long run in tests/unit/test_coupler.py"
+
+[[oracles]]
+kind = "exact"
+description = "V = Q dt_s, R = s dt_s and Q dt_s / dt_c + q_in in exact rational arithmetic (fractions)"
+test = "tests/unit/test_formulas_coupling.py (limit exact_rational)"
+conventions = []

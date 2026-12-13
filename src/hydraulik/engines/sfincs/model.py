@@ -8,8 +8,9 @@ The writer produces the files of SFINCS v2.4.1 in binary input mode, the default
   indices ``(m - 1) * nmax + n`` (1-based, ``n`` the row from the south edge, ``m`` the
   column from the west edge), in the order of increasing ``m`` and then ``n``;
 * ``sfincs.msk`` (int8: 1 active, 2 water-level boundary, 3 outflow), ``sfincs.dep``
-  (float32 [m]), ``sfincs.man`` (float32 Manning ``n``) and ``sfincs.scs`` (float32
-  ``S = 1000/CN - 10`` in inches): one value per active cell in that same order;
+  (float32 [m]), ``sfincs.man`` (float32 Manning ``n``) and ``sfincs.scs`` (float32, the
+  SCS retention ``S`` in inches of :mod:`hydraulik.model.scs`): one value per active
+  cell in that same order;
 * ``sfincs.precip``: ``time [s]`` and ``intensity [mm/h]`` in text. SFINCS extrapolates
   the last segment linearly, so a series that ends falling goes negative and removes
   water without a warning (extraction note 4): every series ends with a flat segment
@@ -48,6 +49,7 @@ from hydraulik.engines.sfincs.boundary import (
 from hydraulik.engines.sfincs.inp import FILES
 from hydraulik.engines.tide import delft3d_names
 from hydraulik.exceptions import InvalidInputError, UnsupportedError
+from hydraulik.model.scs import RETENTION
 
 __all__ = [
     "FILES",
@@ -272,11 +274,13 @@ class ModelInputs:
         The point sources (``sfincs.src``, ``.dis``); each lies in a regular cell.
     manning : float or ndarray
         Manning ``n`` [s/m^(1/3)], uniform or per cell.
-    curve_number : ndarray or None
-        SCS curve number of each cell (30 to 100); NaN or 100 for no infiltration.
-        ``None`` switches infiltration off.
+    retention_in : ndarray or None
+        SCS potential maximum retention ``S`` of each cell [in] (spec
+        ``scs_retention`` of :mod:`hydraulik.model.scs`), as ``sfincs.scs`` holds it;
+        0 for no infiltration. ``None`` switches infiltration off.
     initial_abstraction : float
-        ``sfacinf``, the share of ``S`` that is the initial abstraction.
+        ``sfacinf``, the share of ``S`` that is the initial abstraction (the ratio of
+        the spec ``scs_retention``).
     observation_points : tuple of (x_m, y_m, name)
         Points whose water level SFINCS writes to ``sfincs_his.nc``.
     huthresh_m : float
@@ -304,8 +308,8 @@ class ModelInputs:
     water_level: WaterLevelForcing | None = None
     discharge: DischargeForcing | None = None
     manning: float | Float = 0.04
-    curve_number: Float | None = None
-    initial_abstraction: float = 0.2
+    retention_in: Float | None = None
+    initial_abstraction: float = RETENTION.constant("initial_abstraction_ratio")
     observation_points: tuple[tuple[float, float, str], ...] = ()
     huthresh_m: float = 0.05
     dtmax_s: float = 60.0
@@ -338,11 +342,12 @@ class ModelInputs:
         InvalidInputError
             If an array has the wrong shape, no cell is active, an outflow or a
             water-level cell is not active, the two overlap, a water-level cell has no
-            regular neighbour, a Manning value or a curve number is out of range, the
-            observation points are outside the grid, ``tref`` is not a UTC instant in
-            whole seconds, a boundary series does not cover the run, the water-level
-            cells come without the water level or the other way round, or a discharge
-            point is not in a regular active cell.
+            regular neighbour, a Manning value is out of range, the observation
+            points are outside the grid, ``tref`` is not a UTC instant in whole
+            seconds, a boundary series does not cover the run, the water-level cells
+            come without the water level or the other way round, or a discharge point
+            is not in a regular active cell. The curve numbers are the spec's to
+            check (:mod:`hydraulik.model.scs`).
         UnsupportedError
             If a constituent of the tide is not named as in Delft3D's table.
         """
@@ -352,7 +357,7 @@ class ModelInputs:
             "active": self.active,
             "outflow": self.outflow,
             "water_level_edge": self.water_level_edge,
-            "curve_number": self.curve_number,
+            "retention_in": self.retention_in,
         }
         if isinstance(self.manning, np.ndarray):
             arrays["manning"] = self.manning
@@ -393,15 +398,6 @@ class ModelInputs:
                 hint="Fill the gaps of the DEM or shrink the domain.",
                 reason="elevation_gap",
             )
-        if self.curve_number is not None:
-            cn = self.curve_number[self.active & np.isfinite(self.curve_number)]
-            if cn.size and (cn.min() < 30.0 or cn.max() > 100.0):
-                raise InvalidInputError(
-                    "curve numbers must be 30 to 100, "
-                    f"found {cn.min():g} to {cn.max():g}",
-                    details={"option": "curve_number"},
-                    reason="out_of_range",
-                )
         for _, _, name in self.observation_points:
             if not name or '"' in name or "\n" in name:
                 raise InvalidInputError(
@@ -763,7 +759,7 @@ def planned_files(inputs: ModelInputs) -> dict[str, str]:
     -------
     dict
         A subset of :data:`FILES`: ``sfincs.precip`` only with rain, ``sfincs.man``
-        only for a Manning array, ``sfincs.scs`` only with a curve number,
+        only for a Manning array, ``sfincs.scs`` only with a retention,
         ``sfincs.obs`` only with points, ``sfincs.bnd`` and ``sfincs.bzs`` with a
         water level, ``sfincs.bca`` with a tide, ``sfincs.src`` and ``sfincs.dis``
         with a discharge.
@@ -773,7 +769,7 @@ def planned_files(inputs: ModelInputs) -> dict[str, str]:
         roles.append("precip")
     if isinstance(inputs.manning, np.ndarray):
         roles.append("manning")
-    if inputs.curve_number is not None:
+    if inputs.retention_in is not None:
         roles.append("curve_number")
     if inputs.observation_points:
         roles.append("observations")
@@ -823,13 +819,9 @@ def write_model(directory: Path, inputs: ModelInputs) -> dict[str, str]:
             .astype(np.float32)
             .tobytes()
         )
-    if inputs.curve_number is not None:
-        cn = _per_cell(inputs.curve_number, inputs.active)
-        # CN 100 and "no data" mean no storage: S = 0, all rain is runoff.
-        cn = np.where(np.isfinite(cn), np.clip(cn, 1.0, 100.0), 100.0)
-        s_inches = 1000.0 / cn - 10.0
+    if inputs.retention_in is not None:
         (directory / files["curve_number"]).write_bytes(
-            s_inches.astype(np.float32).tobytes()
+            _per_cell(inputs.retention_in, inputs.active).astype(np.float32).tobytes()
         )
     texts: dict[str, str] = {}
     if inputs.precip is not None:

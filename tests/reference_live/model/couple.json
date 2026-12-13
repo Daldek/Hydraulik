@@ -1,6 +1,6 @@
 {
   "command": "model couple",
-  "computation_version": 1,
+  "computation_version": 2,
   "cases": [
     {
       "name": "bowl-floods",
@@ -47,17 +47,17 @@
           "balance": {
             "rain_m3": 599.6153503656387,
             "inflow_m3": 0.0,
-            "surface_m3": 587.5077925885066,
+            "surface_m3": 587.5084098729801,
             "network_m3": 1.6968972483394804,
-            "outfall_net_m3": 8.561935049775556,
+            "outfall_net_m3": 8.56192491071801,
             "outfall_gross_inflow_m3": 0.0,
             "sink_m3": 0.0,
-            "exchanged_m3": 12.099554176476849,
-            "pending_m3": 2.524913944079982,
-            "total_error_m3": -0.6761884650629035,
-            "surface_side_error_m3": 0.008003600655266396,
-            "network_side_error_m3": -0.6841920657181699,
-            "total_error_percent": -0.11277037264816042,
+            "exchanged_m3": 12.098936231998822,
+            "pending_m3": 2.524462342948074,
+            "total_error_m3": -0.6763440093469413,
+            "surface_side_error_m3": 0.008004260659800977,
+            "network_side_error_m3": -0.684348270006744,
+            "total_error_percent": -0.1127963133256202,
             "infiltration_m3": 0.0,
             "lost_flooding_m3": 0.0,
             "network_inflow_m3": 0,
@@ -79,7 +79,7 @@
               "huthresh_m": 0.05
             },
             "depth": {
-              "max_depth_m": 0.3884763717651367,
+              "max_depth_m": 0.3884773254394531,
               "max_depth_x_m": 52.5,
               "max_depth_y_m": 52.5,
               "max_velocity_ms": 0.6581324934959412,
@@ -99,7 +99,7 @@
                 "name": "node",
                 "x_m": 52.5,
                 "y_m": 52.5,
-                "max_depth_m": 0.38092708587646484,
+                "max_depth_m": 0.38092803955078125,
                 "time_of_max_s": 1800.0
               }
             ]
@@ -107,11 +107,11 @@
           "network": {
             "duration_s": 1800.0,
             "totals": {
-              "external_inflow_m3": 143.83898561029747,
-              "outflow_m3": 8.562097187758928,
-              "flooding_m3": 134.27079628737513,
+              "external_inflow_m3": 143.81486169345757,
+              "outflow_m3": 8.562086428052258,
+              "flooding_m3": 134.24683871388078,
               "final_storage_m3": 1.6968972483394804,
-              "continuity_error_percent": -0.4802292688906862
+              "continuity_error_percent": -0.48041800714384575
             },
             "nodes": [
               {
@@ -119,9 +119,9 @@
                 "kind": "junction",
                 "max_depth_m": 1.9999999999999998,
                 "max_head_m": 9.999999999999998,
-                "peak_inflow_m3s": 0.542838011697639,
-                "peak_flooding_m3s": 0.5170343738000134,
-                "flooding_volume_m3": 134.39822863165884,
+                "peak_inflow_m3s": 0.5427457350020358,
+                "peak_flooding_m3s": 0.5169420971044102,
+                "flooding_volume_m3": 134.37424826363903,
                 "flooding_hours": 0.08069444444444444
               },
               {
@@ -150,21 +150,21 @@
               "name": "J1",
               "cell": 210,
               "ground_m": 10.0,
-              "exchanged_m3": 12.099554176476849,
-              "flooded_m3": 134.39822863165884,
-              "returned_m3": 131.87331468757887,
-              "pending_m3": 2.524913944079982,
+              "exchanged_m3": 12.098936231998822,
+              "flooded_m3": 134.37424826363903,
+              "returned_m3": 131.84978592069095,
+              "pending_m3": 2.524462342948074,
               "capped_steps": 0,
-              "peak_exchange_m3s": 0.34316692674935495,
-              "peak_return_m3s": 0.5120429540684525,
-              "max_level_m": 10.38791436208778,
+              "peak_exchange_m3s": 0.34311411974991707,
+              "peak_return_m3s": 0.5119515602554585,
+              "max_level_m": 10.38791495906646,
               "max_head_m": 9.999999999999998,
               "held_max_head_m": 9.999999999999998,
               "numerical_spike": false,
               "sign_flips": 4,
               "spill": {
-                "total_m3": 131.7458655742165,
-                "sustained_m3": 131.7458655742165,
+                "total_m3": 131.7223594533776,
+                "sustained_m3": 131.72235945337763,
                 "sustained": true,
                 "longest_s": 290.0
               }
@@ -195,14 +195,30 @@
             },
             {
               "path": "$CASE/coupled/hydraulik_coupling.csv",
-              "content_sha256": "5c44a6d05730eb2fee3c0d11f1b228b05eea28a29726929bc221fbfa822df16c",
+              "content_sha256": "e242030bbdd8266a52ffa7dae24d24b7460f6691524b4067097612ba7042923b",
               "status": "written"
             }
           ]
         },
-        "notices": []
+        "notices": [
+          {
+            "level": "warning",
+            "code": "outside_applicability",
+            "details": {
+              "formula": "exchange_law",
+              "constraint": "free_weir_tested_depth",
+              "class": "applicability",
+              "text": "where water flows into the node, its depth over the rim is at most 0.062 D, D = 2 sqrt(A / pi) the diameter of the node",
+              "source": "Rubinato, M., Martins, R., Kesserwani, G., Leandro, J., Djordjevic, S. and Shucksmith, J. (2017). Experimental calibration and validation of sewer/surface flow exchange equations in steady and unsteady flow conditions. Journal of Hydrology 552, 421-432, doi:10.1016/j.jhydrol.2017.06.024, section 4.1.1, p. 426: the free weir is shown to be valid up to the depth 0.062 D, the maximum tested",
+              "count": 59,
+              "evaluations": 360,
+              "node": "J1",
+              "time_s": 1505.0
+            }
+          }
+        ]
       },
-      "sha256": "e0c2e7630e2901a1458096213f681b9526bf303d945db913e6bb9729d7b2c369"
+      "sha256": "5395f294e437b2cf4395d0900116794426f864a5cecdbf8f1f4876283e1a7f5a"
     },
     {
       "name": "bowl-coordinator",
@@ -250,17 +266,17 @@
           "balance": {
             "rain_m3": 599.6734648942947,
             "inflow_m3": 0.0,
-            "surface_m3": 586.9042439932638,
-            "network_m3": 1.8758218961032904,
-            "outfall_net_m3": 9.220778836594073,
+            "surface_m3": 586.914337872682,
+            "network_m3": 1.8751918536380405,
+            "outfall_net_m3": 9.22085263086204,
             "outfall_gross_inflow_m3": 0.0,
             "sink_m3": 0.0,
-            "exchanged_m3": 12.762427006938452,
+            "exchanged_m3": 12.752332955652617,
             "pending_m3": 0.0,
-            "total_error_m3": 1.672620168333598,
-            "surface_side_error_m3": 0.0067938940925103,
-            "network_side_error_m3": 1.6658262742410894,
-            "total_error_percent": 0.2789218243345873,
+            "total_error_m3": 1.6630825371126168,
+            "surface_side_error_m3": 0.0067940659600811415,
+            "network_side_error_m3": 1.6562884711525356,
+            "total_error_percent": 0.27733135355685123,
             "infiltration_m3": 0.0,
             "lost_flooding_m3": 0.0,
             "network_inflow_m3": 0,
@@ -282,7 +298,7 @@
               "huthresh_m": 0.05
             },
             "depth": {
-              "max_depth_m": 0.3887443542480469,
+              "max_depth_m": 0.3886861801147461,
               "max_depth_x_m": 52.5,
               "max_depth_y_m": 52.5,
               "max_velocity_ms": 0.6529608964920044,
@@ -302,7 +318,7 @@
                 "name": "node",
                 "x_m": 52.5,
                 "y_m": 52.5,
-                "max_depth_m": 0.38377857208251953,
+                "max_depth_m": 0.3838663101196289,
                 "time_of_max_s": 1800.0
               }
             ]
@@ -310,19 +326,19 @@
           "network": {
             "duration_s": 1800.0,
             "totals": {
-              "external_inflow_m3": 14.676456839962428,
-              "outflow_m3": 11.141738089342166,
+              "external_inflow_m3": 14.666172902179165,
+              "outflow_m3": 11.140745180622721,
               "flooding_m3": 0.0,
-              "final_storage_m3": 1.8758218961032904,
-              "continuity_error_percent": 11.303405336502692
+              "final_storage_m3": 1.8751918536380405,
+              "continuity_error_percent": 11.252277295477164
             },
             "nodes": [
               {
                 "name": "J1",
                 "kind": "junction",
-                "max_depth_m": 2.9835372284224366,
-                "max_head_m": 10.983537228422435,
-                "peak_inflow_m3s": 0.2833594399946956,
+                "max_depth_m": 2.9833530744872445,
+                "max_head_m": 10.983353074487244,
+                "peak_inflow_m3s": 0.2833123423389383,
                 "peak_flooding_m3s": 0.0,
                 "flooding_volume_m3": 0.0,
                 "flooding_hours": 0.0
@@ -332,7 +348,7 @@
                 "kind": "outfall",
                 "max_depth_m": 0.15,
                 "max_head_m": 7.1499999999999995,
-                "peak_inflow_m3s": 0.032065278330199065,
+                "peak_inflow_m3s": 0.03206444878676192,
                 "peak_flooding_m3s": 0.0,
                 "flooding_volume_m3": 0.0,
                 "flooding_hours": 0.0
@@ -341,8 +357,8 @@
             "conduits": [
               {
                 "name": "C_J1",
-                "peak_flow_m3s": 0.032065278330199065,
-                "peak_velocity_ms": 1.814321526676533,
+                "peak_flow_m3s": 0.03206444878676192,
+                "peak_velocity_ms": 1.8142745893476309,
                 "peak_depth_m": 0.15,
                 "surcharged_hours": 0.0
               }
@@ -353,16 +369,16 @@
               "name": "J1",
               "cell": 210,
               "ground_m": 10.0,
-              "exchanged_m3": 12.762427006938452,
+              "exchanged_m3": 12.752332955652617,
               "flooded_m3": 0.0,
               "returned_m3": 0.0,
               "pending_m3": 0.0,
               "capped_steps": 0,
-              "peak_exchange_m3s": 0.2833594399946956,
-              "peak_return_m3s": 0.1600539046045864,
-              "max_level_m": 10.388744511534806,
-              "max_head_m": 10.983537228422435,
-              "held_max_head_m": 10.44478450953333,
+              "peak_exchange_m3s": 0.28331234233893826,
+              "peak_return_m3s": 0.1599977721746511,
+              "max_level_m": 10.388686230831144,
+              "max_head_m": 10.983353074487246,
+              "held_max_head_m": 10.445072318695022,
               "numerical_spike": true,
               "sign_flips": 16,
               "spill": {
@@ -398,7 +414,7 @@
             },
             {
               "path": "$CASE/coupled/hydraulik_coupling.csv",
-              "content_sha256": "c1915dd8bf6849f6df2665c385275da3799d265c443085263a9659654e72d70c",
+              "content_sha256": "ab55159b064d2f468d41cc969426637aaf7d4b102a03c60f498e55871d1e4019",
               "status": "written"
             }
           ]
@@ -411,10 +427,25 @@
           {
             "level": "warning",
             "code": "numerical_spike"
+          },
+          {
+            "level": "warning",
+            "code": "outside_applicability",
+            "details": {
+              "formula": "exchange_law",
+              "constraint": "free_weir_tested_depth",
+              "class": "applicability",
+              "text": "where water flows into the node, its depth over the rim is at most 0.062 D, D = 2 sqrt(A / pi) the diameter of the node",
+              "source": "Rubinato, M., Martins, R., Kesserwani, G., Leandro, J., Djordjevic, S. and Shucksmith, J. (2017). Experimental calibration and validation of sewer/surface flow exchange equations in steady and unsteady flow conditions. Journal of Hydrology 552, 421-432, doi:10.1016/j.jhydrol.2017.06.024, section 4.1.1, p. 426: the free weir is shown to be valid up to the depth 0.062 D, the maximum tested",
+              "count": 84,
+              "evaluations": 900,
+              "node": "J1",
+              "time_s": 1506.0
+            }
           }
         ]
       },
-      "sha256": "0c5023dcf0653d66900e85ce0fdec0125f5c613d6c8d64729e12bdee08f098fd"
+      "sha256": "cee3f3379c64f64e8cb81f6f8fde52cc5eed9f9bc0844438a1ce29012f94941a"
     },
     {
       "name": "hydrograph-floods",
@@ -463,27 +494,27 @@
               "path": "hydrograph.csv",
               "node": "J1",
               "volume_m3": 278.98382953705874,
-              "given_m3": 278.9838295370588,
+              "given_m3": 278.98382953705874,
               "duration_s": 4200.0
             }
           },
           "balance": {
             "rain_m3": 0.0,
             "inflow_m3": 0.0,
-            "surface_m3": 164.62181911200568,
+            "surface_m3": 164.62231227937153,
             "network_m3": 1.6968972483394804,
-            "outfall_net_m3": 110.73436422873964,
+            "outfall_net_m3": 110.73436408173936,
             "outfall_gross_inflow_m3": 0.0,
             "sink_m3": 0.0,
-            "exchanged_m3": -164.6218183605947,
-            "pending_m3": 2.582998087802979,
-            "total_error_m3": -0.6522491398289816,
-            "surface_side_error_m3": -7.514109938711044e-07,
-            "network_side_error_m3": -0.6522483884179877,
-            "total_error_percent": -0.23379460412143355,
+            "exchanged_m3": -164.62231175762508,
+            "pending_m3": 2.5825286141439365,
+            "total_error_m3": -0.6522726865355679,
+            "surface_side_error_m3": -5.217464433826535e-07,
+            "network_side_error_m3": -0.6522721647891245,
+            "total_error_percent": -0.23380304429039442,
             "infiltration_m3": 0.0,
             "lost_flooding_m3": 0.0,
-            "network_inflow_m3": 278.9838295370588,
+            "network_inflow_m3": 278.98382953705874,
             "open_boundary": false,
             "forcing": [],
             "expected_rain_m3": 0.0,
@@ -502,10 +533,10 @@
               "huthresh_m": 0.05
             },
             "depth": {
-              "max_depth_m": 0.4413595199584961,
+              "max_depth_m": 0.4413576126098633,
               "max_depth_x_m": 52.5,
               "max_depth_y_m": 52.5,
-              "max_velocity_ms": 0.17175772786140442,
+              "max_velocity_ms": 0.17176038026809692,
               "flooded_area_m2": [
                 {
                   "threshold_m": 0.1,
@@ -522,7 +553,7 @@
                 "name": "node",
                 "x_m": 52.5,
                 "y_m": 52.5,
-                "max_depth_m": 0.43822479248046875,
+                "max_depth_m": 0.43822765350341797,
                 "time_of_max_s": 2880.0
               }
             ]
@@ -530,11 +561,11 @@
           "network": {
             "duration_s": 4500.0,
             "totals": {
-              "external_inflow_m3": 2369.829895631315,
-              "outflow_m3": 110.73466580377892,
-              "flooding_m3": 2258.0573334520923,
+              "external_inflow_m3": 2369.4764811785144,
+              "outflow_m3": 110.73466565504295,
+              "flooding_m3": 2257.70394292268,
               "final_storage_m3": 1.6968972483394804,
-              "continuity_error_percent": -0.027805914971157364
+              "continuity_error_percent": -0.027811065677374458
             },
             "nodes": [
               {
@@ -542,9 +573,9 @@
                 "kind": "junction",
                 "max_depth_m": 1.9999999999999998,
                 "max_head_m": 9.999999999999998,
-                "peak_inflow_m3s": 0.6987279759428763,
-                "peak_flooding_m3s": 0.6729243380452506,
-                "flooding_volume_m3": 2258.1876944411797,
+                "peak_inflow_m3s": 0.6986356570626927,
+                "peak_flooding_m3s": 0.6728320191650672,
+                "flooding_volume_m3": 2257.8342801384683,
                 "flooding_hours": 1.1634722222222222
               },
               {
@@ -573,21 +604,21 @@
               "name": "J1",
               "cell": 210,
               "ground_m": 10.0,
-              "exchanged_m3": -164.6218183605947,
-              "flooded_m3": 2258.1876944411797,
-              "returned_m3": 2255.604696353376,
-              "pending_m3": 2.582998087802979,
+              "exchanged_m3": -164.62231175762508,
+              "flooded_m3": 2257.8342801384683,
+              "returned_m3": 2255.2517515243244,
+              "pending_m3": 2.5825286141439365,
               "capped_steps": 0,
-              "peak_exchange_m3s": 0.04181320389231069,
-              "peak_return_m3s": 0.705435266110469,
-              "max_level_m": 10.441359988057911,
+              "peak_exchange_m3s": 0.04180825304389635,
+              "peak_return_m3s": 0.7053457510107033,
+              "max_level_m": 10.44135803242466,
               "max_head_m": 9.999999999999998,
               "held_max_head_m": 9.999999999999998,
               "numerical_spike": false,
               "sign_flips": 31,
               "spill": {
-                "total_m3": 2255.621850681886,
-                "sustained_m3": 2255.6218759715925,
+                "total_m3": 2255.2688823437265,
+                "sustained_m3": 2255.2689076334327,
                 "sustained": true,
                 "longest_s": 4195.0
               }
@@ -618,7 +649,7 @@
             },
             {
               "path": "$CASE/coupled/hydraulik_coupling.csv",
-              "content_sha256": "23101debb9d3eb3d2126b3bb4c610771fce531ba1a19cb23dafdd3e9d15fa776",
+              "content_sha256": "e3299a1ef266d0a86ccdbe094f7c8f9228f69462983e4f16cad089cc33bc20a9",
               "status": "written"
             }
           ]
@@ -627,10 +658,25 @@
           {
             "level": "warning",
             "code": "exchange_oscillation"
+          },
+          {
+            "level": "warning",
+            "code": "outside_applicability",
+            "details": {
+              "formula": "exchange_law",
+              "constraint": "free_weir_tested_depth",
+              "class": "applicability",
+              "text": "where water flows into the node, its depth over the rim is at most 0.062 D, D = 2 sqrt(A / pi) the diameter of the node",
+              "source": "Rubinato, M., Martins, R., Kesserwani, G., Leandro, J., Djordjevic, S. and Shucksmith, J. (2017). Experimental calibration and validation of sewer/surface flow exchange equations in steady and unsteady flow conditions. Journal of Hydrology 552, 421-432, doi:10.1016/j.jhydrol.2017.06.024, section 4.1.1, p. 426: the free weir is shown to be valid up to the depth 0.062 D, the maximum tested",
+              "count": 802,
+              "evaluations": 900,
+              "node": "J1",
+              "time_s": 490.0
+            }
           }
         ]
       },
-      "sha256": "a3df8f3e957ce439a78a6d0953a9d395a5f9b4f43f7034cb1a1a899f8852d230"
+      "sha256": "9edad1fd9322095d973a3d3cf4dee88efaa3a4c6023cf7ea6a2c1f53e8d92869"
     },
     {
       "name": "hydrograph-coordinator",
@@ -680,27 +726,27 @@
               "path": "hydrograph.csv",
               "node": "J1",
               "volume_m3": 278.98382953705874,
-              "given_m3": 278.9838295370589,
+              "given_m3": 278.98382953705874,
               "duration_s": 4200.0
             }
           },
           "balance": {
             "rain_m3": 0.0,
             "inflow_m3": 0.0,
-            "surface_m3": 151.67516783279322,
-            "network_m3": 1.8748231350822744,
-            "outfall_net_m3": 123.74997131015884,
+            "surface_m3": 151.73677016900004,
+            "network_m3": 1.8713290017488375,
+            "outfall_net_m3": 123.76054235001094,
             "outfall_gross_inflow_m3": 0.0,
             "sink_m3": 0.0,
-            "exchanged_m3": -151.67516835184043,
+            "exchanged_m3": -151.73677016174932,
             "pending_m3": 0.0,
-            "total_error_m3": 1.6838672590245665,
-            "surface_side_error_m3": 5.190472052163386e-07,
-            "network_side_error_m3": 1.6838667399773612,
-            "total_error_percent": 0.6035716341763419,
+            "total_error_m3": 1.61518801629893,
+            "surface_side_error_m3": -7.250719136209227e-09,
+            "network_side_error_m3": 1.6151880235496492,
+            "total_error_percent": 0.5789539913403393,
             "infiltration_m3": 0.0,
             "lost_flooding_m3": 0.0,
-            "network_inflow_m3": 278.9838295370589,
+            "network_inflow_m3": 278.98382953705874,
             "open_boundary": false,
             "forcing": [],
             "expected_rain_m3": 0.0,
@@ -719,10 +765,10 @@
               "huthresh_m": 0.05
             },
             "depth": {
-              "max_depth_m": 0.4294891357421875,
+              "max_depth_m": 0.4301414489746094,
               "max_depth_x_m": 52.5,
               "max_depth_y_m": 52.5,
-              "max_velocity_ms": 0.15811754763126373,
+              "max_velocity_ms": 0.15653173625469208,
               "flooded_area_m2": [
                 {
                   "threshold_m": 0.1,
@@ -739,27 +785,27 @@
                 "name": "node",
                 "x_m": 52.5,
                 "y_m": 52.5,
-                "max_depth_m": 0.42670345306396484,
-                "time_of_max_s": 2700.0
+                "max_depth_m": 0.42711639404296875,
+                "time_of_max_s": 2760.0
               }
             ]
           },
           "network": {
             "duration_s": 4500.0,
             "totals": {
-              "external_inflow_m3": 127.29933886278445,
-              "outflow_m3": 123.75428902698671,
+              "external_inflow_m3": 127.2472822168597,
+              "outflow_m3": 123.76121633695794,
               "flooding_m3": 0.0,
-              "final_storage_m3": 1.8748231350822744,
-              "continuity_error_percent": 1.312083833267097
+              "final_storage_m3": 1.8713290017488375,
+              "continuity_error_percent": 1.2690127561410747
             },
             "nodes": [
               {
                 "name": "J1",
                 "kind": "junction",
-                "max_depth_m": 2.4646612691461174,
-                "max_head_m": 10.464661269146116,
-                "peak_inflow_m3s": 0.058374428555378596,
+                "max_depth_m": 2.4655162783560027,
+                "max_head_m": 10.465516278356002,
+                "peak_inflow_m3s": 0.05705097485140785,
                 "peak_flooding_m3s": 0.0,
                 "flooding_volume_m3": 0.0,
                 "flooding_hours": 0.0
@@ -767,9 +813,9 @@
               {
                 "name": "OUT",
                 "kind": "outfall",
-                "max_depth_m": 0.1439329946708608,
-                "max_head_m": 7.14393299467086,
-                "peak_inflow_m3s": 0.02968877204931124,
+                "max_depth_m": 0.1439342946937882,
+                "max_head_m": 7.143934294693787,
+                "peak_inflow_m3s": 0.029689938467517562,
                 "peak_flooding_m3s": 0.0,
                 "flooding_volume_m3": 0.0,
                 "flooding_hours": 0.0
@@ -778,8 +824,8 @@
             "conduits": [
               {
                 "name": "C_J1",
-                "peak_flow_m3s": 0.02968877204931124,
-                "peak_velocity_ms": 1.6798537556721576,
+                "peak_flow_m3s": 0.029689938467517562,
+                "peak_velocity_ms": 1.6799197540907287,
                 "peak_depth_m": 0.15,
                 "surcharged_hours": 0.0
               }
@@ -790,18 +836,18 @@
               "name": "J1",
               "cell": 210,
               "ground_m": 10.0,
-              "exchanged_m3": -151.67516835184043,
+              "exchanged_m3": -151.73677016174932,
               "flooded_m3": 0.0,
               "returned_m3": 0.0,
               "pending_m3": 0.0,
               "capped_steps": 0,
-              "peak_exchange_m3s": 0.05600510861909052,
-              "peak_return_m3s": 0.14689035536462094,
-              "max_level_m": 10.429489085510227,
-              "max_head_m": 10.464661269146118,
-              "held_max_head_m": 10.421671919289235,
+              "peak_exchange_m3s": 0.05694761337552946,
+              "peak_return_m3s": 0.14659933934015532,
+              "max_level_m": 10.429326491022948,
+              "max_head_m": 10.465516278356,
+              "held_max_head_m": 10.424064577212246,
               "numerical_spike": false,
-              "sign_flips": 103,
+              "sign_flips": 73,
               "spill": {
                 "total_m3": 0.0,
                 "sustained_m3": 0.0,
@@ -835,7 +881,7 @@
             },
             {
               "path": "$CASE/coupled/hydraulik_coupling.csv",
-              "content_sha256": "7f1c8ae02c90e1bd7848c06fada80dbb28dbfdab0395aeb5b75d74c500e8ee46",
+              "content_sha256": "be0999d8cad706fef346dbe3d28570b7748331a46cad735920b6be3a341b7062",
               "status": "written"
             }
           ]
@@ -844,10 +890,25 @@
           {
             "level": "warning",
             "code": "exchange_oscillation"
+          },
+          {
+            "level": "warning",
+            "code": "outside_applicability",
+            "details": {
+              "formula": "exchange_law",
+              "constraint": "free_weir_tested_depth",
+              "class": "applicability",
+              "text": "where water flows into the node, its depth over the rim is at most 0.062 D, D = 2 sqrt(A / pi) the diameter of the node",
+              "source": "Rubinato, M., Martins, R., Kesserwani, G., Leandro, J., Djordjevic, S. and Shucksmith, J. (2017). Experimental calibration and validation of sewer/surface flow exchange equations in steady and unsteady flow conditions. Journal of Hydrology 552, 421-432, doi:10.1016/j.jhydrol.2017.06.024, section 4.1.1, p. 426: the free weir is shown to be valid up to the depth 0.062 D, the maximum tested",
+              "count": 664,
+              "evaluations": 2250,
+              "node": "J1",
+              "time_s": 518.0
+            }
           }
         ]
       },
-      "sha256": "7fd2e77267795302df9fcb0cb6a6e6eb980b6dc159f904d3f7e31c69cab8ff2b"
+      "sha256": "3d61f173965a2629c952029402f7c6c63f34d62fb7a9db30329116bebb2e2c4d"
     },
     {
       "name": "own-inp",
@@ -894,17 +955,17 @@
           "balance": {
             "rain_m3": 599.6153503656387,
             "inflow_m3": 0.0,
-            "surface_m3": 587.5077925885066,
+            "surface_m3": 587.5084098729801,
             "network_m3": 1.6968972483394804,
-            "outfall_net_m3": 8.561935049775556,
+            "outfall_net_m3": 8.56192491071801,
             "outfall_gross_inflow_m3": 0.0,
             "sink_m3": 0.0,
-            "exchanged_m3": 12.099554176476849,
-            "pending_m3": 2.524913944079982,
-            "total_error_m3": -0.6761884650629035,
-            "surface_side_error_m3": 0.008003600655266396,
-            "network_side_error_m3": -0.6841920657181699,
-            "total_error_percent": -0.11277037264816042,
+            "exchanged_m3": 12.098936231998822,
+            "pending_m3": 2.524462342948074,
+            "total_error_m3": -0.6763440093469413,
+            "surface_side_error_m3": 0.008004260659800977,
+            "network_side_error_m3": -0.684348270006744,
+            "total_error_percent": -0.1127963133256202,
             "infiltration_m3": 0.0,
             "lost_flooding_m3": 0.0,
             "network_inflow_m3": 0,
@@ -926,7 +987,7 @@
               "huthresh_m": 0.05
             },
             "depth": {
-              "max_depth_m": 0.3884763717651367,
+              "max_depth_m": 0.3884773254394531,
               "max_depth_x_m": 52.5,
               "max_depth_y_m": 52.5,
               "max_velocity_ms": 0.6581324934959412,
@@ -946,7 +1007,7 @@
                 "name": "node",
                 "x_m": 52.5,
                 "y_m": 52.5,
-                "max_depth_m": 0.38092708587646484,
+                "max_depth_m": 0.38092803955078125,
                 "time_of_max_s": 1800.0
               }
             ]
@@ -954,11 +1015,11 @@
           "network": {
             "duration_s": 1800.0,
             "totals": {
-              "external_inflow_m3": 143.83898561029747,
-              "outflow_m3": 8.562097187758928,
-              "flooding_m3": 134.27079628737513,
+              "external_inflow_m3": 143.81486169345757,
+              "outflow_m3": 8.562086428052258,
+              "flooding_m3": 134.24683871388078,
               "final_storage_m3": 1.6968972483394804,
-              "continuity_error_percent": -0.4802292688906862
+              "continuity_error_percent": -0.48041800714384575
             },
             "nodes": [
               {
@@ -966,9 +1027,9 @@
                 "kind": "junction",
                 "max_depth_m": 1.9999999999999998,
                 "max_head_m": 9.999999999999998,
-                "peak_inflow_m3s": 0.542838011697639,
-                "peak_flooding_m3s": 0.5170343738000134,
-                "flooding_volume_m3": 134.39822863165884,
+                "peak_inflow_m3s": 0.5427457350020358,
+                "peak_flooding_m3s": 0.5169420971044102,
+                "flooding_volume_m3": 134.37424826363903,
                 "flooding_hours": 0.08069444444444444
               },
               {
@@ -997,21 +1058,21 @@
               "name": "J1",
               "cell": 210,
               "ground_m": 10.0,
-              "exchanged_m3": 12.099554176476849,
-              "flooded_m3": 134.39822863165884,
-              "returned_m3": 131.87331468757887,
-              "pending_m3": 2.524913944079982,
+              "exchanged_m3": 12.098936231998822,
+              "flooded_m3": 134.37424826363903,
+              "returned_m3": 131.84978592069095,
+              "pending_m3": 2.524462342948074,
               "capped_steps": 0,
-              "peak_exchange_m3s": 0.34316692674935495,
-              "peak_return_m3s": 0.5120429540684525,
-              "max_level_m": 10.38791436208778,
+              "peak_exchange_m3s": 0.34311411974991707,
+              "peak_return_m3s": 0.5119515602554585,
+              "max_level_m": 10.38791495906646,
               "max_head_m": 9.999999999999998,
               "held_max_head_m": 9.999999999999998,
               "numerical_spike": false,
               "sign_flips": 4,
               "spill": {
-                "total_m3": 131.7458655742165,
-                "sustained_m3": 131.7458655742165,
+                "total_m3": 131.7223594533776,
+                "sustained_m3": 131.72235945337763,
                 "sustained": true,
                 "longest_s": 290.0
               }
@@ -1042,7 +1103,7 @@
             },
             {
               "path": "$CASE/coupled/hydraulik_coupling.csv",
-              "content_sha256": "5c44a6d05730eb2fee3c0d11f1b228b05eea28a29726929bc221fbfa822df16c",
+              "content_sha256": "e242030bbdd8266a52ffa7dae24d24b7460f6691524b4067097612ba7042923b",
               "status": "written"
             }
           ]
@@ -1051,10 +1112,25 @@
           {
             "level": "info",
             "code": "inp_patched"
+          },
+          {
+            "level": "warning",
+            "code": "outside_applicability",
+            "details": {
+              "formula": "exchange_law",
+              "constraint": "free_weir_tested_depth",
+              "class": "applicability",
+              "text": "where water flows into the node, its depth over the rim is at most 0.062 D, D = 2 sqrt(A / pi) the diameter of the node",
+              "source": "Rubinato, M., Martins, R., Kesserwani, G., Leandro, J., Djordjevic, S. and Shucksmith, J. (2017). Experimental calibration and validation of sewer/surface flow exchange equations in steady and unsteady flow conditions. Journal of Hydrology 552, 421-432, doi:10.1016/j.jhydrol.2017.06.024, section 4.1.1, p. 426: the free weir is shown to be valid up to the depth 0.062 D, the maximum tested",
+              "count": 59,
+              "evaluations": 360,
+              "node": "J1",
+              "time_s": 1505.0
+            }
           }
         ]
       },
-      "sha256": "4a46f4926d20b5539c25c4eb0158a744fc0201ed8a4944eae7b37acdd38d33d7"
+      "sha256": "48efbe05e974cb801f2160ef3a3b4c2241b01c9553f595352fad39f64e825003"
     }
   ]
 }
