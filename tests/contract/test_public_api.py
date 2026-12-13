@@ -47,7 +47,7 @@ def test_a_consumer_snippet_type_checks_with_mypy(tmp_path: Path) -> None:
         "doc: hydraulik.Document = run_command('config show')\n"
         "text: str = doc.to_json()\n"
         "data: dict[str, object] = doc.to_dict()\n"
-        "catalog: hydraulik.CommandsDocument = hydraulik.list_commands()\n"
+        "catalog: hydraulik.CommandListDocument = hydraulik.list_commands()\n"
         "try:\n"
         "    hydraulik.validate_command('commands guide', format='llms')\n"
         "except HydraulikError as exc:\n"

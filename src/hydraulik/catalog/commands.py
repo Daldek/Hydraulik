@@ -18,40 +18,44 @@ _COMMANDS_LIST = CommandSpec(
     name="commands list",
     operation_id="hydraulik_commands_list",
     function="hydraulik.list_commands",
-    summary="List every command of Hydraulik with its options, effects and errors.",
+    summary=(
+        "List every command of Hydraulik with its summary, effects and plan command."
+    ),
     description=(
-        "Returns the command catalog hydraulik-commands/1: for each command the "
-        "options with types, bounds and defaults, the result schema, the effects, "
-        "the errors and examples. Use it first, without network or credentials, to "
-        "learn what Hydraulik can do. Do not use it to run a command: use the "
-        "command itself. The output is complete; ask for one command with "
-        "`commands schema`."
+        "Returns the summary of the catalog, hydraulik-command-list/1: for each "
+        "command its name, operation id, summary, whether it only reads, its effects, "
+        "the command that plans it and its computation version. Use it first, without "
+        "network or credentials, to learn what Hydraulik can do. Do not use it to fill "
+        "the options of a call (use `commands schema --command '<group> <verb>'`) or "
+        "to run a command (use the command itself)."
     ),
     options=(),
-    result_schema="hydraulik-commands/1",
+    result_schema="hydraulik-command-list/1",
     effects=Effects(),
     check=None,
-    rules=("Read the catalog before the first call; it needs no engine.",),
+    rules=("Read the list before the first call; it needs no engine.",),
     examples=(
         Example(
             call="hydraulik commands list --json",
-            result={"schema": "hydraulik-commands/1", "tool": "hydraulik"},
+            result={"schema": "hydraulik-command-list/1", "tool": "hydraulik"},
         ),
     ),
     errors=("internal_error",),
     i18n_pl={
         "summary": (
-            "Wypisuje wszystkie polecenia Hydraulika z opcjami, skutkami i błędami."
+            "Wypisuje wszystkie polecenia Hydraulika ze streszczeniem, skutkami i "
+            "poleceniem planu."
         ),
         "description": (
-            "Zwraca katalog poleceń hydraulik-commands/1: dla każdego polecenia opcje "
-            "z typami, zakresami i wartościami domyślnymi, schemat wyniku, skutki, "
-            "błędy i przykłady. Użyj go najpierw, bez sieci i bez danych "
-            "uwierzytelniających, aby poznać możliwości Hydraulika. Nie służy do "
-            "uruchamiania poleceń: użyj samego polecenia. Wynik jest pełny; jedno "
-            "polecenie opisuje `commands schema`."
+            "Zwraca streszczenie katalogu, hydraulik-command-list/1: dla każdego "
+            "polecenia nazwę, identyfikator operacji, streszczenie, czy tylko czyta, "
+            "skutki, polecenie, które je planuje, i wersję obliczeń. Użyj go najpierw, "
+            "bez sieci i bez danych uwierzytelniających, aby poznać możliwości "
+            "Hydraulika. Nie służy do wypełniania opcji wywołania (`commands schema "
+            "--command '<grupa> <czasownik>'`) ani do uruchamiania poleceń (użyj "
+            "samego polecenia)."
         ),
-        "rules": ["Przeczytaj katalog przed pierwszym wywołaniem; nie wymaga silnika."],
+        "rules": ["Przeczytaj listę przed pierwszym wywołaniem; nie wymaga silnika."],
     },
 )
 

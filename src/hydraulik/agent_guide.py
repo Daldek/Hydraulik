@@ -206,7 +206,7 @@ def render_llms() -> str:
         The file text.
     """
     entries = (
-        ("README", "README.md", "what the tool is for, install, settings, licences"),
+        ("README", "README.md", "what the tool is for, installation and first use"),
         ("Usage", "docs/USAGE.md", "the tasks of a flood study, command by command"),
         (
             "AGENTS.md",

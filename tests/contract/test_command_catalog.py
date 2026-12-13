@@ -1,4 +1,4 @@
-"""The catalog against the vendored Nogat schema and its own rules (AGI §2, AGI-4.1)."""
+"""The catalog against the vendored Nogat schemas and its rules (AGI §2, AGI-4.1)."""
 
 import re
 from importlib import import_module
@@ -6,18 +6,23 @@ from importlib import import_module
 import pytest
 
 import hydraulik
-from hydraulik import _errors, list_commands
+from hydraulik import _errors, command_schema, list_commands
 from hydraulik.catalog.commands import COMMAND_PATTERN, COMMANDS
 from hydraulik.catalog.spec import CommandSpec
 from hydraulik.cli.parser import build_parser
 
 from . import _nogat
 
-DOCUMENT = list_commands().to_dict()
+
+def test_command_list_validates_against_the_vendored_schema() -> None:
+    _nogat.validator("command-list-1").validate(list_commands().to_dict())
 
 
-def test_catalog_document_validates_against_the_vendored_schema() -> None:
-    _nogat.validator("commands-1").validate(DOCUMENT)
+@pytest.mark.parametrize("command", COMMANDS, ids=lambda c: c.name)
+def test_command_schema_validates_against_the_vendored_schema(
+    command: CommandSpec,
+) -> None:
+    _nogat.validator("commands-1").validate(command_schema(command.name).to_dict())
 
 
 def test_names_and_operation_ids_are_unique_and_follow_the_rules() -> None:

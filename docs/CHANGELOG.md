@@ -8,6 +8,9 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Every command declares its `computation_version`, 1 for all of them today; `commands
+  list`, `commands schema` and every result envelope publish it (Nogat AGI-2.2,
+  AGI-4.2, CMP-2.9).
 - The recipe that builds SFINCS from its GPL source, `hydraulik/_data/sfincs/build-sfincs.sh`
   with `NOTES.txt` (ADR-0019): `--prefix DIR` (required), `--tag` (default v2.4.1, commit
   `850d3535`; another tag is resolved with `git ls-remote` when the build starts), `--jobs`
@@ -25,6 +28,18 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Breaking:** `commands list` returns the summary of the catalog,
+  `hydraulik-command-list/1` (per command its name, operation id, summary, `read_only`,
+  effects, plan command and computation version), instead of the whole catalog
+  `hydraulik-commands/1`, and `hydraulik.list_commands()` returns the new
+  `CommandListDocument` (AGI-2.4, AGI-1.5: the answer was 104 kB). Migration: read the
+  options, rules, examples and errors of a command with `commands schema --command
+  '<group> <verb>'` or `hydraulik.command_schema(name)`.
+- The copies in `schemas/nogat/` come from the tag `std-1.9` of Nogat (standard 1.9)
+  and include `command-list-1.schema.json`; `hydraulik._errors` is regenerated:
+  `STANDARD_VERSION` is `1.9` and `not_found`, `conflict` and `forbidden` have the
+  registry's wider meanings, with the same codes (ERR-3, AGI-4.1).
+- CI runs the gate on Windows as reported, not blocking (DEV-7.7, ECO-097).
 - **Breaking:** Hydraulik runs only a SFINCS that you compiled from the GPL source
   (ADR-0019, the author's decision of 2026-12-13): `sfincs.exe` (`HYDRAULIK_SFINCS_EXE`)
   or `sfincs` on `PATH`, never a ready-made image or binary of Deltares or anyone else.

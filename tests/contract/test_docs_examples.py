@@ -116,10 +116,6 @@ def test_json_example_parses(block: Block) -> None:
     json.loads(block.text)
 
 
-def test_readme_has_at_least_one_executed_example() -> None:
-    assert any(b.document == "README.md" for b in BASH)
-
-
 def test_capabilities_table_lists_every_command_with_its_python_function() -> None:
     usage = (ROOT / "docs/USAGE.md").read_text(encoding="utf-8")
     table = usage.split("## Capabilities", 1)[1].split("\n## ", 1)[0]

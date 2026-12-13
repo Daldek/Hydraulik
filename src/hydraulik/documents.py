@@ -21,6 +21,7 @@ from hydraulik.attribution import Attribution
 
 __all__ = [
     "BoundaryDocument",
+    "CommandListDocument",
     "CommandsDocument",
     "ConfigDocument",
     "CoupleDocument",
@@ -178,6 +179,28 @@ class _Attributed:
         """Set both lists from an :class:`~hydraulik.attribution.Attribution`."""
         self.attribution = list(attribution.lines)
         self.terms_notice = list(attribution.notice)
+
+
+@dataclass
+class CommandListDocument(_Carrier, Document):
+    """``hydraulik-command-list/1``: the summary of the command catalog (AGI-2.4).
+
+    Attributes
+    ----------
+    tool : str
+        ``hydraulik``.
+    version : str
+        Package version.
+    commands : list of dict
+        One entry per command as in the vendored ``command-list-1`` schema: name,
+        ``operation_id``, summary, ``read_only``, effects, plan command and
+        computation version.
+    """
+
+    SCHEMA: ClassVar[str] = "hydraulik-command-list/1"
+    tool: str
+    version: str
+    commands: list[dict[str, Any]]
 
 
 @dataclass
