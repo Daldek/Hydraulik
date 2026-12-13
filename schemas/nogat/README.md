@@ -1,8 +1,12 @@
 # Copies of the Nogat standard
 
-Verbatim copies (ERR-3, AGI-4.1) of the files below, from the standard 2.1 of the
-[Nogat](https://github.com/Daldek/Nogat) repository at commit `cc656e7` (the tag
-`std-2.1` does not exist yet; replace the copies by the tag when it does):
+Verbatim copies (ERR-3, AGI-4.1) of the files below, from the
+[Nogat](https://github.com/Daldek/Nogat) repository at commit `cc656e7`, the draft then
+called standard 2.1 and published as 1.0 (`std-1.0`). The current standard is `std-1.9`:
+its `error_registry.json` (same codes, wider meanings), `result-1.schema.json`
+(`computation_version`) and `commands-1.schema.json` (`effects`, `check`, `rest`,
+reserved groups) differ from these copies; `error-1.schema.json` is the same. Replace the
+copies by those of a tag:
 
 - `error_registry.json` (Nogat `standards/error_registry.json`): error codes, exit
   codes and HTTP statuses. `src/hydraulik/_errors.py` is generated from it with
