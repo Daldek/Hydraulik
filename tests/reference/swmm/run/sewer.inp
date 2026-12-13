@@ -1,0 +1,64 @@
+[TITLE]
+network.csv
+
+[OPTIONS]
+FLOW_UNITS           CMS
+INFILTRATION         HORTON
+FLOW_ROUTING         DYNWAVE
+START_DATE           01/01/2000
+START_TIME           00:00:00
+REPORT_START_DATE    01/01/2000
+REPORT_START_TIME    00:00:00
+END_DATE             01/01/2000
+END_TIME             00:20:00
+REPORT_STEP          00:01:00
+WET_STEP             00:00:01
+DRY_STEP             00:00:01
+ROUTING_STEP         0.5
+VARIABLE_STEP        0
+ALLOW_PONDING        NO
+INERTIAL_DAMPING     PARTIAL
+NORMAL_FLOW_LIMITED  BOTH
+SURCHARGE_METHOD     EXTRAN
+MIN_SURFAREA         1.167
+
+[JUNCTIONS]
+;;Name Invert MaxDepth InitDepth SurDepth Aponded
+J1       7.7450 2.0000 0 0.0 0
+J2       7.4950 2.0000 0 0.0 0
+J3       7.2450 2.0000 0 0.0 0
+
+[OUTFALLS]
+;;Name Invert Type Stage Gated
+OUT      7.0000 FREE NO
+
+[CONDUITS]
+;;Name From To Length Roughness InOffset OutOffset InitFlow MaxFlow
+C_J1       J1       J2       50.000 0.013 0 0 0 0
+C_J2       J2       J3       50.000 0.013 0 0 0 0
+C_J3       J3       OUT      49.000 0.013 0 0 0 0
+
+[XSECTIONS]
+;;Link Shape Geom1 Geom2 Geom3 Geom4 Barrels
+C_J1       CIRCULAR 0.6000 0 0 0 1
+C_J2       CIRCULAR 0.6000 0 0 0 1
+C_J3       CIRCULAR 0.6000 0 0 0 1
+
+[LOSSES]
+;;Link Kentry Kexit Kavg Flap Seepage
+C_J1       0.5 1 0 NO 0
+C_J2       0.5 1 0 NO 0
+C_J3       0.5 1 0 NO 0
+
+[COORDINATES]
+;;Node X Y
+J1       51.000 21.000
+J2       101.000 21.000
+J3       151.000 21.000
+OUT      200.000 21.000
+
+[REPORT]
+INPUT NO
+CONTROLS NO
+NODES NONE
+LINKS NONE

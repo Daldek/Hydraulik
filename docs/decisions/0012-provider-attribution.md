@@ -1,8 +1,8 @@
 # ADR-0012: The attribution of provider data travels with the data, from the rain table to every export
 
 - Status: accepted (the author's order of 2026-11-13: every product with IMGW-PIB data
-  carries the attribution its terms require); amended 2026-11-13 by Nogat ECO-065 (see
-  Amendment)
+  carries the attribution its terms require); amended 2026-11-13 by Nogat ECO-065 and
+  2026-12-13 by Nogat ECO-068 and standard 1.9 (see the amendments)
 - Date: 2026-11-13
 - Requirements: Nogat DEV §20 and ECO-060 (fields `attribution` and `terms_notice`, the
   file forms of DEV-20.5, the order of the lines); AGI-4.1 (an optional field keeps the
@@ -71,7 +71,7 @@ them.
   provider data, keeps the old file; a rain with provider data adds its lines to it.
   More attribution than needed, never less.
 - `terrain download` keeps its `sources` (GUGiK, ISRIC): those providers are not under
-  DEV §20.
+  DEV §20. *Replaced by the amendment of 2026-12-13: they are, with the lines G and SG.*
 
 ## Amendment (2026-11-13, Nogat ECO-065)
 
@@ -95,3 +95,46 @@ Hydraulik:
   even when it adds no line. The commands that read the directory (`model run`, `model
   couple`, `results`) carry only the new lines on; the file needs no rebuild by hand.
 - Exports already handed out (CSV, GeoTIFF) keep the lines they had.
+
+## Amendment (2026-12-13, Nogat ECO-068, standard 1.9)
+
+Nogat ECO-068 (2026-11-13) put GUGiK and ISRIC SoilGrids under DEV §20: a product with
+GUGiK data (NMT, BDOT10k) carries G, one with SoilGrids data SG (DEV-20.9, DEV-20.10).
+Standard 1.9 has 24 rows in the table of provider lines (G is 13, SG 14) and the terms
+lines RD, RH, RK, RE and RW. Kartograf writes G or SG into the `ATTRIBUTION.txt` of each
+directory of a plain write (since 0.10.0), so `terrain download` leaves one in
+`elevation/`, `landcover/` and `soil/`, and `model build` dropped them. This amendment
+replaces the consequence above that GUGiK and ISRIC are not under DEV §20, and the last
+paragraph of the decision on the order of the lines. In Hydraulik (plan
+`2026-12-13-hydraulik-0.2.0`, step S3):
+
+- **One table.** `hydraulik.attribution` takes every line from
+  `_data/provider_lines.json`, the table and the terms lines of DEV §20 copied byte for
+  byte from the standard (DEV-20.4). Merged lines come once each in the order of the
+  table, each text before its processed text, the line of a provider the table does not
+  hold after them in the order first seen; the terms lines in their order, then any
+  other terms line. A line with values is recognised by the pattern of its row. The
+  lines of one row whose only values are products, years and days (G, Z, W, MM, RC, VZ,
+  GU) become one line that names the products once, in the order they came, and the
+  years and days from the first to the last, as Kartograf's `merge_lines` does: one G
+  names „NMT, BDOT10k”. An old CP „Dane ČHMÚ zostały przetworzone (…)” is the canonical
+  CP; an L of standards 1.2 to 1.5 is ranked as L and passed on as read, since only
+  Kartograf holds the citations of the releases, and goes when the full L of its
+  release is there.
+- **`model build` reads its inputs' lines** (option C1 of the plan): the
+  `ATTRIBUTION.txt` beside each path input (every `--dem`, `--geometry`,
+  `--manning-raster`, `--curve-number-raster`, `--retention-mm-raster`, `--landcover`,
+  `--hsg`, `--outlet`, `--water-level-edge`, `--observation-points`) and the GeoTIFF
+  tags `attribution` and `terms_notice` of a raster. They join the merge with the rain
+  table and the boundary files into the model's `ATTRIBUTION.txt` and result, which
+  `model run`, `model couple` and `results` carry on as before. Kartograf's sidecars
+  (option C2) are not read, since a plain write has none, nor is a result of `terrain
+  download` taken as an option (C3), since a model of files downloaded otherwise would
+  lose its lines. A raster that a person derived without copying its `ATTRIBUTION.txt`
+  carries no lines.
+- **`terrain download` reports the lines Kartograf wrote.** `hydraulik-terrain/1` has
+  the optional fields `attribution` and `terms_notice`, read from the `ATTRIBUTION.txt`
+  of each product directory (AGI-4.1, `/1` kept); `sources[].attribution` is the
+  provider's line (G or SG) instead of Hydraulik's own text, a new value of the field
+  (ECO-085); the notice that plain files carry no licence sidecar is gone.
+- No `computation_version` changes: the reference corpus leaves the lines out (CMP-2.9).

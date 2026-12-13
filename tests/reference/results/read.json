@@ -1,0 +1,302 @@
+{
+  "command": "results read",
+  "computation_version": 1,
+  "cases": [
+    {
+      "name": "one-frame-stations",
+      "options": {
+        "run": "run-one-frame"
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-results/1",
+          "source": "run-one-frame/sfincs_map.nc",
+          "engine": {
+            "build_revision": "$Rev: v2.4.1 Galibier+",
+            "status": 0,
+            "runtime_s": 1.5,
+            "average_dt_s": 4.07
+          },
+          "grid": {
+            "epsg": 2180,
+            "dx_m": 10.0,
+            "x0_m": 1000.0,
+            "y0_m": 2000.0,
+            "rows": 4,
+            "columns": 5,
+            "active_cells": 20,
+            "area_m2": 2000.0,
+            "huthresh_m": 0.05
+          },
+          "depth": {
+            "max_depth_m": 0.4000000059604645,
+            "max_depth_x_m": 1015.0,
+            "max_depth_y_m": 2005.0,
+            "max_velocity_ms": 0.5,
+            "flooded_area_m2": [
+              {
+                "threshold_m": 0.1,
+                "area_m2": 100.0
+              },
+              {
+                "threshold_m": 0.3,
+                "area_m2": 100.0
+              }
+            ]
+          },
+          "balance": {
+            "rain_m3": 59.99999865889549,
+            "infiltration_m3": 19.999999552965164,
+            "stored_m3": 40.00000059604645,
+            "residual_m3": -1.4901161193847656e-06,
+            "residual_percent": -2.4835269211524284e-06,
+            "open_boundary": false,
+            "forcing": [],
+            "expected_rain_m3": null,
+            "flags": []
+          },
+          "stations": [
+            {
+              "name": "outlet",
+              "x_m": 1015.0,
+              "y_m": 2005.0,
+              "max_depth_m": 0.10000000149011612,
+              "time_of_max_s": 1200.0
+            }
+          ]
+        },
+        "notices": []
+      },
+      "sha256": "9d9475c2e93ad30da4817c956cba3e80cad1618d99328eae4f99d469ddd69594"
+    },
+    {
+      "name": "one-frame-thresholds-expected-rain",
+      "options": {
+        "run": "run-one-frame/sfincs_map.nc",
+        "thresholds_m": [
+          0.05,
+          0.2
+        ],
+        "expected_rain_mm": 30.0
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-results/1",
+          "source": "run-one-frame/sfincs_map.nc",
+          "engine": {
+            "build_revision": "$Rev: v2.4.1 Galibier+",
+            "status": 0,
+            "runtime_s": 1.5,
+            "average_dt_s": 4.07
+          },
+          "grid": {
+            "epsg": 2180,
+            "dx_m": 10.0,
+            "x0_m": 1000.0,
+            "y0_m": 2000.0,
+            "rows": 4,
+            "columns": 5,
+            "active_cells": 20,
+            "area_m2": 2000.0,
+            "huthresh_m": 0.05
+          },
+          "depth": {
+            "max_depth_m": 0.4000000059604645,
+            "max_depth_x_m": 1015.0,
+            "max_depth_y_m": 2005.0,
+            "max_velocity_ms": 0.5,
+            "flooded_area_m2": [
+              {
+                "threshold_m": 0.05,
+                "area_m2": 100.0
+              },
+              {
+                "threshold_m": 0.2,
+                "area_m2": 100.0
+              }
+            ]
+          },
+          "balance": {
+            "rain_m3": 59.99999865889549,
+            "infiltration_m3": 19.999999552965164,
+            "stored_m3": 40.00000059604645,
+            "residual_m3": -1.4901161193847656e-06,
+            "residual_percent": -2.4835269211524284e-06,
+            "open_boundary": false,
+            "forcing": [],
+            "expected_rain_m3": 60.0,
+            "flags": []
+          },
+          "stations": [
+            {
+              "name": "outlet",
+              "x_m": 1015.0,
+              "y_m": 2005.0,
+              "max_depth_m": 0.10000000149011612,
+              "time_of_max_s": 1200.0
+            }
+          ]
+        },
+        "notices": []
+      },
+      "sha256": "af78c3dc95ced98dcdb145c12ed5a7e458de18549d4d9470681ad8728d90b42a"
+    },
+    {
+      "name": "frames-without-stations",
+      "options": {
+        "run": "run-frames"
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-results/1",
+          "source": "run-frames/sfincs_map.nc",
+          "engine": {
+            "build_revision": "$Rev: v2.4.1 Galibier+",
+            "status": 0,
+            "runtime_s": 1.5,
+            "average_dt_s": null
+          },
+          "grid": {
+            "epsg": 2180,
+            "dx_m": 10.0,
+            "x0_m": 1000.0,
+            "y0_m": 2000.0,
+            "rows": 4,
+            "columns": 5,
+            "active_cells": 20,
+            "area_m2": 2000.0,
+            "huthresh_m": 0.05
+          },
+          "depth": {
+            "max_depth_m": 0.30000001192092896,
+            "max_depth_x_m": 1045.0,
+            "max_depth_y_m": 2035.0,
+            "max_velocity_ms": 0.30000001192092896,
+            "flooded_area_m2": [
+              {
+                "threshold_m": 0.1,
+                "area_m2": 200.0
+              },
+              {
+                "threshold_m": 0.3,
+                "area_m2": 100.0
+              }
+            ]
+          },
+          "balance": {
+            "rain_m3": 59.99999865889549,
+            "infiltration_m3": 19.999999552965164,
+            "stored_m3": 39.99999910593033,
+            "residual_m3": 0.0,
+            "residual_percent": 0.0,
+            "open_boundary": false,
+            "forcing": [],
+            "expected_rain_m3": null,
+            "flags": []
+          },
+          "stations": []
+        },
+        "notices": []
+      },
+      "sha256": "51abf0d5ede0d13157c5f338e690ae8323cc0fdddff23ceacc5d9e099c53b589"
+    },
+    {
+      "name": "coupled-run",
+      "options": {
+        "run": "run-coupled"
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-results/1",
+          "source": "run-coupled/sfincs_map.nc",
+          "engine": {
+            "build_revision": "$Rev: v2.4.1 Galibier+",
+            "status": 0,
+            "runtime_s": 1.5,
+            "average_dt_s": null
+          },
+          "grid": {
+            "epsg": 2180,
+            "dx_m": 10.0,
+            "x0_m": 0.0,
+            "y0_m": 0.0,
+            "rows": 10,
+            "columns": 10,
+            "active_cells": 100,
+            "area_m2": 10000.0,
+            "huthresh_m": 0.05
+          },
+          "depth": {
+            "max_depth_m": 0.0,
+            "max_depth_x_m": null,
+            "max_depth_y_m": null,
+            "max_velocity_ms": 0.5,
+            "flooded_area_m2": [
+              {
+                "threshold_m": 0.1,
+                "area_m2": 0.0
+              },
+              {
+                "threshold_m": 0.3,
+                "area_m2": 0.0
+              }
+            ]
+          },
+          "balance": {
+            "rain_m3": 299.99999329447746,
+            "infiltration_m3": 0.0,
+            "stored_m3": 285.0000001490116,
+            "residual_m3": 14.99999314546585,
+            "residual_percent": 4.999997826913944,
+            "open_boundary": false,
+            "forcing": [],
+            "expected_rain_m3": null,
+            "flags": [
+              "balance_residual"
+            ]
+          },
+          "stations": [
+            {
+              "name": "centre",
+              "x_m": 55.0,
+              "y_m": 55.0,
+              "max_depth_m": 0.10000000149011612,
+              "time_of_max_s": 1200.0
+            }
+          ]
+        },
+        "notices": [
+          {
+            "level": "warning",
+            "code": "balance_residual"
+          },
+          {
+            "level": "info",
+            "code": "no_flooding"
+          }
+        ]
+      },
+      "sha256": "50519bef7577a10a917f4211bc2a303a02a18ab5defa0fbabcd70f03e6f856a0"
+    },
+    {
+      "name": "missing-run",
+      "options": {
+        "run": "absent"
+      },
+      "canonical": {
+        "error": {
+          "code": "not_found",
+          "details": {
+            "path": "absent",
+            "reason": "results_missing"
+          }
+        }
+      },
+      "sha256": "7087fbe550611825bbe082c889fb0da8bdba8df05bb4493a9a84e702a9d763d3"
+    }
+  ]
+}

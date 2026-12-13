@@ -1,0 +1,69 @@
+{
+ "schema": "obserwator-result/1",
+ "tool": "obserwator",
+ "version": "3.9.4",
+ "command": "series export",
+ "check": false,
+ "status": "ok",
+ "result": {
+  "schema": "obserwator-series-export/1",
+  "dataset": "pl.imgw.hydro_daily",
+  "provider": "IMGW-PIB",
+  "station": "149190310",
+  "series_version": "series/versions/imgw_hydro_daily/2023_0123abcd",
+  "year_type": "hydrological",
+  "time_unit": "day",
+  "variables": {
+   "Q": {
+    "unit": "m3/s",
+    "note": null
+   }
+  },
+  "license": {
+   "id": "IMGW-PIB",
+   "url": "https://danepubliczne.imgw.pl/regulations",
+   "terms_url": "https://danepubliczne.imgw.pl/regulations"
+  },
+  "attribution": [
+   "Źródłem pochodzenia danych jest Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy",
+   "Dane Instytutu Meteorologii i Gospodarki Wodnej – Państwowego Instytutu Badawczego zostały przetworzone"
+  ],
+  "terms_notice": [
+   "Regulamin danych IMGW-PIB: https://danepubliczne.imgw.pl/regulations"
+  ],
+  "columns": {
+   "date": [
+    "2023-06-01",
+    "2023-06-02",
+    "2023-06-03",
+    "2023-06-04"
+   ],
+   "year": [
+    2023,
+    2023,
+    2023,
+    2023
+   ],
+   "Q": [
+    12.4,
+    13.1,
+    null,
+    11.8
+   ],
+   "Q_flag": [
+    "value",
+    "value",
+    "missing",
+    "value"
+   ]
+  }
+ },
+ "attribution": [
+  "Źródłem pochodzenia danych jest Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy",
+  "Dane Instytutu Meteorologii i Gospodarki Wodnej – Państwowego Instytutu Badawczego zostały przetworzone"
+ ],
+ "terms_notice": [
+  "Regulamin danych IMGW-PIB: https://danepubliczne.imgw.pl/regulations"
+ ],
+ "notices": []
+}
