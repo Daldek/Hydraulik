@@ -1,0 +1,169 @@
+schema = "nogat-formula-card/1"
+name = "scs_retention"
+title = "Potential maximum retention S of the SCS curve number, in inches"
+function = "hydraulik.model.scs.retention_in"
+family = "empirical"
+formula_version = 1
+status = "referenced"
+equation = "S = 1000 / CN - 10 [in]; a cell without CN has S = 0"
+latex = "S = \\frac{1000}{CN} - 10"
+validation = "none: S is the definition of the curve number (NEH 630-10, eq. 10-12); NEH 630 chapters 9 and 10 report how the curve numbers fit observed runoff"
+conventions = ["S in inches, as SFINCS reads its scsfile (SFINCS v2.4.1, docs/input.rst)", "the initial abstraction Ia = lambda S with lambda = 0.2, the ratio the curve numbers of NEH 630 chapter 9 are made for, written as sfacinf; SFINCS applies it", "a cell without a curve number (a gap of the raster or of the soil groups) gets S = 0, as CN 100: no infiltration, all rain runs off; model build reports it with the warning cn_gaps", "the curve number of the antecedent runoff condition II, as the tables give it"]
+assumptions = ["SFINCS computes the infiltration of the SCS method from S and lambda (a computation delegated to the engine, CMP-1.2)"]
+notices = ["outside_applicability"]
+reference_cases = ["tests/fixtures/formulas/scs-cases.json"]
+tables = []
+
+[properties]
+units = "unit_specific"
+scalings = []
+conservation = []
+symmetries = []
+
+[properties.monotonic]
+curve_number = -1
+
+[[properties.limits]]
+name = "no_retention"
+text = "CN = 100 gives S = 0"
+
+[[properties.limits]]
+name = "gap_is_no_infiltration"
+text = "a cell without a curve number gets S = 0, as CN 100"
+
+[[properties.limits]]
+name = "exact_rational"
+text = "S equals 1000/CN - 10 in exact rational arithmetic for every whole CN from 1 to 100"
+
+[[sources]]
+citation = "USDA-NRCS (2004). National Engineering Handbook, Part 630 Hydrology, Chapter 10: Estimation of Direct Runoff from Storm Rainfall (210-VI-NEH, July 2004)"
+access = "open"
+locator = "eq. 10-12, p. 10-4: CN = 1000 / (10 + S), S in inches"
+url = "https://www.hydrocad.net/neh/630ch10.pdf"
+
+[[sources]]
+citation = "USDA-SCS (1986). Urban Hydrology for Small Watersheds, Technical Release 55, 2nd ed. (210-VI-TR-55, June 1986)"
+access = "open"
+locator = "eq. 2-4, p. 2-1"
+url = "http://caee.webhost.utexas.edu/prof/maidment/CE365KSpr15/Docs/TR55Manual.pdf"
+
+[[sources]]
+citation = "Deltares, SFINCS documentation at the tag v2.4.1"
+access = "open"
+locator = "docs/input.rst, the Curve Number method: scsfile, the maximum soil moisture storage capacity in inches; docs/parameters.rst: sfacinf"
+url = "https://github.com/Deltares/SFINCS/blob/v2.4.1/docs/input.rst"
+
+[[variables]]
+name = "curve_number"
+symbol = "CN"
+unit = "-"
+kind = "real_array"
+description = "Curve number of each cell of the model, NaN where it has none."
+gaps_allowed = true
+dims = 1
+min_length = 1
+
+[variables.physical]
+low = 0.0
+low_inclusive = false
+high = 100.0
+high_inclusive = true
+
+[variables.physical.source]
+citation = "USDA-NRCS (2004). National Engineering Handbook, Part 630 Hydrology, Chapter 10: Estimation of Direct Runoff from Storm Rainfall (210-VI-NEH, July 2004)"
+access = "open"
+locator = "table 10-1, p. 10-6: from CN 100, S = 0, to CN 0, S infinite"
+url = "https://www.hydrocad.net/neh/630ch10.pdf"
+
+[variables.applicability]
+low = 40.0
+low_inclusive = true
+high = 100.0
+high_inclusive = true
+
+[variables.applicability.source]
+citation = "USDA-SCS (1986). Urban Hydrology for Small Watersheds, Technical Release 55, 2nd ed. (210-VI-TR-55, June 1986)"
+access = "open"
+locator = "chapter 2, limitations, p. 2-11: when the weighted CN is less than 40, use another procedure to determine runoff"
+url = "http://caee.webhost.utexas.edu/prof/maidment/CE365KSpr15/Docs/TR55Manual.pdf"
+
+[variables.typical]
+low = 30.0
+low_inclusive = true
+high = 98.0
+high_inclusive = true
+
+[variables.typical.source]
+citation = "Hydraulik's land-class table, src/hydraulik/_data/landcover/classes.csv (ADR-0007), the curve numbers model build gives the cells"
+access = "open"
+locator = "columns cn_a to cn_d: 30 (forest on soil group A) to 98 (water, roofs and paved roads)"
+url = "https://github.com/Daldek/Hydraulik/blob/develop/src/hydraulik/_data/landcover/classes.csv"
+
+[[constraints]]
+name = "finite_retention"
+class = "precondition"
+text = "1000 / CN is a finite float64: CN above about 5.6e-306"
+
+[constraints.source]
+citation = "IEEE 754 binary64, the float64 of NumPy: largest finite number 1.8e308"
+access = "open"
+locator = "the quotient 1000 / CN of NEH 630-10 eq. 10-12"
+
+[[constants]]
+name = "s_scale"
+value = 1000.0
+unit = "in"
+symbol = "1000"
+
+[constants.source]
+citation = "USDA-NRCS (2004). National Engineering Handbook, Part 630 Hydrology, Chapter 10: Estimation of Direct Runoff from Storm Rainfall (210-VI-NEH, July 2004)"
+access = "open"
+locator = "eq. 10-12, p. 10-4: CN = 1000 / (10 + S), S in inches"
+url = "https://www.hydrocad.net/neh/630ch10.pdf"
+
+[[constants]]
+name = "s_offset"
+value = 10.0
+unit = "in"
+symbol = "10"
+
+[constants.source]
+citation = "USDA-NRCS (2004). National Engineering Handbook, Part 630 Hydrology, Chapter 10: Estimation of Direct Runoff from Storm Rainfall (210-VI-NEH, July 2004)"
+access = "open"
+locator = "eq. 10-12, p. 10-4: CN = 1000 / (10 + S), S in inches"
+url = "https://www.hydrocad.net/neh/630ch10.pdf"
+
+[[constants]]
+name = "initial_abstraction_ratio"
+value = 0.2
+unit = "-"
+symbol = "\\lambda"
+
+[constants.source]
+citation = "USDA-NRCS (2004). National Engineering Handbook, Part 630 Hydrology, Chapter 10: Estimation of Direct Runoff from Storm Rainfall (210-VI-NEH, July 2004)"
+access = "open"
+locator = "eq. 10-10, p. 10-3: Ia = 0.2 S; p. 10-4: another ratio needs another set of curve numbers"
+url = "https://www.hydrocad.net/neh/630ch10.pdf"
+
+[[outputs]]
+name = "retention_in"
+unit = "in"
+kind = "real_array"
+symbol = "S"
+description = "Potential maximum retention after runoff begins, as sfincs.scs holds it."
+gaps_allowed = false
+
+[outputs.physical]
+low = 0.0
+low_inclusive = true
+
+[[traps]]
+name = "singular_at_bound"
+description = "log, sqrt or a negative or fractional power of an input at a bound of its range."
+test = "1000 / CN at the excluded bound CN = 0: the range case curve_number-physical_low is refused, and the precondition finite_retention refuses curve_number-physical_low_inside (5e-324)"
+
+[[oracles]]
+kind = "exact"
+description = "S = 1000/CN - 10 in exact rational arithmetic (fractions) for every whole CN from 1 to 100"
+test = "tests/unit/test_formulas_scs.py (limit exact_rational)"
+conventions = []

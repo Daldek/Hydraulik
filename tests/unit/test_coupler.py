@@ -1,14 +1,20 @@
 """The coupling loop on fakes: mass, the cap on a cell's water, both modes, refusals."""
 
+from collections.abc import Iterable
+from fractions import Fraction
+
 import pytest
 
+from hydraulik.coupling import scheme
 from hydraulik.coupling.balance import CoupledBalance, coupled_balance
 from hydraulik.coupling.coupler import (
     CouplerResult,
     CouplerSettings,
     ExchangeNode,
+    Inlet,
     couple,
 )
+from hydraulik.coupling.scheme import IntervalVolumes
 from hydraulik.data.tables import Hydrograph
 from hydraulik.exceptions import EngineError, InvalidInputError
 
@@ -167,24 +173,43 @@ def test_the_last_interval_is_shorter_when_the_run_is_not_a_multiple() -> None:
     assert abs(balance_of(result, surface).total_error_m3) < 1e-9
 
 
+_SPEC_REFUSES = "outside_physical_range"
+
+
 @pytest.mark.parametrize(
-    ("settings", "stride"),
+    ("settings", "stride", "reason", "subject"),
     [
-        (CouplerSettings(interval_s=3), 2),
-        (CouplerSettings(interval_s=0), 1),
-        (CouplerSettings(interval_s=5, relaxation=0.0), 1),
-        (CouplerSettings(interval_s=5, relaxation=1.5), 1),
+        (CouplerSettings(interval_s=3), 2, "out_of_range", "exchange_interval_s"),
+        (CouplerSettings(interval_s=0), 1, "out_of_range", "exchange_interval_s"),
+        (CouplerSettings(interval_s=5, relaxation=0.0), 1, _SPEC_REFUSES, "weight"),
+        (CouplerSettings(interval_s=5, relaxation=1.5), 1, _SPEC_REFUSES, "weight"),
+        (
+            CouplerSettings(interval_s=5, inlet=Inlet(weir_coefficient=-0.1)),
+            1,
+            _SPEC_REFUSES,
+            "weir_coefficient",
+        ),
+        (
+            CouplerSettings(interval_s=5, inlet=Inlet(area_m2=0.0)),
+            1,
+            _SPEC_REFUSES,
+            "node_area_m2",
+        ),
     ],
 )
-def test_settings_the_loop_cannot_honour_are_refused(
-    settings: CouplerSettings, stride: int
+def test_settings_the_loop_cannot_honour_are_refused_before_any_step(
+    settings: CouplerSettings, stride: int, reason: str, subject: str
 ) -> None:
+    surface = FakeSurface([10.0])
     network = FakeNetwork({"J1": 10.0}, initial_m3=0.5, stride_s=stride)
 
     with pytest.raises(InvalidInputError) as caught:
-        couple(FakeSurface([10.0]), network, [J1], settings)
+        couple(surface, network, [J1], settings)
 
-    assert caught.value.details["reason"] == "out_of_range"
+    details = caught.value.details
+    assert details["reason"] == reason
+    assert subject in (details.get("option"), details.get("variable"))
+    assert surface.calls == [] and network.time_s == 0.0
 
 
 def test_a_network_that_ends_before_the_surface_is_an_error() -> None:
@@ -260,3 +285,57 @@ def test_an_inflow_at_a_node_the_network_does_not_have_is_refused_before_any_ste
     assert caught.value.details["reason"] == "unknown_node"
     assert caught.value.details["value"] == "X"
     assert surface.calls == [] and network.time_s == 0.0
+
+
+def _exact_sum(terms: Iterable[float]) -> float:
+    """Return the correctly rounded sum of the terms, from exact rationals."""
+    return float(sum((Fraction(term) for term in terms), Fraction(0)))
+
+
+def test_the_totals_of_a_long_run_are_the_exact_sums_of_its_intervals(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # The trap many_small_terms of the spec coupling_interval (Nogat CMP-3.6): a
+    # running total of 1000 terms of 0.1 m3 drifts to 99.9999999999986 m3.
+    volumes: list[IntervalVolumes] = []
+    interval_volumes = scheme.interval_volumes
+
+    def spy(*args: float) -> IntervalVolumes:
+        volumes.append(interval_volumes(*args))
+        return volumes[-1]
+
+    monkeypatch.setattr(scheme, "interval_volumes", spy)
+    surface = FakeSurface([10.0], rain_mm_h=60.0, end_s=1000.0, step_s=1.0)
+    network = FakeNetwork(
+        {"J1": 10.0}, tank_m2=50.0, initial_m3=1.0, capacity_m3s=0.1, end_s=1000.0
+    )
+    steady = Hydrograph((0.0, 1000.0), (0.1, 0.1))
+
+    result = couple(
+        surface, network, [J1], CouplerSettings(interval_s=1), {"J1": steady}
+    )
+
+    node = result.nodes[0]
+    assert len(volumes) == result.intervals == 1000
+    assert result.inflows_m3["J1"] == _exact_sum([0.1 * 1.0] * 1000) == 100.0
+    assert result.outfall_net_m3 == _exact_sum(
+        [0.5 * (0.0 + 0.1)] + [0.5 * (0.1 + 0.1)] * 999
+    )
+    assert node.exchanged_m3 == _exact_sum(v.taken_m3 - v.returned_m3 for v in volumes)
+    assert node.returned_m3 == _exact_sum(v.returned_m3 for v in volumes)
+    assert node.exchanged_m3 > 0.0  # the node took the rain of its cell
+
+
+def test_a_free_weir_deeper_than_the_tested_one_gives_one_counted_notice() -> None:
+    surface = FakeSurface([10.0], depth_m=0.2, end_s=20.0, step_s=1.0)
+    network = FakeNetwork({"J1": 10.0}, tank_m2=50.0, initial_m3=0.5, end_s=20.0)
+
+    result = couple(surface, network, [J1], CouplerSettings(interval_s=5))
+
+    (notice,) = result.notices  # one for the run, not one per evaluation
+    details = notice["details"]
+    assert notice["code"] == "outside_applicability"
+    assert details["formula"] == "exchange_law"
+    assert details["constraint"] == "free_weir_tested_depth"
+    assert details["count"] == details["evaluations"] == result.intervals == 4
+    assert (details["node"], details["time_s"]) == ("J1", 0.0)

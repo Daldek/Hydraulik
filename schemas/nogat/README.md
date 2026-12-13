@@ -11,6 +11,13 @@ Nogat `v0.9.0`, commit `99dbb61`):
   `commands-1.schema.json` (Nogat `schemas/agent/`): the schemas of the result envelope,
   the error document, the summary of the command catalog and the catalog.
   `tests/contract/` validates Hydraulik's documents against them.
+- `card-1.schema.json` (Nogat `schemas/formula/`): the schema of a formula card;
+  `tests/contract/test_formulas.py` validates `formulas/*.toml` against it.
+
+`src/hydraulik/nogat_formulas.py` is the verbatim copy of the reference module
+(Nogat `standards/reference/nogat_formulas.py`, CMP-8.1) at the same tag; the specs of
+`docs/FORMULAS.md` are written with it.
 
 Do not edit these files; copy them again from the tag of the next standard, then
-regenerate `_errors.py` and run the gate.
+regenerate `_errors.py` and the formula files (`uv run scripts/generate_formulas.py`)
+and run the gate.

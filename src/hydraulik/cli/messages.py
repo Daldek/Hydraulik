@@ -50,6 +50,13 @@ REASONS_PL: Final[dict[str, str]] = {
     "wrong_type": "Wartość ma zły typ.",
     "not_allowed": "Wartość spoza dozwolonego zbioru.",
     "out_of_range": "Wartość poza dozwolonym zakresem.",
+    "outside_physical_range": (
+        "Wartość poza zakresem fizycznym wzoru; zobacz docs/FORMULAS.md."
+    ),
+    "precondition_failed": (
+        "Wartości nie spełniają warunku wzoru, bez którego wynik nie istnieje; "
+        "zobacz docs/FORMULAS.md."
+    ),
     "exclusive_options": "Opcje wykluczają się wzajemnie.",
     "usage": "Błędne wywołanie polecenia.",
     "engine_missing": "Nie znaleziono silnika; zobacz `hydraulik engines check`.",
@@ -115,7 +122,6 @@ REASONS_PL: Final[dict[str, str]] = {
         "Część obszaru nie ma współczynnika Manninga; raster musi pokrywać obszar."
     ),
     "cn_gaps": "Raster infiltracji nie pokrywa żadnej komórki obszaru.",
-    "invalid_retention": "Retencja SCS S jest w mm i nie może być ujemna.",
     "invalid_hsg": (
         "Raster gleb ma kod, który nie jest grupą hydrologiczną: oczekiwane są 1 (A) "
         "do 4 (D) i 0 dla braku danych."

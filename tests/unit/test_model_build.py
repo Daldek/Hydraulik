@@ -416,7 +416,7 @@ def test_a_negative_retention_or_a_raster_beside_the_domain_is_an_error(
 
     assert (
         reason_of(lambda: build(tmp_path, dem, rain, retention_mm_raster=negative))
-        == "invalid_retention"
+        == "outside_physical_range"
     )
     assert (
         reason_of(lambda: build(tmp_path, dem, rain, curve_number_raster=elsewhere))

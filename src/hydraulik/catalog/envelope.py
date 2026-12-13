@@ -61,7 +61,10 @@ def build_envelope(
     dict
         ``schema``, ``tool``, ``version``, ``command``, ``check``, ``status``,
         ``result`` and the command's ``computation_version`` (Nogat CMP-2.9), plus
-        ``items`` and ``notices`` when the document carries them.
+        ``items`` and ``notices`` when the document carries them, and
+        ``formula_versions`` (CMP-2.8): the ``formula_version`` of each Tier A
+        formula that gave the result, by the name of its spec, sorted; absent when
+        none ran.
 
     Raises
     ------
@@ -90,4 +93,7 @@ def build_envelope(
     if notices:
         body["notices"] = notices
     body["computation_version"] = find_command(command).computation_version
+    versions = getattr(carried, "formula_versions", None)
+    if versions:
+        body["formula_versions"] = dict(sorted(versions.items()))
     return body

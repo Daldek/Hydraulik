@@ -232,7 +232,7 @@ def closed_basin() -> ModelInputs:
         precip=precip_breakpoints([5.0] * 6, 600.0, 7200.0),
         tstop_s=7200.0,
         manning=np.full(grid.shape, 0.03),
-        curve_number=np.full(grid.shape, 80.0),
+        retention_in=np.full(grid.shape, 2.5),  # S of CN 80: 1000 / 80 - 10 inches
         observation_points=((55.0, 55.0, "centre"),),
         dtmax_s=10.0,
         dtout_s=7200.0,

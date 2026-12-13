@@ -7,6 +7,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
+from hydraulik._formula_versions import recording
 from hydraulik.attribution import ATTRIBUTION_NAME, Attribution, read_csv_attribution
 from hydraulik.documents import ModelDocument, PlanDocument
 from hydraulik.exceptions import NotFoundError
@@ -476,9 +477,10 @@ def build_model(
     manning_raster : path-like or None, optional
         Manning ``n`` per cell; at most one of ``manning`` and ``manning_raster``.
     curve_number_raster, retention_mm_raster : path-like or None, optional
-        SCS curve number per cell, or SCS retention ``S`` [mm] per cell
-        (``CN = 25400 / (S + 254)``); at most one of them; none switches infiltration
-        off. Need ``rain``: SFINCS infiltrates only rain.
+        SCS curve number per cell, or SCS retention ``S`` [mm] per cell turned into
+        the curve number (spec ``scs_curve_number`` of ``docs/FORMULAS.md``); at most
+        one of them; none switches infiltration off. Need ``rain``: SFINCS
+        infiltrates only rain.
     recession_min : float or None, optional
         Minutes the simulation lasts after the rain; 60 when not given. Needs
         ``rain``; not with ``stop`` or a time-series boundary, which set the end.
@@ -614,15 +616,16 @@ required
     from hydraulik.model.build import build_inputs
     from hydraulik.terrain.grid import write_grid_raster
 
-    built = build_inputs(options, files)
-    with Writer(plan) as writer:
-        write_model(writer.staging, built.inputs)
-        for name, (values, tags) in built.rasters.items():
-            write_grid_raster(
-                writer.staging / name, built.inputs.grid, values, tags=tags
-            )
-        write_attribution(writer, attribution)
-        records = writer.commit()
+    with recording():  # the GeoTIFFs carry the versions of the formulas that ran
+        built = build_inputs(options, files)
+        with Writer(plan) as writer:
+            write_model(writer.staging, built.inputs)
+            for name, (values, tags) in built.rasters.items():
+                write_grid_raster(
+                    writer.staging / name, built.inputs.grid, values, tags=tags
+                )
+            write_attribution(writer, attribution)
+            records = writer.commit()
     document = ModelDocument(**built.report, files=file_dicts(records))
     document.attribute(attribution)
     document.notices.extend(built.notices)

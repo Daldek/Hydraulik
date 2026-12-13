@@ -102,3 +102,21 @@ def test_envelope_of_a_plan_is_marked_as_check() -> None:
 
     _nogat.validator("result-1").validate(envelope)
     assert envelope["check"] is True
+
+
+def test_formula_versions_follow_the_computation_version_sorted_or_are_absent() -> None:
+    document = _document("ok", None)
+    document.formula_versions = {"scs_retention": 1, "exchange_law": 2}
+
+    envelope = build_envelope("model build", document)
+
+    _nogat.validator("result-1").validate(envelope)
+    keys = list(envelope)
+    assert keys[keys.index("computation_version") + 1] == "formula_versions"
+    assert list(envelope["formula_versions"].items()) == [
+        ("exchange_law", 2),
+        ("scs_retention", 1),
+    ]
+    assert "formula_versions" not in build_envelope(
+        "config show", _document("ok", None)
+    )

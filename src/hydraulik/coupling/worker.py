@@ -24,10 +24,12 @@ from typing import Any, Final
 
 import numpy as np
 
+from hydraulik._formula_versions import recording
 from hydraulik.coupling.coupler import (
     CouplerResult,
     CouplerSettings,
     ExchangeNode,
+    Inlet,
     NodeResult,
     couple,
 )
@@ -38,7 +40,6 @@ from hydraulik.coupling.diagnostics import (
     sign_flips,
     sustained_spill,
 )
-from hydraulik.coupling.laws import Inlet
 from hydraulik.data.tables import Hydrograph
 from hydraulik.exceptions import InputDataError, error_document
 
@@ -188,7 +189,8 @@ def summarise(
     Returns
     -------
     dict
-        JSON-compatible; the keys are those of ``coupling.json``.
+        JSON-compatible; the keys are those of ``coupling.json``, the notices of the
+        formulas of the run among them (``notices``).
     """
     times = np.asarray(result.times_s)
     overshoot = np.asarray(result.overshoot_s)
@@ -211,6 +213,7 @@ def summarise(
         "outside": list(result.outside),
         "nodes": [_node_summary(node, times, hold_s) for node in result.nodes],
         "swmm": swmm,
+        "notices": list(result.notices),
     }
 
 
@@ -254,7 +257,8 @@ def run_job(job: CoupleJob, *, surface: Any = None) -> dict[str, Any]:
     Returns
     -------
     dict
-        The summary (see :func:`summarise`).
+        The summary (see :func:`summarise`) and ``formula_versions``, the version
+        of each formula the loop used (Nogat CMP-2.8), which the parent records.
 
     Raises
     ------
@@ -264,7 +268,10 @@ def run_job(job: CoupleJob, *, surface: Any = None) -> dict[str, Any]:
     from hydraulik.engines.swmm.run import SwmmStepper
 
     directory = Path(job.directory)
-    with SwmmStepper(job.inp, job.report, job.out, stride_s=1) as stepper:
+    with (
+        recording() as used,
+        SwmmStepper(job.inp, job.report, job.out, stride_s=1) as stepper,
+    ):
         if surface is not None:
             result = couple(surface, stepper, job.nodes, job.settings, job.inflows)
         else:
@@ -279,7 +286,10 @@ def run_job(job: CoupleJob, *, surface: Any = None) -> dict[str, Any]:
                 sfincs.finalize()  # writes the map and the log before SWMM's report
         summary = stepper.finish()
     write_series(directory / SERIES_NAME, result)
-    return summarise(result, dataclasses.asdict(summary), job.hold_s)
+    return {
+        **summarise(result, dataclasses.asdict(summary), job.hold_s),
+        "formula_versions": dict(sorted(used.items())),
+    }
 
 
 def main(argv: Sequence[str] | None = None) -> int:

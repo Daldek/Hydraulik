@@ -1,10 +1,17 @@
-"""The five functions that drive any command generically (AGI-2.1)."""
+"""The five functions that drive any command generically (AGI-2.1).
+
+:func:`run_command` and :func:`check_command` run the operation of a command inside a
+recording of the formulas that give its result (:mod:`hydraulik._formula_versions`,
+Nogat CMP-2.8): the document they return carries the record in
+``formula_versions``, which the envelope shows beside ``computation_version``.
+"""
 
 from __future__ import annotations
 
 import importlib
 from typing import Any
 
+from hydraulik._formula_versions import recording
 from hydraulik.catalog.commands import COMMANDS
 from hydraulik.catalog.spec import (
     TOOL,
@@ -146,7 +153,9 @@ def validate_command(command: str, /, **options: Any) -> dict[str, Any]:
 
 def _call(spec: CommandSpec, values: dict[str, Any]) -> Document:
     function = getattr(importlib.import_module(TOOL), spec.python_name)
-    result: Document = function(**values)
+    with recording() as used:
+        result: Document = function(**values)
+    result.formula_versions = dict(sorted(used.items()))
     return result
 
 

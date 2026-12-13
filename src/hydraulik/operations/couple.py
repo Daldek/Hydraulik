@@ -9,19 +9,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Final, Literal
 
+from hydraulik._formula_versions import record
 from hydraulik.attribution import (
     ATTRIBUTION_NAME,
     Attribution,
     read_attribution_file,
     read_csv_attribution,
 )
-from hydraulik.coupling.coupler import CouplerSettings, ExchangeNode
-from hydraulik.coupling.laws import (
-    DEFAULT_NODE_AREA_M2,
-    RUBINATO_ORIFICE_COEFFICIENT,
-    RUBINATO_WEIR_COEFFICIENT,
-    Inlet,
-)
+from hydraulik.coupling.coupler import CouplerSettings, ExchangeNode, Inlet
 from hydraulik.data.tables import Hydrograph, read_hydrograph
 from hydraulik.documents import CoupleDocument, PlanDocument, notice
 from hydraulik.engines.detect import detect_sfincs_library
@@ -222,6 +217,7 @@ def _prepare(
             "the interval is a whole number of s, at least 1",
             "out_of_range",
         )
+    default = Inlet()
     settings = CouplerSettings(
         interval_s=interval,
         mode=chosen_mode,
@@ -230,9 +226,9 @@ def _prepare(
             DEFAULT_RIM_TOLERANCE_M if rim_tolerance_m is None else rim_tolerance_m
         ),
         inlet=Inlet(
-            DEFAULT_NODE_AREA_M2 if node_area_m2 is None else node_area_m2,
-            RUBINATO_WEIR_COEFFICIENT if weir_coefficient is None else weir_coefficient,
-            RUBINATO_ORIFICE_COEFFICIENT
+            default.area_m2 if node_area_m2 is None else node_area_m2,
+            default.weir_coefficient if weir_coefficient is None else weir_coefficient,
+            default.orifice_coefficient
             if orifice_coefficient is None
             else orifice_coefficient,
         ),
@@ -615,6 +611,7 @@ def _document(
         files=[],
     )
     document.notices.extend(_notices(job, summary, balance))
+    document.notices.extend(summary.get("notices", []))
     return document
 
 
@@ -677,8 +674,9 @@ def couple_model(
     rim_tolerance_m : float or None, optional
         Largest difference between a rim and its bed [m]; 0.1 when not given.
     node_area_m2, weir_coefficient, orifice_coefficient : float or None, optional
-        The exchange law (Rubinato et al. 2017): the node area (also SWMM's
-        ``MIN_SURFAREA``), ``C_w`` and ``C_o``; 1.167, 0.54 and 0.167 when not given.
+        The exchange law (spec ``exchange_law``, Rubinato et al. 2017): the node area
+        (also SWMM's ``MIN_SURFAREA``), ``C_w`` and ``C_o``; the defaults of the spec
+        when not given.
     routing_step_s : float or None, optional
         SWMM's fixed routing step [s], at most 1; 0.5 when not given.
     surcharge_method : {"EXTRAN", "SLOT"} or None, optional
@@ -834,6 +832,8 @@ def couple_model(
             timeout_s=float(settings.value("sfincs.timeout_s")),
             threads=None if threads is None else int(threads),
         )
+        for name, version in summary.get("formula_versions", {}).items():
+            record(str(name), int(version))  # the run recorded in its own process
         document = _document(
             job,
             summary,
