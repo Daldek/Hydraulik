@@ -65,6 +65,17 @@ follows [Semantic Versioning](https://semver.org/).
   its operation in the tag `formula_versions` (compact JSON), unless it is empty.
 - Hypothesis and mutmut in the `dev` group, at the versions of Nogat's release set
   (`hypothesis>=6.170.15`, `mutmut>=3.8.1`), and the pytest marker `formula`.
+- Mutation testing of the Tier A formula modules (`model/scs.py`, `coupling/laws.py`,
+  `coupling/scheme.py`) with mutmut, outside the gate (Nogat CMP-7.1): `[tool.mutmut]`
+  runs their `formula` tests with the Hypothesis profile `gate`, and
+  `uv run scripts/mutation_scores.py` summarises a run per module, exits 1 on a
+  surviving mutant and, with `--write`, records the scores that `docs/FORMULAS.md` shows
+  (100 % for each module). New tests kill the mutants the first run left: the bound of
+  the free weir's tested depth, the bounds of the precondition `normal_water`, and a
+  curve number refused for its overflow without NumPy's warning; the equivalent ones
+  carry `# pragma: no mutate` with the reason. The workflow
+  `.github/workflows/formulas.yml`, nightly and on demand, runs the formula tests with
+  the profiles `ci` and `nightly` (CMP-6.9) and the mutation run.
 
 ### Changed
 
