@@ -120,7 +120,7 @@ def run_model(
         where = (
             "SFINCS is not available"
             if install is None
-            else f"{install.kind} {status.location} ({version})"
+            else f"SFINCS {status.location} ({version})"
         )
         return PlanDocument.from_write_plan(
             plan,
@@ -185,7 +185,7 @@ def run_model(
         records = writer.commit()
     document = RunDocument(
         engine={
-            "kind": install.kind,
+            "kind": "exe",
             "location": status.location,
             "version": status.version,
             "build_revision": results.engine["build_revision"],

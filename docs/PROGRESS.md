@@ -19,8 +19,9 @@ dynamic. The release branch, with the two default changes of 2026-12-12, was mer
 | SWMM network table, INP writer and reader, report parser | done | ADR-0002; runs on the real SWMM in `tests/integration` |
 | SWMM run and summary (`engines/swmm/run.py`), rain and hydrograph tables (`data/tables.py`) | done | integration tests on the real SWMM |
 | SFINCS regular-grid writer (`engines/sfincs/model.py`) | done | ADR-0004; station names are quoted (SFINCS calls unquoted ones `station_001`) |
-| Engine detection (`engines/detect.py`) | done | ADR-0003; used by `engines check`, `model run` and `terrain download` |
-| SFINCS runner, results reader, water balance (`engines/sfincs/{run,inp,results}.py`) | done | exe or Docker (Docker only with a fake `docker`: no daemon here) |
+| Engine detection (`engines/detect.py`) | done | ADR-0003, ADR-0019; used by `engines check`, `model run`, `model couple` and `terrain download`; SFINCS only as the user's own build (the setting or `PATH`), its library beside it or in the setting |
+| SFINCS runner, results reader, water balance (`engines/sfincs/{run,inp,results}.py`) | done | the user's executable only (ADR-0019) |
+| SFINCS build recipe (`_data/sfincs/build-sfincs.sh`, `NOTES.txt`) | done | ADR-0019, the author's decision of 2026-12-13 to drop every ready-made image; named by the hint of `engines check`; built v2.4.1 once on this machine (3.5 min, `Build-Revision: v2.4.1 Galibier+`, `libsfincs.so` beside `bin/sfincs`); other tags, macOS and Windows not tried |
 | Commands `engines check`, `model run`, `results read`, `results export` | done | live tests pass on SFINCS v2.4.1 and `main` (`-m live` with `HYDRAULIK_SFINCS_EXE`) |
 | Command `swmm run` (`operations/swmm.py`) | done | network table or the user's INP, inflow hydrograph; tests on the real SWMM, run through the CLI |
 | Command `rainfall build` (`operations/rainfall.py`, `data/rainfall.py`) | done | Hydrolog shapes, PMAXTP from a document or Obserwator, Hydrolog document; only the network call is faked in tests |
@@ -72,18 +73,19 @@ a Python string that holds backslashes.
    of the rain, balance residual -0.003 %; group D, 100 mm in 1 h, buildings raised by
    3 m: 1.6 m deepest, 0.12 km2 deeper than 0.1 m, residual 0.0002 %).
 5. **BMI wrapper, coupler, `model couple`**: done, see ADR-0005. Live tests: build SFINCS
-   v2.4.1 and `main` with gfortran and netCDF-Fortran (`./configure --enable-shared`,
-   plain `make`, extraction note 7) and run `pytest -m live` with
-   `HYDRAULIK_SFINCS_LIBRARY` (the `libsfincs.so` it made; it finds `libnetcdff` through
-   its run path, no `LD_LIBRARY_PATH` is needed), `HYDRAULIK_SFINCS_QEXT_UNIT` (`ms` for
-   v2.4.1, `m3s` for `main`) and, for the model tests, `HYDRAULIK_SFINCS_EXE`. Open in
+   v2.4.1 with the recipe `build-sfincs.sh` (ADR-0019; gfortran and netCDF-Fortran,
+   `./configure --enable-shared`, plain `make`, extraction note 7), `main` by hand with
+   the same flags, and run `pytest -m live` with `HYDRAULIK_SFINCS_EXE` (the
+   `libsfincs.so` beside it is found; it finds `libnetcdff` through its run path, no
+   `LD_LIBRARY_PATH` is needed) or `HYDRAULIK_SFINCS_LIBRARY`, and
+   `HYDRAULIK_SFINCS_QEXT_UNIT` (`ms` for v2.4.1, `m3s` for `main`). Open in
    the coupling: the unit of `qext` is not probed, the balance flags a wrong one; your
    own `--inp` is covered by a live test (the table of the bowl written as a SWMM input
    gives the volumes of the `--network` run within 1 %, SFINCS v2.4.1 and `main`); the
    SWMM clock of your input is set to 2000-01-01, so inflow series dated otherwise are
    lost; Windows and macOS are unchecked.
-6. The weekly live workflow for the library tests (it has to build `libsfincs` with
-   `--enable-shared`; the workflow pulls no engine today) and the live run of
+6. The weekly live workflow for the library tests (it has to build SFINCS with the
+   recipe first; nothing pulls an engine, ADR-0019) and the live run of
    `terrain download` on a Kartograf with plain mode (0.8.0 or later, Next 3).
 7. **Hand-off of Hydrolog's `route network` tables, USAGE and the last review**:
    1. Done (commit `test(swmm)`): the tables of `hydrolog route network -o DIR` (checked
@@ -200,7 +202,7 @@ a Python string that holds backslashes.
       m a.s.l.). Fix: a `max_water_level` variable (`zsmax`, masked under `huthresh` like
       `max_depth`, the maximum over frames of finding 3) in `EXPORT_VARIABLES`, the
       catalog with its Polish text, the schema and the README.
-   8. **An interrupted run can leave the SFINCS container running.** On 2026-11-01 the
+   8. **An interrupted run can leave SFINCS running.** On 2026-11-01 the
       first run was started as a background job of the agent session and that job was
       killed: the container `hydraulik-sfincs-d1930b01` went on without its `hydraulik`
       and was removed with `docker rm -f`. On 2026-11-02 at 01:03 SIGTERM to the
@@ -209,10 +211,11 @@ a Python string that holds backslashes.
       `engines/sfincs/run.py` runs only when Python unwinds (SIGINT, SIGTERM through
       `sigterm_as_error`); a signal that kills the process without that (SIGKILL, or
       SIGHUP, which is not trapped) leaves the daemon's container, `docker run --rm`
-      removes it only when it ends. Which signal the session sent was not recorded. Fix:
-      trap SIGHUP like SIGTERM, and name or label the container with the host and PID
-      like the staging directory, so that `model run` and `engines check` find the
-      containers of a dead `hydraulik` and stop them or report them in a notice.
+      removes it only when it ends. Which signal the session sent was not recorded. Since
+      ADR-0019 (2026-12-13) there is no container: SFINCS is a child process of
+      `hydraulik`, which such a signal leaves running until it ends. Fix: trap SIGHUP like
+      SIGTERM, and record the PID of the child with the staging directory, so that `model
+      run` finds the run of a dead `hydraulik` and stops it or reports it in a notice.
 10. **`model build` drops the attribution of GUGiK and SoilGrids (G and SG).** Nogat
     DEV-20.9 and DEV-20.10 (ECO-068, 2026-11-13) give a product made from GUGiK data
     (NMT, BDOT10k) the line G and one made from SoilGrids the line SG. Kartograf writes
@@ -279,11 +282,11 @@ a Python string that holds backslashes.
   AGI-1.2.
 - `hydromt_sfincs` and subgrid: the writer here is regular-grid only (ADR-0004);
   decide whether an optional adapter extra follows.
-- Which SFINCS build does the coupling target? The release v2.4.1 and the pinned
-  image have `qext` in m/s and no library; the default `sfincs.qext_unit` is `m3s`.
+- Which SFINCS build does the coupling target? The recipe builds v2.4.1, whose `qext`
+  is in m/s, while the default `sfincs.qext_unit` is `m3s` (SFINCS `main`): should the
+  default follow the recipe, or the unit come from the banner of the executable?
 - Provisional thresholds: the sustained-spill volume (1 m3) and the spike tolerance
   (0.05 m, hold time 10 s) are still open in the experiment's README 7.1.
-- May CI pull `deltares/sfincs-cpu` for the weekly live workflow?
 - The Hydrolog hand-off (ADR-0009) has five questions for the author:
   1. Answered by Koga H0 (ADR-0014): a discharge of `hydraulik-boundary/1` enters the
      SFINCS surface at its place (`sfincs.src`, `sfincs.dis`); `boundary build
@@ -351,6 +354,11 @@ a Python string that holds backslashes.
 
 Author's decisions of 2026-11-09 unless noted.
 
+- **SFINCS only as the user's own build** (the author, 2026-12-13: „Hydraulik całkowicie
+  odchodzi od gotowych obrazów, będziemy pracować tylko na skompilowanych wersjach
+  SFINCS”): ADR-0019. No image, no downloaded binary, no `docker pull` hint; the recipe
+  `build-sfincs.sh` ships in the package. It also answers the earlier question whether
+  CI may pull `deltares/sfincs-cpu`: no, a live workflow builds SFINCS with the recipe.
 - **Road data source in the README.** BDOT10k of GUGiK, not OpenStreetMap (Hydraulik
   reads no OpenStreetMap data): done on 2026-11-09 (`d9d8536`).
 - **The integration plan and the SWMM coupling.** The coordinator, the author's delegate,

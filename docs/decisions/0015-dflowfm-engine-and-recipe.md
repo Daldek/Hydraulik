@@ -1,7 +1,9 @@
 # ADR-0015: D-Flow FM is found as SFINCS is, built by a recipe Hydraulik ships and the user runs, pinned to DIMRset_2027.01
 
 - Status: accepted (Nogat plan `2026-12-09-koga`, step H0 and Decision 2, approved by the
-  author on 2026-12-10)
+  author on 2026-12-10); the comparison with SFINCS amended by ADR-0019 on 2026-12-13:
+  SFINCS has no image any more, the D-Flow FM image that the user compiles with the
+  recipe stays
 - Date: 2026-12-10
 - Requirements: ADR-0003, ECO-041, DEV-13.5; Nogat plan `2026-12-09-koga` Decisions 2,
   3 and 12

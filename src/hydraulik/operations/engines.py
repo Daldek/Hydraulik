@@ -55,7 +55,7 @@ def check_engines(*, require: list[str] | None = None) -> EnginesDocument:
 
     Nothing is installed, started for a run, pulled or written; SFINCS is only started
     in an empty directory to read its banner, D-Flow FM only to print its version in an
-    empty directory, and a Docker image is only inspected.
+    empty directory, and the D-Flow FM image is only inspected.
 
     Parameters
     ----------

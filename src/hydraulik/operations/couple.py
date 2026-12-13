@@ -638,8 +638,9 @@ def couple_model(
     """Run SFINCS and a SWMM network together; they exchange water every interval.
 
     The nodes of the network exchange water with the SFINCS cell they lie on. The
-    coupling runs in a process of its own with the SFINCS library (``libsfincs``, built
-    by you with ``--enable-shared``) and pyswmm; the files of the run are written to
+    coupling runs in a process of its own with the SFINCS library of your own build
+    (``libsfincs``, ``--enable-shared``; beside the SFINCS executable or in
+    ``sfincs.library``, ADR-0019) and pyswmm; the files of the run are written to
     staging and reach ``output_dir`` only when it succeeded.
 
     Parameters
@@ -707,8 +708,8 @@ def couple_model(
         If the model is not a regular grid in binary input mode, or the SWMM input is
         not in SI units.
     MissingDependencyError
-        If the SFINCS library (``sfincs.library``) or pyswmm, numpy or netCDF4 is
-        missing; this is checked before any work.
+        If the SFINCS library (beside the SFINCS executable or ``sfincs.library``) or
+        pyswmm, numpy or netCDF4 is missing; this is checked before any work.
     EngineError
         If SFINCS or SWMM fails, or the run exceeds ``sfincs.timeout_s``.
     ConflictError

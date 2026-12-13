@@ -363,8 +363,8 @@ class RunDocument(_Carrier, _Attributed, Document):
     Attributes
     ----------
     engine : dict
-        ``kind`` (``exe`` or ``docker``), ``location`` and ``version`` of the SFINCS
-        that ran.
+        ``kind`` (always ``exe``: the SFINCS executable you built), ``location`` and
+        ``version`` of the SFINCS that ran.
     elapsed_s : float
         Wall time of the run [s].
     results : dict

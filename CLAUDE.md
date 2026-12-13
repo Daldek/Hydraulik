@@ -8,7 +8,8 @@ external SFINCS engine, optionally couples it with an EPA SWMM sewer network, an
 writes, runs and reads D-Flow FM 2D models (a library, for Koga). Profile: `tool` (DEV
 §1), registry status `research`. Overview: [README.md](README.md).
 
-SFINCS (GPL-3.0 source, Deltares Freeware binaries and image), D-Flow FM (AGPL-3.0,
+SFINCS (GPL-3.0, compiled by the user from the source, with the recipe in
+`_data/sfincs`; never a ready-made image or binary, ADR-0019), D-Flow FM (AGPL-3.0,
 built by the user with the recipe in `_data/dflowfm`), `hydromt_sfincs` (GPL-3.0) and
 SWMM are external: Hydraulik is MIT, finds the engines on the user's machine and never
 bundles, installs or redistributes them (ECO-041, DEV-13.5). Nothing in this repository
@@ -25,7 +26,9 @@ imports `hydromt_sfincs` or `dfm_tools`.
   `docs/SCOPE.md`, `docs/research/`, `docs/superpowers/`, the PoC worktree).
 - Never bundle, download or `pip install` an engine from the code. Detect it
   (`hydraulik engines check`), and raise `missing_dependency` with the install
-  hint when it is absent.
+  hint when it is absent. SFINCS is only the user's own build (the setting or
+  `PATH`, its library beside it); its hint is the recipe, never an image or a
+  download (ADR-0019).
 - Data is written only through `--output-dir` and `--output` (DEV-19.1) with
   the plain-write rules of `hydraulik.output` (DEV §19). Hydraulik has no store.
 - Every error is a registry code (`schemas/nogat/error_registry.json`);
@@ -51,9 +54,9 @@ uv run hydraulik commands guide --format agents > AGENTS.md   # and llms.txt
 ```
 
 Engines (settings in `nogat.toml` `[hydraulik]` or environment, see README):
-`HYDRAULIK_SFINCS_EXE`, `HYDRAULIK_SFINCS_IMAGE`, `HYDRAULIK_SFINCS_LIBRARY`
-(shared library for the coupling), `HYDRAULIK_DFLOWFM_EXE`, `HYDRAULIK_DFLOWFM_IMAGE`,
-`HYDRAULIK_KARTOGRAF_EXE`.
+`HYDRAULIK_SFINCS_EXE` (your own build), `HYDRAULIK_SFINCS_LIBRARY` (shared library
+for the coupling; default: beside the executable), `HYDRAULIK_DFLOWFM_EXE`,
+`HYDRAULIK_DFLOWFM_IMAGE`, `HYDRAULIK_KARTOGRAF_EXE`.
 
 ## Code map
 
@@ -72,7 +75,7 @@ src/hydraulik/
   testing.py                               toy boundary files for other projects (DEV-10.6)
   engines/{detect,tide}                    find the engines; Delft3D's constituent table
   engines/{sfincs,swmm,dflowfm}            write, run and read each engine
-  _data/dflowfm/                           the recipe that builds the D-Flow FM image
+  _data/sfincs/, _data/dflowfm/            the recipes that build SFINCS and the D-Flow FM image
   coupling/                                exchange laws, coupler, balance, diagnostics
   data/                                    Kartograf CLI, Obserwator PMAXTP, Hydrolog rain
   terrain/, model/                         DEM and land cover to model files

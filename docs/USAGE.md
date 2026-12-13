@@ -34,11 +34,12 @@ hydraulik engines check
 hydraulik engines check --require 'model run'
 ```
 
-The first call lists the user's own SFINCS executable (or self-built image), the
-SFINCS library, D-Flow FM (`d-flow-fm`), the Kartograf command and the Python
+The first call lists your own SFINCS build (the executable and, beside it, the library
+of the coupling), D-Flow FM (`d-flow-fm`), the Kartograf command and the Python
 packages found, and for every command what it still needs. `--require` makes
 the exit code non-zero when that command cannot run. Hydraulik does not install
-engines; see [installation and engines](#installation-and-engines) below.
+engines: when SFINCS is missing, its hint names the recipe that builds it from the GPL
+source; see [build SFINCS](#build-sfincs) below.
 
 ## 2. Get the terrain, the land cover and the soil
 
@@ -237,8 +238,9 @@ then `--inflow` is optional and the node may be any node of the file.
 
 This works for the user's own SWMM sewer network, but the coupling is not
 offered to others. A network that surcharges returns water to the street.
-It needs a SFINCS shared library that you build yourself from its GPL source
-with `--enable-shared`, named in `HYDRAULIK_SFINCS_LIBRARY`, and `pyswmm`.
+It needs the shared library of your own SFINCS build, which the recipe installs beside
+the executable ([build SFINCS](#build-sfincs); `HYDRAULIK_SFINCS_LIBRARY` names another
+build), and `pyswmm`.
 The model comes from step 5; the table is as in step 7 and its `x_m`, `y_m`
 must lie in the CRS of the model, `rim_m` being the ground.
 
@@ -516,6 +518,37 @@ error stdout is empty and the last line of stderr is the error document.
 The full workflow starts at [step 1](#1-check-what-the-machine-has); every
 writing command has `--check` so you can inspect its plan first.
 
+### Build SFINCS
+
+Hydraulik runs only a SFINCS that you compiled from its GPL-3.0 source; it never uses a
+ready-made image or binary, from Deltares or anyone else (ADR-0019). The package ships
+the recipe that builds it on Linux, `build-sfincs.sh`; the hint of `hydraulik engines
+check` prints the command with the path of the recipe in your installation. It needs
+gfortran, gcc, make, autoconf, automake, libtool, pkg-config, git, curl and the netCDF-C
+development files, about 1 GB of disk and a few minutes. On Debian or Ubuntu:
+
+```sh
+sudo apt install gfortran gcc make autoconf automake libtool pkg-config git curl libnetcdf-dev
+hydraulik engines check --lang en   # the hint of sfincs: bash <recipe>/build-sfincs.sh --prefix DIR
+mkdir -p ~/build && cd ~/build      # the sources and the build log go here
+bash <recipe>/build-sfincs.sh --prefix ~/opt/sfincs-v2.4.1 --check   # the plan, nothing runs
+bash <recipe>/build-sfincs.sh --prefix ~/opt/sfincs-v2.4.1
+export HYDRAULIK_SFINCS_EXE=~/opt/sfincs-v2.4.1/bin/sfincs
+export HYDRAULIK_SFINCS_QEXT_UNIT=ms   # model couple: qext of v2.4.1 is in m/s
+hydraulik engines check --require 'model run'
+hydraulik engines check --require 'model couple'
+```
+
+The recipe builds netCDF-Fortran 4.6.1 into the prefix, clones SFINCS v2.4.1 and checks
+its commit (`--tag` builds another release), configures it with OpenMP,
+`--disable-openacc` and `--enable-shared`, runs `make` with one job and installs
+`bin/sfincs` and `lib/libsfincs.so`. `engines check` then finds the executable and, beside
+it, the library of `model couple`. Keep the two variables in your shell profile, or set
+`sfincs.exe` and `sfincs.qext_unit` in `nogat.toml`. `NOTES.txt` next to the script has
+the details and what the GPL asks of you when you share the build. A SFINCS you compiled
+otherwise works the same: name it in `HYDRAULIK_SFINCS_EXE`, with its `libsfincs` in
+`<prefix>/lib` or named in `HYDRAULIK_SFINCS_LIBRARY`.
+
 ## When to use
 
 - Screen pluvial (rain-on-grid) flooding of a catchment or an urban area on a
@@ -558,15 +591,14 @@ keeps no store or cache.
 | `NOGAT_CONFIG` | settings file | `nogat.toml` in the user configuration folder |
 | `HYDRAULIK_LANG`, `NOGAT_LANG` | language of human-readable output, `pl` or `en` | `pl` |
 | `HYDRAULIK_LOG_LEVEL` | `debug`, `info`, `warning`, `error` | `warning` |
-| `HYDRAULIK_SFINCS_EXE` | SFINCS executable | `sfincs` on `PATH` |
-| `HYDRAULIK_SFINCS_IMAGE` | Docker image used only when there is no executable; if used, build it yourself from GPL-licensed SFINCS source | configured in the package; set this to your own image |
-| `HYDRAULIK_SFINCS_LIBRARY` | `libsfincs` for the coupling | none |
+| `HYDRAULIK_SFINCS_EXE` | SFINCS executable that you compiled ([build SFINCS](#build-sfincs)) | `sfincs` on `PATH` |
+| `HYDRAULIK_SFINCS_LIBRARY` | `libsfincs` for the coupling | the library beside the executable (`<prefix>/lib`) |
 | `HYDRAULIK_SFINCS_QEXT_UNIT` | unit of `qext` in that library, `m3s` or `ms` | `m3s` |
 | `HYDRAULIK_SFINCS_TIMEOUT_S`, `HYDRAULIK_SFINCS_THREADS` | run timeout, OpenMP threads | 7200, all cores |
 | `HYDRAULIK_DFLOWFM_EXE` | D-Flow FM executable (`dflowfm`) | `dflowfm` on `PATH` |
 | `HYDRAULIK_DFLOWFM_IMAGE` | Docker image used when there is no executable | `hydraulik/dflowfm:dimrset_2027.01` (built by the recipe) |
 | `HYDRAULIK_DFLOWFM_TIMEOUT_S`, `HYDRAULIK_DFLOWFM_THREADS` | run timeout, OpenMP threads | 7200, the engine's default |
-| `HYDRAULIK_DOCKER_EXE` | Docker command | `docker` |
+| `HYDRAULIK_DOCKER_EXE` | Docker command of the D-Flow FM image | `docker` |
 | `HYDRAULIK_KARTOGRAF_EXE`, `HYDRAULIK_KARTOGRAF_TIMEOUT_S` | Kartograf command, download timeout | `kartograf` on `PATH`, 3600 |
 
 ### Engines are external
@@ -576,13 +608,13 @@ them and says what is missing:
 
 | Engine | Found through | Licence |
 |---|---|---|
-| SFINCS executable | `HYDRAULIK_SFINCS_EXE`, `[hydraulik] sfincs.exe`, or `sfincs` on `PATH`; optionally `HYDRAULIK_SFINCS_IMAGE` for an image you built yourself | build from GPL-3.0 source; use your own executable or image, not a third-party binary |
-| SFINCS shared library (coupling only) | `HYDRAULIK_SFINCS_LIBRARY`, built by you from the GPL SFINCS source with `--enable-shared` | GPL-3.0 source |
+| SFINCS executable | `HYDRAULIK_SFINCS_EXE`, `[hydraulik] sfincs.exe`, or `sfincs` on `PATH`: only an executable you compiled from the GPL source, with the recipe shipped in the package (`hydraulik/_data/sfincs/build-sfincs.sh`, [build SFINCS](#build-sfincs)) or otherwise; never an image or a downloaded binary | GPL-3.0 (the source and your build); the recipe is MIT |
+| SFINCS shared library (coupling only) | beside the executable (`<prefix>/lib/libsfincs.so`, as the recipe installs it), or `HYDRAULIK_SFINCS_LIBRARY` | GPL-3.0 |
 | D-Flow FM | `HYDRAULIK_DFLOWFM_EXE`, `dflowfm` on `PATH`, or the Docker image `HYDRAULIK_DFLOWFM_IMAGE` that you built with the recipe shipped in the package (`hydraulik/_data/dflowfm/build-dflowfm.sh`; Docker with BuildKit, about 25-35 GB of disk and 3-10 h; `--check` prints the plan and runs nothing). Hydraulik is written for the release `DIMRset_2027.01`; another release is found, with a hint | AGPL-3.0-only (D-Flow FM), GPL-3.0 and LGPL-2.1 (other Delft3D parts); the recipe is MIT; the image holds Intel runtimes and Triangle under their own terms, see `NOTES.txt` of the recipe |
 | SWMM | the `swmm` extra (`pyswmm`, with `swmm-toolkit`), for the user's own work only; not offered to others | BSD-2-Clause, CC0-1.0 and MIT or Apache-2.0 |
 | `hydromt_sfincs` | not used by Hydraulik; install it yourself if you build subgrid models with it | GPL-3.0 |
 
-A Docker image runs with `--user <uid>:<gid>` of the caller so that the results are
+The D-Flow FM image runs with `--user <uid>:<gid>` of the caller so that the results are
 yours; under rootless Docker (`docker info` lists `name=rootless`) the container keeps
 its root, which the daemon already maps to you. `engines check` says which it found.
 

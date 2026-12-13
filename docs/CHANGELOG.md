@@ -4,6 +4,49 @@ All notable changes to Hydraulik are recorded here. The format follows
 [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) and the project
 follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- The recipe that builds SFINCS from its GPL source, `hydraulik/_data/sfincs/build-sfincs.sh`
+  with `NOTES.txt` (ADR-0019): `--prefix DIR` (required), `--tag` (default v2.4.1, commit
+  `850d3535`; another tag is resolved with `git ls-remote` when the build starts), `--jobs`
+  and `--check`, which prints every step and runs nothing. It checks gfortran, gcc, make,
+  the autotools, pkg-config, git, curl and netCDF-C, the free disk and the memory, builds
+  netCDF-Fortran 4.6.1 into the prefix, compiles SFINCS with OpenMP, `--disable-openacc`
+  and `--enable-shared` (`make` with one job) into `DIR/bin/sfincs` and
+  `DIR/lib/libsfincs.so`, checks both, and records the build in `DIR/share/hydraulik/`.
+  `hydraulik.engines.detect.sfincs_recipe_dir()` returns its directory and the hint of
+  `engines check` names it. You run it; Hydraulik never does.
+- Without `sfincs.library`, the SFINCS library of `model couple` is the one beside the
+  SFINCS executable (`<prefix>/lib/libsfincs.so`, as `make install` and the recipe lay it
+  out; a link to the executable is followed); `engines check` reports it with `via`
+  `executable`.
+
+### Changed
+
+- **Breaking:** Hydraulik runs only a SFINCS that you compiled from the GPL source
+  (ADR-0019, the author's decision of 2026-12-13): `sfincs.exe` (`HYDRAULIK_SFINCS_EXE`)
+  or `sfincs` on `PATH`, never a ready-made image or binary of Deltares or anyone else.
+  A missing SFINCS has one hint, the recipe; the download address and `docker pull` are
+  gone. `model run` starts the executable itself and the `engine.kind` of
+  `hydraulik-run/1` is always `exe`; `SfincsInstall` is `(command, version)` and
+  `SfincsRunInfo` is `(returncode, elapsed_s, log_tail)`. Migration: run the command that
+  `hydraulik engines check` prints, `bash <recipe>/build-sfincs.sh --prefix
+  ~/opt/sfincs-v2.4.1` (a few minutes); set `HYDRAULIK_SFINCS_EXE` (or `sfincs.exe` of
+  `nogat.toml`) to `~/opt/sfincs-v2.4.1/bin/sfincs`, where the coupling also finds its
+  library, and keep `HYDRAULIK_SFINCS_QEXT_UNIT=ms` for v2.4.1; remove `sfincs.image`
+  from `[hydraulik]` of `nogat.toml`, which is now refused as an unknown setting
+  (`validation_error`, reason `unknown_setting`), and unset `HYDRAULIK_SFINCS_IMAGE`,
+  which is no longer read.
+
+### Removed
+
+- The setting `sfincs.image` (`HYDRAULIK_SFINCS_IMAGE`) with its default
+  `deltares/sfincs-cpu:sfincs-v2.4.1`, the Docker run of SFINCS and the Docker kind of
+  `SfincsInstall` with its `image` and `rootless`. `docker.exe` serves the D-Flow FM image
+  only, which you build with its recipe as before.
+
 ## [0.1.0] - 2026-12-12
 
 The first release of Hydraulik, an individual release by Nogat REL-2.1: SFINCS models
