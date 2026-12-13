@@ -7,10 +7,12 @@ against. The writer is :func:`hydraulik.engines.sfincs.model.render_inp`.
 
 from __future__ import annotations
 
+import math
 from datetime import datetime
 from pathlib import Path
 from typing import Final
 
+from hydraulik._formula_constants import CONSTANTS
 from hydraulik.exceptions import InputDataError, NotFoundError
 
 __all__ = [
@@ -204,7 +206,9 @@ def precip_depth_mm(path: str | Path) -> float:
     r"""Return the depth of rain [mm] that a ``sfincs.precip`` file gives.
 
     SFINCS interpolates the records linearly, so the depth is the area of the
-    trapezoids; the writer ends every series flat, so nothing is extrapolated.
+    trapezoids, correctly summed; the writer ends every series flat, so nothing is
+    extrapolated (Tier B ``precip_file_depth`` of
+    :mod:`hydraulik.engines.sfincs.model`).
 
     Parameters
     ----------
@@ -253,7 +257,8 @@ def precip_depth_mm(path: str | Path) -> float:
                 hint="Each line is the time [s] and the intensity [mm/h].",
                 reason="invalid_precip",
             ) from exc
-    return sum(
-        0.5 * (a[1] + b[1]) * (b[0] - a[0]) / 3600.0
+    per_hour = CONSTANTS["precip_file_depth"]["seconds_per_hour"]
+    return math.fsum(
+        0.5 * (a[1] + b[1]) * (b[0] - a[0]) / per_hour
         for a, b in zip(records, records[1:], strict=False)
     )

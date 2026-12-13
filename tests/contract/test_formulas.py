@@ -8,7 +8,9 @@ holds no digit (CMP-2.7); the tests of the formulas carry the marker ``formula``
 compare numbers with explicit tolerances (CMP-6.8). ``tests/unit/test_formulas_*.py``
 hold each spec's generated and reference-case tests and its ``spec_problems``. Each
 computation delegated to a library or an engine (``DELEGATED``, CMP-1.2) names a smoke
-test that exists.
+test that exists. Each Tier B row (``tier_b()``, CMP-2.2) names a function that exists,
+and the names of the specs and the rows are unique, since they key
+``_formula_constants``.
 """
 
 import ast
@@ -22,10 +24,11 @@ from typing import Any
 
 import pytest
 
-from hydraulik._formulas import DELEGATED, specs
+from hydraulik._formulas import DELEGATED, specs, tier_b
 from hydraulik.nogat_formulas import (
     Delegated,
     FormulaSpec,
+    TierBSpec,
     card,
     docstring_problems,
     tolerance_problems,
@@ -35,6 +38,7 @@ from . import _nogat
 
 ROOT = Path(__file__).resolve().parents[2]
 SPECS = specs()
+TIER_B = tier_b()
 
 
 def _marks_formula(path: Path) -> bool:
@@ -67,8 +71,8 @@ def _generator() -> ModuleType:
     return module
 
 
-def _function(spec: FormulaSpec) -> Callable[..., object]:
-    """Return the function a spec declares, by its import path."""
+def _function(spec: FormulaSpec | TierBSpec) -> Callable[..., object]:
+    """Return the function a spec or a Tier B row declares, by its import path."""
     parts = spec.function.split(".")
     for end in range(len(parts) - 1, 0, -1):
         try:
@@ -94,10 +98,15 @@ def test_the_card_follows_nogats_schema(spec: FormulaSpec) -> None:
     assert tomllib.loads(committed.read_text(encoding="utf-8")) == data
 
 
-def test_spec_names_are_unique() -> None:
-    names = [spec.name for spec in SPECS]
+def test_formula_names_are_unique() -> None:
+    names = [spec.name for spec in SPECS] + [row.name for row in TIER_B]
 
     assert len(names) == len(set(names))
+
+
+@pytest.mark.parametrize("row", TIER_B, ids=lambda row: row.name)
+def test_the_function_of_a_tier_b_row_exists(row: TierBSpec) -> None:
+    _function(row)
 
 
 @pytest.mark.parametrize("spec", SPECS, ids=lambda spec: spec.name)

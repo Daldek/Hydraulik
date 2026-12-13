@@ -23,6 +23,7 @@ from numpy.typing import NDArray
 
 from hydraulik._formulas import checked_inputs, checked_outputs
 from hydraulik.nogat_formulas import (
+    UNITS,
     Constant,
     Constraint,
     FormulaSpec,
@@ -32,6 +33,7 @@ from hydraulik.nogat_formulas import (
     Properties,
     Range,
     Source,
+    TierBSpec,
     Tolerance,
     Values,
     Variable,
@@ -43,6 +45,7 @@ __all__ = [
     "CURVE_NUMBER",
     "RETENTION",
     "SPECS",
+    "TIER_B",
     "CurveNumbers",
     "Retention",
     "curve_number_from_retention",
@@ -497,3 +500,24 @@ def curve_number_from_retention(retention_mm: NDArray[np.float64]) -> CurveNumbe
 
 SPECS: Final = (RETENTION, CURVE_NUMBER)
 """The Tier A formulas of this module, in the order of ``docs/FORMULAS.md``."""
+
+TIER_B: Final = (
+    TierBSpec(
+        name="retention_inch_to_mm",
+        function="hydraulik.model.scs.curve_number_from_retention",
+        definition="the retention in inches of NEH 630-10 eq. 10-12 in mm: 25.4 mm "
+        "per inch, so its 1000 and 10 become 25400 and 254 for S in mm (eq. 10-13)",
+        convention="inches to millimetres by the units table (CMP-4.3), exact; no "
+        "literal 25.4 in the code",
+        source=UNITS["in"].source,
+        constants=(
+            Constant(
+                name="mm_per_inch",
+                value=UNITS["in"].factor / UNITS["mm"].factor,
+                unit="mm/in",
+                source=UNITS["in"].source,
+            ),
+        ),
+    ),
+)
+"""The unit conversion of the curve number of a retention in mm (CMP-2.2)."""

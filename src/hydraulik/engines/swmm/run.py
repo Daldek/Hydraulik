@@ -23,6 +23,7 @@ from pathlib import Path
 from types import TracebackType
 from typing import Any
 
+from hydraulik._formula_constants import CONSTANTS
 from hydraulik._optional import require
 from hydraulik.data.tables import Hydrograph
 from hydraulik.engines.swmm import inp as inp_module
@@ -34,6 +35,7 @@ __all__ = [
     "SwmmStepper",
     "SwmmSummary",
     "run_swmm",
+    "stride_inflow_m3s",
 ]
 
 logger = logging.getLogger(__name__)
@@ -381,6 +383,21 @@ class SwmmStepper:
         )
 
 
+def stride_inflow_m3s(series: Hydrograph, start_s: float, stride_s: float) -> float:
+    """Return the inflow of a node held for one stride [m3/s].
+
+    The hydrograph at the middle of the stride (Tier B ``swmm_stride_inflow`` of
+    :mod:`hydraulik.data.formulas`).
+
+    Examples
+    --------
+    >>> stride_inflow_m3s(Hydrograph((0.0, 60.0), (0.0, 2.0)), 10.0, 20.0)
+    0.6666666666666666
+    """
+    middle = CONSTANTS["swmm_stride_inflow"]["middle_of_stride"]
+    return series.at(start_s + stride_s * middle)
+
+
 def run_swmm(
     inp: str | Path,
     report: str | Path,
@@ -429,9 +446,10 @@ def run_swmm(
                 reason="unknown_node",
             )
         while True:
-            middle = stepper.time_s + stepper.stride_s / 2.0
             for name, series in wanted.items():
-                stepper.add_inflow(name, series.at(middle))
+                stepper.add_inflow(
+                    name, stride_inflow_m3s(series, stepper.time_s, stepper.stride_s)
+                )
             if not stepper.advance():
                 break
         return stepper.finish()
