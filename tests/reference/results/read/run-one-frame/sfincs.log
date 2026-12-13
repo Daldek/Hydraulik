@@ -1,0 +1,15 @@
+
+---------- Simulation finished -----------
+
+ Total time             :   2885.061
+ Total simulation time  :   2885.018
+ Time in input          :      0.043
+ Time in boundaries     :     19.735 (  0.7%)
+ Time in discharges     :      0.044 (  0.0%)
+ Time in momentum       :   2421.651 ( 83.9%)
+ Time in continuity     :    440.186 ( 15.3%)
+ Time in output         :      6.962 (  0.2%)
+
+ Average time step (s)  :      4.070
+
+----------- Closing off SFINCS -----------
