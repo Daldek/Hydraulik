@@ -236,7 +236,7 @@ class ConfigDocument(_Carrier, Document):
     credentials : list
         Credentials the tool reads; always empty for Hydraulik.
     store : dict or None
-        The store root; always ``None`` for Hydraulik (ADR-0001).
+        The models root ``{root, source, name, exists, size_bytes}`` (ADR-0020).
     """
 
     SCHEMA: ClassVar[str] = "hydraulik-config/1"

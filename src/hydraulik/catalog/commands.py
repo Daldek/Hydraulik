@@ -187,12 +187,13 @@ _CONFIG_SHOW = CommandSpec(
         "Show every setting of Hydraulik with its value and where the value came from."
     ),
     description=(
-        "Lists each setting (language, log level, engine locations, timeouts) with "
-        "its value, its source (option, environment variable, nogat.toml or default) "
-        "and the environment variables that set it, plus the settings file that was "
-        "looked for. Hydraulik has no credentials and no store, so both are empty. "
-        "Use it to see why an engine is not found. Do not use it to check that an "
-        "engine works: use `engines check`."
+        "Lists each setting (language, log level, engine locations, timeouts, "
+        "data_dir, root) with its value, its source (option, environment variable, "
+        "nogat.toml or default) and the environment variables that set it, plus the "
+        "settings file that was looked for. Credentials are empty: Hydraulik has "
+        "none. store is the models root (root, source, name, exists, size_bytes); "
+        "no command writes there on its own. Use it to see why an engine is not "
+        "found. Do not use it to check that an engine works: use `engines check`."
     ),
     options=(),
     result_schema="hydraulik-config/1",
@@ -202,7 +203,11 @@ _CONFIG_SHOW = CommandSpec(
     examples=(
         Example(
             call="hydraulik config show --json",
-            result={"schema": "hydraulik-config/1", "credentials": [], "store": None},
+            result={
+                "schema": "hydraulik-config/1",
+                "credentials": [],
+                "store": {"source": "default", "name": None, "exists": False},
+            },
         ),
     ),
     errors=("validation_error", "not_found", "data_error", "internal_error"),
@@ -212,12 +217,13 @@ _CONFIG_SHOW = CommandSpec(
         ),
         "description": (
             "Wypisuje każde ustawienie (język, poziom logów, lokalizacje silników, "
-            "limity czasu) z wartością, źródłem (opcja, zmienna środowiskowa, "
-            "nogat.toml lub wartość domyślna) i zmiennymi, które je ustawiają, oraz "
-            "szukany plik ustawień. Hydraulik nie ma danych uwierzytelniających ani "
-            "magazynu, więc obie listy są puste. Użyj, aby zobaczyć, czemu silnik nie "
-            "jest znaleziony. Nie służy do sprawdzenia, że silnik działa: użyj "
-            "`engines check`."
+            "limity czasu, data_dir, root) z wartością, źródłem (opcja, zmienna "
+            "środowiskowa, nogat.toml lub wartość domyślna) i zmiennymi, które je "
+            "ustawiają, oraz szukany plik ustawień. Lista danych uwierzytelniających "
+            "jest pusta: Hydraulik ich nie ma. store to katalog modeli (root, source, "
+            "name, exists, size_bytes); żadne polecenie nie pisze tam samo. Użyj, aby "
+            "zobaczyć, czemu silnik nie jest znaleziony. Nie służy do sprawdzenia, że "
+            "silnik działa: użyj `engines check`."
         ),
         "rules": [
             "Wartość ustaw w nogat.toml lub w HYDRAULIK_<KLUCZ>, nie w poleceniu."

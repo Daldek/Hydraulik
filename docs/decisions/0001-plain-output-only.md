@@ -1,6 +1,9 @@
 # ADR-0001: Plain output only, Hydraulik has no store
 
-- Status: accepted (the plan of 2026-10-24 was approved by delegation on that day)
+- Status: accepted (the plan of 2026-10-24 was approved by delegation on that day);
+  amended by [ADR-0020](0020-models-root.md) on 2026-12-13: `config show` reports a models
+  root (`HYDRAULIK_ROOT`, `[hydraulik] root`, default `<data_dir>/models`) as its `store`;
+  no command writes there on its own, and „no `--root`” stays
 - Date: 2026-10-24
 - Requirements: DEV §19, DEV-18.2, AGI-3.4, ECO-051
 

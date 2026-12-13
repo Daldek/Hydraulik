@@ -31,7 +31,9 @@ imports `hydromt_sfincs` or `dfm_tools`.
   `PATH`, its library beside it); its hint is the recipe, never an image or a
   download (ADR-0019).
 - Data is written only through `--output-dir` and `--output` (DEV-19.1) with
-  the plain-write rules of `hydraulik.output` (DEV §19). Hydraulik has no store.
+  the plain-write rules of `hydraulik.output` (DEV §19). Hydraulik has no store;
+  a models root that `config show` reports and that no command writes to on its
+  own (ADR-0020).
 - Every error is a registry code (`schemas/nogat/error_registry.json`);
   precision goes to `details.reason` (ERR-1). Never invent a code.
 - Never edit generated files: `src/hydraulik/_errors.py`
@@ -129,8 +131,6 @@ libraries, all optional.
   SoilGrids inputs (`docs/PROGRESS.md`, Next 10).
 - DEV-19.21: files a command names in `--output-dir` keep the engines' and its own
   names (`sfincs.inp`, `network.inp`, `coupling.csv`), not `hydraulik_<content>_…`.
-- DEV-18.2, DEV-18.7: no store, so `config show` reports no root of the `models`
-  store that `nogat doctor` looks for (`HYDRAULIK_ROOT`, `[hydraulik] root`).
 - DOC-1.7, AGI-1.5: `docs/PROGRESS.md` is over 300 lines; no contract test of the
   result budget, and `commands schema --command 'model build'` prints about 23,000
   characters.

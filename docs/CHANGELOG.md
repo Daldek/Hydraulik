@@ -29,6 +29,16 @@ follows [Semantic Versioning](https://semver.org/).
   SFINCS executable (`<prefix>/lib/libsfincs.so`, as `make install` and the recipe lay it
   out; a link to the executable is followed); `engines check` reports it with `via`
   `executable`.
+- A models root ([ADR-0020](decisions/0020-models-root.md)): the settings `data_dir` (shared: `HYDRAULIK_DATA_DIR`,
+  `NOGAT_DATA_DIR`, `[hydraulik] data_dir`, `[nogat] data_dir`, default the user data
+  folder of `nogat`) and `root` (`HYDRAULIK_ROOT`, `[hydraulik] root`, default
+  `<data_dir>/models`), `~` expanded in both. `config show` reports the root as `store`,
+  `{root, source, name, exists, size_bytes}` (`source` `default`, `env` or `file`; `name`
+  the variable or the table; `size_bytes` counts a hard-linked file once and is `null`
+  while the root is missing), the form `nogat doctor` reads (Nogat DEV-18.2, DEV-18.6,
+  DEV-18.7). `hydraulik-config/1` keeps its number: `store` widens from `null` to the
+  object. No command writes to the root on its own: `--output-dir` stays required, and
+  the usage guide shows `-o "$(hydraulik config show --json | jq -r .result.store.root)/<name>"`.
 
 ### Changed
 

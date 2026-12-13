@@ -143,6 +143,15 @@ points or polygons) makes the cells it touches on the edge of the domain outflow
 `--observation-points` (CSV `name,x_m,y_m`) makes SFINCS write the water level at
 stations, `--recession-min` sets how long the model runs after the rain (60).
 
+To keep your models together, put them under the models root that `hydraulik config
+show` reports (`HYDRAULIK_ROOT`, default `<data_dir>/models`). Hydraulik writes there
+only when you name it:
+
+```sh
+hydraulik model build --dem ./nmt_1m.tif --dx-m 5 --rain ./rain.csv \
+    -o "$(hydraulik config show --json | jq -r .result.store.root)/kamiennik"
+```
+
 With the land cover and soil of step 2, Manning `n` and the curve number are made for
 you:
 
@@ -581,16 +590,21 @@ otherwise works the same: name it in `HYDRAULIK_SFINCS_EXE`, with its `libsfincs
 ### Settings
 
 Settings come from, in order: a command-line option, `HYDRAULIK_<KEY>` (the
-shared key `lang` also `NOGAT_LANG`), the `[hydraulik]` table of `nogat.toml` in
-the user configuration folder (or the file in `NOGAT_CONFIG`), the default. The
-key `sfincs.exe` is the variable `HYDRAULIK_SFINCS_EXE`. `hydraulik config show`
-lists every setting with its value and source. Hydraulik needs no credentials and
-keeps no store or cache.
+shared keys `lang` and `data_dir` also `NOGAT_LANG`, `NOGAT_DATA_DIR`), the
+`[hydraulik]` table of `nogat.toml` in the user configuration folder (or the file in
+`NOGAT_CONFIG`; the shared keys also the `[nogat]` table), the default. The key
+`sfincs.exe` is the variable `HYDRAULIK_SFINCS_EXE`. `hydraulik config show` lists
+every setting with its value and source. Hydraulik needs no credentials and keeps no
+store or cache. It reports a models root as `store` of `config show` (`root`,
+`source`, `name`, `exists`, `size_bytes`), and no command writes there unless you name
+it in `--output-dir` ([build the model](#5-build-the-model)).
 
 | Variable | Meaning | Default |
 |---|---|---|
 | `NOGAT_CONFIG` | settings file | `nogat.toml` in the user configuration folder |
 | `HYDRAULIK_LANG`, `NOGAT_LANG` | language of human-readable output, `pl` or `en` | `pl` |
+| `HYDRAULIK_DATA_DIR`, `NOGAT_DATA_DIR` | data folder shared by the Nogat tools (`~` expanded) | the user data folder of `nogat` (`~/.local/share/nogat` on Linux) |
+| `HYDRAULIK_ROOT` | models root that `config show` reports (`~` expanded) | `<data_dir>/models` |
 | `HYDRAULIK_LOG_LEVEL` | `debug`, `info`, `warning`, `error` | `warning` |
 | `HYDRAULIK_SFINCS_EXE` | SFINCS executable that you compiled ([build SFINCS](#build-sfincs)) | `sfincs` on `PATH` |
 | `HYDRAULIK_SFINCS_LIBRARY` | `libsfincs` for the coupling | the library beside the executable (`<prefix>/lib`) |
