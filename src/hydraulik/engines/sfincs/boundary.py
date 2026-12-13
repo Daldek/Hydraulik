@@ -53,9 +53,11 @@ from hydraulik.boundary.forcing import (
 from hydraulik.boundary.model import Datum
 from hydraulik.engines.tide import delft3d_names
 from hydraulik.exceptions import InvalidInputError, UnsupportedError
+from hydraulik.nogat_formulas import Source, TierBSpec
 
 __all__ = [
     "DRIVEN_QUANTITIES",
+    "TIER_B",
     "BoundaryPoint",
     "DischargeForcing",
     "SfincsForcing",
@@ -493,3 +495,24 @@ def render_bca(forcing: WaterLevelForcing) -> str:
         ]
         blocks.append("\n".join(lines) + "\n")
     return "\n".join(blocks)
+
+
+TIER_B: Final[tuple[TierBSpec, ...]] = (
+    TierBSpec(
+        name="sfincs_boundary_times",
+        function="hydraulik.engines.sfincs.boundary.forcing_from_boundaries",
+        definition="The series of the SFINCS boundary files: each quantity on its time "
+        "axis over the period, the time in seconds from tref (the start), gaps "
+        "bridged and their count summed.",
+        convention="tref = tstart, the start of the model in UTC; the mean level of a "
+        "tide goes into bzs, never as the A0 line of bca (SFINCS v2.4.1 never sets "
+        "the frequency of A0).",
+        source=Source(
+            citation="Hydraulik, ADR-0014: SFINCS takes its water level and discharges "
+            "from hydraulik-boundary/1, written by Hydraulik",
+            locator="Decision: Time; option D rejected",
+            url="https://github.com/Daldek/Hydraulik/blob/main/docs/decisions/0014-sfincs-boundaries.md",
+        ),
+    ),
+)
+"""The Tier B formulas of the module: the times of the boundary files (CMP-2.2)."""

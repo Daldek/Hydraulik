@@ -333,22 +333,22 @@ class CouplerResult:
     @property
     def exchanged_m3(self) -> float:
         """float: net volume from the surface into the network, all nodes [m3]."""
-        return sum(node.exchanged_m3 for node in self.nodes)
+        return math.fsum(node.exchanged_m3 for node in self.nodes)
 
     @property
     def pending_m3(self) -> float:
         """float: flooded by SWMM and not yet back on the surface, all nodes [m3]."""
-        return sum(node.pending_m3 for node in self.nodes)
+        return math.fsum(node.pending_m3 for node in self.nodes)
 
     @property
     def flooded_m3(self) -> float:
         """float: SWMM's flooding at the exchange nodes [m3]."""
-        return sum(node.flooded_m3 for node in self.nodes)
+        return math.fsum(node.flooded_m3 for node in self.nodes)
 
     @property
     def network_inflow_m3(self) -> float:
         """float: water that entered the network from outside, all inflows [m3]."""
-        return sum(self.inflows_m3.values())
+        return math.fsum(self.inflows_m3.values())
 
 
 @dataclass

@@ -48,11 +48,13 @@ from hydraulik.exceptions import (
     NotFoundError,
     UnsupportedError,
 )
+from hydraulik.nogat_formulas import Constant, Source, TierBSpec, convert
 from hydraulik.terrain.grid import write_grid_raster
 
 __all__ = [
     "BALANCE_WARNING_PERCENT",
     "EXPORT_VARIABLES",
+    "TIER_B",
     "DepthStatistics",
     "MapRun",
     "Station",
@@ -524,8 +526,8 @@ def surface_balance(
     rain = total(run.rain_m) if run.rain_input else 0.0
     infiltration = total(run.infiltration_m)
     stored = total(run.depth_m)
-    residual = rain - infiltration - stored
-    percent = 100.0 * residual / rain if rain > 0.0 else 0.0
+    residual = math.fsum((rain, -infiltration, -stored))
+    percent = float(_PERCENT.value) * residual / rain if rain > 0.0 else 0.0
     open_boundary = bool(run.outflow.any())
     forcing = tuple(
         name
@@ -538,7 +540,7 @@ def surface_balance(
     expected = (
         None
         if expected_rain_mm is None
-        else expected_rain_mm / 1000.0 * float(inside.sum()) * area
+        else convert(expected_rain_mm, "mm", "m") * float(inside.sum()) * area
     )
     flags: list[str] = []
     rain_output = bool(np.isfinite(run.rain_m[inside]).any())
@@ -744,3 +746,107 @@ def export_geotiff(
             **(attribution or Attribution()).to_tags(),
         },
     )
+
+
+_SFINCS_OUTPUT: Final = Source(
+    citation="Deltares. SFINCS documentation, Output: sfincs_map.nc and sfincs_his.nc",
+    locator="zs, h, zb, hmax, vmax, cumprcp, cuminf, timemax, point_zs, point_zb; "
+    "depths under huthresh are not written",
+    url="https://sfincs.readthedocs.io/en/latest/output.html",
+)
+_EXTRACTION: Final = Source(
+    citation="Hydraulik, docs/plans/2026-10-24-sfincs-swmm-extraction.md",
+    locator="note 3: the water balance of a run",
+    url="https://github.com/Daldek/Hydraulik/blob/main/docs/plans/2026-10-24-sfincs-swmm-extraction.md",
+)
+_PERCENT: Final = Constant(
+    name="percent",
+    value=100.0,
+    unit="% per 1",
+    symbol="100",
+    source=Source(
+        citation="BIPM (2019). The International System of Units (SI), 9th edition, "
+        "version 4.01",
+        locator="section 5.4.7: the symbol % (percent) is the number 0.01",
+        url="https://www.bipm.org/documents/20126/41483022/SI-Brochure-9-EN.pdf",
+    ),
+)
+"""Percent per unit share."""
+
+TIER_B: Final[tuple[TierBSpec, ...]] = (
+    TierBSpec(
+        name="sfincs_map_read",
+        function="hydraulik.engines.sfincs.results.read_map",
+        definition="The arrays of a SFINCS map: the masks (msk > 0 active, 2 water "
+        "level, 3 outflow), the bed, the depth of the last output frame, and hmax, "
+        "vmax, cumprcp and cuminf of the last timemax frame; average_dt from the "
+        "Average time step line of sfincs.log, else from the map of SFINCS v2.5.0 "
+        "or later.",
+        convention="Fill values and cells outside the domain as NaN (_filled); hmax "
+        "is NaN where the depth stayed under huthresh; the last timemax frame, not "
+        "the maximum over the frames (PROGRESS Next 9.3); up to v2.4.1 the map's "
+        "average_dt is the sum of the steps, so the log's mean is taken.",
+        source=_SFINCS_OUTPUT,
+    ),
+    TierBSpec(
+        name="sfincs_surface_balance",
+        function="hydraulik.engines.sfincs.results.surface_balance",
+        definition="Part, the volumes: rain, infiltration and the water stored at the "
+        "last frame, each the sum over the active cells of its depth times the cell "
+        "area; residual = rain - infiltration - stored; in percent of the rain; the "
+        "rain of the precipitation file, mm converted to m by the units table, times "
+        "the area of the domain.",
+        convention="Gaps count as no water (numpy.nansum, a pairwise sum, CMP-3.6); "
+        "the residual by math.fsum; a run without rain books none and its percent is "
+        "0.",
+        source=_EXTRACTION,
+        constants=(_PERCENT,),
+    ),
+    TierBSpec(
+        name="sfincs_depth_statistics",
+        function="hydraulik.engines.sfincs.results.depth_statistics",
+        definition="The largest maximum depth and the centre of its cell, the largest "
+        "maximum velocity, the area where the maximum depth reached each threshold "
+        "(0.1 and 0.3 m by default) and the area of the domain, cells counted times "
+        "the cell area.",
+        convention="A cell under huthresh counts as dry (depth 0); the first cell of "
+        "the largest depth in row order; a threshold below huthresh is refused.",
+        source=_SFINCS_OUTPUT,
+    ),
+    TierBSpec(
+        name="sfincs_cell_area",
+        function="hydraulik.engines.sfincs.results.MapRun.cell_area_m2",
+        definition="The area of a cell, dx squared.",
+        convention="Square cells of a regular grid without rotation.",
+        source=_SFINCS_OUTPUT,
+    ),
+    TierBSpec(
+        name="sfincs_station_series",
+        function="hydraulik.engines.sfincs.results.read_stations",
+        definition="The series of each observation point: its level point_zs and its "
+        "depth max(zs - zb, 0) with the bed point_zb of its cell.",
+        convention="Fill values as NaN; a nameless station takes its 1-based number.",
+        source=_SFINCS_OUTPUT,
+    ),
+    TierBSpec(
+        name="sfincs_station_maximum",
+        function="hydraulik.engines.sfincs.results.Station.max_depth_m",
+        definition="The largest depth of a station's series (max_depth_m) and the "
+        "first time it occurs (time_of_max_s).",
+        convention="Gaps left out (numpy.nanmax, numpy.nanargmax); 0 for an empty "
+        "series.",
+        source=_SFINCS_OUTPUT,
+    ),
+    TierBSpec(
+        name="sfincs_stored_volume",
+        function="hydraulik.engines.sfincs.bmi.SfincsSurface.stored_volume_m3",
+        definition="The water on the surface of a coupled run now: the sum over the "
+        "cells of max(zs - zb, 0) times the cell area (SfincsSurface.area_m2, one "
+        "area for every cell of a regular grid).",
+        convention="The levels as the BMI gives them, unmasked; NumPy's pairwise sum "
+        "(CMP-3.6).",
+        source=_EXTRACTION,
+    ),
+)
+"""The Tier B formulas of the module: the conventions of the data read, the balance
+and the depth statistics (CMP-2.2)."""

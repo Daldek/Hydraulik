@@ -12,6 +12,7 @@ from hydraulik.coupling.coupler import (
     CouplerSettings,
     ExchangeNode,
     Inlet,
+    NodeResult,
     couple,
 )
 from hydraulik.coupling.scheme import IntervalVolumes
@@ -339,3 +340,20 @@ def test_a_free_weir_deeper_than_the_tested_one_gives_one_counted_notice() -> No
     assert details["constraint"] == "free_weir_tested_depth"
     assert details["count"] == details["evaluations"] == result.intervals == 4
     assert (details["node"], details["time_s"]) == ("J1", 0.0)
+
+
+def test_the_totals_of_a_run_are_exact_sums_over_its_nodes() -> None:
+    # 2^53 + 3 + 3 + 0.1 rounds to 2^53 + 6; Python's compensated sum gives 2^53 + 8
+    volumes = (2.0**53, 3.0, 3.0, 0.1)
+    nodes = [
+        NodeResult(f"J{i}", i, exchanged_m3=v, flooded_m3=v, pending_m3=v)
+        for i, v in enumerate(volumes)
+    ]
+    result = CouplerResult(
+        nodes=nodes, inflows_m3={f"J{i}": v for i, v in enumerate(volumes)}
+    )
+
+    assert result.exchanged_m3 == 2.0**53 + 6.0
+    assert result.pending_m3 == 2.0**53 + 6.0
+    assert result.flooded_m3 == 2.0**53 + 6.0
+    assert result.network_inflow_m3 == 2.0**53 + 6.0

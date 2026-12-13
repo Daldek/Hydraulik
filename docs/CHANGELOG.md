@@ -111,9 +111,22 @@ follows [Semantic Versioning](https://semver.org/).
   trapezoid volume, the inflow at the middle of a SWMM stride, and the PMAXTP quantile,
   curve and keys. `hydraulik._formula_constants` also holds the constants of the Tier B
   rows; `RainTable.step_s` and `hydraulik.engines.swmm.run.stride_inflow_m3s` are new.
+- The Tier B tables (`TIER_B`, Nogat CMP-2.2) of the time axis of the boundaries, the
+  datum shifts, the grid and its cells, the balances and depth statistics, the
+  conventions of the SFINCS, D-Flow FM and SWMM results read, the D-Flow FM model files
+  and `Inlet.scaled`, each row with its definition, convention, source and constants, in
+  the section "Tier B" of `docs/FORMULAS.md`
+  ([ADR-0021](decisions/0021-formulas-and-reference-corpus.md)).
 
 ### Changed
 
+- The sums of the balances are exact (`math.fsum`, Nogat CMP-3.6): the totals of a
+  coupled run over its nodes, the three residuals of the coupled balance, the residual of
+  the surface balance, the outfall flow and the stored volume of the SWMM network and the
+  initial level of a D-Flow FM model; a result can differ in its last digits. The
+  conversions of minutes, hours and millimetres in the period of a model, the length of
+  `swmm run`, the daily value of a series and the rain of the surface balance go through
+  the units table of `nogat_formulas` (CMP-4.3), which gives the same numbers.
 - **Breaking:** `commands list` returns the summary of the catalog,
   `hydraulik-command-list/1` (per command its name, operation id, summary, `read_only`,
   effects, plan command and computation version), instead of the whole catalog
