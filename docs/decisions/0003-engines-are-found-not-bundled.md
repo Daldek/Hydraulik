@@ -1,6 +1,9 @@
 # ADR-0003: Engines are found on the user's machine, never bundled, installed or pulled
 
-- Status: accepted (the plan of 2026-10-24 was approved by delegation on that day)
+- Status: accepted (the plan of 2026-10-24 was approved by delegation on that day);
+  amended by ADR-0019 on 2026-12-13: SFINCS is only an executable that the user built from
+  the GPL source, found by the setting or on `PATH`, with its library beside it; the image
+  `sfincs.image`, its default and the download in the hint are gone
 - Date: 2026-10-24
 - Requirements: ECO-041, DEV-13.5, DEV-6.5, ERR-5; extraction note 5
 

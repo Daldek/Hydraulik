@@ -626,6 +626,7 @@ def test_without_the_library_or_pyswmm_nothing_is_done(
     tmp_path: Path, model: Path, network: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     out = tmp_path / "coupled"
+    monkeypatch.setenv("PATH", str(tmp_path / "empty"))  # no SFINCS build on PATH
 
     with pytest.raises(MissingDependencyError) as no_library:
         couple_model(model=model, network=network, output_dir=out)
@@ -640,7 +641,7 @@ def test_without_the_library_or_pyswmm_nothing_is_done(
         couple_model(model=model, network=network, output_dir=out)
 
     assert no_library.value.details["reason"] == "engine_missing"
-    assert "--enable-shared" in str(no_library.value.hint)
+    assert "build-sfincs.sh --prefix DIR" in str(no_library.value.hint)
     assert no_swmm.value.details["reason"] == "extra_missing"
     assert not out.exists()
 
@@ -649,6 +650,7 @@ def test_check_plans_the_run_and_names_what_is_missing(
     tmp_path: Path, model: Path, network: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     out = tmp_path / "coupled"
+    monkeypatch.setenv("PATH", str(tmp_path / "empty"))  # no SFINCS build on PATH
 
     plan = check_command(
         "model couple", model=str(model), network=str(network), output_dir=str(out)

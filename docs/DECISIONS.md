@@ -7,7 +7,7 @@ Architecture decision records (DOC §8). Each ADR is a file in
 |---|---|---|---|
 | [ADR-0001](decisions/0001-plain-output-only.md) | Plain output only, Hydraulik has no store | accepted | 2026-10-24 |
 | [ADR-0002](decisions/0002-swmm-network-input.md) | SWMM network from a table or from the user's own input file | accepted | 2026-10-24 |
-| [ADR-0003](decisions/0003-engines-are-found-not-bundled.md) | Engines are found on the user's machine, never bundled, installed or pulled | accepted | 2026-10-24 |
+| [ADR-0003](decisions/0003-engines-are-found-not-bundled.md) | Engines are found on the user's machine, never bundled, installed or pulled | accepted (the SFINCS image, its default and the download hint amended by ADR-0019) | 2026-10-24 |
 | [ADR-0004](decisions/0004-own-regular-grid-writer.md) | Write the regular-grid SFINCS model ourselves, without hydromt_sfincs | accepted | 2026-10-24 |
 | [ADR-0005](decisions/0005-coupler.md) | Couple SFINCS and SWMM by exchanging volumes through the BMI, in a process of its own | accepted | 2026-10-25 |
 | [ADR-0006](decisions/0006-kartograf-adapter.md) | Fetch the data through the Kartograf program and the data-output convention | accepted | 2026-10-25 |
@@ -19,7 +19,8 @@ Architecture decision records (DOC §8). Each ADR is a file in
 | [ADR-0012](decisions/0012-provider-attribution.md) | The attribution of provider data travels with the data, from the rain table to every export | accepted (amended by Nogat ECO-065) | 2026-11-13 |
 | [ADR-0013](decisions/0013-hydraulik-boundary-contract.md) | The boundaries of a model travel as `hydraulik-boundary/1`, a CF NetCDF file Hydraulik owns | accepted | 2026-12-10 |
 | [ADR-0014](decisions/0014-sfincs-boundaries.md) | SFINCS takes its water level and discharges from `hydraulik-boundary/1`, written by Hydraulik | accepted | 2026-12-10 |
-| [ADR-0015](decisions/0015-dflowfm-engine-and-recipe.md) | D-Flow FM is found as SFINCS is, built by a recipe Hydraulik ships and the user runs, pinned to DIMRset_2027.01 | accepted | 2026-12-10 |
+| [ADR-0015](decisions/0015-dflowfm-engine-and-recipe.md) | D-Flow FM is found as SFINCS is, built by a recipe Hydraulik ships and the user runs, pinned to DIMRset_2027.01 | accepted (the comparison with SFINCS amended by ADR-0019) | 2026-12-10 |
 | [ADR-0016](decisions/0016-dflowfm-model-files.md) | D-Flow FM 2D models are written with HYDROLIB-core and MeshKernel from `hydraulik-boundary/1`, run with three checks and read per face | accepted (mesh amended by ADR-0017; laterals and attribution by ADR-0018) | 2026-12-10 |
 | [ADR-0017](decisions/0017-dflowfm-mesh-holes-and-zones.md) | A D-Flow FM mesh covers a domain with holes, is refined in zones by size and keeps the faces whose centre lies in the water | accepted (closed loops amended by ADR-0018) | 2026-12-11 |
 | [ADR-0018](decisions/0018-dflowfm-models-after-the-lagoon-trials.md) | A D-Flow FM mesh never merges faces, and a model takes an initial level, a discharge across a line and the attribution of its inputs | accepted | 2026-12-11 |
+| [ADR-0019](decisions/0019-sfincs-only-own-build.md) | SFINCS is only the user's own build from the GPL source, made with a recipe Hydraulik ships; no image, no downloaded binary | accepted | 2026-12-13 |

@@ -213,39 +213,12 @@ FAKE_SFINCS = textwrap.dedent(
     '''
 )
 
-FAKE_DOCKER = textwrap.dedent(
-    '''
-    """A stand-in for the docker command: records its arguments, optionally hangs."""
-    import os
-    import sys
-    import time
-    from pathlib import Path
-
-    log = Path(os.environ["FAKE_DOCKER_LOG"])
-    with log.open("a") as stream:
-        stream.write(" ".join(sys.argv[1:]) + "\\n")
-    if sys.argv[1] == "run":
-        if os.environ.get("FAKE_DOCKER_HANG"):
-            time.sleep(60)
-        print("100% complete,       - s remaining ...", flush=True)
-    '''
-)
-
 
 def fake_sfincs(folder: Path) -> SfincsInstall:
     """Write the fake SFINCS program and return the install that runs it."""
     script = folder / "fake_sfincs.py"
     script.write_text(FAKE_SFINCS, encoding="utf-8")
-    return SfincsInstall("exe", (sys.executable, str(script)), None, "fake")
-
-
-def fake_docker(folder: Path) -> SfincsInstall:
-    """Write the fake docker command and return the Docker install that runs it."""
-    script = folder / "fake_docker.py"
-    script.write_text(FAKE_DOCKER, encoding="utf-8")
-    return SfincsInstall(
-        "docker", (sys.executable, str(script)), "deltares/sfincs-cpu:sfincs-v2.4.1"
-    )
+    return SfincsInstall((sys.executable, str(script)), "fake")
 
 
 def closed_basin() -> ModelInputs:

@@ -1,7 +1,9 @@
 """``model couple`` on the real SFINCS library and the real SWMM (marker ``live``).
 
-Build SFINCS with ``--enable-shared``, set ``HYDRAULIK_SFINCS_LIBRARY`` to the
-``libsfincs`` it made and ``HYDRAULIK_SFINCS_QEXT_UNIT`` to ``ms`` (v2.4.1) or ``m3s``
+Build SFINCS with Hydraulik's recipe (``build-sfincs.sh``, ADR-0019) and set
+``HYDRAULIK_SFINCS_EXE`` to its ``bin/sfincs``: the ``libsfincs`` beside it is found.
+Or set ``HYDRAULIK_SFINCS_LIBRARY`` to a ``libsfincs`` that you built with
+``--enable-shared``. Set ``HYDRAULIK_SFINCS_QEXT_UNIT`` to ``ms`` (v2.4.1) or ``m3s``
 (``main``), then ``pytest -m live``. The variables are read when the module is imported,
 because the test fixtures clear the environment of every test.
 
@@ -31,12 +33,14 @@ from hydraulik.engines.swmm.network import SwmmSettings, read_network_table, wri
 from hydraulik.model.options import DEFAULT_START
 
 LIBRARY = os.environ.get("HYDRAULIK_SFINCS_LIBRARY")
+EXE = os.environ.get("HYDRAULIK_SFINCS_EXE")
 UNIT = os.environ.get("HYDRAULIK_SFINCS_QEXT_UNIT", "m3s")
 
 pytestmark = [
     pytest.mark.live,
     pytest.mark.skipif(
-        not LIBRARY, reason="set HYDRAULIK_SFINCS_LIBRARY to run this test"
+        not (LIBRARY or EXE),
+        reason="set HYDRAULIK_SFINCS_EXE or HYDRAULIK_SFINCS_LIBRARY to run this test",
     ),
 ]
 
@@ -55,7 +59,12 @@ def make_bowl(
     """Write the model and the network table; the environment names the library."""
     pytest.importorskip("netCDF4")
     pytest.importorskip("pyswmm")
-    monkeypatch.setenv("HYDRAULIK_SFINCS_LIBRARY", str(LIBRARY))
+    for name, value in (
+        ("HYDRAULIK_SFINCS_LIBRARY", LIBRARY),
+        ("HYDRAULIK_SFINCS_EXE", EXE),
+    ):
+        if value:
+            monkeypatch.setenv(name, value)
     monkeypatch.setenv("HYDRAULIK_SFINCS_QEXT_UNIT", UNIT)
     grid = RegularGrid(0.0, 0.0, 5.0, 20, 20, 2180)
     rows, columns = np.indices(grid.shape)

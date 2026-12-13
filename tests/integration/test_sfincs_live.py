@@ -1,8 +1,9 @@
 """A model written by Hydraulik on the real SFINCS engine (marker ``live``).
 
-Set ``HYDRAULIK_SFINCS_EXE`` to a SFINCS executable and run ``pytest -m live``. The
-variable is read when the module is imported, because the test fixtures clear the
-environment of every test.
+Build SFINCS from its GPL source (Hydraulik's recipe ``build-sfincs.sh``, ADR-0019), set
+``HYDRAULIK_SFINCS_EXE`` to its ``bin/sfincs`` and run ``pytest -m live``. The variable
+is read when the module is imported, because the test fixtures clear the environment of
+every test.
 """
 
 import os
@@ -12,7 +13,11 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from hydraulik.engines.detect import SfincsInstall
+from hydraulik.engines.detect import (
+    SfincsInstall,
+    detect_sfincs,
+    detect_sfincs_library,
+)
 from hydraulik.engines.sfincs.model import write_model
 from hydraulik.engines.sfincs.results import (
     depth_statistics,
@@ -22,6 +27,7 @@ from hydraulik.engines.sfincs.results import (
 )
 from hydraulik.engines.sfincs.run import run_sfincs
 from hydraulik.exceptions import EngineError
+from hydraulik.settings import load_settings
 
 from ..synthetic import closed_basin, slope_with_outflow
 
@@ -31,6 +37,23 @@ pytestmark = [
     pytest.mark.live,
     pytest.mark.skipif(not EXE, reason="set HYDRAULIK_SFINCS_EXE to run this test"),
 ]
+
+
+def test_your_build_is_found_with_its_version_and_the_library_beside_it(
+    tmp_path: Path,
+) -> None:
+    settings = load_settings(
+        {"sfincs.exe": EXE}, environ={}, config_file=tmp_path / "none.toml"
+    )
+
+    status, install = detect_sfincs(settings)
+    library = detect_sfincs_library(settings)
+
+    assert status.found and install is not None, status.detail
+    assert status.version is not None and status.version.startswith("v")
+    assert (library.found, library.via) == (True, "executable"), library.detail
+    prefix = Path(str(EXE)).resolve().parent.parent
+    assert Path(str(library.location)).parent == prefix / "lib"
 
 
 def test_closed_basin_infiltrates_by_the_scs_equation(tmp_path: Path) -> None:
@@ -65,7 +88,7 @@ def test_the_runner_and_the_reader_close_the_balance_of_a_closed_basin(
     seen: list[int] = []
 
     info = run_sfincs(
-        SfincsInstall("exe", (str(EXE),)), tmp_path, timeout_s=300, progress=seen.append
+        SfincsInstall((str(EXE),)), tmp_path, timeout_s=300, progress=seen.append
     )
 
     run = read_map(tmp_path / "sfincs_map.nc")
@@ -92,7 +115,7 @@ def test_a_model_that_sfincs_rejects_is_an_engine_error_with_its_message(
     (tmp_path / "sfincs.precip").unlink()
 
     with pytest.raises(EngineError) as caught:
-        run_sfincs(SfincsInstall("exe", (str(EXE),)), tmp_path, timeout_s=300)
+        run_sfincs(SfincsInstall((str(EXE),)), tmp_path, timeout_s=300)
 
     assert "sfincs.precip" in str(caught.value)
     assert caught.value.details["reason"] == "engine_failed"
@@ -106,7 +129,7 @@ def test_a_slope_with_outflow_cells_gives_its_water_away_as_the_residual(
     inputs = slope_with_outflow()
     write_model(tmp_path, inputs)
 
-    run_sfincs(SfincsInstall("exe", (str(EXE),)), tmp_path, timeout_s=300)
+    run_sfincs(SfincsInstall((str(EXE),)), tmp_path, timeout_s=300)
 
     run = read_map(tmp_path / "sfincs_map.nc")
     assert inputs.precip is not None

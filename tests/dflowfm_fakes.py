@@ -30,7 +30,7 @@ from hydraulik.testing import (
     boundary_set,
 )
 
-from .synthetic import FAKE_DOCKER, toy_bay_bed_m
+from .synthetic import toy_bay_bed_m
 
 Float = NDArray[np.float64]
 
@@ -262,6 +262,19 @@ def fake_dflowfm(folder: Path) -> DflowfmInstall:
     script = folder / "fake_dflowfm.py"
     script.write_text(FAKE_DFLOWFM, encoding="utf-8")
     return DflowfmInstall("exe", (sys.executable, str(script)), None, "fake")
+
+
+FAKE_DOCKER = textwrap.dedent(
+    '''
+    """A stand-in for the docker command: records its arguments."""
+    import os
+    import sys
+    from pathlib import Path
+
+    with Path(os.environ["FAKE_DOCKER_LOG"]).open("a") as stream:
+        stream.write(" ".join(sys.argv[1:]) + "\\n")
+    '''
+)
 
 
 def fake_docker(folder: Path) -> DflowfmInstall:

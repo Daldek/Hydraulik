@@ -13,7 +13,7 @@
       "type": "object",
       "required": ["kind"],
       "properties": {
-        "kind": {"enum": ["exe", "docker"]},
+        "kind": {"enum": ["exe"], "description": "The SFINCS executable you built from its GPL source; no image runs SFINCS (ADR-0019)."},
         "location": {"type": ["string", "null"]},
         "version": {"type": ["string", "null"]},
         "build_revision": {"type": ["string", "null"]}

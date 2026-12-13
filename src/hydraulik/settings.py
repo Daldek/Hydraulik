@@ -37,9 +37,6 @@ __all__ = [
 CONFIG_SCHEMA: Final = "hydraulik-config/1"
 """Value of the ``schema`` key of the ``config show`` document."""
 
-DEFAULT_SFINCS_IMAGE: Final = "deltares/sfincs-cpu:sfincs-v2.4.1"
-"""The engine release the author pinned (spec of 2026-08-20, decision 4)."""
-
 DEFAULT_DFLOWFM_IMAGE: Final = "hydraulik/dflowfm:dimrset_2027.01"
 """The image that Hydraulik's recipe builds from the pinned release DIMRset_2027.01."""
 
@@ -101,19 +98,15 @@ SETTINGS: Final[tuple[SettingSpec, ...]] = (
         "sfincs.exe",
         "path",
         None,
-        "SFINCS executable; found on PATH when not set.",
-    ),
-    SettingSpec(
-        "sfincs.image",
-        "string",
-        DEFAULT_SFINCS_IMAGE,
-        "Docker image that runs SFINCS when no executable is found.",
+        "SFINCS executable that you built from its GPL source; found on PATH when "
+        "not set.",
     ),
     SettingSpec(
         "sfincs.library",
         "path",
         None,
-        "SFINCS shared library (libsfincs) that the coupling loads through the BMI.",
+        "SFINCS shared library (libsfincs) that the coupling loads through the BMI; "
+        "found beside the SFINCS executable when not set.",
     ),
     SettingSpec(
         "sfincs.qext_unit",
@@ -162,7 +155,7 @@ SETTINGS: Final[tuple[SettingSpec, ...]] = (
         "docker.exe",
         "path",
         "docker",
-        "Docker command used to run the SFINCS and D-Flow FM images.",
+        "Docker command used to run the D-Flow FM image.",
     ),
     SettingSpec(
         "kartograf.exe",

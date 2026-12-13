@@ -1,13 +1,15 @@
-"""Finding the external programs (ADR-0003).
+"""Finding the external programs (ADR-0003, ADR-0019).
 
 Hydraulik never bundles, installs or downloads an engine. It looks where the user
 says (the settings of ``config show``), then on ``PATH``, and reports what it found
-and what to do when it found nothing. Looking never changes anything: the SFINCS
-version is read from the banner that the program prints when it is started in an empty
-directory, D-Flow FM is asked ``dflowfm --version`` in an empty directory, and a Docker
-image is only inspected, never pulled. For a Docker image, ``docker info`` also tells
-whether the daemon runs rootless, which decides the user of the container
-(:func:`docker_user_options`).
+and what to do when it found nothing. SFINCS is only an executable that the user built
+from its GPL source, with Hydraulik's recipe (:func:`sfincs_recipe_dir`) or otherwise,
+never an image or a binary built by others; the shared library of the coupling is
+looked for beside it. Looking never changes anything: the SFINCS version is read from
+the banner that the program prints when it is started in an empty directory, D-Flow FM
+is asked ``dflowfm --version`` in an empty directory, and its Docker image is only
+inspected, never pulled. For that image, ``docker info`` also tells whether the daemon
+runs rootless, which decides the user of the container (:func:`docker_user_options`).
 """
 
 from __future__ import annotations
@@ -46,6 +48,7 @@ __all__ = [
     "docker_user_options",
     "find_kartograf",
     "inspect_kartograf",
+    "sfincs_recipe_dir",
 ]
 
 DFLOWFM_RELEASE: Final = "DIMRset_2027.01"
@@ -57,7 +60,6 @@ _PROBE_TIMEOUT_S: Final = 15.0
 _KARTOGRAF_PROBE: Final = "elevation download"
 """The Kartograf command whose schema tells whether it writes plain files."""
 _BANNER = re.compile(r"Build-Revision:\s*\$Rev:\s*(?P<version>[^\n]+)")
-_TAG = re.compile(r"sfincs-(?P<version>v[0-9][^\s]*)")
 _DFLOWFM_VERSION = re.compile(
     r"D-Flow FM Version (?P<version>\d+\.\d+\.\d+(?:\.[^,\s]+)?)"
 )
@@ -77,7 +79,8 @@ class EngineStatus:
     found : bool
         True when the program can be used.
     via : str or None
-        How it was found: ``setting``, ``path``, ``docker`` or ``python``.
+        How it was found: ``setting``, ``path``, ``executable`` (the SFINCS library
+        beside the SFINCS executable), ``docker`` (the D-Flow FM image) or ``python``.
     location : str or None
         The executable, the library, the image or the package version.
     version : str or None
@@ -101,27 +104,19 @@ class EngineStatus:
 
 @dataclass(frozen=True)
 class SfincsInstall:
-    """A SFINCS that can run a model directory.
+    """The SFINCS executable that runs a model directory (ADR-0019).
 
     Attributes
     ----------
-    kind : {"exe", "docker"}
-        A program on this machine or a container image.
     command : tuple of str
-        The program (``exe``) or the Docker command (``docker``).
-    image : str or None
-        The image of a Docker install.
+        The program; a command of several words is run as given, so a launcher can be
+        part of it.
     version : str or None
         The version it reported.
-    rootless : bool
-        True when the Docker daemon of a Docker install runs rootless.
     """
 
-    kind: Literal["exe", "docker"]
     command: tuple[str, ...]
-    image: str | None = None
     version: str | None = None
-    rootless: bool = False
 
 
 @dataclass(frozen=True)
@@ -166,8 +161,7 @@ def docker_user_options(rootless: bool) -> list[str]:
     Parameters
     ----------
     rootless : bool
-        True when the daemon runs rootless (``SfincsInstall.rootless``,
-        ``DflowfmInstall.rootless``).
+        True when the daemon runs rootless (``DflowfmInstall.rootless``).
 
     Returns
     -------
@@ -232,12 +226,59 @@ def _sfincs_banner_version(executable: str) -> str | None:
     return match["version"].strip() if match else None
 
 
-def detect_sfincs(settings: Settings) -> tuple[EngineStatus, SfincsInstall | None]:
-    """Find a SFINCS that can run a model: a setting, ``PATH`` or a Docker image.
+def sfincs_recipe_dir() -> Path:
+    """Return the directory of Hydraulik's recipe that builds SFINCS from its source.
 
-    The first that works wins: ``sfincs.exe``, ``sfincs`` on ``PATH``, then the Docker
-    image of ``sfincs.image`` through ``docker.exe``. A ``sfincs.exe`` that names a
-    missing file is reported as such and is not replaced by another.
+    The recipe (``build-sfincs.sh``, ``NOTES.txt``) ships inside the package; the user
+    runs it, Hydraulik never does (ADR-0019).
+
+    Returns
+    -------
+    Path
+        The installed directory that holds ``build-sfincs.sh``.
+    """
+    return Path(str(resources.files("hydraulik").joinpath("_data", "sfincs")))
+
+
+def _sfincs_recipe_command() -> str:
+    """Return the command that runs the SFINCS recipe, its script path quoted."""
+    script = shlex.quote(str(sfincs_recipe_dir() / "build-sfincs.sh"))
+    return f"bash {script} --prefix DIR"
+
+
+def _sfincs_build_hint() -> str:
+    return (
+        "Build SFINCS from its GPL source with Hydraulik's recipe: "
+        f"{_sfincs_recipe_command()} (it needs gfortran, the autotools and the "
+        "netCDF-C development files, about 1 GB of disk and a few minutes; --check "
+        "shows the plan without doing anything), then set HYDRAULIK_SFINCS_EXE to "
+        "DIR/bin/sfincs."
+    )
+
+
+def _sfincs_executable(settings: Settings) -> tuple[str | None, str | None]:
+    """Return the SFINCS executable and how it was found, without starting it.
+
+    ``sfincs.exe`` first, then ``sfincs`` on ``PATH``. A ``sfincs.exe`` that names a
+    missing file gives ``(None, "setting")``: it is never replaced by another.
+    """
+    configured = settings.value("sfincs.exe")
+    if configured:
+        path = shutil.which(str(configured)) or (
+            str(configured) if Path(str(configured)).is_file() else None
+        )
+        return path, "setting"
+    on_path = shutil.which("sfincs")
+    return (on_path, "path") if on_path else (None, None)
+
+
+def detect_sfincs(settings: Settings) -> tuple[EngineStatus, SfincsInstall | None]:
+    """Find the SFINCS executable that you built: a setting, then ``PATH`` (ADR-0019).
+
+    ``sfincs.exe`` first, then ``sfincs`` on ``PATH``; a ``sfincs.exe`` that names a
+    missing file is reported as such and is not replaced by another. Nothing else is
+    looked at: no image, no download. When there is no executable, the hint names the
+    recipe that builds SFINCS from its GPL source (:func:`sfincs_recipe_dir`).
 
     Parameters
     ----------
@@ -249,50 +290,22 @@ def detect_sfincs(settings: Settings) -> tuple[EngineStatus, SfincsInstall | Non
     tuple of (EngineStatus, SfincsInstall or None)
         What was found and how to run it; ``None`` when nothing was found.
     """
-    configured = settings.value("sfincs.exe")
-    if configured:
-        path = shutil.which(str(configured)) or (
-            str(configured) if Path(str(configured)).is_file() else None
-        )
-        if path is None:
-            return (
-                EngineStatus(
-                    "sfincs",
-                    False,
-                    None,
-                    str(configured),
-                    None,
-                    f"sfincs.exe names a file that does not exist: {configured}",
-                    "Fix sfincs.exe (HYDRAULIK_SFINCS_EXE) or unset it.",
-                ),
+    path, via = _sfincs_executable(settings)
+    if path is None and via == "setting":
+        configured = settings.value("sfincs.exe")
+        return (
+            EngineStatus(
+                "sfincs",
+                False,
                 None,
-            )
-        version = _sfincs_banner_version(path)
-        status = EngineStatus(
-            "sfincs", True, "setting", path, version, "executable from sfincs.exe"
+                str(configured),
+                None,
+                f"sfincs.exe names a file that does not exist: {configured}",
+                "Fix sfincs.exe (HYDRAULIK_SFINCS_EXE) or unset it.",
+            ),
+            None,
         )
-        return status, SfincsInstall("exe", (path,), None, version)
-    on_path = shutil.which("sfincs")
-    if on_path:
-        version = _sfincs_banner_version(on_path)
-        status = EngineStatus(
-            "sfincs", True, "path", on_path, version, "executable on PATH"
-        )
-        return status, SfincsInstall("exe", (on_path,), None, version)
-    return _detect_docker_sfincs(settings)
-
-
-def _detect_docker_sfincs(
-    settings: Settings,
-) -> tuple[EngineStatus, SfincsInstall | None]:
-    image = str(settings.value("sfincs.image"))
-    docker = shutil.which(str(settings.value("docker.exe")))
-    install_hint = (
-        "Install SFINCS from https://download.deltares.nl/sfincs and set "
-        "HYDRAULIK_SFINCS_EXE, or install Docker and pull the image "
-        f"(docker pull {image}). Hydraulik never installs or pulls an engine."
-    )
-    if docker is None:
+    if path is None:
         return (
             EngineStatus(
                 "sfincs",
@@ -300,47 +313,15 @@ def _detect_docker_sfincs(
                 None,
                 None,
                 None,
-                "no sfincs executable and no Docker command were found",
-                install_hint,
+                "sfincs.exe is not set and there is no sfincs on PATH",
+                _sfincs_build_hint(),
             ),
             None,
         )
-    try:
-        done = _run([docker, "image", "inspect", image])
-    except (OSError, subprocess.TimeoutExpired) as exc:
-        return (
-            EngineStatus(
-                "sfincs",
-                False,
-                None,
-                image,
-                None,
-                f"docker did not answer: {exc}",
-                install_hint,
-            ),
-            None,
-        )
-    if done.returncode != 0:
-        why = (done.stderr or done.stdout).strip().splitlines()[-1:] or ["no answer"]
-        return (
-            EngineStatus(
-                "sfincs",
-                False,
-                None,
-                image,
-                None,
-                f"docker has no image {image}: {why[0]}",
-                install_hint,
-            ),
-            None,
-        )
-    tag = _TAG.search(image)
-    version = tag["version"] if tag else None
-    rootless = _docker_rootless(docker)
-    status = EngineStatus(
-        "sfincs", True, "docker", image, version, _docker_found(rootless)
-    )
-    return status, SfincsInstall("docker", (docker,), image, version, rootless)
+    version = _sfincs_banner_version(path)
+    detail = "executable from sfincs.exe" if via == "setting" else "executable on PATH"
+    status = EngineStatus("sfincs", True, via, path, version, detail)
+    return status, SfincsInstall((path,), version)
 
 
 def dflowfm_recipe_dir() -> Path:
@@ -521,10 +502,45 @@ def _detect_docker_dflowfm(
     return status, DflowfmInstall("docker", (docker,), image, None, source, rootless)
 
 
+def _library_name() -> str:
+    """Return the file name of the SFINCS shared library on this platform."""
+    if sys.platform == "win32":
+        return "sfincs.dll"
+    if sys.platform == "darwin":
+        return "libsfincs.dylib"
+    return "libsfincs.so"
+
+
+def _library_places(executable: str) -> tuple[Path, Path]:
+    """Return where the library of the build of ``executable`` lies.
+
+    ``make install`` puts the program in ``<prefix>/bin`` and the library in
+    ``<prefix>/lib``; a build that keeps both in one directory has it beside the
+    program. A link to the program counts as the program it points to.
+    """
+    folder = Path(executable).resolve().parent
+    name = _library_name()
+    return folder.parent / "lib" / name, folder / name
+
+
+def _library_hint() -> str:
+    return (
+        f"Build SFINCS with Hydraulik's recipe: {_sfincs_recipe_command()} puts "
+        f"{_library_name()} in DIR/lib beside DIR/bin/sfincs, where it is found when "
+        "HYDRAULIK_SFINCS_EXE names DIR/bin/sfincs; or name your own build of the "
+        "library in HYDRAULIK_SFINCS_LIBRARY. Set HYDRAULIK_SFINCS_QEXT_UNIT=ms for "
+        "SFINCS v2.4.1 or older."
+    )
+
+
 def detect_sfincs_library(settings: Settings) -> EngineStatus:
     """Find the SFINCS shared library that the coupling loads through the BMI.
 
-    The file is not loaded: loading a library into the process cannot be undone.
+    ``sfincs.library`` when it is set; otherwise the library of the build that the
+    SFINCS executable of :func:`detect_sfincs` belongs to: ``<prefix>/lib`` beside
+    ``<prefix>/bin/sfincs``, as Hydraulik's recipe installs them, or the directory of
+    the program (ADR-0019). The file is not loaded: loading a library into the process
+    cannot be undone.
 
     Parameters
     ----------
@@ -534,36 +550,63 @@ def detect_sfincs_library(settings: Settings) -> EngineStatus:
     Returns
     -------
     EngineStatus
-        ``found`` when ``sfincs.library`` names an existing file.
+        ``found`` when ``sfincs.library`` names an existing file or, without it, when
+        the build of the SFINCS executable has the library.
     """
+    unit = settings.value("sfincs.qext_unit")
     configured = settings.value("sfincs.library")
-    hint = (
-        "Build SFINCS from its sources with `--enable-shared` and set "
-        "HYDRAULIK_SFINCS_LIBRARY to libsfincs (the Docker image has no library). "
-        "Set HYDRAULIK_SFINCS_QEXT_UNIT=ms for SFINCS v2.4.1 or older."
-    )
-    if not configured:
+    if configured:
+        path = Path(str(configured))
+        if not path.is_file():
+            return EngineStatus(
+                "sfincs-library",
+                False,
+                None,
+                str(path),
+                None,
+                f"sfincs.library names a file that does not exist: {path}",
+                _library_hint(),
+            )
         return EngineStatus(
-            "sfincs-library", False, None, None, None, "sfincs.library is not set", hint
+            "sfincs-library",
+            True,
+            "setting",
+            str(path.resolve()),
+            None,
+            f"library from sfincs.library, qext unit {unit}",
         )
-    path = Path(str(configured))
-    if not path.is_file():
+    executable, _ = _sfincs_executable(settings)
+    if executable is None:
         return EngineStatus(
             "sfincs-library",
             False,
             None,
-            str(path),
             None,
-            f"sfincs.library names a file that does not exist: {path}",
-            hint,
+            None,
+            "sfincs.library is not set and there is no SFINCS executable to look "
+            "beside",
+            _library_hint(),
+        )
+    places = _library_places(executable)
+    library = next((place for place in places if place.is_file()), None)
+    if library is None:
+        return EngineStatus(
+            "sfincs-library",
+            False,
+            None,
+            None,
+            None,
+            f"sfincs.library is not set and the build of {executable} has no "
+            f"{places[0].name} ({places[0].parent} or {places[1].parent})",
+            _library_hint(),
         )
     return EngineStatus(
         "sfincs-library",
         True,
-        "setting",
-        str(path.resolve()),
+        "executable",
+        str(library),
         None,
-        f"library from sfincs.library, qext unit {settings.value('sfincs.qext_unit')}",
+        f"library beside the SFINCS executable {executable}, qext unit {unit}",
     )
 
 

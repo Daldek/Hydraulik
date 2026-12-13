@@ -1,0 +1,122 @@
+Hydraulik: SFINCS build recipe
+==============================
+
+What this is
+------------
+Files: build-sfincs.sh, NOTES.txt (this file). They are Hydraulik code under the MIT licence.
+They contain no Deltares code: the engine source is downloaded by the build itself.
+
+The recipe compiles the Deltares SFINCS engine natively on your machine from the public
+repository https://github.com/Deltares/SFINCS at a release tag (default v2.4.1, commit
+850d3535123ef46a10bd48c8021b58b91e0b3daa) into an install prefix of your choice:
+
+  PREFIX/bin/sfincs          the executable that "hydraulik model run" starts
+  PREFIX/lib/libsfincs.so    the shared library that "hydraulik model couple" loads through
+                             the BMI; Hydraulik finds it beside PREFIX/bin/sfincs
+
+Hydraulik runs only a SFINCS that you compiled from the GPL source (ADR-0019): it never uses
+a ready-made SFINCS image or binary, from Deltares or anyone else, and it never bundles,
+installs or downloads an engine by itself (ADR-0003). You run this script; Hydraulik only
+names it in the hint of "hydraulik engines check".
+
+The build follows the Linux route of the tag (source/README.md: autoreconf, configure, make)
+and the native build that was run for Hydraulik on 2026-12-10; this script built v2.4.1 on
+2026-12-13 (Debian 13 x86_64, gfortran 14.2, netCDF-C 4.9.3, 4 CPUs, 3.5 minutes):
+
+  netCDF-Fortran 4.6.1  the GitHub archive of the tag v4.6.1 (sha256 checked), built into
+                        the prefix with the flags of nc-config, because most distributions
+                        ship only netCDF-C. SFINCS v2.4.1 carries the same release in
+                        source/third_party_open and installs it into the prefix again.
+  SFINCS                git clone --depth 1 of the tag, the commit checked, then in source/:
+                          autoreconf -ivf
+                          PKG_CONFIG_PATH=PREFIX/lib/pkgconfig FCFLAGS="-O3 -fopenmp -IPREFIX/include"
+                          LDFLAGS="-LPREFIX/lib -Wl,-rpath,PREFIX/lib"
+                          ./configure --prefix=PREFIX --disable-openacc --enable-shared
+                          make && make install
+                        OpenMP is on, OpenACC (GPU) is off, and --enable-shared builds the
+                        library of the coupling. make runs with one job: the Makefile does not
+                        order the Fortran modules, and toml-f fails with -j2. The run path
+                        PREFIX/lib lets both programs find libnetcdff without
+                        LD_LIBRARY_PATH.
+  check                 PREFIX/bin/sfincs must print its Build-Revision in an empty directory,
+                        PREFIX/lib/libsfincs.so must exist and ldd must find every library.
+  provenance            PREFIX/share/hydraulik/BUILD-INFO.txt (tag, commit, compiler,
+                        netCDF versions, flags, date) and a copy of this recipe in
+                        PREFIX/share/hydraulik/recipe/.
+
+Prerequisites
+-------------
+- Linux (tested on Debian 13, x86_64). macOS with Homebrew's gcc, netcdf, autoconf,
+  automake, libtool and pkg-config may work but is not tested (the library is then
+  libsfincs.dylib). Windows is not covered: SFINCS builds there with its Visual Studio
+  solution.
+- Programs: gfortran and gcc, make, autoconf, automake, libtool (libtoolize), pkg-config,
+  git, curl, tar, sha256sum or shasum, and the netCDF-C development files (nc-config and
+  netcdf.pc, netCDF-C 4 or newer). On Debian or Ubuntu:
+    sudo apt install gfortran gcc make autoconf automake libtool pkg-config git curl libnetcdf-dev
+  On Fedora: gcc-gfortran gcc make autoconf automake libtool pkgconf git curl netcdf-devel.
+- Disk: about 250 MB for the sources and build trees in the current directory and 10 MB in
+  the prefix; the script asks for 1 GB free in both places.
+- RAM: 2 GiB is plenty (one compile job).
+- Time: a few minutes (3.5 minutes on the machine of 2026-12-13, 4 CPUs).
+- Network access during the build to github.com (the SFINCS clone, the netCDF-Fortran archive
+  and, for a tag other than v2.4.1, git ls-remote).
+
+Usage
+-----
+The recipe ships inside the Hydraulik package (hydraulik/_data/sfincs); when no SFINCS is found,
+the hint of "hydraulik engines check" names the script. Run it from the directory where the
+sources and the build log should go; it writes nothing into the recipe directory:
+
+  bash RECIPE_DIR/build-sfincs.sh --prefix ~/opt/sfincs-v2.4.1 --check   # print all steps, execute nothing
+  bash RECIPE_DIR/build-sfincs.sh --prefix ~/opt/sfincs-v2.4.1           # build v2.4.1
+  bash RECIPE_DIR/build-sfincs.sh --prefix DIR --tag TAG --jobs N
+
+The sources and build trees go to ./sfincs-build-<tag>/ and the log to ./sfincs-build-<tag>.log.
+An interrupted build can be restarted with the same command: the clone is reused when it is at
+the expected commit, and the netCDF-Fortran step is skipped once PREFIX/lib holds libnetcdff.
+Remove ./sfincs-build-<tag>/ afterwards if you do not need it.
+
+Other tags: only v2.4.1 was built with this recipe. A tag other than v2.4.1 is resolved with
+git ls-remote and built with the same flags; it may need others (compare source/README.md and
+source/configure.ac of that tag). The script builds release tags, not branches.
+
+Run convention
+--------------
+Tell Hydraulik where the executable is, then check:
+
+  export HYDRAULIK_SFINCS_EXE=PREFIX/bin/sfincs      (or [hydraulik] sfincs.exe in nogat.toml,
+                                                     or put PREFIX/bin on PATH)
+  hydraulik engines check
+
+"engines check" reports sfincs with the version of its banner ("Build-Revision: $Rev: v2.4.1
+...") and sfincs-library beside it (via "executable"); HYDRAULIK_SFINCS_LIBRARY names another
+build of the library if you need one.
+
+- SFINCS reads sfincs.inp from its working directory and writes its results there; Hydraulik
+  starts it in a staging copy of the model directory. Without sfincs.inp it prints its banner
+  and stops with exit status 2.
+- OpenMP threads: OMP_NUM_THREADS, which Hydraulik sets from sfincs.threads
+  (HYDRAULIK_SFINCS_THREADS); all cores when it is not set.
+- The coupling: qext of v2.4.1 and older is in m/s, of SFINCS since pull request 355 in
+  m3/s. Set HYDRAULIK_SFINCS_QEXT_UNIT=ms for a v2.4.1 build; a wrong unit shows as a water
+  balance of "model couple" that does not close.
+
+Licences of what the build contains
+-----------------------------------
+This is not legal advice. The build is made for your own use; if you share it (copy the
+prefix to others, put it in an image) you must meet the conditions below yourself.
+
+- SFINCS source code: GNU GPL-3.0 (LICENSE of the repository). The binaries this recipe makes
+  from it are GPL-3.0 too. When you distribute them, you must offer the Corresponding Source:
+  the SFINCS tag and commit above, the netCDF-Fortran archive above and this recipe (the build
+  changes nothing in either source tree), all named in PREFIX/share/hydraulik/BUILD-INFO.txt.
+  The pre-compiled SFINCS executables and Docker images that Deltares offers are under the
+  Deltares Freeware licence instead (no distribution, no modification); Hydraulik does not use
+  them.
+- Bundled in the SFINCS source (source/third_party_open) and compiled into the build: toml-f
+  (Apache-2.0 or MIT), astro.f90 of Delft3D (GPL-3.0), a BiCGSTAB solver and the copy of
+  netCDF-Fortran, under the terms stated there.
+- netCDF-Fortran (UCAR, BSD-3-Clause-like) in PREFIX/lib; netCDF-C, HDF5, the GCC runtime
+  (libgfortran, libgomp: GPL-3.0 with the GCC Runtime Library Exception) come from your
+  system and are linked dynamically.
