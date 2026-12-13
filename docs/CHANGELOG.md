@@ -6,6 +6,10 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- `develop` carries the development version `0.2.0.dev0` (Nogat REL-1.1).
+
 ### Added
 
 - Every command declares its `computation_version`, 1 for all of them today; `commands
