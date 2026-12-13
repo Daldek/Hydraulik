@@ -1,0 +1,63 @@
+{
+ "schema": "oceanolog-result/1",
+ "tool": "oceanolog",
+ "version": "0.2.0",
+ "command": "sealevel datum",
+ "check": false,
+ "status": "ok",
+ "result": {
+  "schema": "oceanolog-sealevel-datum/1",
+  "station": "CMEMS-WarnemuendeTG",
+  "dataset": "xx.cmems.tide_gauge_hourly",
+  "first_time": "2023-01-01T00:00:00Z",
+  "last_time": "2023-12-31T23:00:00Z",
+  "series_datum": "BSCD2000(DHHN2016)",
+  "datum": "mean sea level 2023",
+  "datum_rule": "reference_years",
+  "first_year": 2023,
+  "last_year": 2023,
+  "years_used": [
+   2023
+  ],
+  "years_left_out": [],
+  "mean_sea_level_m": 0.14678767123287673,
+  "shift_m": -0.14678767123287673,
+  "hours": 8760,
+  "hours_with_value": 8760,
+  "months": [
+   {
+    "year": 2023,
+    "month": 1,
+    "days": 31,
+    "days_with_mean": 31,
+    "mean_m": -0.05967207983502727
+   },
+   {
+    "year": 2023,
+    "month": 2,
+    "days": 28,
+    "days_with_mean": 28,
+    "mean_m": 0.01263494781474231
+   }
+  ],
+  "years": [
+   {
+    "year": 2023,
+    "months_with_mean": 12,
+    "mean_m": -1.1254315592090628e-17,
+    "hours_with_value": 8760,
+    "max_m": 1.3542123287671233,
+    "max_time": "2023-10-20T22:00:00Z",
+    "min_m": -1.5357876712328768,
+    "min_time": "2023-11-23T06:00:00Z"
+   }
+  ]
+ },
+ "computation_version": 1,
+ "formula_versions": {},
+ "notices": [],
+ "inputs": [],
+ "attribution": [
+  "Generated using E.U. Copernicus Marine Service Information; https://doi.org/10.48670/moi-00032"
+ ]
+}

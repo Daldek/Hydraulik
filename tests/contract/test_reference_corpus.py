@@ -44,6 +44,8 @@ and record the command; check the recorded result before the commit.
 
 from __future__ import annotations
 
+import shutil
+import subprocess
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -81,6 +83,25 @@ def _tool() -> Tool:
 def test_reference_corpus() -> None:
     with TOOL.recorded_conditions():
         corpus.assert_corpus(_tool(), REFERENCE, exclude=EXCLUDED, include_network=True)
+
+
+def test_no_file_of_the_corpus_is_ignored_by_git() -> None:
+    # A case input that git ignores (a `build/` directory, an engine's `.log`) is
+    # never committed: the corpus passes in the checkout that recorded it and fails
+    # everywhere else.
+    root = REFERENCE.parents[1]
+    if shutil.which("git") is None or not (root / ".git").exists():
+        pytest.skip("not a git checkout")
+    ignored = subprocess.run(
+        ["git", "ls-files", "--others", "--ignored", "--exclude-standard", "--"]
+        + ["tests/reference", "tests/reference_live"],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.splitlines()
+
+    assert ignored == []
 
 
 def record(commands: Sequence[str] = ()) -> list[Path]:

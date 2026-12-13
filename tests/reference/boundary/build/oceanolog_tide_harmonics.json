@@ -1,0 +1,78 @@
+{
+ "schema": "oceanolog-tide-harmonics/1",
+ "station": null,
+ "dataset": null,
+ "series_datum": "BSCD2000(DHHN2016)",
+ "latitude_deg": 54.17,
+ "periods": "record",
+ "first_time": "2023-10-01T00:00:00Z",
+ "last_time": "2023-10-02T00:00:00Z",
+ "hours": 25,
+ "hours_with_value": 25,
+ "min_snr": 2.0,
+ "analyses": [
+  {
+   "period": {
+    "kind": "record",
+    "label": "record",
+    "year": null,
+    "season": null,
+    "month": null
+   },
+   "first_time": "2023-10-01T00:00:00Z",
+   "last_time": "2023-10-02T00:00:00Z",
+   "hours": 25,
+   "hours_with_value": 25,
+   "parameters": 10,
+   "mean_m": 0.16275215295304382,
+   "trend_m_per_day": 0.00579923175850241,
+   "reference_time": "2023-10-01T12:00:00Z",
+   "constituents": [
+    {
+     "name": "M2",
+     "frequency_cph": 0.08051140067261399,
+     "amplitude_m": 0.058206909873492786,
+     "amplitude_ci_m": 0.008876381735066075,
+     "phase_deg": 159.64644908751248,
+     "phase_ci_deg": 8.937954751046634,
+     "snr": 165.1921052926053,
+     "energy_share": 0.8644528578765547,
+     "significant": true
+    },
+    {
+     "name": "K1",
+     "frequency_cph": 0.0417807462217469,
+     "amplitude_m": 0.022247678692052606,
+     "amplitude_ci_m": null,
+     "phase_deg": 125.82170970907129,
+     "phase_ci_deg": null,
+     "snr": null,
+     "energy_share": 0.12628786878087,
+     "significant": false
+    },
+    {
+     "name": "3MK7",
+     "frequency_cph": 0.28331494823958886,
+     "amplitude_m": 0.004884917100509765,
+     "amplitude_ci_m": null,
+     "phase_deg": 333.53193354803557,
+     "phase_ci_deg": null,
+     "snr": null,
+     "energy_share": 0.0060884483014528356,
+     "significant": false
+    },
+    {
+     "name": "2MK5",
+     "frequency_cph": 0.20280354756697488,
+     "amplitude_m": 0.003525250852088804,
+     "amplitude_ci_m": 0.0031118599192522926,
+     "phase_deg": 327.94774001681145,
+     "phase_ci_deg": 52.052451444701006,
+     "snr": 4.930059007041841,
+     "energy_share": 0.0031708250411223975,
+     "significant": true
+    }
+   ]
+  }
+ ]
+}
