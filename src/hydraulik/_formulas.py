@@ -112,8 +112,9 @@ DELEGATED: Final[tuple[Delegated, ...]] = (
     ),
     Delegated(
         name="gdal_raster",
-        library="GDAL through rasterio: resampling (average, bilinear, nearest), "
-        "rasterising, the bounds of a reprojected raster (terrain.grid)",
+        library="GDAL through rasterio: resampling, by Hydraulik's choice the average "
+        "of finer source cells, bilinear otherwise and the nearest cell for codes; "
+        "rasterising; the bounds of a reprojected raster (terrain.grid)",
         versions="rasterio>=1.4 (1.5.2 locked, GDAL 3.12.2 of its wheel)",
         smoke_case="the average resampling of the 2 x 2 block 1, 2, 3, 6 onto one "
         "cell is its mean 3, exactly",
@@ -145,7 +146,9 @@ DELEGATED: Final[tuple[Delegated, ...]] = (
     Delegated(
         name="meshkernel_mesh",
         library="MeshKernel: the base mesh, refinement, bed levels, orthogonality, "
-        "connected parts (engines.dflowfm.mesh.build_mesh)",
+        "connected parts; by Hydraulik's rule the faces whose centre lies in the "
+        "domain stay and those a closed loop encloses come back "
+        "(engines.dflowfm.mesh.build_mesh)",
         versions="meshkernel>=8.4.1,<9 (8.4.1 locked, MeshKernel 8.4.1)",
         smoke_case="the base mesh of a rectangle of 3 x 2 cells has 6 faces, 12 "
         "nodes and 17 edges on its corners",
