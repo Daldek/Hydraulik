@@ -49,7 +49,8 @@ def test_schema_is_a_valid_json_schema_whose_title_matches_its_file(name: str) -
 
 
 def test_every_result_schema_of_the_catalog_has_a_file_or_is_vendored() -> None:
-    vendored = {"hydraulik-commands/1"}  # commands-1 of Nogat, AGI-4.1
+    # commands-1 and command-list-1 of Nogat, AGI-4.1
+    vendored = {"hydraulik-commands/1", "hydraulik-command-list/1"}
 
     for command in COMMANDS:
         schema = command.result_schema

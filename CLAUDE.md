@@ -6,7 +6,8 @@ Hydraulik builds SFINCS flood models from terrain, land cover, design rain and
 boundaries (`hydraulik-boundary/1`, a contract it owns: `docs/BOUNDARY.md`), runs the
 external SFINCS engine, optionally couples it with an EPA SWMM sewer network, and
 writes, runs and reads D-Flow FM 2D models (a library, for Koga). Profile: `tool` (DEV
-§1), registry status `research`. Overview: [README.md](README.md).
+§1), registry status `research`, `computes: true` (CMP). Standard: Nogat 1.9
+(`std-1.9`), copied in `schemas/nogat/`. Overview: [README.md](README.md).
 
 SFINCS (GPL-3.0 source, Deltares Freeware binaries and image), D-Flow FM (AGPL-3.0,
 built by the user with the recipe in `_data/dflowfm`), `hydromt_sfincs` (GPL-3.0) and
@@ -108,12 +109,9 @@ libraries, all optional.
 ## Deviations
 
 - DEV-3.1: `main` is not yet the default branch on GitHub (author's setting).
-- DEV-13.7: `SECURITY.md` exists; private vulnerability reporting is a GitHub
-  setting for the author.
-- ERR-3, AGI-4.1: the copies in `schemas/nogat/` come from Nogat commit `cc656e7`,
-  the draft then called standard 2.1 and published as 1.0, not from a tag; the
-  current standard is `std-1.9`, whose registry, result and catalog schemas differ
-  (`docs/PROGRESS.md`, Open questions).
+- DEV-3.6, DEV-13.6, DEV-13.7: no ruleset protects `main` and `develop`, and
+  Dependabot security updates and private vulnerability reporting are off; GitHub
+  settings for the author (`SECURITY.md` exists).
 - AGI §5, §6: not applicable, the registry declares no MCP server and no REST API.
 - DOC-4.2: the command index of AGENTS.md points to `commands schema` for each
   command, not to a page of a generated reference.
@@ -121,3 +119,20 @@ libraries, all optional.
   (`cli/messages.py`); other messages stay English.
 - AGI-8.2: `commands guide --inject` rewrites the named file in place (temporary
   file and `os.replace` in its directory); it is not a DEV §19 write.
+- CMP §1 to §9 (`computes: true`): no formula specs, `docs/FORMULAS.md`, copy of
+  `nogat_formulas.py` and `card-1`, `formula_versions` or reference corpus (CMP-2.9);
+  every command declares `computation_version` 1 by hand (`docs/PROGRESS.md`).
+- DEV-20.9, DEV-20.10: `model build` drops the lines G and SG of its GUGiK and
+  SoilGrids inputs (`docs/PROGRESS.md`, Next 10).
+- DEV-19.21: files a command names in `--output-dir` keep the engines' and its own
+  names (`sfincs.inp`, `network.inp`, `coupling.csv`), not `hydraulik_<content>_…`.
+- DEV-18.2, DEV-18.7: no store, so `config show` reports no root of the `models`
+  store that `nogat doctor` looks for (`HYDRAULIK_ROOT`, `[hydraulik] root`).
+- DOC-1.7, AGI-1.5: `docs/PROGRESS.md` is over 300 lines; no contract test of the
+  result budget, and `commands schema --command 'model build'` prints about 23,000
+  characters.
+- REL-1.1: `develop` still carries `0.1.0` after the release; REL-1.4 leaves the
+  `.devN` version to the author.
+- REL-2.1, REL-2.3, REL-3.1: no release workflow (`v0.1.0` has no GitHub Release) and
+  no CI job that installs the built wheel and runs the contract tests; the
+  distribution is `hydraulik`, not `nogat-hydraulik`, until it is on PyPI.

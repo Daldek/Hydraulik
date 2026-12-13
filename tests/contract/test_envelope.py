@@ -5,6 +5,7 @@ from typing import Any
 
 import pytest
 
+from hydraulik.catalog.dispatch import find_command
 from hydraulik.catalog.envelope import build_envelope, exit_code_of
 from hydraulik.cli import main
 from hydraulik.documents import ConfigDocument, PlanDocument
@@ -31,9 +32,13 @@ def test_cli_envelope_validates_against_the_result_schema(
     capsys: pytest.CaptureFixture[str], args: tuple[str, ...]
 ) -> None:
     code, out, _ = _run(capsys, *args)
+    envelope = json.loads(out)
 
-    _nogat.validator("result-1").validate(json.loads(out))
+    _nogat.validator("result-1").validate(envelope)
     assert code == 0
+    # CMP-2.9: a consumer keys a stored result by the command's computation version.
+    command = find_command(envelope["command"])
+    assert envelope["computation_version"] == command.computation_version
 
 
 @pytest.mark.parametrize(
