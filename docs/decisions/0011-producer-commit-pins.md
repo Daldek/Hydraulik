@@ -2,13 +2,13 @@
 
 - Status: accepted (delegated approval of the plan, 2026-10-24)
 - Date: 2026-10-25
-- Requirements: REL-5.3, REL-5.6, DEV-10.6, ECO-051, ECO-053, ADR-0010
+- Requirements: REL-5.3, REL-5.6, DEV-10.6, ECO-051, ECO-053, [ADR-0010](0010-producer-testing-modules.md)
 
 ## Context
 
 The `rainfall` extra pinned the tags Hydrolog v0.7.0 and IMGWTools (now Obserwator) v2.1.1. Both
 are behind the data-output convention: v0.7.0 has no `route network` and no `hydrolog.testing`
-(the contract module of ADR-0010 skipped), and IMGWTools 3.0.0 made `method` of `fetch_pmaxtp` keyword-only.
+(the contract module of [ADR-0010](0010-producer-testing-modules.md) skipped), and IMGWTools 3.0.0 made `method` of `fetch_pmaxtp` keyword-only.
 The releases that carry these changes (Hydrolog 1.0.0, IMGWTools 3.0.0) are not tagged and the
 commits are not pushed.
 
@@ -36,7 +36,7 @@ commits are not pushed.
 ## Consequences
 
 - `uv lock` and `uv sync --locked` resolve the two commits only on a machine whose uv git cache
-  holds them (PROGRESS, "Resolving the pins"); CI and the Docker build fail until the producers
+  holds them ([PROGRESS](../PROGRESS.md), "Resolving the pins"); CI and the Docker build fail until the producers
   push the commits.
 - The gate shows no skipped contract module.
 

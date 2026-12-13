@@ -3,7 +3,7 @@
 - Status: accepted (delegated approval of the plan, 2026-10-24; the coupling stays an
   optional feature, never a requirement of `model build` or `model run`)
 - Date: 2026-10-25
-- Requirements: ADR-0002, ADR-0005, AGI-1.2 (the option names of `swmm run`)
+- Requirements: [ADR-0002](0002-swmm-network-input.md), [ADR-0005](0005-coupler.md), AGI-1.2 (the option names of `swmm run`)
 
 ## Context
 

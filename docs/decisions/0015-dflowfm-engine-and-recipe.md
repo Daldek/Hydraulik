@@ -1,11 +1,11 @@
 # ADR-0015: D-Flow FM is found as SFINCS is, built by a recipe Hydraulik ships and the user runs, pinned to DIMRset_2027.01
 
 - Status: accepted (Nogat plan `2026-12-09-koga`, step H0 and Decision 2, approved by the
-  author on 2026-12-10); the comparison with SFINCS amended by ADR-0019 on 2026-12-13:
+  author on 2026-12-10); the comparison with SFINCS amended by [ADR-0019](0019-sfincs-only-own-build.md) on 2026-12-13:
   SFINCS has no image any more, the D-Flow FM image that the user compiles with the
   recipe stays
 - Date: 2026-12-10
-- Requirements: ADR-0003, ECO-041, DEV-13.5; Nogat plan `2026-12-09-koga` Decisions 2,
+- Requirements: [ADR-0003](0003-engines-are-found-not-bundled.md), ECO-041, DEV-13.5; Nogat plan `2026-12-09-koga` Decisions 2,
   3 and 12
 
 ## Context
@@ -28,7 +28,7 @@ assets). The kernel version that `dflowfm --version` prints, 1.2.184, is the sam
 |---|---|
 | A. Find D-Flow FM as SFINCS is (a setting, `PATH`, an image the user already has), and ship a build recipe (a Dockerfile and a script, Hydraulik's own MIT code, no binaries) that the user runs; compare what is found with the pinned release | Chosen |
 | B. Ask Deltares for an image or binaries | Rejected by the author (plan Decision 2) |
-| C. Build the engine from Hydraulik (on install or on first use) | Rejected: ADR-0003; 25-35 GB and hours of a build the user did not start |
+| C. Build the engine from Hydraulik (on install or on first use) | Rejected: [ADR-0003](0003-engines-are-found-not-bundled.md); 25-35 GB and hours of a build the user did not start |
 | D. Ship a built image or binaries | Rejected: AGPL and GPL engines with Intel runtimes and Triangle's terms; Hydraulik never bundles an engine (ECO-041) |
 
 ## Decision
@@ -48,7 +48,7 @@ Option A (`hydraulik.engines.detect.detect_dflowfm`, `DFLOWFM_RELEASE`, `DFLOWFM
 - **Report.** `engines check` lists `d-flow-fm` (schema `hydraulik-engines/1`) and the
   packages of the extra `dflowfm`. When nothing is found the hint names the recipe in the
   installed package and HYDRAULIK_DFLOWFM_EXE. No command needs D-Flow FM yet; the
-  library `hydraulik.engines.dflowfm` does (ADR-0016). Settings `dflowfm.timeout_s` and
+  library `hydraulik.engines.dflowfm` does ([ADR-0016](0016-dflowfm-model-files.md)). Settings `dflowfm.timeout_s` and
   `dflowfm.threads` bound a run.
 - **Recipe** (`hydraulik/_data/dflowfm`: `Dockerfile`, `build-dflowfm.sh`, `NOTES.txt`). A
   multi-stage BuildKit build on AlmaLinux 8 with Intel oneAPI 2024.2 (the tag's default
@@ -72,6 +72,6 @@ Option A (`hydraulik.engines.detect.detect_dflowfm`, `DFLOWFM_RELEASE`, `DFLOWFM
   and Triangle (free only without compensation): fine for local use; whoever shares it
   must check the terms (`NOTES.txt`). Hydraulik shares nothing.
 - A new release of Delft3D moves `DFLOWFM_RELEASE`, `DFLOWFM_COMMIT`, the recipe's pins
-  and the default image together, with a check of the writer's files (ADR-0016).
+  and the default image together, with a check of the writer's files ([ADR-0016](0016-dflowfm-model-files.md)).
 - `config show` reads the settings; detection spawns `dflowfm --version` or `docker image
   inspect` and takes seconds at most.

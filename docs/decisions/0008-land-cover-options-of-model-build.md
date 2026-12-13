@@ -1,13 +1,13 @@
 # ADR-0008: The land cover enters `model build` through five options, and roofs are raised only on request
 
 - Status: accepted for the wiring (delegated approval of the plan, 2026-10-24); the class
-  values stay provisional (ADR-0007, PROGRESS open questions)
+  values stay provisional ([ADR-0007](0007-land-cover-classes.md), [PROGRESS](../PROGRESS.md#open-questions) open questions)
 - Date: 2026-10-25
-- Requirements: ADR-0001, ADR-0004, ADR-0007, AGI-1.2, AGI-3.1, DEV-19.1
+- Requirements: [ADR-0001](0001-plain-output-only.md), [ADR-0004](0004-own-regular-grid-writer.md), [ADR-0007](0007-land-cover-classes.md), AGI-1.2, AGI-3.1, DEV-19.1
 
 ## Context
 
-ADR-0007 gave the tables and the painter as a library module. Making them a part of
+[ADR-0007](0007-land-cover-classes.md) gave the tables and the painter as a library module. Making them a part of
 `model build` raises five questions: how the user names the inputs, how they combine with
 the Manning and curve-number options that exist, what SFINCS can do with a building, what
 a soil raster must hold, and how the user sees what was made from the land cover.
@@ -26,7 +26,7 @@ Option A (`hydraulik.model.options`, `hydraulik.model.build`, `hydraulik.operati
 
 - **Names.** `landcover` is the product of `terrain download` that the file comes from,
   `hsg` the raster of the hydrologic soil groups, `default_hsg` one of `A` to `D`,
-  `classes` the CSV that replaces values (ADR-0007) and `building_raise_m` a height in m.
+  `classes` the CSV that replaces values ([ADR-0007](0007-land-cover-classes.md)) and `building_raise_m` a height in m.
 - **Combinations.** The roughness has one source: `landcover` excludes `manning` and
   `manning_raster`. The curve number has one source: `hsg` and `default_hsg` exclude
   `curve_number_raster` and `retention_mm_raster` (a curve-number raster beside
@@ -67,12 +67,12 @@ Option A (`hydraulik.model.options`, `hydraulik.model.build`, `hydraulik.operati
   says how to switch it on.
 - With the default raise of 0 buildings do not obstruct the flow; the notice says so. A
   model of an urban area needs `--building-raise-m` to let the water run round the
-  houses: the author may want a default (PROGRESS, open questions).
+  houses: the author may want a default ([PROGRESS](../PROGRESS.md#open-questions), open questions).
 - The tiles of the painter keep the memory flat, so the size of the model is limited by
   the 25 million cells of the grid and not by the land cover.
 - Checked on the real data of the proof of concept (BDOT10k of Poznań, a square
   kilometre at 10 m): the model is built in under 2 s and runs on SFINCS v2.4.1 with a
-  balance that closes (PROGRESS).
+  balance that closes ([PROGRESS](../PROGRESS.md)).
 
 ## Errata
 

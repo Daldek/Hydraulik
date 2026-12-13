@@ -1,15 +1,15 @@
 # Land cover to Manning n and curve number
 
 How BDOT10k features become the Manning `n` and the SCS curve number of a model
-(`hydraulik.model.landcover`, ADR-0007), and where every value comes from. The tables are
+(`hydraulik.model.landcover`, [ADR-0007](decisions/0007-land-cover-classes.md)), and where every value comes from. The tables are
 `src/hydraulik/_data/landcover/classes.csv` (the classes and their values, with the source
 of each value) and `mapping.csv` (which BDOT10k feature is which class). `--classes FILE`
 replaces values of the first. **The values are literature values that nobody has
 calibrated or reviewed for Polish catchments; the author is asked to review them before a
-result is used** (see the open questions in `docs/PROGRESS.md`).
+result is used** (see the open questions in [`docs/PROGRESS.md`](PROGRESS.md#open-questions)).
 
 `model build` uses them through `--landcover`, `--hsg`, `--default-hsg`, `--classes` and
-`--building-raise-m` (ADR-0008; "In `model build`" below).
+`--building-raise-m` ([ADR-0008](decisions/0008-land-cover-options-of-model-build.md); "In `model build`" below).
 
 ## Method
 

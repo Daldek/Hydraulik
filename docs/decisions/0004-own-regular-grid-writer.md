@@ -19,7 +19,7 @@ are small and were read in the sources of v2.4.1.
 |---|---|
 | A. An own writer for the regular-grid model; formats checked against the SFINCS sources and a real run | Chosen |
 | B. `hydromt_sfincs` as a hard dependency, as in the proof of concept | Rejected: GPL-3.0 in every install, a heavy and unstable stack |
-| C. `hydromt_sfincs` as an optional extra with one adapter, later, for subgrid tables | Kept open: no author decision yet (PROGRESS) |
+| C. `hydromt_sfincs` as an optional extra with one adapter, later, for subgrid tables | Kept open: no author decision yet ([PROGRESS](../PROGRESS.md)) |
 | D. Call `hydromt build sfincs` as a program | Rejected: the same licence question and no control of the files |
 
 ## Decision

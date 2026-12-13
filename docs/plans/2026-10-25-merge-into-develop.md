@@ -1,12 +1,12 @@
 # Merge plan: `feature/sfincs-swmm` into `develop`
 
-Written on 2026-10-25 as a section of `docs/PROGRESS.md`; moved here on 2026-11-10 to keep
+Written on 2026-10-25 as a section of [`docs/PROGRESS.md`](../PROGRESS.md); moved here on 2026-11-10 to keep
 that file within its line budget (DOC-1.7), with the state below refreshed on that day. A
 record for the author, not an approved plan: the merge and every step on the main tree are
 the author's (DEV-3.3).
 
 State on 2026-11-10, read only. The main tree `~/workspace/Hydraulik` is on `develop` at
-`3703913` (Initial commit: README, LICENSE, CONTRIBUTING, CONTRIBUTORS, `docs/CLA.md`),
+`3703913` (Initial commit: README, LICENSE, CONTRIBUTING, CONTRIBUTORS, [`docs/CLA.md`](../CLA.md)),
 which is also `origin/develop`. `feature/sfincs-swmm` is 50 commits ahead of that same
 commit and is on `origin`, so `develop` can fast-forward to it; nothing is tagged or merged.
 `origin/claude/elegant-planck-v242bb` (the SWMM coupling experiment, extraction note
@@ -33,7 +33,7 @@ stays registered as a worktree.
 
 - Builder. `SCOPE.md` and the spec say HydroMT-SFINCS with subgrid behind an adapter
   (`hydromt_sfincs==2.0.0rc3`, GPL-3.0). The branch writes regular-grid models itself
-  and has no `hydromt_sfincs` (ADR-0004, ECO-041), so no subgrid and no quadtree.
+  and has no `hydromt_sfincs` ([ADR-0004](../decisions/0004-own-regular-grid-writer.md), ECO-041), so no subgrid and no quadtree.
   Mountain flash floods, the main goal of the old `CLAUDE.md`, need what the branch
   lacks (the spec's pilot is the Biala Ladecka, July 1997).
 - Sewer. `SCOPE.md` keeps the 1D sewer coupling out of the MVP and takes a constant
@@ -63,7 +63,7 @@ the PoC is a package on the branch for `catalog`, `cli`, `data` and `terrain`.
    dependency is what the branch avoids on purpose.
 2. Move `.gitignore` (empty), `CLAUDE.md` and `docs/PROGRESS.md` of the main tree aside
    and fast-forward `develop` to this branch. Then add the author's research and
-   brainstorming sessions to `docs/PROGRESS.md` as an appendix (they are history), and
+   brainstorming sessions to [`docs/PROGRESS.md`](../PROGRESS.md) as an appendix (they are history), and
    commit `docs/PRD.md`, `docs/SCOPE.md`, `docs/research/` and `docs/superpowers/` in a
    docs commit, with a note in `SCOPE.md` for the contradictions above. The old
    `CLAUDE.md` is replaced by the branch's.

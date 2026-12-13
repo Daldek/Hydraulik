@@ -50,3 +50,6 @@ runs/
 
 # Local Claude Code settings and temporary agent worktrees
 .claude/
+
+# Obsidian vault settings (docs/ opened as a vault)
+.obsidian/

@@ -2,7 +2,7 @@
 
 - Status: accepted (Nogat plan `2026-12-09-koga`, approved by the author on 2026-12-10, Decision 13)
 - Date: 2026-12-10
-- Requirements: HUB-5.2, DEV-10.6, DEV §20, ECO-085, ECO-101, ADR-0003, ADR-0012
+- Requirements: HUB-5.2, DEV-10.6, DEV §20, ECO-085, ECO-101, [ADR-0003](0003-engines-are-found-not-bundled.md), [ADR-0012](0012-provider-attribution.md)
 
 ## Context
 
@@ -18,7 +18,7 @@ consumer depends on, so the dependency runs one way (Koga → Hydraulik).
 ## Decision
 
 - **One contract, named by role:** `hydraulik-boundary/1`, a NetCDF-4 file with the CF
-  conventions 1.11 (`docs/BOUNDARY.md`). Places are points, or the points of a line in
+  conventions 1.11 ([`docs/BOUNDARY.md`](../BOUNDARY.md)). Places are points, or the points of a line in
   file order (`boundary_name`), with their CRS (`crs.epsg_code`). Time is UTC.
 - **A closed vocabulary:** `water_level`, `discharge`, depth-averaged `u` and `v`,
   `salinity`, `temperature`, each with its units and CF standard name. A quantity
@@ -36,7 +36,7 @@ consumer depends on, so the dependency runs one way (Koga → Hydraulik).
   with `missing_dependency` (reason `boundary_kind_unsupported`). A reader never
   averages a profile silently.
 - **Attribution and provenance travel with the file:** the providers' lines in the
-  global `attribution` and `terms_notice` (ADR-0012), the producer and the SHA-256 of
+  global `attribution` and `terms_notice` ([ADR-0012](0012-provider-attribution.md)), the producer and the SHA-256 of
   every input in `provenance`.
 - **Producers keep their formats:** Hydraulik's adapters read Hydrolog's
   `hydrolog-hydrograph-csv`, Obserwator's `obserwator-series-csv` and

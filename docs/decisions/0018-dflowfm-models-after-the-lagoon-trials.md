@@ -2,9 +2,9 @@
 
 - Status: accepted (the gaps that the D-Flow FM models of the Szczecin Lagoon trials
   found on 2026-12-11; the night work and its merge into `develop` approved by the author
-  on 2026-12-11); amends ADR-0016 (laterals, the attribution) and ADR-0017 (closed loops)
+  on 2026-12-11); amends [ADR-0016](0016-dflowfm-model-files.md) (laterals, the attribution) and [ADR-0017](0017-dflowfm-mesh-holes-and-zones.md) (closed loops)
 - Date: 2026-12-11
-- Requirements: ADR-0012, ADR-0013, ADR-0016, ADR-0017, DEV §20
+- Requirements: [ADR-0012](0012-provider-attribution.md), [ADR-0013](0013-hydraulik-boundary-contract.md), [ADR-0016](0016-dflowfm-model-files.md), [ADR-0017](0017-dflowfm-mesh-holes-and-zones.md), DEV §20
 
 ## Context
 
@@ -12,7 +12,7 @@ The two D-Flow FM models of the Szczecin Lagoon (the first trial and variant B, 
 with `write_model` of `develop` `bb871e8` and run on DIMRset_2027.01) needed five
 workarounds in their build scripts:
 
-- Holes that left out two faces came back, as ADR-0017 says, as one face: a hexagon of
+- Holes that left out two faces came back, as [ADR-0017](0017-dflowfm-mesh-holes-and-zones.md) says, as one face: a hexagon of
   two squares, or a square and a triangle where a refinement zone meets coarser cells.
   The links of such a face are not orthogonal (MeshKernel's cos phi 0.548 in variant B;
   0.75 for a triangle and a square), and D-Flow FM stops with "network is not
@@ -63,10 +63,10 @@ workarounds in their build scripts:
   discharge boundary of one place is `option_not_applicable`. Every other discharge
   place stays a point source.
 - `DflowfmInputs.attribution` is merged before the attribution of the boundaries into
-  `ATTRIBUTION.txt` and `WrittenModel.attribution` (ADR-0012).
+  `ATTRIBUTION.txt` and `WrittenModel.attribution` ([ADR-0012](0012-provider-attribution.md)).
 - A `[Lateral]` block holds only keys that DIMRset_2027.01 reads: no `name`.
 - Not done: `write_model` still builds every mesh itself; a mesh made elsewhere
-  (ADR-0017, option E) needs rules for the domain, the meteo extent and `AngLat` that a
+  ([ADR-0017](0017-dflowfm-mesh-holes-and-zones.md), option E) needs rules for the domain, the meteo extent and `AngLat` that a
   mesh file does not carry, and no caller has asked for it since.
 
 ## Consequences

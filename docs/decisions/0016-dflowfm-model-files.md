@@ -1,18 +1,18 @@
 # ADR-0016: D-Flow FM 2D models are written with HYDROLIB-core and MeshKernel from `hydraulik-boundary/1`, run with three checks and read per face
 
 - Status: accepted (Nogat plan `2026-12-09-koga`, step H0 and Decision 3, approved by the
-  author on 2026-12-10); the mesh is amended by ADR-0017 (holes, refinement zones, the
+  author on 2026-12-10); the mesh is amended by [ADR-0017](0017-dflowfm-mesh-holes-and-zones.md) (holes, refinement zones, the
   faces whose centre lies in the domain), the laterals, the discharge lines and the
-  attribution of the inputs by ADR-0018 on 2026-12-11; on 2026-12-12 (approved by the
+  attribution of the inputs by [ADR-0018](0018-dflowfm-models-after-the-lagoon-trials.md) on 2026-12-11; on 2026-12-12 (approved by the
   author before v0.1.0) the wave-Courant refinement became optional: it runs only with
   `courant_time_s`, whose default is `None`
 - Date: 2026-12-10
-- Requirements: ADR-0003, ADR-0012, ADR-0013, ADR-0015, ECO-041, DEV-19.1; Nogat plan
+- Requirements: [ADR-0003](0003-engines-are-found-not-bundled.md), [ADR-0012](0012-provider-attribution.md), [ADR-0013](0013-hydraulik-boundary-contract.md), [ADR-0015](0015-dflowfm-engine-and-recipe.md), ECO-041, DEV-19.1; Nogat plan
   `2026-12-09-koga` Decisions 3, 5 and 13
 
 ## Context
 
-Koga and Hydraulik's child models need D-Flow FM 2D models of DIMRset_2027.01 (ADR-0015):
+Koga and Hydraulik's child models need D-Flow FM 2D models of DIMRset_2027.01 ([ADR-0015](0015-dflowfm-engine-and-recipe.md)):
 a mesh made from bathymetry samples, the model definition (`.mdu`), the external forcing
 (`.ext`), the boundaries (`.pli`, `.bc`), wind and pressure fields, and the reading of the
 map and history files. Deltares' `dfm_tools` does this, but it is GPL, and a GPL import
@@ -67,9 +67,9 @@ xugrid, numpy, netCDF4, pyproj); `import hydraulik` loads none of it:
   - `RefDate` is the UTC day of the start, `Tzone = 0`; times in `.bc` and `meteo.nc` are
     seconds since that midnight. The period, the datum rule, the kinds and the refused
     quantities are the rules of `hydraulik.boundary.forcing`, shared with SFINCS
-    (ADR-0014).
+    ([ADR-0014](0014-sfincs-boundaries.md)).
   - The observation points are an `.xyn` file, and the attribution of the boundaries goes
-    into `ATTRIBUTION.txt` (ADR-0012).
+    into `ATTRIBUTION.txt` ([ADR-0012](0012-provider-attribution.md)).
 - **`run_model(install, model, run_dir)`** runs `dflowfm --autostartstop <name>.mdu` (an
   executable, or `docker run --rm --user uid:gid -v <dir>:/data -w /data <image>`) in a run
   directory, the model copied into it. A zero exit code is no proof: DIMRset_2027.01 ends
