@@ -44,6 +44,14 @@ imports `hydromt_sfincs` or `dfm_tools`.
   `@pytest.mark.live` (DEV-10.1) and skips itself when the engine is missing.
 - Units are in names: `dx_m`, `discharge_m3s`, `intensity_mm_h` (DEV-8.2).
 - No shims, aliases or deprecated paths; migrate every caller (ECO-020).
+- Every computing command has a reference corpus (CMP-2.9): `tests/reference/` in the
+  gate, `tests/reference_live/` by hand on SFINCS v2.4.1. A change of a canonical
+  result raises the command's `computation_version` (`catalog/commands.py`) and records
+  the command again in the same commit (`uv run python -m
+  tests.contract.test_reference_corpus "<group> <verb>"`); only a dependency update whose
+  differences all stay within a relative 1e-12 records again without a raise, in a
+  commit that names the dependency and the largest difference. Never record to make a
+  failing check pass.
 
 ## Environment and commands
 
@@ -54,6 +62,7 @@ uv run pytest                      # tests without live (default)
 uv run pytest -m live              # tests that use the real engines
 uv run scripts/generate_errors.py  # regenerate src/hydraulik/_errors.py
 uv run hydraulik commands guide --format agents > AGENTS.md   # and llms.txt
+uv run python -m tests.contract.test_reference_corpus ["<group> <verb>"]   # record the corpus
 ```
 
 Engines (settings in `nogat.toml` `[hydraulik]` or environment, see `docs/USAGE.md`):
@@ -84,6 +93,8 @@ src/hydraulik/
   terrain/, model/                         DEM and land cover to model files
   schemas/                                 JSON Schemas of the result documents
 tests/{unit,integration,contract,fixtures}
+tests/reference/, tests/reference_live/   the reference corpus: cases, inputs (CMP-2.9)
+tests/reference_tool.py                   the catalog as the tool of szkarpawa.testing.corpus
 ```
 
 ## Documentation map
@@ -125,8 +136,8 @@ libraries, all optional.
 - AGI-8.2: `commands guide --inject` rewrites the named file in place (temporary
   file and `os.replace` in its directory); it is not a DEV §19 write.
 - CMP §1 to §9 (`computes: true`): no formula specs, `docs/FORMULAS.md`, copy of
-  `nogat_formulas.py` and `card-1`, `formula_versions` or reference corpus (CMP-2.9);
-  every command declares `computation_version` 1 by hand (`docs/PROGRESS.md`).
+  `nogat_formulas.py` and `card-1`, or `formula_versions`, until step C3 of
+  `docs/plans/2026-12-13-hydraulik-0.2.0.md`; the reference corpus (CMP-2.9) exists.
 - DEV-19.21: the engine files keep the engines' names (`sfincs.inp` and the files it
   names, `sfincs_map.nc`, `sfincs_his.nc`, `sfincs.log`, `network.inp`, `network.rpt`),
   not `hydraulik_<content>_…`; the exception is asked for in
