@@ -55,6 +55,7 @@ from hydraulik.operations._support import (
     extra_version,
     file_dicts,
     missing_extras,
+    old_name_notices,
     refuse_option,
     require_extras,
     stage_model,
@@ -69,7 +70,9 @@ __all__ = ["couple_model"]
 
 INP_NAME: Final = "network.inp"
 REPORT_NAME: Final = "network.rpt"
-SERIES_NAME: Final = "coupling.csv"
+SERIES_NAME: Final = "hydraulik_coupling.csv"
+OLD_SERIES_NAME: Final = "coupling.csv"
+"""The name of :data:`SERIES_NAME` before 0.2.0 (DEV-19.21)."""
 JOB_NAME: Final = "coupling-job.json"
 """The job file, in staging only."""
 
@@ -694,7 +697,8 @@ def couple_model(
         ``hydraulik-couple/1`` with the water balance, the surface and network results
         and the exchange of every node, or the ``hydraulik-plan/1`` of ``check``. The
         attribution of the model and of the inflow table is in the document and in
-        the ``ATTRIBUTION.txt`` of ``output_dir``.
+        the ``ATTRIBUTION.txt`` of ``output_dir``. A notice (``old_file_name``) names a
+        ``coupling.csv`` left there by an earlier version.
 
     Raises
     ------
@@ -841,4 +845,7 @@ def couple_model(
         document.attribute(attribution)
         write_attribution(writer, attribution)
         document.files = file_dicts(writer.commit())
+    document.notices.extend(
+        old_name_notices(plan.directory, {OLD_SERIES_NAME: SERIES_NAME}, names)
+    )
     return document

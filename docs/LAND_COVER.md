@@ -43,18 +43,21 @@ hydraulik model build --dem ./data/elevation/nmt.tif --dx-m 5 --rain ./rain.csv 
     --output-dir ./model
 ```
 
-* `--landcover` paints the classes; the model gets `sfincs.man` and `manning.tif`.
+* `--landcover` paints the classes; the model gets `sfincs.man` and
+  `hydraulik_manning.tif`.
 * `--hsg` is the raster of soil groups (the nearest cell is taken); `--default-hsg` fills
   the cells it does not cover or, alone, every cell. With either the model gets
-  `sfincs.scs` and `curve_number.tif`; with neither infiltration is off.
+  `sfincs.scs` and `hydraulik_curve-number.tif`; with neither infiltration is off.
 * `--classes FILE` replaces values (a `class` column and any of `manning_n`, `cn_a` to
   `cn_d`; a blank cell keeps the shipped value; comma or semicolon, decimal point or
   comma).
 * `--building-raise-m H` raises the cells that are half or more under roofs by `H` metres
   and applies the roughness of a roof there. The default is 0: the buildings are ground
   that the water crosses.
-* `manning.tif` and `curve_number.tif` are GeoTIFFs on the grid of the model, written
-  beside it to look at (SFINCS does not read them).
+* `hydraulik_manning.tif` and `hydraulik_curve-number.tif` are GeoTIFFs on the grid of
+  the model, written beside it to look at (SFINCS does not read them). Versions before
+  0.2.0 named them `manning.tif` and `curve_number.tif`; such a file stays in a reused
+  directory, and the notice `old_file_name` names it.
 * The result has a `landcover` key: the area of every class, the roads that were painted
   or skipped, the attribute values the mapping does not name and the buildings.
   `infiltration.hsg` counts the cells of each soil group.

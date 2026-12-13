@@ -29,6 +29,9 @@ follows [Semantic Versioning](https://semver.org/).
   SFINCS executable (`<prefix>/lib/libsfincs.so`, as `make install` and the recipe lay it
   out; a link to the executable is followed); `engines check` reports it with `via`
   `executable`.
+- A contract test holds every `commands schema --command <name> --json` answer and the
+  `commands list --json` answer to 20,000 characters, as the CLI prints them, and names
+  the command and its size when one is over (Nogat AGI-1.5, DOC-1.7).
 - A models root ([ADR-0020](decisions/0020-models-root.md)): the settings `data_dir` (shared: `HYDRAULIK_DATA_DIR`,
   `NOGAT_DATA_DIR`, `[hydraulik] data_dir`, `[nogat] data_dir`, default the user data
   folder of `nogat`) and `root` (`HYDRAULIK_ROOT`, `[hydraulik] root`, default
@@ -68,6 +71,22 @@ follows [Semantic Versioning](https://semver.org/).
   from `[hydraulik]` of `nogat.toml`, which is now refused as an unknown setting
   (`validation_error`, reason `unknown_setting`), and unset `HYDRAULIK_SFINCS_IMAGE`,
   which is no longer read.
+- **Breaking:** Hydraulik's own files carry its name (Nogat DEV-19.21): `model couple`
+  writes the exchange of every node as `hydraulik_coupling.csv` instead of `coupling.csv`,
+  and `model build` writes its check rasters as `hydraulik_manning.tif` and
+  `hydraulik_curve-number.tif` instead of `manning.tif` and `curve_number.tif`
+  ([ADR-0008](decisions/0008-land-cover-options-of-model-build.md), erratum 1). The engine files (`sfincs.inp` and the files it names,
+  `sfincs_map.nc`, `sfincs_his.nc`, `sfincs.log`, `network.inp`, `network.rpt`) keep
+  their names. The writer deletes nothing, so a file of an earlier version stays in a
+  reused output directory; the new `info` notice `old_file_name` names it with its new
+  name. Migration: read `hydraulik_coupling.csv`, `hydraulik_manning.tif` and
+  `hydraulik_curve-number.tif`; an old file in a reused directory is stale, the notice
+  names it, and you may delete it.
+- The catalog texts of `model build` are shorter: the description says what the command
+  does, when to use it and its limits, and points to `docs/USAGE.md` §5 and
+  `docs/LAND_COVER.md`; each option is one sentence with its unit; the rules keep what no
+  option says. `commands schema --command 'model build' --json` prints about 17,600
+  characters instead of 23,064 (AGI-1.5).
 
 ### Removed
 

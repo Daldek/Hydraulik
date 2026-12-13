@@ -159,10 +159,10 @@ def test_the_downloaded_files_build_a_model_whose_cells_follow_the_land_cover(
     assert z[19, 0] == pytest.approx(0.02 * 97.5, abs=1e-4)
     assert {Path(f["path"]).name for f in result["files"]} >= {
         "sfincs.inp",
-        "manning.tif",
-        "curve_number.tif",
+        "hydraulik_manning.tif",
+        "hydraulik_curve-number.tif",
     }
-    with rasterio.open(chain.model / "curve_number.tif") as curve:
+    with rasterio.open(chain.model / "hydraulik_curve-number.tif") as curve:
         values = curve.read(1)  # north-up
         assert values[:, :10] == pytest.approx(79.0)
         assert values[:, 10:] == pytest.approx(98.0)

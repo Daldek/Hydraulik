@@ -129,11 +129,11 @@ libraries, all optional.
   every command declares `computation_version` 1 by hand (`docs/PROGRESS.md`).
 - DEV-20.9, DEV-20.10: `model build` drops the lines G and SG of its GUGiK and
   SoilGrids inputs (`docs/PROGRESS.md`, Next 10).
-- DEV-19.21: files a command names in `--output-dir` keep the engines' and its own
-  names (`sfincs.inp`, `network.inp`, `coupling.csv`), not `hydraulik_<content>_…`.
-- DOC-1.7, AGI-1.5: `docs/PROGRESS.md` is over 300 lines; no contract test of the
-  result budget, and `commands schema --command 'model build'` prints about 23,000
-  characters.
+- DEV-19.21: the engine files keep the engines' names (`sfincs.inp` and the files it
+  names, `sfincs_map.nc`, `sfincs_his.nc`, `sfincs.log`, `network.inp`, `network.rpt`),
+  not `hydraulik_<content>_…`; the exception is asked for in
+  [Nogat issue #4](https://github.com/Daldek/Nogat/issues/4).
+- DOC-1.7: `docs/PROGRESS.md` is over 300 lines.
 - REL-2.1, REL-2.3, REL-3.1: no release workflow (`v0.1.0` has no GitHub Release) and
   no CI job that installs the built wheel and runs the contract tests; the
   distribution is `hydraulik`, not `nogat-hydraulik`, until it is on PyPI.
