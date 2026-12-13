@@ -28,6 +28,7 @@ Thumbs.db
 .coverage
 htmlcov/
 .hypothesis/
+mutants/
 
 # mypy / ruff
 .mypy_cache/
