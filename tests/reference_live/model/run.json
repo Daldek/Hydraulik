@@ -1,6 +1,6 @@
 {
   "command": "model run",
-  "computation_version": 1,
+  "computation_version": 2,
   "cases": [
     {
       "name": "bowl",
@@ -89,9 +89,34 @@
             }
           ]
         },
-        "notices": []
+        "notices": [
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "balance_residual",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "rain_check",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "time_check",
+              "formula_version": 1
+            }
+          }
+        ]
       },
-      "sha256": "5654f1edd95855fb3866af093e6818cfe2a3653e8eddff698226d6ddca6cb730"
+      "sha256": "72acae8b527bed85b1d039d04c53b8b070d23c8d3ad45e6514c8486944639b78"
     }
   ]
 }

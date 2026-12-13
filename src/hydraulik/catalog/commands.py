@@ -832,7 +832,7 @@ _MODEL_BUILD = CommandSpec(
     result_schema="hydraulik-model/1",
     effects=Effects(read_only=False, writes="replace", idempotent=True),
     check="model build",
-    computation_version=2,
+    computation_version=3,
     rules=(
         "Without --outlet and --water-level-edge the boundary is closed: all the rain "
         "stays in the model.",
@@ -986,6 +986,7 @@ _MODEL_RUN = CommandSpec(
     result_schema="hydraulik-run/1",
     effects=Effects(read_only=False, writes="replace", idempotent=True),
     check="model run",
+    computation_version=2,
     rules=(
         "Read the notices: a flagged balance means the result is not to be trusted.",
         "The output may be the model directory itself; the inputs are copied.",
@@ -1253,7 +1254,7 @@ _MODEL_COUPLE = CommandSpec(
     result_schema="hydraulik-couple/1",
     effects=Effects(read_only=False, writes="replace", idempotent=True),
     check="model couple",
-    computation_version=2,
+    computation_version=3,
     rules=(
         "Run `engines check --require 'model couple'` first: it needs libsfincs and "
         "pyswmm.",
@@ -1396,6 +1397,7 @@ _RESULTS_READ = CommandSpec(
     result_schema="hydraulik-results/1",
     effects=Effects(),
     check=None,
+    computation_version=2,
     rules=("A flag of the balance is a warning, not an error: read the notices.",),
     examples=(
         Example(
@@ -1635,6 +1637,7 @@ _SWMM_RUN = CommandSpec(
     result_schema="hydraulik-swmm/1",
     effects=Effects(read_only=False, writes="replace", idempotent=True),
     check="swmm run",
+    computation_version=2,
     rules=(
         "Give exactly one of --network and --inp.",
         "A network table has no inflow of its own: give --inflow and --inflow-node.",

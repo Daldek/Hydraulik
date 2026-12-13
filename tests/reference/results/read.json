@@ -1,6 +1,6 @@
 {
   "command": "results read",
-  "computation_version": 1,
+  "computation_version": 2,
   "cases": [
     {
       "name": "one-frame-stations",
@@ -66,9 +66,26 @@
             }
           ]
         },
-        "notices": []
+        "notices": [
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "balance_residual",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "time_check",
+              "formula_version": 1
+            }
+          }
+        ]
       },
-      "sha256": "9d9475c2e93ad30da4817c956cba3e80cad1618d99328eae4f99d469ddd69594"
+      "sha256": "74f9d49568fea3093993ecaeebd9369d51d4db0a644c343fabea936e725e99d8"
     },
     {
       "name": "one-frame-thresholds-expected-rain",
@@ -139,9 +156,34 @@
             }
           ]
         },
-        "notices": []
+        "notices": [
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "balance_residual",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "rain_check",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "time_check",
+              "formula_version": 1
+            }
+          }
+        ]
       },
-      "sha256": "af78c3dc95ced98dcdb145c12ed5a7e458de18549d4d9470681ad8728d90b42a"
+      "sha256": "817abef1a5ac8f4392a9b99e246ecf44c85fbe9c9ed5b37f141cc464505e82e2"
     },
     {
       "name": "frames-without-stations",
@@ -199,9 +241,26 @@
           },
           "stations": []
         },
-        "notices": []
+        "notices": [
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "balance_residual",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "time_check",
+              "formula_version": 1
+            }
+          }
+        ]
       },
-      "sha256": "51abf0d5ede0d13157c5f338e690ae8323cc0fdddff23ceacc5d9e099c53b589"
+      "sha256": "694470df2026d0bba7439ec19b69508c84537f734199084e4be204952e6d7e5e"
     },
     {
       "name": "coupled-run",
@@ -277,10 +336,26 @@
           {
             "level": "info",
             "code": "no_flooding"
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "balance_residual",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "time_check",
+              "formula_version": 1
+            }
           }
         ]
       },
-      "sha256": "50519bef7577a10a917f4211bc2a303a02a18ab5defa0fbabcd70f03e6f856a0"
+      "sha256": "d933133ba5f38939b33917f584396d9463567f83f3f7859a0456bf245e5a0d16"
     },
     {
       "name": "missing-run",

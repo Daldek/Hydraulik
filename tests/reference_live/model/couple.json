@@ -1,6 +1,6 @@
 {
   "command": "model couple",
-  "computation_version": 2,
+  "computation_version": 3,
   "cases": [
     {
       "name": "bowl-floods",
@@ -54,13 +54,13 @@
             "sink_m3": 0.0,
             "exchanged_m3": 12.098936231998822,
             "pending_m3": 2.524462342948074,
-            "total_error_m3": -0.6763440093469413,
+            "total_error_m3": -0.6763440093469422,
             "surface_side_error_m3": 0.008004260659800977,
-            "network_side_error_m3": -0.684348270006744,
-            "total_error_percent": -0.1127963133256202,
+            "network_side_error_m3": -0.6843482700067431,
+            "total_error_percent": -0.11279631332562036,
             "infiltration_m3": 0.0,
             "lost_flooding_m3": 0.0,
-            "network_inflow_m3": 0,
+            "network_inflow_m3": 0.0,
             "open_boundary": false,
             "forcing": [],
             "expected_rain_m3": 599.8333333333333,
@@ -215,10 +215,66 @@
               "node": "J1",
               "time_s": 1505.0
             }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "numerical_spike",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "sustained_spill",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "exchange_oscillation",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "balance_residual",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "rain_check",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "time_check",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "continuity_check",
+              "formula_version": 1
+            }
           }
         ]
       },
-      "sha256": "5395f294e437b2cf4395d0900116794426f864a5cecdbf8f1f4876283e1a7f5a"
+      "sha256": "c5e09de18ef3ff00561a521accb0b3ad94953b0fb8eb142273abb83cacf7640a"
     },
     {
       "name": "bowl-coordinator",
@@ -273,13 +329,13 @@
             "sink_m3": 0.0,
             "exchanged_m3": 12.752332955652617,
             "pending_m3": 0.0,
-            "total_error_m3": 1.6630825371126168,
+            "total_error_m3": 1.6630825371126174,
             "surface_side_error_m3": 0.0067940659600811415,
-            "network_side_error_m3": 1.6562884711525356,
-            "total_error_percent": 0.27733135355685123,
+            "network_side_error_m3": 1.6562884711525363,
+            "total_error_percent": 0.2773313535568514,
             "infiltration_m3": 0.0,
             "lost_flooding_m3": 0.0,
-            "network_inflow_m3": 0,
+            "network_inflow_m3": 0.0,
             "open_boundary": false,
             "forcing": [],
             "expected_rain_m3": 599.8333333333333,
@@ -442,10 +498,66 @@
               "node": "J1",
               "time_s": 1506.0
             }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "numerical_spike",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "sustained_spill",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "exchange_oscillation",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "balance_residual",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "rain_check",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "time_check",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "continuity_check",
+              "formula_version": 1
+            }
           }
         ]
       },
-      "sha256": "cee3f3379c64f64e8cb81f6f8fde52cc5eed9f9bc0844438a1ce29012f94941a"
+      "sha256": "0e8d5cbd97a1499579bb0f4f09d10fd16b829cd3d5204e84de12d04edc9b6385"
     },
     {
       "name": "hydrograph-floods",
@@ -508,10 +620,10 @@
             "sink_m3": 0.0,
             "exchanged_m3": -164.62231175762508,
             "pending_m3": 2.5825286141439365,
-            "total_error_m3": -0.6522726865355679,
+            "total_error_m3": -0.6522726865355635,
             "surface_side_error_m3": -5.217464433826535e-07,
-            "network_side_error_m3": -0.6522721647891245,
-            "total_error_percent": -0.23380304429039442,
+            "network_side_error_m3": -0.6522721647891201,
+            "total_error_percent": -0.23380304429039284,
             "infiltration_m3": 0.0,
             "lost_flooding_m3": 0.0,
             "network_inflow_m3": 278.98382953705874,
@@ -673,10 +785,58 @@
               "node": "J1",
               "time_s": 490.0
             }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "numerical_spike",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "sustained_spill",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "exchange_oscillation",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "time_check",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "balance_residual",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "continuity_check",
+              "formula_version": 1
+            }
           }
         ]
       },
-      "sha256": "9edad1fd9322095d973a3d3cf4dee88efaa3a4c6023cf7ea6a2c1f53e8d92869"
+      "sha256": "597ed1271a98ddf6c4e2a9185913d696a4b733ec0e55cbedeff1b266489fd559"
     },
     {
       "name": "hydrograph-coordinator",
@@ -740,10 +900,10 @@
             "sink_m3": 0.0,
             "exchanged_m3": -151.73677016174932,
             "pending_m3": 0.0,
-            "total_error_m3": 1.61518801629893,
+            "total_error_m3": 1.6151880162989258,
             "surface_side_error_m3": -7.250719136209227e-09,
-            "network_side_error_m3": 1.6151880235496492,
-            "total_error_percent": 0.5789539913403393,
+            "network_side_error_m3": 1.615188023549645,
+            "total_error_percent": 0.5789539913403378,
             "infiltration_m3": 0.0,
             "lost_flooding_m3": 0.0,
             "network_inflow_m3": 278.98382953705874,
@@ -905,10 +1065,58 @@
               "node": "J1",
               "time_s": 518.0
             }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "numerical_spike",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "sustained_spill",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "exchange_oscillation",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "time_check",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "balance_residual",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "continuity_check",
+              "formula_version": 1
+            }
           }
         ]
       },
-      "sha256": "3d61f173965a2629c952029402f7c6c63f34d62fb7a9db30329116bebb2e2c4d"
+      "sha256": "6557e58f24628a8c54957aebc8b43f9949a2c2d23297c2e57c4c861ff4d3ad3b"
     },
     {
       "name": "own-inp",
@@ -962,13 +1170,13 @@
             "sink_m3": 0.0,
             "exchanged_m3": 12.098936231998822,
             "pending_m3": 2.524462342948074,
-            "total_error_m3": -0.6763440093469413,
+            "total_error_m3": -0.6763440093469422,
             "surface_side_error_m3": 0.008004260659800977,
-            "network_side_error_m3": -0.684348270006744,
-            "total_error_percent": -0.1127963133256202,
+            "network_side_error_m3": -0.6843482700067431,
+            "total_error_percent": -0.11279631332562036,
             "infiltration_m3": 0.0,
             "lost_flooding_m3": 0.0,
-            "network_inflow_m3": 0,
+            "network_inflow_m3": 0.0,
             "open_boundary": false,
             "forcing": [],
             "expected_rain_m3": 599.8333333333333,
@@ -1127,10 +1335,66 @@
               "node": "J1",
               "time_s": 1505.0
             }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "numerical_spike",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "sustained_spill",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "exchange_oscillation",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "balance_residual",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "rain_check",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "time_check",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "continuity_check",
+              "formula_version": 1
+            }
           }
         ]
       },
-      "sha256": "48efbe05e974cb801f2160ef3a3b4c2241b01c9553f595352fad39f64e825003"
+      "sha256": "d35b6c814b82dbb0a908208ba3666ce27da7e3d24fe1f413e930f227df71c4da"
     }
   ]
 }

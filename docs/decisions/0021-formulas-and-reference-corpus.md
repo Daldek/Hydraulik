@@ -572,6 +572,24 @@ no oracle their status is `unreferenced`, so `checked_inputs` adds the `info` no
   spec declares the scaling that holds, or none, where its inputs have no unit (a class, a
   percent) or its verdict compares an input with a constant in its units; the limits
   check each class limit at the bound and the next float beyond.
+- **The corpus (CMP-2.9).** The canonical form keeps the level and code of each notice
+  and its details, so the notices changed five commands, raised in the commit that
+  recorded them again (after the merge of every other C3b slice):
+  - `model build` 2 to 3: its three cases with `--landcover` carry seven or eight
+    notices (`landcover_curve_number` only with a soil group), and the check rasters
+    `hydraulik_manning.tif` and `hydraulik_curve-number.tif` changed their
+    `content_sha256` with the tag `formula_versions`; `sfincs.man` and `sfincs.scs` kept
+    their bits.
+  - `model couple` 2 to 3: the five coupled runs of the live corpus carry the notices of
+    `numerical_spike`, `sustained_spill`, `exchange_oscillation`, `balance_residual`,
+    `time_check`, `continuity_check` and, in the three runs with rain, `rain_check`. The
+    same recording took in C3b-2's `math.fsum` residuals (within the corpus's 1e-12)
+    and `network_inflow_m3` written as `0.0`, not `0`. Its six cases in
+    `tests/reference/`, plans and refusals, kept their results.
+  - `model run` 1 to 2 (its successful run, in both corpora: `balance_residual`,
+    `rain_check`, `time_check`), `results read` 1 to 2 (four cases: `balance_residual`,
+    `time_check`, and `rain_check` where the expected rain is given) and `swmm run` 1 to
+    2 (its four runs: `continuity_check`).
 
 #### C3b-2: the Tier B tables of time, space and balances (2026-12-13)
 

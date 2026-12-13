@@ -1,6 +1,6 @@
 {
   "command": "swmm run",
-  "computation_version": 1,
+  "computation_version": 2,
   "cases": [
     {
       "name": "network-inflow",
@@ -116,9 +116,18 @@
             }
           ]
         },
-        "notices": []
+        "notices": [
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "continuity_check",
+              "formula_version": 1
+            }
+          }
+        ]
       },
-      "sha256": "aeb0b4e2165f1c0746e3bc5b2272d6b1f85292ac506834a5bd2cf64603abea1a"
+      "sha256": "03706eba2abc43d266685c7ea859c04de917049cf0ebb4ea0fd5eda99d3ff0d5"
     },
     {
       "name": "network-inflow-options",
@@ -237,9 +246,18 @@
             }
           ]
         },
-        "notices": []
+        "notices": [
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "continuity_check",
+              "formula_version": 1
+            }
+          }
+        ]
       },
-      "sha256": "835b4a677851ee7371933db0d111d838b141331e7bfbe8aef3f041bebb7f0055"
+      "sha256": "2782b8989534bfc85334fac0a9f3a9102bd42d8c4acf96dde0a032e47b103ccb"
     },
     {
       "name": "own-inp",
@@ -347,9 +365,18 @@
             }
           ]
         },
-        "notices": []
+        "notices": [
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "continuity_check",
+              "formula_version": 1
+            }
+          }
+        ]
       },
-      "sha256": "d965eb5234fc2892e2488ccc4f5f07682cacf4c8acee896e3a31883e3d411062"
+      "sha256": "14a939693085fd39461f98da1a3bb178e37c9c1b8b4b3c967a9540c6dd1af3bc"
     },
     {
       "name": "own-inp-inflow",
@@ -465,9 +492,18 @@
             }
           ]
         },
-        "notices": []
+        "notices": [
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "continuity_check",
+              "formula_version": 1
+            }
+          }
+        ]
       },
-      "sha256": "45468a81beb9a5d9fd3f82ca813a02920f6493eccb491c1d395d534160f542ea"
+      "sha256": "cad00a13e084b95a832a4750dff858c5b3c60f69ed2b9cfff1c418360c7991a5"
     },
     {
       "name": "check",
