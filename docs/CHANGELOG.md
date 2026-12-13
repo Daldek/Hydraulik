@@ -101,6 +101,16 @@ follows [Semantic Versioning](https://semver.org/).
   locked version and one smoke case with a known answer, held by a test.
 - Hypothesis and mutmut in the `dev` group, at the versions of Nogat's release set
   (`hypothesis>=6.170.15`, `mutmut>=3.8.1`), and the pytest marker `formula`.
+- The Tier B tables of the units, the rain, the hydrographs and PMAXTP in
+  `docs/FORMULAS.md` (Nogat CMP-2.2, [ADR-0021](decisions/0021-formulas-and-reference-corpus.md)): 23 rows with their
+  definitions, conventions, sources and exact constants, among them minutes to seconds,
+  the mm/h of the heaviest step, 25.4 mm per inch, `qext` in m3/s per cell or m/s, the CF
+  time units and D-Flow FM's `Tunit` and `Tzone`, SWMM's node area of 12.566 ft2 given
+  as 1.167 m2, the precipitation breakpoints and their flat end, the depth SFINCS
+  integrates, the length of a run, the hydrograph between and outside its records, its
+  trapezoid volume, the inflow at the middle of a SWMM stride, and the PMAXTP quantile,
+  curve and keys. `hydraulik._formula_constants` also holds the constants of the Tier B
+  rows; `RainTable.step_s` and `hydraulik.engines.swmm.run.stride_inflow_m3s` are new.
 - Mutation testing of the Tier A formula modules (`model/scs.py`, `coupling/laws.py`,
   `coupling/scheme.py`) with mutmut, outside the gate (Nogat CMP-7.1): `[tool.mutmut]`
   runs their `formula` tests with the Hypothesis profile `gate`, and
@@ -199,6 +209,11 @@ follows [Semantic Versioning](https://semver.org/).
   weir was tested for adds the notice `outside_applicability`; in the live corpus (all
   five runs have that notice) the exchanged and flooded volumes move by 0.005 % to
   0.08 % and the balance errors by up to 4 % of their value.
+- The total depth of a rain table (`total_mm` of `rainfall build` and `model build`),
+  the volume of an inflow hydrograph (`swmm run`, `model couple`) and the depth of a
+  `sfincs.precip` file (the rain check of `model run` and `model couple`) are correctly
+  rounded sums (`math.fsum`, CMP-3.6); a long series can differ from 0.1.0 in its last
+  digits.
 
 ### Removed
 

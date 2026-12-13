@@ -43,6 +43,7 @@ from hydraulik.exceptions import (
     MissingDependencyError,
     NotFoundError,
 )
+from hydraulik.nogat_formulas import convert
 
 __all__ = [
     "TIME_UNITS",
@@ -62,7 +63,12 @@ _TIME_UNITS: Final = re.compile(
     r"\s*(?P<zone>Z|UTC|GMT|[+-]00:?00)?\s*",
     re.IGNORECASE,
 )
-_SECONDS: Final = {"second": 1.0, "minute": 60.0, "hour": 3600.0, "day": 86400.0}
+_SECONDS: Final = {
+    name: convert(1.0, unit, "s")
+    for name, unit in (("second", "s"), ("minute", "min"), ("hour", "h"), ("day", "d"))
+}
+"""Seconds per CF time unit, by the units table (Tier B ``cf_time_units`` of
+:mod:`hydraulik.engines.dflowfm.layout`)."""
 
 
 def _modules() -> tuple[Any, Any]:

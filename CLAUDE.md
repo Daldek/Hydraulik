@@ -98,6 +98,7 @@ src/hydraulik/
   coupling/                                exchange laws, coupler, balance, diagnostics
   coupling/scheme.py                       the coupling scheme of one interval (spec)
   data/                                    Kartograf CLI, Obserwator PMAXTP, Hydrolog rain
+  data/formulas.py                         Tier B of the rain, hydrographs and PMAXTP
   terrain/, model/                         DEM and land cover to model files
   model/scs.py                             SCS retention and curve number (specs)
   schemas/                                 JSON Schemas of the result documents
@@ -146,7 +147,9 @@ libraries, all optional.
   file and `os.replace` in its directory); it is not a DEV §19 write.
 - CMP §1 to §9 (`computes: true`): the reference corpus (CMP-2.9) and the Tier A specs
   exist; until step C3b of `docs/plans/2026-12-13-hydraulik-0.2.0.md` there are no
-  Tier B tables (`TierBSpec`) and no specs with status `unreferenced` (class tables,
+  Tier B tables (`TierBSpec`) of the boundary time axis, the datum shifts, the grid, the
+  balances and the conventions of the data read (those of the units, the rain, the
+  hydrographs and PMAXTP exist) and no specs with status `unreferenced` (class tables,
   per-cell values, thresholds; CMP-2.2, CMP-5.1); until C4, CMP-2.4 and CMP-2.5 do not
   hold for the class tables, the thresholds and the 1 cm branch of the exchange law.
 - DEV-19.21: the engine files keep the engines' names (`sfincs.inp` and the files it
