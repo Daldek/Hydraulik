@@ -1,0 +1,389 @@
+# ADR-0021: Formulas and their reference corpus: the corpus first, specs for the settled formulas, the class tables and thresholds unreferenced until the author's values
+
+- Status: accepted (the plan [2026-12-13-hydraulik-0.2.0](../plans/2026-12-13-hydraulik-0.2.0.md),
+  approved by the author on 2026-12-13: option A2 with Szkarpawa's corpus helper, the
+  answers to Q5 and Q6). Step C1 wrote it; step C2 amends [Corpus mechanics](#corpus-mechanics-c2)
+  and step C3 amends [Specs](#specs-c3).
+- Date: 2026-12-13
+- Requirements: CMP-1.1, CMP-1.2, CMP-2.1 to CMP-2.9, CMP-3.6, CMP-4.3, CMP-5.1, CMP-6.6,
+  CMP-8.1, CMP-9.3 and ECO-107 of standard 1.9
+  (<https://github.com/Daldek/Nogat/blob/std-1.9/standards/COMPUTATIONS.md>); [ADR-0005](0005-coupler.md),
+  [ADR-0007](0007-land-cover-classes.md), [ADR-0008](0008-land-cover-options-of-model-build.md)
+
+## Context
+
+Hydraulik's registry entry has `computes: true`, so CMP §1 to §9 bind it, and CMP-9.3
+binds every release; standard 1.9 grants a `research` project no deferral. On 2026-12-13
+Hydraulik had none of it: every command declared `computation_version` 1 by hand, and
+there was no `FormulaSpec`, no `docs/FORMULAS.md`, no copy of `nogat_formulas.py` or
+`card-1`, no `formula_versions` and no reference corpus (`CLAUDE.md`, Deviations).
+
+The plan chose option A2, which the author approved on 2026-12-13 („Wszystko wg
+rekomendacji”): the corpus first (step C2); then specs, generated tests and
+`formula_versions` for the own formulas whose sources are settled (C3); the land-class
+tables and the provisional thresholds get specs with status `unreferenced` and the notice
+`unreferenced_formula` until the author sets their values (C4). The corpus runs
+Szkarpawa's `szkarpawa.testing.corpus` through an adapter of Hydraulik's catalog, and
+Szkarpawa is a development dependency pinned by tag (Q6). The engine-bound runs of
+`model couple` and one `model run` form a live corpus, run by hand before each release
+until the live workflow builds SFINCS (Q5).
+
+Hydrolog and Oceanolog follow CMP already: each formula module declares `SPECS` and
+`TIER_B`, `_formulas.py` lists the computations delegated to libraries, and
+`scripts/generate_formulas.py` writes `docs/FORMULAS.md` and the cards (Hydrolog
+[ADR-0050](https://github.com/Daldek/Hydrolog/blob/develop/docs/decisions/0050-formulas-declared-by-specs.md)).
+Oceanolog leaves its general statistics to Statystyk, another Nogat project, and says so
+in `_formulas.py`. Hydraulik takes the same layout.
+
+Step C1, recorded here, put every function of `src/hydraulik/` that returns a quantity
+into one class (CMP-1.1, CMP-1.2), and checked each constant of an own Tier A formula
+against open sources (CMP-2.4). C1 changed no code.
+
+## Options considered
+
+| Option | Verdict |
+|---|---|
+| A1. All of CMP for every Tier A formula before 0.2.0, the land-class tables included | Rejected: the class values wait for the author ([PROGRESS](../PROGRESS.md#open-questions)), and one of their sources was not available when the values were set (Kalyanapu et al. 2009, [ADR-0007](0007-land-cover-classes.md)) |
+| A2. The corpus first, then specs for the settled formulas; the class tables and the provisional thresholds `unreferenced` with their notice until the author's values | Chosen |
+| A3. The corpus and the inventory only, and a Nogat issue for a phase-in | Rejected: standard 1.9 grants `research` no deferral, and CMP-9.3 binds every release |
+| A4. `computes: false` in the registry | Rejected: Hydraulik computes (the exchange law, the SCS retention, the balances) |
+| Corpus by Szkarpawa's `testing.corpus` through an adapter of the catalog | Chosen: one canonical form and one comparison in the ecosystem (ECO-107) |
+| Corpus by a runner of Hydraulik's own | Rejected: a second copy of the rules, which would drift |
+| Moving Hydraulik onto Szkarpawa | Not now: it would rewrite the catalog and the CLI |
+
+## Decision
+
+1. **A2, in the order of the plan.** C2 builds the reference corpus; C3 writes the specs,
+   `docs/FORMULAS.md`, the cards and `formula_versions`; C4 sets the class values and the
+   thresholds after the author's answers.
+2. **One class per computation.** Every function that returns a quantity is in the
+   [inventory](#inventory) with its class; a private helper is covered by the formula that
+   calls it (CMP-1.1). A function with parts in two classes is listed with each part, and
+   C3 moves each part that gets a spec into a function of its own. Functions that only
+   move data are not formulas; the [list of them](#not-formulas) names only those a reader
+   could take for one.
+3. **Constants.** A constant of an own Tier A formula enters a spec with the open
+   confirmation the [constants table](#constants-of-the-own-tier-a-formulas-cmp-24) gives.
+   A constant that no open source confirms is the author's value: it joins the list of C4,
+   and the CMP-2.4 deviation names it until then. A formula keeps its spec in C3 when only
+   such a value lacks a source (the 1 cm branch of the exchange law); a formula whose
+   values are all the author's is a C4 item as a whole (the class tables, the per-cell
+   values, the thresholds).
+4. **`unreferenced` until C4.** The class tables, the per-cell values and the thresholds
+   get specs with status `unreferenced`, and their results carry `unreferenced_formula`
+   (CMP-5.1), which CMP-9.3 allows; CMP-2.4 and CMP-2.5 stay a deviation for them, and
+   for the 1 cm branch, until C4.
+
+### Inventory
+
+Paths are under `src/hydraulik/`. „C3” means a `FormulaSpec`, a `TierBSpec` table or a
+`Delegated` entry written in C3; „C4” means a spec with status `unreferenced` in C3 whose
+values wait for the author.
+
+| Class | Computation | Functions | In 0.2.0 |
+|---|---|---|---|
+| Own, Tier A | SCS retention: CN = 25400 / (S + 254) from S in mm; S = 1000 / CN − 10 in inches for `sfincs.scs`; a finite CN below 30 refused, the rest clipped to 1 to 100, a gap taken as 100; the initial abstraction λ = 0.2 written as `sfacinf` | `model/build.py`: `build_inputs` (part: a retention raster); `engines/sfincs/model.py`: `write_model` (part: `sfincs.scs`), `ModelInputs.validate` (the curve numbers), `ModelInputs.initial_abstraction` | spec (C3) |
+| Own, Tier A | Exchange between a surface cell and a manhole: the free weir of Rubinato et al. (2017) reduced by Villemonte's factor when the head rises above the rim, capped by the orifice law of the level difference (of the surface depth while the head is below the rim), linear under 1 cm; the spill by the orifice law; perimeter 2√(πA) | `coupling/laws.py`: `exchange_discharge_m3s`, `orifice_discharge_m3s`, `Inlet.perimeter_m` | spec (C3); the 1 cm in C4 |
+| Own, Tier A | Under-relaxation of the exchange, `w Q + (1 − w) Q_previous` | `coupling/laws.py`: `relax` | spec (C3) |
+| Own, Tier A | The limit to the water a cell holds, `Q ≤ h A / (Δt_c + dtmax)` | `coupling/laws.py`: `limit_to_available_water` | spec (C3) |
+| Own, Tier A | The coupling scheme ([ADR-0005](0005-coupler.md)): an explicit exchange each interval; the volume is the discharge used times the time SFINCS advanced; SWMM's flooding is handed back over the next interval (`swmm_flooding`) or spilled by the law (`coordinator`); the limit of a cell shared in proportion by its nodes; an inflow hydrograph taken at the middle of the interval; the outfall volume by the trapezoid rule | `coupling/coupler.py`: `couple` | spec (C3) |
+| Own, Tier A (tables) | Manning n and the curve numbers of hydrologic soil groups A to D per land class; BDOT10k feature to class; the checks of a table (n 0.001 to 1, CN 30 to 100, not decreasing from A to D) | `_data/landcover/classes.csv`, `_data/landcover/mapping.csv`; `model/classes.py`: `load_classes`, `load_mapping` | spec `unreferenced` (C3); values in C4 |
+| Own, Tier A | Values per cell: the area-weighted mean of the classes' n (with the roofs' n only where buildings are raised) and of their CN for the cell's soil group (the composite CN); classes painted on a grid of about 1 m, at most ten to a side of a cell; roads buffered by half their width, 5 m without one; cells half or more under roofs raised by `--building-raise-m`; the soil groups of the cells (Kartograf's codes 1 for A to 4 for D, 0 no data) and `--default-hsg` | `model/landcover.py`: `build_landcover` (with `_read`, `_roads`, `_paint_rows`, `_paint_tile`, `_shares`, `_tiles`), `subdivision`; `model/build.py`: `_raise_buildings`, `_soil_groups` | spec `unreferenced` (C3); values in C4 |
+| Own, Tier A (thresholds) | Coupling diagnostics: more than 20 sign changes of a node's exchange (values under 1e-6 m3/s ignored); the head held for 10 s and a spike 0.05 m above it; a sustained spill of 1 m3 in a spell of at least 10 s (spill above 1e-9 m3/s). Flags: balance residual and gain 1 %; the rain of the map against the precipitation file 1 %; the last depth map 1 s off the end; SWMM's continuity error 5 %; unclassified land from 1 % of the domain | `coupling/diagnostics.py`: `sign_flips`, `window_statistics`, `held_maximum`, `is_numerical_spike`, `sustained_spill`; `coupling/balance.py`: `CoupledBalance.flagged`; `engines/sfincs/results.py`: `SurfaceBalance.flagged`; `operations/couple.py`: `_notices`; `operations/swmm.py`: `_notices`; parts: the flags of `surface_balance` and of `operations/couple.py`: `_document`, the notice of `build_landcover` | spec `unreferenced` (C3); values in C4 |
+| Own, Tier B | Units: minutes to seconds, the mm/h of the heaviest step; `qext` in m3/s per cell or in m/s (divided by the cell area); CF time units and D-Flow FM's `Tunit` and `Tzone`; the node area 1.167 m2, SWMM's own SI default. (Mm per step to mm/h and mm to m are parts of `precip_breakpoints` and `surface_balance`, in their rows.) | `data/tables.py`: `RainTable.peak_intensity_mm_h`, `read_hydrograph`; `engines/sfincs/bmi.py`: `SfincsSurface.set_source_m3s`; `boundary/netcdf.py`: `_seconds`; `engines/dflowfm/layout.py`: `seconds_since`, `read_layout`; `coupling/laws.py`: `DEFAULT_NODE_AREA_M2` (the default of `Inlet.area_m2`) | `TierBSpec` (C3) |
+| Own, Tier B | Precipitation: each step written from its start to 1 s before its end, a flat end to `tstop`; the depth SFINCS integrates (trapezoids); the length of a run; the rain table, regular from its first step | `engines/sfincs/model.py`: `precip_breakpoints`, `PrecipSeries.depth_mm`; `engines/sfincs/inp.py`: `precip_depth_mm`, `tstop_s`; `data/tables.py`: `rain_table_from_series`, `read_rain_table`, `RainTable.duration_min`, `RainTable.total_mm`; `data/rainfall.py`: `read_hyetograph_document` | `TierBSpec` (C3) |
+| Own, Tier B | Hydrographs: linear between the records and zero outside, the volume by trapezoids, the discharge at the middle of a SWMM stride | `data/tables.py`: `Hydrograph.at`, `Hydrograph.volume_m3`; `engines/swmm/run.py`: `run_swmm` (part: the inflow) | `TierBSpec` (C3) |
+| Own, Tier B | Time axis of the boundaries: the common span of the series, every instant of a quantity, gaps bridged linearly (counted); UTC seconds; minute 0 of a Hydrolog hydrograph; a daily value at 12:00 UTC; flags to gaps; times from `tref` (SFINCS) or `RefDate` (D-Flow FM, with Z0 as `A0`); the period of a model; the length of a `swmm run`; D-Flow FM's `DtUser` (the largest divisor up to 300 s of both output intervals) and `WaterLevIni` (the mean level of the boundaries at the start) | `boundary/forcing.py`: `common_span`, `time_axis`, `series_on`; `boundary/model.py`: `utc_seconds`, `utc_text`; `boundary/adapters.py`: `from_hydrograph`, `_series_times`, `_series_values`; `engines/sfincs/boundary.py`: `forcing_from_boundaries`; `engines/dflowfm/forcing.py`: `model_period`, `bc_time_unit`, `line_forcing`, `lateral_forcing`, `write_meteo`; `model/build.py`: `model_period`, `Period.tstop_s`; `operations/swmm.py`: `_prepare` (part: the duration); `engines/dflowfm/model.py`: `_user_step_s`, `_initial_level` | `TierBSpec` (C3) |
+| Own, Tier B | Datum shifts: Oceanolog's `shift_m` added to every level (or to Z0), the epoch of the reference years | `boundary/model.py`: `shift_datum`; `boundary/adapters.py`: `shift_to_datum`, `_epoch` | `TierBSpec` (C3) |
+| Own, Tier B | The grid and its cells: the corner on a multiple of `--dx-m`; the domain is the cells whose centre lies in the polygon; outlet and water-level cells are the edge cells a line touches (a water-level cell needs a regular neighbour); edges by four neighbours; the first elevation raster wins; minimum, mean and maximum over the domain; D-Flow FM's mesh conventions (a refinement level is a halving; a point within 1 mm of an edge is in the face; outline edges within half a cell of a line, which must follow the outline for half its length; `AngLat` at the centre of the bounding box) | `terrain/grid.py`: `grid_for_extent`, `edge_cells`; `engines/sfincs/model.py`: `RegularGrid.cell_of`, `RegularGrid.centre_of`, `next_to`; `model/build.py`: `plan_grid`, `_elevation`, `_statistics`, `_water_level_edge`, `build_inputs` (part: the domain and the outlet); `engines/dflowfm/domain.py`: `RefinementZone.levels`; `engines/dflowfm/mesh.py`: `MeshGeometry.contains`, `MeshGeometry.outline_along`; `engines/dflowfm/model.py`: `_check_places`, `_is_polygon`, `_latitude` | `TierBSpec` (C3) |
+| Own, Tier B | PMAXTP: the quantile of a duration and a probability, the curve of one probability, the keys of the table (`t15`, `p50`; a whole probability is an integer) | `data/rainfall.py`: `pmaxtp_depth`, `pmaxtp_curve`, `_quantiles` | `TierBSpec` (C3) |
+| Own, Tier B | Balances and depth statistics: the terms and residuals of a coupled run (percent of the water that entered); rain − infiltration − stored (percent of the rain), the rain of the precipitation file (mm to m); the sums over the nodes of a coupled run; maxima and their place, flooded areas at depths (0.1 and 0.3 m by default); station series (depth = max(zs − zb, 0)); stored water, outfall flow, rims, inverts and conduit lengths (the distance of the nodes); a node that flooded at all; the volume SWMM floods out of nodes without a cell; per-node peaks and the mean and largest overshoot; the summaries of a boundary | `coupling/balance.py`: `coupled_balance`; `coupling/coupler.py`: `CouplerResult.intervals`, `CouplerResult.overshoot_s`, `CouplerResult.exchanged_m3`, `CouplerResult.pending_m3`, `CouplerResult.flooded_m3`, `CouplerResult.network_inflow_m3`; `engines/sfincs/results.py`: `surface_balance` (part: the volumes), `depth_statistics`, `MapRun.cell_area_m2`, `Station.max_depth_m`, `Station.time_of_max_s`, `read_stations`; `engines/sfincs/bmi.py`: `SfincsSurface.stored_volume_m3`, `SfincsSurface.area_m2`; `coupling/worker.py`: `summarise`, `_node_summary`; `operations/couple.py`: `_document` (part: the booking); `engines/swmm/run.py`: `SwmmStepper.outfall_flow_m3s`, `SwmmStepper.stored_volume_m3`, `SwmmStepper.rim_m`, `SwmmStepper._node_stats`, `SwmmNodeStats.flooded`; `engines/swmm/inp.py`: `InpJunction.rim_m`; `engines/swmm/network.py`: `Junction.invert_m`, `read_network_table`; `engines/dflowfm/results.py`: `StationSeries.max_water_level_m`, `DflowfmResults.start_s`, `DflowfmResults.end_s`; `boundary/netcdf.py`: `describe_boundary` | `TierBSpec` (C3) |
+| Own, Tier B | Conventions of the data read: SFINCS's masks under `huthresh` and gaps as NaN, the last `timemax` frame of `hmax`, `vmax`, `cumprcp` and `cuminf`, `average_dt` of v2.4.1 (the sum, so the log's mean is taken); D-Flow FM's maxima over the frames (NaN-aware) and the speed from `mesh2d_ucx` and `mesh2d_ucy` without `mesh2d_ucmag`; the last continuity error of a SWMM report | `engines/sfincs/results.py`: `read_map` (with `_filled`, `_scalar`, `_average_dt`); `engines/dflowfm/results.py`: `read_results` (with `_read_map`, `_read_his`, `_times`, `_frame`); `engines/swmm/report.py`: `routing_continuity_error_percent` | `TierBSpec` (C3) |
+| Own, Tier B | Both coefficients of an inlet multiplied by one factor (no caller in `src/`, tests only) | `coupling/laws.py`: `Inlet.scaled` | `TierBSpec` (C3) |
+| Another Nogat project's formula | The design hyetographs: block, triangular, Beta and Euler II of Hydrolog (`block_hyetograph`, `triangular_hyetograph`, `beta_hyetograph`, `euler_ii_hyetograph` of its `docs/FORMULAS.md`), called as a library or read from `hydrolog precip hyetograph --json` | `data/rainfall.py`: `generate_hyetograph` | Hydrolog's versions passed on (C3) |
+| Another Nogat project's formula | The hydrologic soil groups of the soil raster: Kartograf's `soil hsg` (SoilGrids, `--depth 0-5cm`), which `terrain download` runs; Kartograf has `computes: true` and no specs yet | `data/kartograf.py`: `KartografCli.run`; `operations/terrain.py`: `download_terrain` | its versions passed on once Kartograf reports them (C3) |
+| Delegated library (CMP-1.2) | GDAL through rasterio: resampling (the mean of finer source cells, bilinear otherwise, the nearest cell for codes: Hydraulik's choice of method), rasterising (cell centres for a domain, every touched cell for a line; the classes in `build_landcover`), the bounds of a reprojected raster | `terrain/grid.py`: `resample_raster`, `resample_codes`, `polygon_mask`, `raster_extent`, `write_grid_raster` | `Delegated` (C3) |
+| Delegated library (CMP-1.2) | pyproj: CRS transforms and checks (also inside `_latitude`) | `engines/sfincs/boundary.py`: `_model_xy`; `model/build.py`: `_bbox_shape`; `engines/dflowfm/domain.py`: `projected_crs`; `terrain/grid.py`: `model_epsg` | `Delegated` (C3) |
+| Delegated library (CMP-1.2) | Shapely and GeoPandas: geometry (buffers, intersections, validity, point in polygon; also inside `build_landcover` and `build_mesh`) | `terrain/grid.py`: `read_layer`, `read_geometry`; `engines/dflowfm/domain.py`: `read_domain`, `read_refinement_zones` | `Delegated` (C3) |
+| Delegated library (CMP-1.2) | MeshKernel: the base mesh, refinement by levels on a lattice of samples or by the wave Courant criterion, the bed level by triangulation and the closest sample, the orthogonality of the links, connected parts; with Hydraulik's rules (the faces whose centre lies in the domain stay, the faces a closed loop encloses come back) | `engines/dflowfm/mesh.py`: `build_mesh` (with `_zone_samples`, `_interpolate`, `_max_cos_phi`, `_largest_part`, `_keep_faces`, `_loop_faces`, `_face_polygons`, `_domain_polygon`) | `Delegated` (C3) |
+| Delegated library (CMP-1.2) | HYDROLIB-core: the D-Flow FM model files; netCDF4: NetCDF files | the files of `engines/dflowfm/model.py`: `write_model` and of `engines/dflowfm/forcing.py`; NetCDF in `boundary/netcdf.py`, `engines/sfincs/results.py`, `engines/dflowfm/results.py` | `Delegated` (C3) |
+| Delegated engine (CMP-1.2) | SFINCS (the recipe's v2.4.1): 2D flow; the SCS infiltration with `sfacinf` 0.2 (the λ convention, CMP-2.3); the level of `msk = 2` cells from the two nearest boundary points; the tide (`astro.f90`); discharge points; the map, `cumprcp` and `cuminf` | `engines/sfincs/run.py`: `run_sfincs`; `engines/sfincs/bmi.py`: `SfincsBmi`, and what `SfincsSurface` reads (`time_s`, `end_s`, `max_step_s`, `bed_m`, `level_m`, `locate`, `advance_to`) ([ADR-0003](0003-engines-are-found-not-bundled.md), [ADR-0019](0019-sfincs-only-own-build.md)) | `Delegated`, live smoke case (C3) |
+| Delegated engine (CMP-1.2) | SWMM 5.2 of the pyswmm wheel (pyswmm and swmm-toolkit are its binding): routing (dynamic wave, `EXTRAN` or `SLOT`), flooding, its continuity error | `engines/swmm/run.py`: `SwmmStepper` (`time_s`, `head_m`, `flooding_volume_m3`, `finish` with `_link_stats`), `run_swmm` (part: the run) | `Delegated`, smoke case (C3) |
+| Delegated engine (CMP-1.2) | D-Flow FM DIMRset_2027.01: 2D flow, with the orthogonality limit cos φ ≤ 0.5 checked before a run | `engines/dflowfm/run.py`: `run_model`; `engines/dflowfm/mesh.py`: `MAX_COS_PHI` ([ADR-0015](0015-dflowfm-engine-and-recipe.md)) | `Delegated`, live smoke case (C3) |
+
+Results of other tools that Hydraulik reads as files are their producers' formulas, not
+Hydraulik's: Hydrolog's node hydrographs (`from_hydrograph`, `read_hydrograph`), the
+hyetograph of `hydrolog precip hyetograph --json` (`read_hyetograph_document`), Oceanolog's
+harmonics and datum shift (`from_harmonics`, `shift_to_datum`). Obserwator's PMAXTP
+quantiles (`fetch_pmaxtp`, `read_pmaxtp_document`) and series (`from_series`) are IMGW-PIB
+data. What such a file says of its producer's versions is passed on where the format has a
+place for it (C3).
+
+Functions with parts in two classes: `build_inputs` (the SCS conversion; the domain and
+the outlet), `write_model` of SFINCS (the SCS conversion; the file layout, no formula),
+`surface_balance` and `_document` of `model couple` (the volumes; the flags),
+`build_landcover` (the per-cell values; the notice), `run_swmm` (the inflow; the run) and
+`_prepare` of `swmm run` (the duration; the options). C3 moves each part that gets a spec
+into a function of its own, so that the function of a spec is one formula (CMP-1.1,
+CMP-2.1).
+
+Changes to the plan's table:
+
+- **SCS retention.** `ModelInputs.validate` refuses a finite curve number below 30 before
+  `write_model` clips, so the clip to 1 to 100 never acts on a finite value; only the gap
+  taken as 100 acts. `model/classes.py` refuses a class value outside 30 to 100 as well.
+  The initial abstraction λ = 0.2 is Hydraulik's to write (`sfacinf`) and a convention of
+  the spec (CMP-2.3).
+- **Exchange law.** The published parts are the free weir and the orifice of
+  Rubinato et al. (2017). Two parts are Hydraulik's own, from the feasibility test
+  (README 3.6), and are assumptions of the spec:
+  - the orifice coefficient of the spill, 0.167, also caps the flow from the surface into
+    the node; Rubinato et al. give that equation no coefficient;
+  - Villemonte's factor replaces their submerged weir (coefficient 0.056).
+
+  The 1 cm of the linear branch has no source and joins C4.
+- **Coupling scheme.** `coupler.couple` is a numerical scheme, so it is Tier A (CMP-1.1);
+  the plan's table did not list it. The share of a cell's limit between its nodes is part
+  of it.
+- **Per-cell values.** „Roofs and roads at 98” are entries of the class table (`building`,
+  `road_paved`), not code of `model/landcover.py`. The per-cell code is the area
+  weighting, the roof mask, the share 0.5, the road width 5 m and the painting grid.
+- **Thresholds.** Added: the rain and time checks of `surface_balance` (1 %, 1 s), the noise
+  floor of `sign_flips` (1e-6 m3/s), the floor and the minimum spell of `sustained_spill`
+  (1e-9 m3/s, 10 s), and the unclassified-land notice (1 %).
+- **Units.** No literal 25.4 is in the code: 25400 and 254 are 1000 and 10 times 25.4 inside
+  the SCS formula, so mm per inch moves to the units table with that formula (CMP-4.3; the
+  reference module has `in`). The node area 1.167 m2 is SWMM's own SI default, not a
+  conversion the code makes (the reference module's units table has no ft2 either).
+- **Maxima over frames.** Only D-Flow FM's reader takes them; SFINCS's `read_map` takes the
+  last `timemax` frame ([PROGRESS](../PROGRESS.md) Next 9.3). The spec states what the code
+  does until Next 9.3 is fixed, and that fix is then a corpus event.
+- **Tier B, added.** The cell rules of the grid, the D-Flow FM conventions (`DtUser`,
+  `WaterLevIni`, `AngLat`, the refinement levels, the mesh checks), the conventions of the
+  data read, `describe_boundary`, and `Inlet.scaled`; `window_statistics` (also used by
+  the tests only) stays with the diagnostics.
+- **Sums (CMP-3.6).** The coupler adds its volumes interval by interval, and
+  `CouplerResult`, `precip_depth_mm`, `Hydrograph.volume_m3` and `RainTable.total_mm` use
+  `sum`; C3 moves them to `math.fsum` or a pairwise sum.
+- **Another project's formula.** Added: Kartograf's soil groups, and the note on the
+  results of other tools that Hydraulik reads as files.
+- **Delegated.** The resampling method is Hydraulik's choice within a delegated
+  computation, and so are the faces MeshKernel's mesh keeps; their `Delegated` entries
+  name them.
+
+### Not formulas
+
+Listed only where a reader could take them for formulas:
+
+- `engines/tide.py`: `delft3d_name`, `delft3d_names`: Delft3D's names and aliases of the
+  tidal constituents, no quantity.
+- The engines' file formats: `engines/sfincs/model.py`: `active_order`, `_per_cell`,
+  `ModelInputs.mask`, `render_inp`, `planned_files`; `engines/sfincs/layout.py`:
+  `ModelLayout.read`, `ModelLayout.cell_of`, `ModelLayout.active_cells` (the index file,
+  checked against the library by `SfincsSurface.locate`); `engines/sfincs/boundary.py`:
+  `render_points`, `render_series`, `render_bca`; `engines/swmm/network.py`: `write_inp`;
+  `engines/swmm/inp.py`: `patch_options`, `patch_junction_surcharge`.
+- Readers and parsers that return what a file holds: `boundary/netcdf.py`:
+  `read_boundary_file` (with `_read_series`, `_read_harmonics`); `boundary/adapters.py`:
+  `_constituents`, `_number`; `data/tables.py`: `read_station_table`, `_read_columns`;
+  `data/rainfall.py`: `_pmaxtp_from`; `engines/swmm/inp.py`: `junctions`, `coordinates`;
+  `engines/swmm/network.py`: `Network.exchange_nodes`; `engines/dflowfm/layout.py`:
+  `_mdu_values`, `_number`; `engines/dflowfm/forcing.py`: `_polyline`;
+  `engines/dflowfm/results.py`: `_coordinate`; `engines/dflowfm/run.py`: `_last_time_s`
+  (the time a run reached, from its diagnostics); `engines/sfincs/results.py`:
+  `_scalar_attribute`; `model/build.py`: `_first_gap` (the place of a gap, for the error).
+- `testing.py`: `boundary_set`, `write_boundary`: toy series for other projects' tests (an
+  M2 sine of period 12.4206012 h, a flood wave); fixtures, not results.
+- The rounding of `total_mm` (6 decimals) and `peak_intensity_mm_h` (4) in the document of
+  `rainfall build` (`operations/rainfall.py`): output formatting.
+- `data/kartograf.py`, `engines/detect.py`, `catalog/validate.py` (the option ranges of
+  the catalog) and the `operations/` functions not named in the inventory: calls,
+  versions, checks of options and orchestration. The protocols `Surface`, `Network` and
+  `Inflow` of `coupling/coupler.py` declare methods without a body.
+- **Defaults of options.** They are inputs, not constants of a formula, and from C2 on the
+  corpus guards them (CMP-2.9): `model build` `recession_min` 60 min, Manning n 0.04, the
+  start 2000-01-01 UTC, the writer's `huthresh` 0.05 m, `dtmax` 60 s and `alpha` 0.5;
+  `rainfall build` `timestep_min` 5 (Hydrolog's default); `results read --thresholds-m`
+  0.1 and 0.3; `swmm run` `recession_min` 10, `routing_step_s` 0.5, `EXTRAN`; the network
+  table's roughness 0.013, entry loss 0.5 and exit loss 1.0; `model couple`
+  `exchange_interval_s` 1, `relaxation` 1 or 0.1, `rim_tolerance_m` 0.1 and
+  `routing_step_s` 0.5 (its node area and coefficients are the law's, in the constants
+  table); D-Flow FM's maximum time step of at most 30 s and `DtUser` of at most 300 s.
+  Several are open questions of [PROGRESS](../PROGRESS.md#open-questions); `--building-raise-m` (0)
+  is a C4 item.
+
+### Constants of the own Tier A formulas (CMP-2.4)
+
+A verdict for each constant, exponent and table entry; the sources are listed under
+[Sources](#sources). „Confirmed” means an open primary source, or two independent open
+secondary sources, read on 2026-12-13.
+
+| Formula | Constant | Where | Verdict | Sources |
+|---|---|---|---|---|
+| SCS retention | 25400 | `build_inputs` | Confirmed: 1000 × 25.4; NEH 630-10 eq. 10-13 (p. 10-4) prints CN = 1000 / (10 + S / 25.4) for S in mm, the same expression; 25.4 mm per inch is exact | [NEH-10], [NIST-811] |
+| SCS retention | 254 | `build_inputs` | Confirmed: 10 × 25.4, the same equation | [NEH-10], [NIST-811] |
+| SCS retention | 1000 | `write_model` | Confirmed: NEH 630-10 eq. 10-12 (p. 10-4), CN = 1000 / (10 + S) with S in inches; TR-55 eq. 2-4 (p. 2-1), S = 1000 / CN − 10 | [NEH-10], [TR-55] |
+| SCS retention | 10 | `write_model` | Confirmed: the same equations | [NEH-10], [TR-55] |
+| SCS retention | S in inches in `sfincs.scs` | `write_model` | Confirmed, a convention of the engine: SFINCS v2.4.1 `docs/input.rst`, „scsfile: maximum soil moisture storage capacity in inches” | [SFINCS-DOC] |
+| SCS retention | 100, the upper bound; a gap taken as 100 | `write_model` | The bound is confirmed: CN 100 is S = 0 (NEH 630-10 table 10-1, p. 10-6, from CN 100, S = 0, to CN 0, S infinite). Taking a gap as 100, so no infiltration, is Hydraulik's convention of gaps (CMP-2.3), stated by the spec and reported by the warning `cn_gaps` | [NEH-10] |
+| SCS retention | 1, the lower clip | `write_model` | Not confirmed by an open source. It never acts, since `ModelInputs.validate` refuses a finite CN below 30 first; C3 replaces it with the spec's physical range, CN in (0, 100] (NEH 630-10 table 10-1) | – |
+| SCS retention | 30, the least CN accepted | `ModelInputs.validate`, `model/classes.py` | Confirmed as TR-55's floor, not as a refusal: TR-55 table 2-2c, footnote 4 (p. 2-7), „Actual curve number is less than 30; use CN = 30 for runoff computations”. TR-55 (p. 2-11) limits the method to a weighted CN of 40 or more („use another procedure”). C3 sets the applicability bound 40 (a notice, CMP-3.3) and chooses between TR-55's floor and a refusal | [TR-55] |
+| SCS retention | λ = 0.2 (`sfacinf`) | `ModelInputs.initial_abstraction`, `render_inp` | Confirmed: NEH 630-10 eq. 10-10 (p. 10-3), Ia = 0.2 S; TR-55 eq. 2-2 (p. 2-1); SFINCS's default (`docs/parameters.rst` of v2.4.1). NEH (p. 10-4): another λ needs another set of curve numbers | [NEH-10], [TR-55], [SFINCS-DOC] |
+| Exchange law | 2/3, √(2g), exponent 3/2 of the free weir | `exchange_discharge_m3s` | Confirmed: Rubinato et al. eq. (1) (p. 422), Q = 2/3 C π D (2g)^(1/2) h^(3/2) | [RUB17] |
+| Exchange law | C_w = 0.54 | `RUBINATO_WEIR_COEFFICIENT` | Confirmed: Rubinato et al. table 3 (p. 429), eq. (1), scenario S1: 0.540 (0.493 to 0.587 within the experimental error); Itzï's default `free_weir_coeff` is 0.54 | [RUB17], [ITZI] |
+| Exchange law | perimeter P = 2√(πA) | `Inlet.perimeter_m` | Confirmed: the length of the weir is the perimeter π D of the circular manhole (Rubinato et al. eq. (1), p. 422); 2√(πA) is π D for a circle of area A, exactly | [RUB17] |
+| Exchange law | orifice law C_o A √(2g Δh) | `orifice_discharge_m3s` | Confirmed: Rubinato et al. eq. (3) (p. 422) and eq. (4) (p. 423) | [RUB17] |
+| Exchange law | C_o = 0.167 | `RUBINATO_ORIFICE_COEFFICIENT` | Confirmed for the spill: Rubinato et al. table 3 (p. 429), eq. (4), scenario S3: 0.167 (0.160 to 0.174); Itzï's default `orifice_coeff` is 0.167. Its use for the cap of the flow into the node (their eq. (3), which table 3 does not calibrate) is Hydraulik's assumption | [RUB17], [ITZI] |
+| Exchange law | Villemonte's factor [1 − (h2/h1)^n]^0.385: the exponent 0.385 | `exchange_discharge_m3s` | Confirmed by two independent secondary sources: Rossman (2017) eq. 6-26 (p. 120; also eq. 6-13, p. 112) and Cassiopée's „Villemonte 1947”. The primary source (Villemonte 1947) could not be reached: the open scan of the USDA Forest Service answered HTTP 403. Applying the factor to a manhole, instead of the submerged weir of Rubinato et al. (eq. (2), 0.056), is Hydraulik's assumption | [SWMM-REF2], [CASSIOPEE], [VIL47] |
+| Exchange law | Villemonte's n = 1.5 | `exchange_discharge_m3s` | Confirmed: the exponent of the free weir; Rossman (2017, p. 120) gives 3/2 for transverse rectangular weirs, Cassiopée 1.5 for a rectangular weir | [SWMM-REF2], [CASSIOPEE] |
+| Exchange law | g = 9.81 m/s2 | `GRAVITY_M_S2` | Confirmed as a rounding: the conventional standard gravity is 9.806 65 m/s2, exact; 9.81 is 0.034 % above it and raises every discharge by 0.017 %. Rubinato et al. print no value. C3 takes 9.806 65 with its source or keeps 9.81 as a stated rounding (CMP-2.1); the former changes the results of `model couple` | [CODATA], [NIST-811] |
+| Exchange law | A = 1.167 m2 | `DEFAULT_NODE_AREA_M2` (the default of `--node-area-m2`, SWMM's `MIN_SURFAREA`) | Confirmed: the SWMM 5.2 user's manual (p. 151, p. 334) gives the default 12.566 ft2 (1.167 m2), the area of a 4 ft manhole (Rossman 2017, p. 50: 12.56 sq ft). 4π ft2 is 1.16745 m2, so 1.167 is SWMM's own rounding (−0.039 %) | [SWMM-UM52], [SWMM-REF2], [NIST-811] |
+| Exchange law | 0.01 m, the linear branch | `ORIFICE_LINEAR_BELOW_M` | Not confirmed by an open source: Hydraulik's own regularisation from the feasibility test (README 3.6), which keeps the slope of the orifice law bounded at Δh = 0 (the trap of √ at a bound, CMP-6.6); at Δh = 5 mm it gives 71 % of the √ law. The author's value: C4 | – |
+| Relaxation | w and 1 − w | `relax` | No constant: w is the option `--relaxation`. Its defaults, 1 (`swmm_flooding`) and 0.1 (`coordinator`, README 3.9, [ADR-0005](0005-coupler.md)), are defaults of an option | – |
+| Limit to the water a cell holds | the window Δt_c + dtmax | `limit_to_available_water`, `couple` | No constant: Hydraulik's construction (SFINCS clips the level at the bed and creates water, extraction note 7), an assumption of the spec | – |
+| Coupling scheme | 0.5: the inflow at the middle of an interval, the trapezoid of the outfall flow | `couple` | Exact rules of quadrature (midpoint, trapezoid); no source needed | – |
+| Coupling scheme | 1e-9 s, 1e-6 s | `couple` | Numerical tolerances (the end of the loop, SWMM's time against the interval), not constants of the formula | – |
+| Class tables | every Manning n and curve number of `classes.csv`, every row of `mapping.csv` | `_data/landcover/` | Not checked in C1: the author sets the values, and C4 transcribes each table twice from its source and compares (CMP-2.5); the curve numbers are compared with Hydrolog's TR-55 table (CMP-6.3) | – |
+| Per-cell values | the area-weighted CN | `build_landcover` | For a class of 98 among pervious classes it is the composite CN of TR-55 figure 2-3 (p. 2-10, connected impervious area); C4 | [TR-55] |
+| Per-cell values | the area-weighted Manning n; the share 0.5 under roofs; 5 m road width; a painting cell of about 1 m, at most ten to a side | `build_landcover`, `subdivision`, `BUILDING_SHARE`, `DEFAULT_ROAD_WIDTH_M` | Not confirmed by an open source: own choices ([ADR-0007](0007-land-cover-classes.md), [ADR-0008](0008-land-cover-options-of-model-build.md)); C4 | – |
+| Thresholds | 20 sign changes, 1e-6 m3/s, 10 s, 0.05 m, 1 m3, 1e-9 m3/s, 1 %, 1 s, 5 %, 1 % unclassified | the thresholds row of the inventory | Not confirmed by an open source: provisional (README 7.1 of the feasibility test, [ADR-0005](0005-coupler.md)); C4 | – |
+
+### What C3 specifies
+
+- **Tier A specs (`FormulaSpec`)**, each with its equation, constants, ranges, conventions,
+  assumptions and numerical traps: the SCS retention; the exchange law with its spill
+  (the 1 cm declared as provisional); the relaxation; the limit to the available water;
+  the coupling scheme.
+- **Tier B tables (`TierBSpec`)** of the modules in the inventory's Tier B rows: units and
+  `qext`, precipitation, hydrographs, the time axis of the boundaries, datum shifts, the
+  grid and its cells, PMAXTP, balances and depth statistics (sums by `math.fsum` or a
+  pairwise sum, CMP-3.6), and the conventions of the data read.
+- **Specs with status `unreferenced`** and the notice `unreferenced_formula`: the class
+  tables, the per-cell values, the thresholds.
+- **`Delegated` entries** with their version range and one smoke case: SFINCS, SWMM 5.2,
+  D-Flow FM (their smoke cases are live tests), GDAL through rasterio, pyproj, Shapely
+  and GeoPandas, MeshKernel, HYDROLIB-core, netCDF4.
+- **Versions of other projects**: Hydrolog's hyetographs; Kartograf's soil groups once
+  Kartograf reports versions.
+- **What the corpus will show**: the spec's ranges in place of the refusal under 30 and
+  the clip of the curve number; notices `outside_applicability` where a source states a
+  range (TR-55's weighted CN of 40; Rubinato et al. tested the free weir up to a depth of
+  0.062 D, p. 426); 9.806 65 in place of 9.81 if C3 takes it; the sums of CMP-3.6. Each
+  changes results and raises the `computation_version` of the commands the corpus names.
+
+### What waits for C4
+
+- The Manning n and the curve numbers of the class tables, and the mapping (CMP-2.5).
+- The per-cell rules: the area weighting of n and of the curve number (for the latter
+  TR-55's composite), the share 0.5 under roofs, the road width 5 m, the painting grid,
+  and the default of `--building-raise-m`.
+- The thresholds: 20 sign changes, 1e-6 m3/s, the hold of 10 s, the spike of 0.05 m, the
+  sustained spill of 1 m3 and its floor of 1e-9 m3/s, the balance 1 %, the rain check 1 %,
+  the time check 1 s, SWMM's continuity error 5 %, unclassified land 1 %.
+- The 1 cm of the linear branch of the orifice law (added by C1).
+
+## Corpus mechanics (C2)
+
+> C2 amends this section with what it built: the adapter, the canonical form, the cases,
+> the excluded commands, the live corpus and the commands that recording raised.
+
+Decided by the plan (step C2):
+
+- `tests/contract/test_reference_corpus.py` runs `szkarpawa.testing.corpus` through an
+  adapter of the catalog (`commands()`, `get_command()`, `run_command()`); Szkarpawa is a
+  development dependency pinned by the tag that Hydrolog's pin requires. Recording is
+  `uv run python -m tests.contract.test_reference_corpus [<command> …]`.
+- The canonical form leaves out the lines of DEV §20 (CMP-2.9): the adapter drops
+  `attribution` and `terms_notice` from `result` and the `ATTRIBUTION.txt` entry of
+  `files[]`, and replaces the `sha256` and `size_bytes` of a file that holds the lines with
+  a digest of its content without them; `date_created` of boundary files runs on a fixed
+  clock, the working directory is written `$CASE`, and the check runs on Linux (ECO-097).
+- `commands list`, `commands schema`, `commands guide`, `config show` and `engines check`
+  are excluded, each with its reason; the coupled runs of `model couple` and one
+  `model run` on the recipe's SFINCS v2.4.1 form the live corpus `tests/reference_live/`.
+- From C2 on, every change of a canonical result raises the command's
+  `computation_version` and records the command again in the same commit; only a
+  dependency update whose differences all stay within a relative 1e-12 records again
+  without a raise, in a commit that names the dependency.
+
+## Specs (C3)
+
+> C3 amends this section with what it wrote: the copies, `hydraulik._formulas`, the spec
+> names and their status, the `Delegated` entries, `formula_versions`, the profiles and
+> the mutation scores, and the deviations left for C4.
+
+Decided by the plan (step C3): `nogat_formulas.py` and `card-1.schema.json` of std-1.9
+are copied byte for byte (CMP-8.1); `src/hydraulik/_formulas.py` registers the specs, the
+`TierBSpec` tables and the `Delegated` entries; `scripts/generate_formulas.py` writes
+`docs/FORMULAS.md` and `formulas/<id>.toml`, and `tests/contract/test_formulas.py` checks
+them fresh, the docstrings and the tolerances; the constants move into the specs and the
+units table, and the modules lose their equations and their own checks (CMP-2.7,
+CMP-3.5); every envelope, and the tags of the GeoTIFFs Hydraulik writes (Q7), carry
+`formula_versions`; Hypothesis and mutmut join the development dependencies.
+
+## Consequences
+
+- The specs of C3 rest on the open sources of the constants table; nothing in it relies on
+  a source that could not be opened, except Villemonte (1947), whose two constants two
+  independent open sources confirm.
+- Until C4, results that depend on the class tables, the per-cell values or the
+  thresholds carry `unreferenced_formula`: `model build` with land cover, and the
+  commands that report the diagnostics or the balance flags (`model run`, `results read`,
+  `swmm run`, `model couple`).
+- CMP-2.4 and CMP-2.5 stay a recorded deviation for the C4 items, the 1 cm branch
+  included; the CMP deviation of `CLAUDE.md` narrows when C3 merges.
+- C3 changes results (the curve-number ranges, the sums and perhaps g), and the corpus of
+  C2 names each command whose `computation_version` rises.
+- Kartograf's soil groups and the files other tools computed enter `formula_versions` only
+  when their producers report versions.
+
+## Sources
+
+Open copies read on 2026-12-13.
+
+- [NEH-10] USDA-NRCS (2004). *National Engineering Handbook, Part 630 Hydrology, Chapter
+  10: Estimation of Direct Runoff from Storm Rainfall* (210-VI-NEH, July 2004): eq. 10-10,
+  p. 10-3; eqs. 10-11 to 10-13, p. 10-4; table 10-1, p. 10-6.
+  <https://www.hydrocad.net/neh/630ch10.pdf>
+- [TR-55] USDA-SCS (1986). *Urban Hydrology for Small Watersheds*, Technical Release 55,
+  2nd ed. (210-VI-TR-55, June 1986): eqs. 2-2 and 2-4, p. 2-1; table 2-2c and its
+  footnote 4, p. 2-7; figure 2-3, p. 2-10; limitations, p. 2-11. Read from
+  <http://caee.webhost.utexas.edu/prof/maidment/CE365KSpr15/Docs/TR55Manual.pdf> (the copy
+  of <https://www.hydrocad.net/pdf/TR-55%20Manual.pdf> broke off while downloading).
+- [RUB17] Rubinato, M., Martins, R., Kesserwani, G., Leandro, J., Djordjević, S. and
+  Shucksmith, J. (2017). Experimental calibration and validation of sewer/surface flow
+  exchange equations in steady and unsteady flow conditions. *Journal of Hydrology* 552,
+  421–432, doi:10.1016/j.jhydrol.2017.06.024: eqs. (1) to (3), p. 422; eq. (4) and the
+  manhole of 240 mm at a scale of 1/6, p. 423; the free weir up to a depth of 0.062 D,
+  p. 426; table 3, p. 429. <https://publications.aston.ac.uk/id/eprint/47123/>
+- [VIL47] Villemonte, J. R. (1947). Submerged-weir discharge studies. *Engineering
+  News-Record*, p. 866, 25 December 1947 (as [SWMM-REF2] cites it). Not reached: the scan
+  at <https://www.fs.usda.gov/biology/nsaec/fishxing/fplibrary/Villemonte_1947_Submerged_weir_discharge_studies.pdf>
+  answered HTTP 403.
+- [SWMM-REF2] Rossman, L. A. (2017). *Storm Water Management Model Reference Manual,
+  Volume II – Hydraulics*, EPA/600/R-17/111, U.S. EPA: p. 50 (the minimum nodal surface
+  area); eq. 6-13, p. 112; eq. 6-26, p. 120.
+  <https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=P100S9AS.TXT>
+- [SWMM-UM52] Rossman, L. A. and Simon, M. A. (2022). *Storm Water Management Model User's
+  Manual Version 5.2*, EPA/600/R-22/030, U.S. EPA: p. 151 and p. 334 (`MIN_SURFAREA`).
+  <https://www.epa.gov/system/files/documents/2022-04/swmm-users-manual-version-5.2.pdf>
+- [CASSIOPEE] INRAE, UMR G-EAU. *Cassiopée documentation* 4.16.3, „Villemonte 1947”.
+  <https://hydraulique.g-eau.fr/cassiopee/4.16.3/assets/docs/en/calculators/structures/villemonte_1947.html>
+- [ITZI] Itzï, `docs/conf_file.rst`, the defaults of `[drainage]`: `orifice_coeff` 0.167,
+  `free_weir_coeff` 0.54, `submerged_weir_coeff` 0.056.
+  <https://github.com/ItziModel/itzi/blob/main/docs/conf_file.rst>
+- [SFINCS-DOC] Deltares, SFINCS documentation at the tag v2.4.1: `docs/input.rst` (the
+  Curve Number method) and `docs/parameters.rst` (`sfacinf`).
+  <https://github.com/Deltares/SFINCS/blob/v2.4.1/docs/input.rst>,
+  <https://github.com/Deltares/SFINCS/blob/v2.4.1/docs/parameters.rst>
+- [NIST-811] Thompson, A. and Taylor, B. N. (2008). *Guide for the Use of the
+  International System of Units (SI)*, NIST Special Publication 811, Appendix B.9: inch
+  2.54 E-02 m, square foot 9.290 304 E-02 m2, standard acceleration of free fall
+  9.806 65 m/s2, all exact.
+  <https://www.nist.gov/pml/special-publication-811/nist-guide-si-appendix-b-conversion-factors/nist-guide-si-appendix-b9>
+- [CODATA] NIST, CODATA 2022 recommended values: standard acceleration of gravity
+  9.806 65 m s-2, exact. <https://physics.nist.gov/cgi-bin/cuu/Value?gn>
+
+## Errata
+
+None.
