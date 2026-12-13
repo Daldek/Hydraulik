@@ -154,10 +154,14 @@ def _finite_retention(x: Values) -> bool:
     """Whether ``1000 / CN`` is a finite float64 for every curve number given."""
     cn = x.array("curve_number")
     given = cn[~np.isnan(cn)]
-    with np.errstate(over="ignore", divide="ignore"):
+    # The physical range refuses CN = 0 before this check: the quotient can overflow
+    # but never divides by zero.
+    with np.errstate(over="ignore"):
         return bool(np.isfinite(RETENTION.constant("s_scale") / given).all())
 
 
+# pragma: no mutate start, test code: an oracle of the spec's limits (CMP-6.2), run
+# only by the tests; its mutants change the check, not the formula
 def _retention_oracle(run: Callable[..., Values]) -> None:
     whole = list(range(1, 101))
     exact = [Fraction(1000, cn) - 10 for cn in whole]
@@ -172,6 +176,7 @@ def _retention_oracle(run: Callable[..., Values]) -> None:
     )
 
 
+# pragma: no mutate end
 RETENTION: Final = FormulaSpec(
     name="scs_retention",
     title="Potential maximum retention S of the SCS curve number, in inches",
@@ -347,6 +352,8 @@ def retention_in(curve_number: NDArray[np.float64]) -> Retention:
 # --- curve number --------------------------------------------------------------------
 
 
+# pragma: no mutate start, test code: an oracle of the spec's limits (CMP-6.2), run
+# only by the tests; its mutants change the check, not the formula
 def _curve_number_oracle(run: Callable[..., Values]) -> None:
     retentions = [Fraction(n, 4) for n in range(0, 4001, 37)]
     exact = [Fraction(25400) / (s + 254) for s in retentions]
@@ -359,6 +366,7 @@ def _curve_number_oracle(run: Callable[..., Values]) -> None:
     )
 
 
+# pragma: no mutate end
 CURVE_NUMBER: Final = FormulaSpec(
     name="scs_curve_number",
     title="SCS curve number of a potential maximum retention S in mm",
