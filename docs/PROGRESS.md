@@ -314,6 +314,12 @@ a Python string that holds backslashes.
   `feature/sfincs-swmm` into `develop` (2026-12-10, plan in
   [docs/plans/2026-10-25-merge-into-develop.md](plans/2026-10-25-merge-into-develop.md))
   and the tag `v0.1.0` (2026-12-12).
+- Nogat standard 1.9 (`std-1.9`, audited 2026-12-13): copies, `_errors.py`, the summary
+  `commands list`, `computation_version` and non-blocking Windows CI done. Open, each a
+  CLAUDE.md deviation: (1) CMP: formula specs, `docs/FORMULAS.md`, reference corpus;
+  (2) DEV-19.21 names of Hydraulik's own output files; (3) a `models` root in `config
+  show` for `nogat doctor`; (4) the `.devN` version of `develop` (REL-1.1); (5) the
+  result budget of `commands schema --command 'model build'`.
 - Koga H0 (2026-12-10), for the author:
   1. Run the two live tests on a machine with the engines: `pytest -m live
      tests/integration/test_boundary_sfincs_live.py` (SFINCS v2.4.1) and
