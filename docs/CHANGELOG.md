@@ -29,6 +29,9 @@ follows [Semantic Versioning](https://semver.org/).
   SFINCS executable (`<prefix>/lib/libsfincs.so`, as `make install` and the recipe lay it
   out; a link to the executable is followed); `engines check` reports it with `via`
   `executable`.
+- A contract test holds every `commands schema --command <name> --json` answer and the
+  `commands list --json` answer to 20,000 characters, as the CLI prints them, and names
+  the command and its size when one is over (Nogat AGI-1.5, DOC-1.7).
 
 ### Changed
 
@@ -58,6 +61,11 @@ follows [Semantic Versioning](https://semver.org/).
   from `[hydraulik]` of `nogat.toml`, which is now refused as an unknown setting
   (`validation_error`, reason `unknown_setting`), and unset `HYDRAULIK_SFINCS_IMAGE`,
   which is no longer read.
+- The catalog texts of `model build` are shorter: the description says what the command
+  does, when to use it and its limits, and points to `docs/USAGE.md` §5 and
+  `docs/LAND_COVER.md`; each option is one sentence with its unit; the rules keep what no
+  option says. `commands schema --command 'model build' --json` prints about 17,600
+  characters instead of 23,064 (AGI-1.5).
 
 ### Removed
 

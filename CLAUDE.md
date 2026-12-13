@@ -131,9 +131,7 @@ libraries, all optional.
   names (`sfincs.inp`, `network.inp`, `coupling.csv`), not `hydraulik_<content>_…`.
 - DEV-18.2, DEV-18.7: no store, so `config show` reports no root of the `models`
   store that `nogat doctor` looks for (`HYDRAULIK_ROOT`, `[hydraulik] root`).
-- DOC-1.7, AGI-1.5: `docs/PROGRESS.md` is over 300 lines; no contract test of the
-  result budget, and `commands schema --command 'model build'` prints about 23,000
-  characters.
+- DOC-1.7: `docs/PROGRESS.md` is over 300 lines.
 - REL-2.1, REL-2.3, REL-3.1: no release workflow (`v0.1.0` has no GitHub Release) and
   no CI job that installs the built wheel and runs the contract tests; the
   distribution is `hydraulik`, not `nogat-hydraulik`, until it is on PyPI.
