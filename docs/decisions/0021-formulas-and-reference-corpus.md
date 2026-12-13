@@ -285,8 +285,58 @@ secondary sources, read on 2026-12-13.
 
 ## Corpus mechanics (C2)
 
-> C2 amends this section with what it built: the adapter, the canonical form, the cases,
-> the excluded commands, the live corpus and the commands that recording raised.
+What C2 built (2026-12-13):
+
+- The adapter is `tests/reference_tool.py` (`TOOL`): it runs a command as
+  `hydraulik <command> --json` does (the dispatcher and the envelope) and returns the
+  envelope, or the error document the command line writes; every exception becomes that
+  error document, so Szkarpawa never meets an exception of Hydraulik. Szkarpawa v0.4.0
+  (REL-5.1) is pinned by tag in the `dev` group.
+- The canonical form drops `attribution` and `terms_notice` at any depth of `result`
+  (so `sources[].attribution` of `terrain download` too) and the `ATTRIBUTION.txt` entry
+  of every file list and plan target. CSV tables, GeoTIFFs and the NetCDF files of
+  `hydraulik-boundary/1` are identified by `content_sha256`, the digest of their content
+  without the lines, in place of `sha256` and `size_bytes`. Every case runs with no
+  `HYDRAULIK_*` or `NOGAT_*` variable and an empty settings file, the fake programs of the
+  tests as SFINCS and Kartograf (written `$FAKES`), the recorded PMAXTP answer, a fixed
+  clock and version, in a copy of its inputs written `$CASE`.
+- Four additions beyond the plan, accepted by the coordinator, without which the corpus
+  would be neither repeatable nor independent of the machine:
+  - the texts of a plan (`hydraulik-plan/1`) meant for a person, its `steps` and each
+    blocker's `message` and `hint`, are dropped and the blocker's `reason` stays: a hint
+    names the directory of the installed package, and a reworded text is no change of a
+    computation (Szkarpawa leaves the notices' texts out for the same reason);
+  - `elapsed_s`, the wall time of `model run` and `model couple`, is dropped: it measures
+    the machine;
+  - a SWMM report (`.rpt`) is identified by the digest of its text without the three lines
+    of SWMM's own clock, which no fixed clock of Python reaches (two recordings differed
+    there only);
+  - a case may set conditions of its own under the option key `$conditions` (environment
+    variables of the fake engines, an unset variable, packages Hydraulik then finds
+    missing), so the refusals and the engine branches have cases; the key is taken out
+    before the command runs.
+- 94 cases in `tests/reference/` (about 0.95 MB): `terrain download` 7, `rainfall build`
+  15, `boundary build` 14, `boundary read` 6, `model build` 17, `model run` 7,
+  `model couple` 6, `results read` 5, `results export` 8, `swmm run` 9. They reach each
+  command's sources and shapes, its plan (`--check`) and its refusals.
+- Excluded: Szkarpawa's default list (`commands list`, `commands schema`,
+  `commands guide`, `config show`), which describes the catalog and the settings, and
+  `engines check`, which reports what the machine has and computes nothing. The check
+  runs on Linux only (ECO-097).
+- The live corpus `tests/reference_live/` (`tests/integration/test_reference_corpus_live.py`,
+  marker `live`, skipped without `HYDRAULIK_SFINCS_EXE`) holds 6 cases on the recipe's
+  SFINCS v2.4.1: five coupled runs of `model couple` (the bowl whose manhole floods and the
+  hydrograph that fills the pipe, each in both modes, and an own SWMM input) and one
+  `model run` of the bowl. SFINCS runs on one thread with `qext` in m/s; the build
+  directory is written `$SFINCS`, and `runtime_s` and the digests of the files the
+  engines write are dropped; the engine's banner (version and build revision) stays in
+  each result. It runs by hand before each release (Q5).
+- Recording raised no command: every `computation_version` stays 1, recorded on develop
+  with S2 and S3.
+- The rule is in `CLAUDE.md`: a change of a canonical result raises the command's
+  `computation_version` and records it again in the same commit; a dependency update
+  whose differences all stay within a relative 1e-12 records again without a raise, in a
+  commit that names the dependency.
 
 Decided by the plan (step C2):
 
@@ -437,6 +487,22 @@ CMP-3.5); every envelope, and the tags of the GeoTIFFs Hydraulik writes (Q7), ca
   - `exchange-cases.json`: [USBR-WMM] appendix table A9-2, five cases of the spill and
     five of the orifice cap of `exchange_law` (a submerged orifice, Δh 0.20 to 0.80 ft,
     A 0.25 to 2.0 ft2, C 0.61), with g = 32.2 ft/s2 listed as an intermediate rounding.
+- **The corpus (CMP-2.9).** Checked after the merge of C2, the corpus named two commands,
+  raised to `computation_version` 2 in the commit that recorded them again:
+  - `model build`: the check rasters `hydraulik_manning.tif` and
+    `hydraulik_curve-number.tif` carry the tag `formula_versions`, so their
+    `content_sha256` changed in the two cases with land cover and soil groups. The
+    values of `sfincs.scs` kept their bits, and no case has a curve number below 40;
+    the envelope's `formula_versions` is outside the canonical form, so it changed no
+    case by itself.
+  - `model couple`: its five coupled runs in the live corpus changed with g = 9.806 65
+    m/s2, the sums by `math.fsum` and the notice `outside_applicability` of
+    `free_weir_tested_depth`, which every one of them now has (the exchanged and
+    flooded volumes by 0.005 % to 0.08 %, the balance errors by up to 4 % of their
+    value, and the sign flips of the oscillating hydrograph run from 103 to 73). Its
+    six cases in `tests/reference/`, plans and refusals, were recorded again unchanged.
+  - The other eight computing commands, `model run` among them (in the live corpus too),
+    kept their results and their version 1.
 
 ### What C3b does
 
@@ -446,38 +512,73 @@ CMP-3.5); every envelope, and the tags of the GeoTIFFs Hydraulik writes (Q7), ca
   thresholds, whose results carry `unreferenced_formula` (CMP-5.1).
 - The `Delegated` entries with their version ranges and smoke cases (CMP-1.2).
 - Hydrolog's versions of the hyetographs passed on into `formula_versions`.
-- **Mutation testing (C3b-5; CMP-6.9, CMP-7.1, CMP-9.3).** `[tool.mutmut]` of
-  `pyproject.toml` (mutmut 3) mutates the three Tier A modules, `model/scs.py`,
-  `coupling/laws.py` and `coupling/scheme.py`, and runs their `formula` tests
-  (`tests/unit/test_formulas_scs.py`, `tests/unit/test_formulas_coupling.py`) with the
-  profile `gate`; a run takes about a minute. mutmut 3 mutates only the bodies of
-  functions: the specs, their constants and ranges included, are checked by their
-  reference cases, oracles and `spec_problems`, not by mutants. The oracles of the limits
-  and the residuals of the conservation laws are test code that only `assert_limits` and
-  `assert_properties` run, so `# pragma: no mutate start` … `end` leaves them out with
-  that reason; the preconditions and the applicability constraint, which `validate`
-  runs, are mutated.
-  - The first run (2026-12-13) left 23 of 492 mutants alive. Nine died to new tests: a
-    curve number refused for its overflow without NumPy's overflow warning; the bound
-    0.062 D of `free_weir_tested_depth` walked over three areas, at the bound and the next
-    float64 above it, and no notice where the head reaches the surface; the three bounds
-    of `normal_water` (h A and the sum of the inflows at the smallest normal number, and
-    water that just suffices) and just below them. Two went with dead code: the
-    `divide="ignore"` of `finite_retention`, whose physical range refuses CN = 0 first.
-    Twelve are equivalent and their lines carry `# pragma: no mutate` with the reason: a
-    bound where both sides give the same number (the spill and the weir at h2 = h1, a
-    dry cell, Villemonte's factor at h2 = 0, the two branches of the orifice at 0.01 m
-    within an ulp, the share at h A = W ΣQ, a zero discharge times the share), and the
-    notices of the three specs that state no applicability range, always empty like the
-    default.
-  - The run of the result: 467 mutants (112, 291 and 64), all killed; 15 annotations
-    (2, 11 and 2); a score of 100 % for each module. `scripts/mutation_scores.py` prints
-    that summary per module (a timeout counts as killed), exits 1 on a surviving mutant,
-    and with `--write` records the scores in
-    `tests/fixtures/formulas/mutation-scores.json`, which `docs/FORMULAS.md` shows.
-  - `.github/workflows/formulas.yml`, nightly (02:00 UTC) and on demand, runs the formula
-    tests with the profiles `ci` and `nightly`, then the mutation run with its summary,
-    and fails on a surviving mutant; the gate runs none of it.
+- mutmut and the workflow, nightly and on demand, of the `ci` and `nightly` profiles and
+  the mutation run; the mutation scores in `docs/FORMULAS.md` (CMP-6.9, CMP-7.1,
+  CMP-8.3).
+
+#### The delegated computations and Hydrolog's versions (C3b-4)
+
+- **`DELEGATED`** in `src/hydraulik/_formulas.py` (CMP-1.2), shown by the generator in
+  the section „Delegated computations” of `docs/FORMULAS.md`. Each entry names the
+  library or engine, the range Hydraulik declares and the version `uv.lock` holds (with
+  the GDAL, PROJ, netCDF-C or SWMM its wheel bundles), one smoke case with a known answer
+  and the test that holds it:
+  - the engines: SFINCS v2.4.1 of the recipe (the two halves of the chain test's
+    catchment infiltrate by the SCS equation of their curve numbers, a live test), SWMM
+    of pyswmm (the continuity of the chain network, a run of the real engine without the
+    network) and D-Flow FM DIMRset_2027.01 (the volume a discharge boundary lets into a
+    closed bay is the river's volume, a live test);
+  - the libraries, each with an offline test in `tests/unit/test_delegated.py`: GDAL
+    through rasterio (the average resampling of a 2 × 2 block is its mean), pyproj (Web
+    Mercator's closed form of IOGP Guidance Note 7-2 and the false easting of EPSG:2180
+    on its central meridian), Shapely and GeoPandas (the exact areas of two squares in
+    EPSG:2180, their intersection and their union), MeshKernel (the 6 faces, 12 nodes
+    and 17 edges of a base mesh of 3 × 2 cells), HYDROLIB-core (an MDU's values read
+    back) and netCDF4 (values read back bit for bit, and the fill value).
+  A contract test checks that each entry's test exists.
+- **Hydrolog's versions.** `rainfall build` runs Hydrolog's hyetographs inside
+  Szkarpawa's `recording_formulas` (Hydrolog records its specs' `formula_version`
+  through Szkarpawa, a dependency of Hydrolog) and records each again in Hydraulik's
+  record under `hydrolog.<spec name>`: `hydrolog.block_hyetograph`,
+  `hydrolog.triangular_hyetograph`, `hydrolog.beta_hyetograph`,
+  `hydrolog.euler_ii_hyetograph`. The prefix keeps another project's spec apart from
+  Hydraulik's own names, which carry none. A hyetograph read from Hydrolog's document
+  (`--hyetograph`) is not recorded. `formula_versions` is outside the canonical result,
+  so the reference corpus does not change.
+- **Kartograf's soil groups** enter nothing: Kartograf reports no versions yet.
+
+#### Mutation testing (C3b-5)
+
+- **mutmut (CMP-7.1).** `[tool.mutmut]` of `pyproject.toml` (mutmut 3) mutates the three
+  Tier A modules, `model/scs.py`, `coupling/laws.py` and `coupling/scheme.py`, and runs
+  their `formula` tests (`tests/unit/test_formulas_scs.py`,
+  `tests/unit/test_formulas_coupling.py`) with the profile `gate`; a run takes about a
+  minute. mutmut 3 mutates only the bodies of functions: the specs, their constants and
+  ranges included, are checked by their reference cases, oracles and `spec_problems`,
+  not by mutants. The oracles of the limits and the residuals of the conservation laws
+  are test code that only `assert_limits` and `assert_properties` run, so
+  `# pragma: no mutate start` … `end` leaves them out with that reason; the
+  preconditions and the applicability constraint, which `validate` runs, are mutated.
+- **The first run** (2026-12-13) left 23 of 492 mutants alive. Nine died to new tests: a
+  curve number refused for its overflow without NumPy's overflow warning; the bound
+  0.062 D of `free_weir_tested_depth` walked over three areas, at the bound and the next
+  float64 above it, and no notice where the head reaches the surface; the three bounds
+  of `normal_water` (h A and the sum of the inflows at the smallest normal number, and
+  water that just suffices) and just below them. Two went with dead code: the
+  `divide="ignore"` of `finite_retention`, whose physical range refuses CN = 0 first.
+  Twelve are equivalent and their lines carry `# pragma: no mutate` with the reason: a
+  bound where both sides give the same number (the spill and the weir at h2 = h1, a dry
+  cell, Villemonte's factor at h2 = 0, the two branches of the orifice at 0.01 m within
+  an ulp, the share at h A = W ΣQ, a zero discharge times the share), and the notices of
+  the three specs that state no applicability range, always empty like the default.
+- **The run of the result:** 467 mutants (112, 291 and 64), all killed; 15 annotations
+  (2, 11 and 2); a score of 100 % for each module. `scripts/mutation_scores.py` prints
+  that summary per module (a timeout counts as killed), exits 1 on a surviving mutant,
+  and with `--write` records the scores in `tests/fixtures/formulas/mutation-scores.json`,
+  which `docs/FORMULAS.md` shows.
+- **The workflow (CMP-6.9).** `.github/workflows/formulas.yml`, nightly (02:00 UTC) and on
+  demand, runs the formula tests with the profiles `ci` and `nightly`, then the mutation
+  run with its summary, and fails on a surviving mutant; the gate runs none of it.
 
 ## Consequences
 

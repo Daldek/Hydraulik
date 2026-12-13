@@ -446,8 +446,9 @@ _TERRAIN_DOWNLOAD = CommandSpec(
         "Run `engines check --require 'terrain download'` first: Kartograf must write "
         "plain files with --output-dir, which versions before the data-output "
         "convention do not.",
-        "Name the sources when you publish a result: plain files carry no licence "
-        "sidecar, so the result lists provider, licence and attribution in sources.",
+        "Keep attribution and terms_notice with what you make of the data: Kartograf "
+        "writes the lines G (GUGiK) and SG (SoilGrids) into ATTRIBUTION.txt of each "
+        "product directory, and model build carries them on.",
         "A `partial` status means a product failed after another succeeded: read "
         "items, then fetch the failed one again with --products.",
     ),
@@ -511,8 +512,9 @@ _TERRAIN_DOWNLOAD = CommandSpec(
             "Najpierw uruchom `engines check --require 'terrain download'`: Kartograf "
             "musi zapisywać zwykłe pliki przez --output-dir, czego wersje sprzed "
             "konwencji zapisu danych nie robią.",
-            "Podaj źródła, gdy publikujesz wynik: zwykłe pliki nie mają pliku "
-            "licencji, więc wynik wymienia dostawcę, licencję i atrybucję w sources.",
+            "Zachowaj attribution i terms_notice przy tym, co powstaje z danych: "
+            "Kartograf zapisuje linie G (GUGiK) i SG (SoilGrids) do ATTRIBUTION.txt "
+            "katalogu każdego produktu, a model build niesie je dalej.",
             "Status `partial` oznacza, że produkt zawiódł po tym, jak inny się "
             "powiódł: przeczytaj items i pobierz zawiedziony ponownie z --products.",
         ],
@@ -830,6 +832,7 @@ _MODEL_BUILD = CommandSpec(
     result_schema="hydraulik-model/1",
     effects=Effects(read_only=False, writes="replace", idempotent=True),
     check="model build",
+    computation_version=2,
     rules=(
         "Without --outlet and --water-level-edge the boundary is closed: all the rain "
         "stays in the model.",
@@ -1250,6 +1253,7 @@ _MODEL_COUPLE = CommandSpec(
     result_schema="hydraulik-couple/1",
     effects=Effects(read_only=False, writes="replace", idempotent=True),
     check="model couple",
+    computation_version=2,
     rules=(
         "Run `engines check --require 'model couple'` first: it needs libsfincs and "
         "pyswmm.",

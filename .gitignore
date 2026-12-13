@@ -3,9 +3,10 @@ __pycache__/
 *.py[cod]
 *$py.class
 
-# Distribution / packaging
-build/
-dist/
+# Distribution / packaging (the top level only: `tests/reference/<group>/build/` holds
+# the inputs of the reference corpus)
+/build/
+/dist/
 *.egg-info/
 *.egg
 
@@ -36,6 +37,9 @@ mutants/
 
 # Logs
 *.log
+# an engine log that a case of the reference corpus reads is an input
+!tests/reference/**/*.log
+!tests/reference_live/**/*.log
 
 # Secrets (DEV-13.1)
 .env

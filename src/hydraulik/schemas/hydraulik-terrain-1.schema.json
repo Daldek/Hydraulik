@@ -7,6 +7,8 @@
   "required": ["schema", "engine", "area", "products", "files", "skipped", "sources"],
   "properties": {
     "schema": {"const": "hydraulik-terrain/1"},
+    "attribution": {"type": "array", "items": {"type": "string", "minLength": 1}, "description": "The lines of Nogat DEV §20 that Kartograf wrote into the ATTRIBUTION.txt of the product directories (G of GUGiK, SG of ISRIC SoilGrids), merged in the order of DEV-20.4 (Polish, verbatim). Empty when it wrote none."},
+    "terms_notice": {"type": "array", "items": {"type": "string", "minLength": 1}, "description": "The terms lines of those files, „Regulamin <whose terms>: <address>” (Nogat DEV-20.7). Empty when none: GUGiK and SoilGrids data take none."},
     "engine": {
       "type": "object",
       "required": ["name", "version", "location"],
@@ -77,7 +79,7 @@
           "product": {"enum": ["elevation", "landcover", "soil"]},
           "provider": {"type": "string"},
           "licence": {"type": "string"},
-          "attribution": {"type": "string"},
+          "attribution": {"type": "string", "description": "The provider's line of Nogat DEV §20 (G of GUGiK, SG of ISRIC SoilGrids) in the ATTRIBUTION.txt of the product directory, as Kartograf wrote it. Empty when it wrote none."},
           "url": {"type": "string"}
         }
       }
