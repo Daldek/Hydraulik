@@ -21,6 +21,7 @@ from hydraulik.catalog.dispatch import (
 )
 from hydraulik.documents import (
     BoundaryDocument,
+    CommandListDocument,
     CommandsDocument,
     ConfigDocument,
     CoupleDocument,
@@ -51,6 +52,7 @@ from hydraulik.operations.terrain import download_terrain
 
 __all__ = [
     "BoundaryDocument",
+    "CommandListDocument",
     "CommandsDocument",
     "ConfigDocument",
     "CoupleDocument",

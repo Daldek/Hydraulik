@@ -6,9 +6,14 @@ import importlib
 from typing import Any
 
 from hydraulik.catalog.commands import COMMANDS
-from hydraulik.catalog.spec import TOOL, CommandSpec, catalog_document
+from hydraulik.catalog.spec import (
+    TOOL,
+    CommandSpec,
+    catalog_document,
+    command_list_document,
+)
 from hydraulik.catalog.validate import validate_options
-from hydraulik.documents import CommandsDocument, Document
+from hydraulik.documents import CommandListDocument, CommandsDocument, Document
 from hydraulik.exceptions import InvalidInputError
 
 __all__ = [
@@ -61,21 +66,26 @@ def _document(commands: tuple[CommandSpec, ...]) -> CommandsDocument:
     )
 
 
-def list_commands() -> CommandsDocument:
-    """Return the command catalog ``hydraulik-commands/1`` (AGI-2.1, AGI-2.4).
+def list_commands() -> CommandListDocument:
+    """Return the summary of the catalog, ``hydraulik-command-list/1`` (AGI-2.4).
 
     Returns
     -------
-    CommandsDocument
-        Every command with its options, result, effects, errors and examples.
+    CommandListDocument
+        One entry per command: name, ``operation_id``, summary, ``read_only``,
+        effects, plan command and computation version. The options, rules,
+        examples and errors of a command come from :func:`command_schema`.
 
     Examples
     --------
     >>> document = list_commands()
     >>> document.to_dict()["tool"], document.to_dict()["schema"]
-    ('hydraulik', 'hydraulik-commands/1')
+    ('hydraulik', 'hydraulik-command-list/1')
     """
-    return _document(COMMANDS)
+    body = command_list_document(COMMANDS)
+    return CommandListDocument(
+        tool=body["tool"], version=body["version"], commands=body["commands"]
+    )
 
 
 def command_schema(command: str) -> CommandsDocument:

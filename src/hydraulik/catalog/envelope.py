@@ -6,6 +6,7 @@ from typing import Any, Final
 
 from hydraulik import __version__
 from hydraulik._errors import OUTCOMES
+from hydraulik.catalog.dispatch import find_command
 from hydraulik.catalog.spec import TOOL
 from hydraulik.documents import Document
 
@@ -58,8 +59,14 @@ def build_envelope(
     Returns
     -------
     dict
-        ``schema``, ``tool``, ``version``, ``command``, ``check``, ``status`` and
-        ``result``, plus ``items`` and ``notices`` when the document carries them.
+        ``schema``, ``tool``, ``version``, ``command``, ``check``, ``status``,
+        ``result`` and the command's ``computation_version`` (Nogat CMP-2.9), plus
+        ``items`` and ``notices`` when the document carries them.
+
+    Raises
+    ------
+    InvalidInputError
+        If ``command`` is not in the catalog.
     """
     first = result[0] if isinstance(result, list) and result else result
     carried = first if isinstance(first, Document) else None
@@ -82,4 +89,5 @@ def build_envelope(
     notices = getattr(carried, "notices", None)
     if notices:
         body["notices"] = notices
+    body["computation_version"] = find_command(command).computation_version
     return body
