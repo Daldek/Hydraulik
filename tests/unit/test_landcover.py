@@ -22,7 +22,7 @@ from hydraulik.model.classes import (  # noqa: E402
     load_classes,
     load_mapping,
 )
-from hydraulik.model.landcover import build_landcover, subdivision  # noqa: E402
+from hydraulik.model.landcover import build_landcover  # noqa: E402
 from hydraulik.terrain.grid import (  # noqa: E402
     NODATA,
     resample_codes,
@@ -228,6 +228,15 @@ def _paint(path: Path, *, roofs: bool = False, soil: Any = 1) -> Any:
     )
 
 
+def _formulas(result: Any) -> list[str]:
+    """The formulas whose notice unreferenced_formula the result carries, in order."""
+    return [
+        item["details"]["formula"]
+        for item in result.notices
+        if item["code"] == "unreferenced_formula"
+    ]
+
+
 def test_each_cell_gets_the_n_and_the_curve_number_of_the_classes_under_it(
     bdot: Path,
 ) -> None:
@@ -262,6 +271,16 @@ def test_each_cell_gets_the_n_and_the_curve_number_of_the_classes_under_it(
     }
     assert result.report["unclassified_percent"] == 0.0
     assert result.report["painting_cell_m"] == 1.0
+    # each formula of the land cover once, however many rows, classes and tiles
+    assert _formulas(result) == [
+        "road_buffer",
+        "bdot10k_land_class",
+        "painting_subdivision",
+        "land_class_values",
+        "landcover_manning_n",
+        "landcover_curve_number",
+        "unclassified_land",
+    ]
 
 
 def test_the_roughness_of_roofs_counts_only_where_buildings_are_raised(
@@ -292,6 +311,7 @@ def test_an_unknown_soil_group_leaves_the_curve_number_of_that_cell_open(
     assert cn[1, 0] == pytest.approx(0.5 * 77 + 0.5 * 98)  # forest D and roof
     assert cn[1, 1] == 98.0 and cn[0, 0] == pytest.approx(0.8 * 69 + 0.2 * 98)
     assert _paint(bdot, soil=None).curve_number is None
+    assert "landcover_curve_number" not in _formulas(_paint(bdot, soil=None))
 
 
 def test_a_road_without_a_width_gets_five_metres(tmp_path: Path) -> None:
@@ -334,6 +354,7 @@ def test_land_that_no_polygon_covers_and_values_the_mapping_lacks_are_reported(
     assert codes["landcover_unclassified"] == "warning"
     assert codes["landcover_unmapped"] == "warning"
     assert codes["landcover_layers_missing"] == "info"
+    assert "road_buffer" not in _formulas(result)  # no road, no width
 
 
 def test_a_file_without_land_cover_layers_is_refused(tmp_path: Path) -> None:
@@ -346,10 +367,6 @@ def test_a_file_without_land_cover_layers_is_refused(tmp_path: Path) -> None:
         _paint(tmp_path / "gone.gpkg")
 
     assert caught.value.details["reason"] == "landcover_layers_missing"
-
-
-def test_the_painting_cell_is_about_a_metre_and_never_finer_than_a_tenth() -> None:
-    assert [subdivision(v) for v in (0.5, 1.0, 2.4, 5.0, 25.0)] == [1, 1, 2, 5, 10]
 
 
 def test_class_codes_are_taken_from_the_nearest_cell_south_up(tmp_path: Path) -> None:

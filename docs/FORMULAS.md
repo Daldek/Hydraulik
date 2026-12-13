@@ -12,6 +12,21 @@
 | [Under-relaxation of the exchange discharge](#exchange_relaxation) | `hydraulik.coupling.laws.relax` | oracle only | 1 | 100% |
 | [Inflow of the nodes of a cell limited to the water that stands in it](#available_water_limit) | `hydraulik.coupling.laws.limit_to_available_water` | oracle only | 1 | 100% |
 | [Volumes of one node in one interval of the explicit coupling of SFINCS and SWMM](#coupling_interval) | `hydraulik.coupling.scheme.interval_volumes` | oracle only | 1 | 100% |
+| [Manning n and SCS curve number of a land class and soil group, from Hydraulik's class table](#land_class_values) | `hydraulik.model.landcover.class_values` | unreferenced | 1 | not measured |
+| [Land class of a BDOT10k feature from its layer and attribute value](#bdot10k_land_class) | `hydraulik.model.landcover.land_class_of` | unreferenced | 1 | not measured |
+| [Cells of the painting grid of the land cover along a side of a cell of the model](#painting_subdivision) | `hydraulik.model.landcover.subdivision` | unreferenced | 1 | not measured |
+| [Distance by which a BDOT10k road line is buffered: half the width of its surface](#road_buffer) | `hydraulik.model.landcover.road_buffer_m` | unreferenced | 1 | not measured |
+| [Manning n of a cell of the model: the area-weighted mean of its land classes](#landcover_manning_n) | `hydraulik.model.landcover.cell_manning_n` | unreferenced | 1 | not measured |
+| [Curve number of a cell of the model: the composite of its land classes for its soil group](#landcover_curve_number) | `hydraulik.model.landcover.cell_curve_number` | unreferenced | 1 | not measured |
+| [Elevation of the cells of the model that lie mostly under roofs, raised by --building-raise-m](#building_raise) | `hydraulik.model.landcover.raised_elevation` | unreferenced | 1 | not measured |
+| [Warning that a share of the domain has no BDOT10k polygon](#unclassified_land) | `hydraulik.model.landcover.unclassified_land` | unreferenced | 1 | not measured |
+| [Limit cycle of the exchange of a node: too many changes of direction](#exchange_oscillation) | `hydraulik.coupling.diagnostics.exchange_oscillation` | unreferenced | 1 | not measured |
+| [Head held at a node for the hold time, and the spikes of SWMM above it](#numerical_spike) | `hydraulik.coupling.diagnostics.numerical_spike` | unreferenced | 1 | not measured |
+| [Sustained spill of a node: a spell long and large enough, not a false spill of a head spike](#sustained_spill) | `hydraulik.coupling.diagnostics.sustained_spill` | unreferenced | 1 | not measured |
+| [Flag of the residual of a water balance: an error of a closed model, a gain of an open one](#balance_residual) | `hydraulik.flags.balance_flag` | unreferenced | 1 | not measured |
+| [Flag of a SFINCS map whose rain differs from the precipitation file](#rain_check) | `hydraulik.flags.rain_flag` | unreferenced | 1 | not measured |
+| [Flag of a SFINCS map whose last depth map is not at the end of the run](#time_check) | `hydraulik.flags.time_flag` | unreferenced | 1 | not measured |
+| [Notice of a SWMM run whose flow-routing continuity error is too large](#continuity_check) | `hydraulik.flags.continuity_flag` | unreferenced | 1 | not measured |
 
 <a id="scs_retention"></a>
 ### Potential maximum retention S of the SCS curve number, in inches
@@ -477,6 +492,1090 @@ None.
 - exact: V = Q dt_s, R = s dt_s and Q dt_s / dt_c + q_in in exact rational arithmetic (fractions) (`tests/unit/test_formulas_coupling.py (limit exact_rational)`)
 
 **Tests by class (CMP §6):** oracles (CMP-6.2); generated ranges and types (CMP-6.5); properties (CMP-6.5); numerical traps (CMP-6.6).
+
+<a id="land_class_values"></a>
+### Manning n and SCS curve number of a land class and soil group, from Hydraulik's class table
+
+`hydraulik.model.landcover.class_values` · family `classification` · formula_version 1 · status **unreferenced** · mutation score not measured
+
+$$
+(n, CN) = T(\text{class}, \text{HSG})
+$$
+
+Plain text: `(n, CN) = T(class, soil group), T the land-class table classes.csv`
+
+**Sources**
+
+- Hydraulik's land-class table, src/hydraulik/_data/landcover/classes.csv (ADR-0007), the columns manning_n and cn_a to cn_d, each value with its basis (manning_basis, cn_basis: TR-55 tables 2-2a to 2-2c and 3-1, Kalyanapu et al. 2009, NEH 630 chapter 9); the author's own choice, provisional until he sets it (ADR-0021, C4) (open) <https://github.com/Daldek/Hydraulik/blob/develop/src/hydraulik/_data/landcover/classes.csv>
+- Hydraulik ADR-0007: paint BDOT10k classes on a fine grid and average them into each cell (2026-10-25), Decision: the tables ship with the package; a --classes file replaces values and never adds classes (open) <https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0007-land-cover-classes.md>
+- Hydraulik, docs/LAND_COVER.md: land cover to Manning n and curve number, The classes, Sources (open) <https://github.com/Daldek/Hydraulik/blob/develop/docs/LAND_COVER.md>
+
+**Variables**
+
+| Variable | Symbol | Unit | Kind | Physical range | Applicability | Typical range |
+|---|---|---|---|---|---|---|
+| `class_name` | $\text{class}$ | - | choice of water, forest, shrub, grass, arable, permanent_crops, barren, built_up_low, built_up_dense, commercial, industrial, road_paved, road_gravel, road_dirt, building, unclassified | – | – | – |
+| `soil_group` | $\text{HSG}$ | - | choice of A, B, C, D | – | – | – |
+
+**Constants**
+
+| Constant | Symbol | Value | Unit | Source |
+|---|---|---|---|---|
+| `manning_n_min` |  | 0.001 | s/m^(1/3) | Hydraulik ADR-0021: formulas and their reference corpus, the class tables and thresholds unreferenced until the author's values (2026-12-13), Inventory, own Tier A (tables): the checks of a table, n 0.001 to 1 s/m^(1/3); the author's own choice, provisional until he sets it (ADR-0021, C4) |
+| `manning_n_max` |  | 1.0 | s/m^(1/3) | Hydraulik ADR-0021: formulas and their reference corpus, the class tables and thresholds unreferenced until the author's values (2026-12-13), Inventory, own Tier A (tables): the checks of a table, n 0.001 to 1 s/m^(1/3); the author's own choice, provisional until he sets it (ADR-0021, C4) |
+| `curve_number_min` |  | 30.0 | - | USDA-SCS (1986). Urban Hydrology for Small Watersheds, Technical Release 55, 2nd ed. (210-VI-TR-55, June 1986), table 2-2c, footnote 4, p. 2-7: actual curve number is less than 30; use CN = 30 for runoff computations |
+| `curve_number_max` |  | 100.0 | - | USDA-NRCS (2004). National Engineering Handbook, Part 630 Hydrology, Chapter 10: Estimation of Direct Runoff from Storm Rainfall (210-VI-NEH, July 2004), table 10-1, p. 10-6: CN 100 is S = 0 |
+
+**Outputs**
+
+| Output | Unit | Kind | Physical range | Boundary tolerance |
+|---|---|---|---|---|
+| `manning_n` | s/m^(1/3) | real | [0.001, 1.0]: Hydraulik ADR-0021: formulas and their reference corpus, the class tables and thresholds unreferenced until the author's values (2026-12-13), Inventory, own Tier A (tables): the checks of a table, n 0.001 to 1 s/m^(1/3); the author's own choice, provisional until he sets it (ADR-0021, C4) | 4 ulp of the bound |
+| `curve_number` | - | real | [30.0, 100.0] | 4 ulp of the bound |
+
+**Conventions (CMP-2.3)**
+
+- n for shallow overland flow, several times that of channel and floodplain tables (docs/LAND_COVER.md)
+- CN of the antecedent runoff condition II, Ia = 0.2 S, as TR-55 tables them
+- a --classes file replaces values of the table; model build takes the shipped value of every value it does not replace
+- every table, the shipped one and a --classes file, keeps n from manning_n_min to manning_n_max and CN from curve_number_min to curve_number_max, not decreasing from group A to D (model/classes.py, reason invalid_classes_table)
+- the class unclassified, land that no polygon covers, has the values of grass
+
+**Assumptions**
+
+- the values of a class fit Polish land of that class; nobody has reviewed or calibrated them (docs/LAND_COVER.md)
+
+**Validation:** none: literature values for shallow overland flow and TR-55 curve numbers, chosen per class by Hydraulik (ADR-0007), neither reviewed nor calibrated for Polish catchments
+
+**Notices:** `unreferenced_formula`
+
+**Numerical traps (CMP-6.6)**
+
+None applies: a lookup of categorical keys: no numeric class limit and no series
+
+**Properties (CMP-6.5)**
+
+- units: homogeneous
+- scaling `no_dimensional_input`: inputs times 2^e (none) give outputs times 2^e (none)
+- limit `groups_in_order`: CN does not fall from group A to D in any class
+
+**Reference cases (CMP-6.1)**
+
+None.
+
+**Oracles (CMP-6.2 to CMP-6.4)**
+
+None.
+
+**Tests by class (CMP §6):** generated ranges and types (CMP-6.5); properties (CMP-6.5).
+
+<a id="bdot10k_land_class"></a>
+### Land class of a BDOT10k feature from its layer and attribute value
+
+`hydraulik.model.landcover.land_class_of` · family `classification` · formula_version 1 · status **unreferenced** · mutation score not measured
+
+$$
+\text{class} = M(\text{layer}, \text{value})
+$$
+
+Plain text: `class = M(layer, value), M the mapping table mapping.csv`
+
+**Sources**
+
+- Hydraulik's mapping of BDOT10k to the land classes, src/hydraulik/_data/landcover/mapping.csv (ADR-0007), a row per layer, attribute value and class, painted in the order of the file; the author's own choice, provisional until he sets it (ADR-0021, C4) (open) <https://github.com/Daldek/Hydraulik/blob/develop/src/hydraulik/_data/landcover/mapping.csv>
+- Hydraulik ADR-0007: paint BDOT10k classes on a fine grid and average them into each cell (2026-10-25), Context: the classification list of GUGiK is the reference; Decision: the rows are painted in order (open) <https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0007-land-cover-classes.md>
+- Hydraulik, docs/LAND_COVER.md: land cover to Manning n and curve number, The mapping (open) <https://github.com/Daldek/Hydraulik/blob/develop/docs/LAND_COVER.md>
+
+**Variables**
+
+| Variable | Symbol | Unit | Kind | Physical range | Applicability | Typical range |
+|---|---|---|---|---|---|---|
+| `layer` | $\text{layer}$ | - | choice of OT_PTWP_A, OT_PTLZ_A, OT_PTRK_A, OT_PTTR_A, OT_PTUT_A, OT_PTGN_A, OT_PTSO_A, OT_PTWZ_A, OT_PTZB_A, OT_PTNZ_A, OT_PTKM_A, OT_PTPL_A, OT_SKJZ_L, OT_BUBD_A | – | – | – |
+| `value` | $\text{value}$ | - | choice of any, roślinność trawiasta, uprawa na gruntach ornych, pozostała zabudowa, jednorodzinna, wielorodzinna, handlowo-usługowa, przemysłowo-składowa, grunt naturalny, żwir, tłuczeń, * | – | – | – |
+
+**Constraints**
+
+| Constraint | Class | Condition | Source |
+|---|---|---|---|
+| `row_in_mapping` | precondition | the mapping has a row of the layer and the value | Hydraulik's mapping of BDOT10k to the land classes, src/hydraulik/_data/landcover/mapping.csv (ADR-0007), a row per layer, attribute value and class, painted in the order of the file; the author's own choice, provisional until he sets it (ADR-0021, C4) |
+
+**Outputs**
+
+| Output | Unit | Kind | Physical range | Boundary tolerance |
+|---|---|---|---|---|
+| `land_class` | - | choice | – | 4 ulp of the bound |
+
+**Conventions (CMP-2.3)**
+
+- attribute values compare in Unicode NFC, case-folded, runs of white space as one space
+- a feature is painted by every row it matches, in the order of the file: a later row lies over an earlier one, the buildings last as a mask of roofs
+- a value that no row of its layer names, where the layer has no * row, is not painted and is reported (landcover_unmapped)
+- land that no feature covers is the class unclassified
+
+**Assumptions**
+
+None stated.
+
+**Validation:** none: Hydraulik's reading of the BDOT10k classification (ADR-0007), checked against no land survey
+
+**Notices:** `unreferenced_formula`
+
+**Numerical traps (CMP-6.6)**
+
+None applies: a lookup of categorical keys: no numeric class limit and no series
+
+**Properties (CMP-6.5)**
+
+- units: homogeneous
+- scaling `no_dimensional_input`: inputs times 2^e (none) give outputs times 2^e (none)
+- limit `every_row`: each row of the mapping gives its class
+
+**Reference cases (CMP-6.1)**
+
+None.
+
+**Oracles (CMP-6.2 to CMP-6.4)**
+
+None.
+
+**Tests by class (CMP §6):** generated ranges and types (CMP-6.5); properties (CMP-6.5).
+
+<a id="painting_subdivision"></a>
+### Cells of the painting grid of the land cover along a side of a cell of the model
+
+`hydraulik.model.landcover.subdivision` · family `classification` · formula_version 1 · status **unreferenced** · mutation score not measured
+
+$$
+k = \min\left(k_{max}, \max\left(1, \operatorname{round}(dx / c)\right)\right)
+$$
+
+Plain text: `k = min(k_max, max(1, round(dx / c))), half to even`
+
+**Sources**
+
+- Hydraulik ADR-0007: paint BDOT10k classes on a fine grid and average them into each cell (2026-10-25), Options, A: the classes painted on a grid of about 1 m, the accuracy of BDOT10k (1 to 3 m), and averaged over the area of each cell; the author's own choice, provisional until he sets it (ADR-0021, C4) (open) <https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0007-land-cover-classes.md>
+- Hydraulik, docs/LAND_COVER.md: land cover to Manning n and curve number, Method, 1 (open) <https://github.com/Daldek/Hydraulik/blob/develop/docs/LAND_COVER.md>
+
+**Variables**
+
+| Variable | Symbol | Unit | Kind | Physical range | Applicability | Typical range |
+|---|---|---|---|---|---|---|
+| `dx_m` | $dx$ | m | real | (0.0, inf), test bound high 10000.0 (ten kilometres, coarser than any grid of a flood model) | unstated | [1.0, 100.0]: Hydraulik's reference corpus of model build (tests/reference/model) and ADR-0007, cells of 5 m and 100 m; ADR-0007, Context: the cells of a model are 5 to 25 m |
+
+**Constants**
+
+| Constant | Symbol | Value | Unit | Source |
+|---|---|---|---|---|
+| `painting_cell` | $c$ | 1.0 | m | Hydraulik ADR-0007: paint BDOT10k classes on a fine grid and average them into each cell (2026-10-25), Options, A: the classes painted on a grid of about 1 m, the accuracy of BDOT10k (1 to 3 m), and averaged over the area of each cell; the author's own choice, provisional until he sets it (ADR-0021, C4) |
+| `max_subdivision` | $k_{max}$ | 10.0 | - | Hydraulik, docs/LAND_COVER.md: land cover to Manning n and curve number, Method, 1: at most ten painting cells to a side of a cell; the author's own choice, provisional until he sets it (ADR-0021, C4) |
+
+**Outputs**
+
+| Output | Unit | Kind | Physical range | Boundary tolerance |
+|---|---|---|---|---|
+| `subdivision` | - | integer | [1.0, 10.0] | 4 ulp of the bound |
+
+**Conventions (CMP-2.3)**
+
+- round half to even (Python's round): a cell of 2.5 m has two painting cells to a side
+- the painting cell is dx / k, about the painting cell c, never finer than dx / k_max
+
+**Assumptions**
+
+None stated.
+
+**Validation:** none: the painting cell matches the accuracy of BDOT10k (ADR-0007); a finer grid gives the same shares at that accuracy
+
+**Notices:** `unreferenced_formula`
+
+**Numerical traps (CMP-6.6)**
+
+- `class_limit`: limit rounding: dx of 2.5 and 3.5 m, exactly half a painting cell over a whole number, and 10.5 m beyond k_max
+
+**Properties (CMP-6.5)**
+
+- units: homogeneous
+- scaling `none_generic`: inputs times 2^e (none) give outputs times 2^e (none)
+- limit `rounding`: dx of 2.5 and 3.5 m round half to even (2 and 4), at least one and at most k_max cells
+
+**Reference cases (CMP-6.1)**
+
+None.
+
+**Oracles (CMP-6.2 to CMP-6.4)**
+
+None.
+
+**Tests by class (CMP §6):** generated ranges and types (CMP-6.5); properties (CMP-6.5); numerical traps (CMP-6.6).
+
+<a id="road_buffer"></a>
+### Distance by which a BDOT10k road line is buffered: half the width of its surface
+
+`hydraulik.model.landcover.road_buffer_m` · family `empirical` · formula_version 1 · status **unreferenced** · mutation score not measured
+
+$$
+b = \frac{w}{2}, \quad w = w_0 \text{ without a width}
+$$
+
+Plain text: `b = w / 2, w = w_0 where BDOT10k gives no width`
+
+**Sources**
+
+- Hydraulik ADR-0007: paint BDOT10k classes on a fine grid and average them into each cell (2026-10-25), Decision: roads on the ground are buffered by half the width of their surface, 5 m where it is missing (open) <https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0007-land-cover-classes.md>
+- Hydraulik, docs/LAND_COVER.md: land cover to Manning n and curve number, Method, 2 (open) <https://github.com/Daldek/Hydraulik/blob/develop/docs/LAND_COVER.md>
+
+**Variables**
+
+| Variable | Symbol | Unit | Kind | Physical range | Applicability | Typical range |
+|---|---|---|---|---|---|---|
+| `surface_width_m` | $w$ | m | real_array | (0.0, inf), test bound high 100.0 (a hundred metres, wider than the surface of any road) | unstated | [2.0, 5.0]: Hydraulik's tests of the land cover (tests/unit/test_landcover.py) and ADR-0007, roads of 2 and 4 m, and the width w_0 that a road without one gets |
+
+**Constants**
+
+| Constant | Symbol | Value | Unit | Source |
+|---|---|---|---|---|
+| `default_width` | $w_0$ | 5.0 | m | Hydraulik ADR-0007: paint BDOT10k classes on a fine grid and average them into each cell (2026-10-25), Decision: 5 m where the width is missing; the author's own choice, provisional until he sets it (ADR-0021, C4) |
+
+**Outputs**
+
+| Output | Unit | Kind | Physical range | Boundary tolerance |
+|---|---|---|---|---|
+| `buffer_m` | m | real_array | [0.0, inf) | 4 ulp of the bound |
+
+**Conventions (CMP-2.3)**
+
+- a width that BDOT10k leaves empty, writes as zero or negative, or that is no number is a gap
+- only roads on the ground are buffered: bridges, tunnels and the conventional lines of crossings are not painted
+- the buffer is flat at the ends of a line
+
+**Assumptions**
+
+None stated.
+
+**Validation:** none: the width of the surface is the paved width of BDOT10k; nobody has compared the painted roads with a survey
+
+**Notices:** `unreferenced_formula`
+
+**Numerical traps (CMP-6.6)**
+
+None applies: half a width or of w_0: no denominator, root, logarithm or exponential; a gap takes w_0 (limit gap_takes_the_default)
+
+**Properties (CMP-6.5)**
+
+- units: homogeneous
+- scaling `measured_widths`: inputs times 2^e (`surface_width_m` e = 1.0) give outputs times 2^e (`buffer_m` e = 1.0)
+- limit `gap_takes_the_default`: a road without a width is buffered by half of w_0
+
+**Reference cases (CMP-6.1)**
+
+None.
+
+**Oracles (CMP-6.2 to CMP-6.4)**
+
+None.
+
+**Tests by class (CMP §6):** generated ranges and types (CMP-6.5); properties (CMP-6.5).
+
+<a id="landcover_manning_n"></a>
+### Manning n of a cell of the model: the area-weighted mean of its land classes
+
+`hydraulik.model.landcover.cell_manning_n` · family `index` · formula_version 1 · status **unreferenced** · mutation score not measured
+
+$$
+n = \sum_c s_c\, n_c + r\, n_{roof}
+$$
+
+Plain text: `n = sum_c s_c n_c + r n_roof`
+
+**Sources**
+
+- Hydraulik ADR-0007: paint BDOT10k classes on a fine grid and average them into each cell (2026-10-25), Decision: Manning n is the area-weighted mean; buildings change n only where they are raised; the author's own choice, provisional until he sets it (ADR-0021, C4) (open) <https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0007-land-cover-classes.md>
+- Hydraulik, docs/LAND_COVER.md: land cover to Manning n and curve number, Method, 3 and 4 (open) <https://github.com/Daldek/Hydraulik/blob/develop/docs/LAND_COVER.md>
+
+**Variables**
+
+| Variable | Symbol | Unit | Kind | Physical range | Applicability | Typical range |
+|---|---|---|---|---|---|---|
+| `class_share` | $s_c$ | - | real_array | [0.0, 1.0] | unstated | [0.0, 1.0]: Hydraulik ADR-0007: paint BDOT10k classes on a fine grid and average them into each cell (2026-10-25), Decision: the share of each class in a cell is the area of its painted cells, from none to the whole cell |
+| `roof_share` | $r$ | - | real_array | [0.0, 1.0] | unstated | [0.0, 1.0]: Hydraulik ADR-0007: paint BDOT10k classes on a fine grid and average them into each cell (2026-10-25), Decision: the share of each class in a cell is the area of its painted cells, from none to the whole cell |
+| `class_manning_n` | $n_c$ | s/m^(1/3) | real_array | (0.0, inf), test bound high 8.0 (ten times the largest n of TR-55 table 3-1 (woods, dense underbrush, 0.80)) | unstated | [0.011, 0.4]: Hydraulik's land-class table, src/hydraulik/_data/landcover/classes.csv (ADR-0007), manning_n: 0.011 (smooth surfaces, roofs, roads) to 0.40 (forest, shrubs) |
+| `roof_manning_n` | $n_{roof}$ | s/m^(1/3) | real | (0.0, inf), test bound high 8.0 (ten times the largest n of TR-55 table 3-1 (woods, dense underbrush, 0.80)) | unstated | [0.011, 0.4]: Hydraulik's land-class table, src/hydraulik/_data/landcover/classes.csv (ADR-0007), manning_n: 0.011 (smooth surfaces, roofs, roads) to 0.40 (forest, shrubs) |
+
+**Constraints**
+
+| Constraint | Class | Condition | Source |
+|---|---|---|---|
+| `one_value_per_class` | precondition | a row of shares and an n for every class | Hydraulik ADR-0007: paint BDOT10k classes on a fine grid and average them into each cell (2026-10-25), Decision: the share of each class in a cell is the area of its painted cells, from none to the whole cell |
+| `one_share_per_cell` | precondition | a column of shares and a roof share for every cell | Hydraulik ADR-0007: paint BDOT10k classes on a fine grid and average them into each cell (2026-10-25), Decision: the share of each class in a cell is the area of its painted cells, from none to the whole cell |
+| `shares_add_up_to_one` | physical | sum_c s_c + r = 1 in every cell, within 1e-9 | Hydraulik's painter of the land cover, hydraulik.model.landcover, the shares are the painted cells of each class over their number: their sum is one up to the rounding of the quotients, far below 1e-9 |
+
+**Outputs**
+
+| Output | Unit | Kind | Physical range | Boundary tolerance |
+|---|---|---|---|---|
+| `manning_n` | s/m^(1/3) | real_array | (0.0, inf) | 4 ulp of the bound |
+
+**Conventions (CMP-2.3)**
+
+- the roofs count only where the buildings are raised (--building-raise-m above zero): then s_c are the shares free of roofs and r the share under them; otherwise r = 0 and s_c are the shares of the classes under and beside the roofs
+- the shares are those of the painting grid (painting_subdivision)
+
+**Assumptions**
+
+- the n of a cell of mixed land is the mean of the n of its classes weighted by their area
+
+**Validation:** none: the area weighting is Hydraulik's choice (ADR-0007), compared with no observed flow
+
+**Notices:** `unreferenced_formula`
+
+**Numerical traps (CMP-6.6)**
+
+None applies: one product per class, at most the classes of the table, with shares that add up to one: no denominator, root or exponential, no gap and no long sum
+
+**Properties (CMP-6.5)**
+
+- units: homogeneous
+- scaling `roughness`: inputs times 2^e (`class_manning_n` e = 1.0, `roof_manning_n` e = 1.0) give outputs times 2^e (`manning_n` e = 1.0)
+- limit `one_class`: a cell wholly of one class gets its n
+- limit `under_a_roof`: a cell wholly under a roof that counts gets the n of the roof
+
+**Reference cases (CMP-6.1)**
+
+None.
+
+**Oracles (CMP-6.2 to CMP-6.4)**
+
+None.
+
+**Tests by class (CMP §6):** generated ranges and types (CMP-6.5); properties (CMP-6.5).
+
+<a id="landcover_curve_number"></a>
+### Curve number of a cell of the model: the composite of its land classes for its soil group
+
+`hydraulik.model.landcover.cell_curve_number` · family `index` · formula_version 1 · status **unreferenced** · mutation score not measured
+
+$$
+CN = \sum_c s_c\, CN_c(g)
+$$
+
+Plain text: `CN = sum_c s_c CN_c(g), g the soil group of the cell`
+
+**Sources**
+
+- USDA-SCS (1986). Urban Hydrology for Small Watersheds, Technical Release 55, 2nd ed. (210-VI-TR-55, June 1986), figure 2-3, p. 2-10: the composite CN of pervious and connected impervious area, the impervious part at CN 98 (open) <http://caee.webhost.utexas.edu/prof/maidment/CE365KSpr15/Docs/TR55Manual.pdf>
+- Hydraulik ADR-0007: paint BDOT10k classes on a fine grid and average them into each cell (2026-10-25), Decision: the curve number is the area-weighted mean for the soil group of the cell (TR-55 composite curve number); the author's own choice, provisional until he sets it (ADR-0021, C4) (open) <https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0007-land-cover-classes.md>
+- Hydraulik, docs/LAND_COVER.md: land cover to Manning n and curve number, Method, 4 (open) <https://github.com/Daldek/Hydraulik/blob/develop/docs/LAND_COVER.md>
+
+**Variables**
+
+| Variable | Symbol | Unit | Kind | Physical range | Applicability | Typical range |
+|---|---|---|---|---|---|---|
+| `class_share` | $s_c$ | - | real_array | [0.0, 1.0] | unstated | [0.0, 1.0]: Hydraulik ADR-0007: paint BDOT10k classes on a fine grid and average them into each cell (2026-10-25), Decision: the share of each class in a cell is the area of its painted cells, from none to the whole cell |
+| `class_curve_number` | $CN_c$ | - | real_array | (0.0, 100.0]: USDA-NRCS (2004). National Engineering Handbook, Part 630 Hydrology, Chapter 10: Estimation of Direct Runoff from Storm Rainfall (210-VI-NEH, July 2004), table 10-1, p. 10-6: from CN 100, S = 0, to CN 0, S infinite | unstated | [30.0, 98.0]: Hydraulik's land-class table, src/hydraulik/_data/landcover/classes.csv (ADR-0007), cn_a to cn_d: 30 (forest on group A) to 98 (water, roofs, paved roads) |
+| `soil_group` | $g$ | - | real_array | [0.0, 3.0] | unstated | [0.0, 3.0]: Hydraulik, docs/LAND_COVER.md: land cover to Manning n and curve number, Method, 4: the soil group of the nearest cell of the HSG raster (1 A to 4 D, 0 no data), or the default group |
+
+**Constraints**
+
+| Constraint | Class | Condition | Source |
+|---|---|---|---|
+| `four_soil_groups` | precondition | a curve number for each of the soil groups A to D | USDA-SCS (1986). Urban Hydrology for Small Watersheds, Technical Release 55, 2nd ed. (210-VI-TR-55, June 1986), figure 2-3, p. 2-10: the composite CN of pervious and connected impervious area, the impervious part at CN 98 |
+| `one_row_per_class` | precondition | a row of shares and of curve numbers for every class | Hydraulik ADR-0007: paint BDOT10k classes on a fine grid and average them into each cell (2026-10-25), Decision: the share of each class in a cell is the area of its painted cells, from none to the whole cell |
+| `one_group_per_cell` | precondition | a column of shares and a soil group for every cell | Hydraulik ADR-0007: paint BDOT10k classes on a fine grid and average them into each cell (2026-10-25), Decision: the share of each class in a cell is the area of its painted cells, from none to the whole cell |
+| `whole_soil_groups` | physical | every soil group is a whole number | Hydraulik, docs/LAND_COVER.md: land cover to Manning n and curve number, Method, 4: the soil groups A, B, C and D |
+| `shares_add_up_to_one` | physical | sum_c s_c = 1 in every cell, within 1e-9 | Hydraulik's painter of the land cover, hydraulik.model.landcover, the shares are the painted cells of each class over their number: their sum is one up to the rounding of the quotients, far below 1e-9 |
+
+**Outputs**
+
+| Output | Unit | Kind | Physical range | Boundary tolerance |
+|---|---|---|---|---|
+| `curve_number` | - | real_array | (0.0, 100.0] | 4 ulp of the bound |
+
+**Conventions (CMP-2.3)**
+
+- the roofs count at the class building whether or not the buildings are raised: a roof sheds the rain either way
+- the soil group of a cell is that of the nearest cell of the HSG raster, or --default-hsg where it has none; a cell without one has no curve number, so no infiltration (scs_retention)
+- the shares are those of the painting grid (painting_subdivision)
+
+**Assumptions**
+
+- the curve number of a cell of mixed land is the mean of the curve numbers of its classes weighted by their area, every impervious part connected
+
+**Validation:** none: TR-55 (figure 2-3) composes the CN of a plot from its pervious and impervious parts; its use for the painted classes of a cell is Hydraulik's (ADR-0007), compared with no observed runoff
+
+**Notices:** `unreferenced_formula`
+
+**Numerical traps (CMP-6.6)**
+
+- `gap_propagation`: limit unknown_group and type case soil_group-nan_element: a gap of the soil group is a gap of the curve number, and of nothing else
+
+**Properties (CMP-6.5)**
+
+- units: homogeneous
+- scaling `curve_numbers`: inputs times 2^e (`class_curve_number` e = 1.0) give outputs times 2^e (`curve_number` e = 1.0)
+- limit `one_class`: a cell wholly of one class gets its curve number for the soil group of the cell
+- limit `unknown_group`: a cell without a soil group has no curve number
+
+**Reference cases (CMP-6.1)**
+
+None.
+
+**Oracles (CMP-6.2 to CMP-6.4)**
+
+None.
+
+**Tests by class (CMP §6):** generated ranges and types (CMP-6.5); properties (CMP-6.5); numerical traps (CMP-6.6).
+
+<a id="building_raise"></a>
+### Elevation of the cells of the model that lie mostly under roofs, raised by --building-raise-m
+
+`hydraulik.model.landcover.raised_elevation` · family `classification` · formula_version 1 · status **unreferenced** · mutation score not measured
+
+$$
+z' = \begin{cases} z + h & r \ge r_b \\ z & r < r_b \end{cases}
+$$
+
+Plain text: `z' = z + h where r >= r_b, else z' = z`
+
+**Sources**
+
+- Hydraulik ADR-0008: the land cover enters model build through five options, and roofs are raised only on request, Decision: a cell with half or more of its area under roofs is raised by building_raise_m, whose default is 0 (open) <https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0008-land-cover-options-of-model-build.md>
+- Hydraulik, docs/LAND_COVER.md: land cover to Manning n and curve number, In model build (open) <https://github.com/Daldek/Hydraulik/blob/develop/docs/LAND_COVER.md>
+
+**Variables**
+
+| Variable | Symbol | Unit | Kind | Physical range | Applicability | Typical range |
+|---|---|---|---|---|---|---|
+| `elevation_m` | $z$ | m | real_array | (-inf, inf), test bound low -11000.0 and high 9000.0 (beyond the Earth's surface: the Challenger Deep about -11000 m, Everest about 8849 m) | unstated | [-2.0, 2500.0]: Główny Urząd Statystyczny, Rocznik Statystyczny Rzeczypospolitej Polskiej, dział Terytorium, the extreme points of Poland: Rysy 2499 m, the depression at Raczki Elbląskie -1.8 m |
+| `roof_share` | $r$ | - | real_array | [0.0, 1.0] | unstated | [0.0, 1.0]: Hydraulik ADR-0007: paint BDOT10k classes on a fine grid and average them into each cell (2026-10-25), Decision: the share of each class in a cell is the area of its painted cells, from none to the whole cell |
+| `raise_m` | $h$ | m | real | [0.0, inf), test bound high 1000.0 (a kilometre, higher than any building a model raises) | unstated | [0.0, 10.0]: Hydraulik ADR-0008: the land cover enters model build through five options, and roofs are raised only on request, Decision: the default raise of 0; docs/USAGE.md: 3 m is what the checks of this project used |
+
+**Constraints**
+
+| Constraint | Class | Condition | Source |
+|---|---|---|---|
+| `one_share_per_cell` | precondition | a roof share for every cell | Hydraulik ADR-0007: paint BDOT10k classes on a fine grid and average them into each cell (2026-10-25), Decision: the share of each class in a cell is the area of its painted cells, from none to the whole cell |
+
+**Constants**
+
+| Constant | Symbol | Value | Unit | Source |
+|---|---|---|---|---|
+| `building_share` | $r_b$ | 0.5 | - | Hydraulik ADR-0008: the land cover enters model build through five options, and roofs are raised only on request, Decision: half or more of its area under roofs; the author's own choice, provisional until he sets it (ADR-0021, C4) |
+
+**Outputs**
+
+| Output | Unit | Kind | Physical range | Boundary tolerance |
+|---|---|---|---|---|
+| `raised_elevation_m` | m | real_array | (-inf, inf) | 4 ulp of the bound |
+| `roof_cells` | - | integer | [0.0, inf) | 4 ulp of the bound |
+
+**Conventions (CMP-2.3)**
+
+- a share of exactly r_b counts as under roofs
+- the cells mostly under roofs are counted whatever the raise; the elevation changes only for a raise above zero
+
+**Assumptions**
+
+None stated.
+
+**Validation:** none: raising the footprints makes the water run round the buildings, a common choice for regular grids; the share and the height are the author's (ADR-0008), compared with no observed flood
+
+**Notices:** `unreferenced_formula`
+
+**Numerical traps (CMP-6.6)**
+
+- `class_limit`: limit half_under_roofs: a share of exactly r_b and the next float below it
+
+**Properties (CMP-6.5)**
+
+- units: homogeneous
+- scaling `heights`: inputs times 2^e (`elevation_m` e = 1.0, `raise_m` e = 1.0) give outputs times 2^e (`raised_elevation_m` e = 1.0)
+- limit `half_under_roofs`: a cell exactly half under roofs is raised, the next share below is not; a raise of zero leaves every cell and still counts them
+
+**Reference cases (CMP-6.1)**
+
+None.
+
+**Oracles (CMP-6.2 to CMP-6.4)**
+
+None.
+
+**Tests by class (CMP §6):** generated ranges and types (CMP-6.5); properties (CMP-6.5); numerical traps (CMP-6.6).
+
+<a id="unclassified_land"></a>
+### Warning that a share of the domain has no BDOT10k polygon
+
+`hydraulik.model.landcover.unclassified_land` · family `classification` · formula_version 1 · status **unreferenced** · mutation score not measured
+
+$$
+p \ge p_u
+$$
+
+Plain text: `landcover_unclassified where p >= p_u, else none`
+
+**Sources**
+
+- Hydraulik, docs/LAND_COVER.md: land cover to Manning n and curve number, Method, 1: a warning when it is 1 % of the domain or more (open) <https://github.com/Daldek/Hydraulik/blob/develop/docs/LAND_COVER.md>
+
+**Variables**
+
+| Variable | Symbol | Unit | Kind | Physical range | Applicability | Typical range |
+|---|---|---|---|---|---|---|
+| `unclassified_percent` | $p$ | % | real | [0.0, inf), test bound high 1000.0 (a share of the domain is at most 100 %; the sum of the painted areas may pass it by a rounding) | unstated | [0.0, 100.0]: Hydraulik, docs/LAND_COVER.md: land cover to Manning n and curve number, Method, 1: land that no polygon covers, none where BDOT10k covers the domain, all of it outside Poland |
+
+**Constants**
+
+| Constant | Symbol | Value | Unit | Source |
+|---|---|---|---|---|
+| `unclassified_limit` | $p_u$ | 1.0 | % | Hydraulik, docs/LAND_COVER.md: land cover to Manning n and curve number, Method, 1: 1 % of the domain or more; the author's own choice, provisional until he sets it (ADR-0021, C4) |
+
+**Outputs**
+
+| Output | Unit | Kind | Physical range | Boundary tolerance |
+|---|---|---|---|---|
+| `flag` | - | choice | – | 4 ulp of the bound |
+
+**Conventions (CMP-2.3)**
+
+- the unclassified land gets the values of grass (land_class_values)
+
+**Assumptions**
+
+None stated.
+
+**Validation:** none: a threshold of the author's for a warning
+
+**Notices:** `unreferenced_formula`
+
+**Numerical traps (CMP-6.6)**
+
+- `class_limit`: limit at_the_limit: a share of exactly p_u and the next float below it
+
+**Properties (CMP-6.5)**
+
+- units: homogeneous
+- scaling `no_dimensional_input`: inputs times 2^e (none) give outputs times 2^e (none)
+- limit `at_the_limit`: a share of exactly p_u warns, the next float below does not
+
+**Reference cases (CMP-6.1)**
+
+None.
+
+**Oracles (CMP-6.2 to CMP-6.4)**
+
+None.
+
+**Tests by class (CMP §6):** generated ranges and types (CMP-6.5); properties (CMP-6.5); numerical traps (CMP-6.6).
+
+<a id="exchange_oscillation"></a>
+### Limit cycle of the exchange of a node: too many changes of direction
+
+`hydraulik.coupling.diagnostics.exchange_oscillation` · family `classification` · formula_version 1 · status **unreferenced** · mutation score not measured
+
+$$
+k = \#\{\operatorname{sign} Q_{i+1} \ne \operatorname{sign} Q_i : |Q| > q_0\} > k_{max}
+$$
+
+Plain text: `k = changes of sign of Q among |Q| > q_0; exchange_oscillation where k > k_max`
+
+**Sources**
+
+- Hydraulik ADR-0005: couple SFINCS and SWMM by exchanging volumes through the BMI, in a process of its own (2026-10-25), Consequences: a continuity error above 5 %, an oscillation (more than 20 sign changes of the exchange of a node) and a head spike above the head held for 10 s are notices (open) <https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0005-coupler.md>
+- Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes), README 7.1: the diagnostics of a coupled run and their thresholds, provisional until the author sets it (ADR-0021, C4) (author-provided)
+
+**Variables**
+
+| Variable | Symbol | Unit | Kind | Physical range | Applicability | Typical range |
+|---|---|---|---|---|---|---|
+| `exchange_m3s` | $Q$ | m3/s | real_array | (-inf, inf), test bound low -1000.0 and high 1000.0 (a thousand m3/s through one node, beyond any manhole) | unstated | [-0.5, 0.6]: Hydraulik's live corpus of model couple on SFINCS v2.4.1 (tests/reference_live/model/couple.json): the bowl of ADR-0005, one hour, peak_exchange_m3s up to 0.34, peak_return_m3s up to 0.71 m3/s |
+
+**Constants**
+
+| Constant | Symbol | Value | Unit | Source |
+|---|---|---|---|---|
+| `noise_floor` | $q_0$ | 1e-06 | m3/s | Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes), README 7.1: the diagnostics of a coupled run and their thresholds, provisional until the author sets it (ADR-0021, C4) |
+| `sign_change_limit` | $k_{max}$ | 20.0 | - | Hydraulik ADR-0005: couple SFINCS and SWMM by exchanging volumes through the BMI, in a process of its own (2026-10-25), Consequences: a continuity error above 5 %, an oscillation (more than 20 sign changes of the exchange of a node) and a head spike above the head held for 10 s are notices |
+
+**Outputs**
+
+| Output | Unit | Kind | Physical range | Boundary tolerance |
+|---|---|---|---|---|
+| `sign_flips` | - | integer | [0.0, inf) | 4 ulp of the bound |
+| `flag` | - | choice | – | 4 ulp of the bound |
+
+**Conventions (CMP-2.3)**
+
+- a value whose magnitude is q_0 or less has no sign and is skipped
+- the count compares consecutive values above the floor, whatever lies between
+
+**Assumptions**
+
+None stated.
+
+**Validation:** none: the feasibility test saw limit cycles above the limit (README 3.9, 7.1); the limit is the author's, provisional
+
+**Notices:** `unreferenced_formula`
+
+**Numerical traps (CMP-6.6)**
+
+- `class_limit`: limit floor_and_limit: values exactly at q_0, and exactly k_max and k_max + 1 changes
+- `gap_propagation`: type case exchange_m3s-nan_element: a gap is refused
+
+**Properties (CMP-6.5)**
+
+- units: homogeneous
+- scaling `none_generic`: inputs times 2^e (none) give outputs times 2^e (none)
+- limit `floor_and_limit`: zero and values at the floor are no sign; k_max changes are no oscillation, one more is
+
+**Reference cases (CMP-6.1)**
+
+None.
+
+**Oracles (CMP-6.2 to CMP-6.4)**
+
+None.
+
+**Tests by class (CMP §6):** generated ranges and types (CMP-6.5); properties (CMP-6.5); numerical traps (CMP-6.6).
+
+<a id="numerical_spike"></a>
+### Head held at a node for the hold time, and the spikes of SWMM above it
+
+`hydraulik.coupling.diagnostics.numerical_spike` · family `classification` · formula_version 1 · status **unreferenced** · mutation score not measured
+
+$$
+H_T = \max_t \min_{t - T \le s \le t} H(s), \quad \max H - H_T > \Delta H
+$$
+
+Plain text: `H_T = max_t min_{t - T <= s <= t} H(s); numerical_spike where max H - H_T > dH`
+
+**Sources**
+
+- Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes), README 7.1: the diagnostics of a coupled run and their thresholds, provisional until the author sets it (ADR-0021, C4) (author-provided)
+- Hydraulik ADR-0005: couple SFINCS and SWMM by exchanging volumes through the BMI, in a process of its own (2026-10-25), Consequences: a continuity error above 5 %, an oscillation (more than 20 sign changes of the exchange of a node) and a head spike above the head held for 10 s are notices (open) <https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0005-coupler.md>
+
+**Variables**
+
+| Variable | Symbol | Unit | Kind | Physical range | Applicability | Typical range |
+|---|---|---|---|---|---|---|
+| `times_s` | $t$ | s | real_array | [0.0, inf), test bound high 31622400.0 (a year of a leap year, longer than any coupled run) | unstated | [1.0, 3600.0]: Hydraulik's live corpus of model couple on SFINCS v2.4.1 (tests/reference_live/model/couple.json): the bowl of ADR-0005, one hour, the ends of the intervals, 1 to 3600 s |
+| `head_m` | $H$ | m | real_array | (-inf, inf), test bound low -11000.0 and high 9000.0 (beyond the Earth's surface: the Challenger Deep about -11000 m, Everest about 8849 m) | unstated | [-2.0, 2500.0]: Główny Urząd Statystyczny, Rocznik Statystyczny Rzeczypospolitej Polskiej, dział Terytorium, the extreme points of Poland: Rysy 2499 m, the depression at Raczki Elbląskie -1.8 m; a head lies near the ground of its node |
+
+**Constraints**
+
+| Constraint | Class | Condition | Source |
+|---|---|---|---|
+| `one_time_per_value` | precondition | a time for every value | Hydraulik's coupler, hydraulik.coupling.coupler, one value per exchange interval, at the end of each interval |
+| `increasing_times` | precondition | the times rise from value to value | Hydraulik's coupler, hydraulik.coupling.coupler, one value per exchange interval, at the end of each interval |
+
+**Constants**
+
+| Constant | Symbol | Value | Unit | Source |
+|---|---|---|---|---|
+| `hold` | $T$ | 10.0 | s | Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes), README 7.1: 5 s is too short (a spike lasts 5 to 10 s), 30 s cuts real short peaks by about 20 %, 10 s by 2 to 4 %; provisional until the author sets it (ADR-0021, C4) |
+| `spike_tolerance` | $\Delta H$ | 0.05 | m | Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes), README 7.1: the diagnostics of a coupled run and their thresholds, provisional until the author sets it (ADR-0021, C4) |
+
+**Outputs**
+
+| Output | Unit | Kind | Physical range | Boundary tolerance |
+|---|---|---|---|---|
+| `held_max_head_m` | m | real | (-inf, inf) | 4 ulp of the bound |
+| `flag` | - | choice | – | 4 ulp of the bound |
+
+**Conventions (CMP-2.3)**
+
+- the hold window is closed: [t - T, t]
+- a record shorter than T holds its minimum, the value held for all of it
+- the excess of the raw maximum over the held one must exceed dH, not equal it
+
+**Assumptions**
+
+None stated.
+
+**Validation:** none: README 7.1 of the feasibility test chose the hold against one measured peak (2 to 4 % lower at 10 s); the tolerance is the author's
+
+**Notices:** `unreferenced_formula`
+
+**Numerical traps (CMP-6.6)**
+
+- `class_limit`: limit spikes_and_plateaus: a plateau exactly T long
+- `gap_propagation`: type case head_m-nan_element: a gap is refused
+
+**Properties (CMP-6.5)**
+
+- units: homogeneous
+- scaling `heads`: inputs times 2^e (`head_m` e = 1.0) give outputs times 2^e (`held_max_head_m` e = 1.0)
+- limit `spikes_and_plateaus`: a one-second spike does not raise the held head and is flagged; a plateau as long as T is held; a record shorter than T holds its minimum
+
+**Reference cases (CMP-6.1)**
+
+None.
+
+**Oracles (CMP-6.2 to CMP-6.4)**
+
+None.
+
+**Tests by class (CMP §6):** generated ranges and types (CMP-6.5); properties (CMP-6.5); numerical traps (CMP-6.6).
+
+<a id="sustained_spill"></a>
+### Sustained spill of a node: a spell long and large enough, not a false spill of a head spike
+
+`hydraulik.coupling.diagnostics.sustained_spill` · family `classification` · formula_version 1 · status **unreferenced** · mutation score not measured
+
+$$
+\exists\ \text{spell}: \Delta t \ge T \wedge V \ge V_0
+$$
+
+Plain text: `spells: runs of intervals with q > q_0; sustained where a spell lasts at least T and holds at least V_0`
+
+**Sources**
+
+- Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes), README 7.1: false spills are 0.01 to 0.10 m3 in 1 to 2 s, the real one of the test 532 m3 in 17 min; the volume threshold is still to be fixed (author-provided)
+
+**Variables**
+
+| Variable | Symbol | Unit | Kind | Physical range | Applicability | Typical range |
+|---|---|---|---|---|---|---|
+| `times_s` | $t$ | s | real_array | [0.0, inf), test bound high 31622400.0 (a year of a leap year, longer than any coupled run) | unstated | [1.0, 3600.0]: Hydraulik's live corpus of model couple on SFINCS v2.4.1 (tests/reference_live/model/couple.json): the bowl of ADR-0005, one hour, the ends of the intervals, 1 to 3600 s |
+| `spill_m3s` | $q$ | m3/s | real_array | (-inf, inf), test bound low -1000.0 and high 1000.0 (a thousand m3/s through one node, beyond any manhole) | unstated | [0.0, 0.8]: Hydraulik's live corpus of model couple on SFINCS v2.4.1 (tests/reference_live/model/couple.json): the bowl of ADR-0005, one hour, SWMM's flooding comes back at up to 0.71 m3/s |
+
+**Constraints**
+
+| Constraint | Class | Condition | Source |
+|---|---|---|---|
+| `one_time_per_value` | precondition | a time for every value | Hydraulik's coupler, hydraulik.coupling.coupler, one value per exchange interval, at the end of each interval |
+| `increasing_times` | precondition | the times rise from value to value | Hydraulik's coupler, hydraulik.coupling.coupler, one value per exchange interval, at the end of each interval |
+
+**Constants**
+
+| Constant | Symbol | Value | Unit | Source |
+|---|---|---|---|---|
+| `spill_floor` | $q_0$ | 1e-09 | m3/s | Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes), README 7.1: the diagnostics of a coupled run and their thresholds, provisional until the author sets it (ADR-0021, C4) |
+| `min_spell` | $T$ | 10.0 | s | Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes), README 7.1: the hold time of the head, a spike lasts 5 to 10 s; provisional until the author sets it (ADR-0021, C4) |
+| `min_volume` | $V_0$ | 1.0 | m3 | Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes), README 7.1: false spills of 0.01 to 0.10 m3; the volume threshold is provisional, still to be fixed |
+| `lone_interval` | $\Delta t_1$ | 1.0 | s | Hydraulik's coupler, hydraulik.coupling.coupler, the shortest exchange interval, 1 s (--exchange-interval-s): the length given to the interval of a record of one value |
+
+**Outputs**
+
+| Output | Unit | Kind | Physical range | Boundary tolerance |
+|---|---|---|---|---|
+| `total_m3` | m3 | real | (-inf, inf) | 4 ulp of the bound |
+| `sustained_m3` | m3 | real | [0.0, inf) | 4 ulp of the bound |
+| `longest_s` | s | real | [0.0, inf) | 4 ulp of the bound |
+| `verdict` | - | choice | – | 4 ulp of the bound |
+
+**Conventions (CMP-2.3)**
+
+- the interval of a value is the time since the value before; the first takes the length of the second, or lone_interval when the record holds one value
+- a spell is a run of consecutive intervals with a spill above the floor q_0
+- the volume of an interval is its spill times its length; the sums are NumPy's pairwise sums
+
+**Assumptions**
+
+None stated.
+
+**Validation:** none: README 7.1 of the feasibility test set the thresholds against the false spills of EXTRAN and one real spill; provisional
+
+**Notices:** `unreferenced_formula`
+
+**Numerical traps (CMP-6.6)**
+
+- `class_limit`: limit spells: a spill exactly at the floor q_0
+- `gap_propagation`: type case spill_m3s-nan_element: a gap is refused
+
+**Properties (CMP-6.5)**
+
+- units: homogeneous
+- scaling `none_generic`: inputs times 2^e (none) give outputs times 2^e (none)
+- limit `spells`: a spill of 12 s is sustained, a false spill of 2 s is not, a long trickle below V_0 is not, a spill at the floor is none
+
+**Reference cases (CMP-6.1)**
+
+None.
+
+**Oracles (CMP-6.2 to CMP-6.4)**
+
+None.
+
+**Tests by class (CMP §6):** generated ranges and types (CMP-6.5); properties (CMP-6.5); numerical traps (CMP-6.6).
+
+<a id="balance_residual"></a>
+### Flag of the residual of a water balance: an error of a closed model, a gain of an open one
+
+`hydraulik.flags.balance_flag` · family `classification` · formula_version 1 · status **unreferenced** · mutation score not measured
+
+$$
+|r| > r_{max}\ \text{(closed)}, \quad r < -r_{max}\ \text{(open)}
+$$
+
+Plain text: `balance_residual where closed and |r| > r_max; balance_gain where open and r < -r_max; else none`
+
+**Sources**
+
+- Hydraulik ADR-0005: couple SFINCS and SWMM by exchanging volumes through the BMI, in a process of its own (2026-10-25), Decision, the worker: the parent books the water and flags a residual above 1 %; with outflow cells only a gain is an error (open) <https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0005-coupler.md>
+- Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes), README 7.1: the checks of a run and their thresholds, provisional until the author sets it (ADR-0021, C4) (author-provided)
+
+**Variables**
+
+| Variable | Symbol | Unit | Kind | Physical range | Applicability | Typical range |
+|---|---|---|---|---|---|---|
+| `residual_percent` | $r$ | % | real | (-inf, inf), test bound low -10000.0 and high 10000.0 (a residual a hundred times the water that entered) | unstated | [-20.0, 20.0]: Hydraulik ADR-0005: couple SFINCS and SWMM by exchanging volumes through the BMI, in a process of its own (2026-10-25), Evidence: -0.125 % of a right run, -12.1 % and +19.0 % with the wrong unit of qext |
+| `open_boundary` | $\text{open}$ | - | choice of no, yes | – | – | – |
+
+**Constants**
+
+| Constant | Symbol | Value | Unit | Source |
+|---|---|---|---|---|
+| `residual_limit` | $r_{max}$ | 1.0 | % | Hydraulik ADR-0005: couple SFINCS and SWMM by exchanging volumes through the BMI, in a process of its own (2026-10-25), Decision, the worker: a residual above 1 %; provisional until the author sets it (ADR-0021, C4) |
+
+**Outputs**
+
+| Output | Unit | Kind | Physical range | Boundary tolerance |
+|---|---|---|---|---|
+| `flag` | - | choice | – | 4 ulp of the bound |
+
+**Conventions (CMP-2.3)**
+
+- a run forced at its boundary (water-level cells, discharge points) exchanges water the map does not hold: its residual is no check and is not flagged
+- a SFINCS run without rain books no balance and is not flagged
+- the residual must exceed r_max, not equal it
+
+**Assumptions**
+
+None stated.
+
+**Validation:** none: a right coupled run closes within 0.3 % (ADR-0005, Evidence); the threshold is the author's
+
+**Notices:** `unreferenced_formula`
+
+**Numerical traps (CMP-6.6)**
+
+- `class_limit`: limit at_the_limits: residuals of exactly r_max and -r_max and the next floats beyond
+
+**Properties (CMP-6.5)**
+
+- units: homogeneous
+- scaling `no_dimensional_input`: inputs times 2^e (none) give outputs times 2^e (none)
+- limit `at_the_limits`: a residual of exactly r_max raises no flag, the next float beyond does; an open model is flagged only for a gain
+
+**Reference cases (CMP-6.1)**
+
+None.
+
+**Oracles (CMP-6.2 to CMP-6.4)**
+
+None.
+
+**Tests by class (CMP §6):** generated ranges and types (CMP-6.5); properties (CMP-6.5); numerical traps (CMP-6.6).
+
+<a id="rain_check"></a>
+### Flag of a SFINCS map whose rain differs from the precipitation file
+
+`hydraulik.flags.rain_flag` · family `classification` · formula_version 1 · status **unreferenced** · mutation score not measured
+
+$$
+\frac{|P - P_f|}{P_f} > d_{max}
+$$
+
+Plain text: `d = |P - P_f| / P_f; rain_mismatch where d > d_max`
+
+**Sources**
+
+- Hydraulik's reader of SFINCS results, hydraulik.engines.sfincs.results (ADR-0004), surface_balance: the rain of the map against the precipitation file, with the threshold of the balance (open)
+- Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes), README 7.1: the checks of a run and their thresholds, provisional until the author sets it (ADR-0021, C4) (author-provided)
+
+**Variables**
+
+| Variable | Symbol | Unit | Kind | Physical range | Applicability | Typical range |
+|---|---|---|---|---|---|---|
+| `rain_m3` | $P$ | m3 | real | [0.0, inf), test bound high 1000000000.0 (a billion m3, 100 mm on 10,000 km2) | unstated | [100.0, 1000.0]: Hydraulik ADR-0005: couple SFINCS and SWMM by exchanging volumes through the BMI, in a process of its own (2026-10-25), Evidence: the bowl, 60 mm of rain in 30 min on 20 x 20 cells of 5 m (600 m3), one hour |
+| `expected_rain_m3` | $P_f$ | m3 | real | (0.0, inf), test bound high 1000000000.0 (a billion m3, 100 mm on 10,000 km2) | unstated | [100.0, 1000.0]: Hydraulik ADR-0005: couple SFINCS and SWMM by exchanging volumes through the BMI, in a process of its own (2026-10-25), Evidence: the bowl, 60 mm of rain in 30 min on 20 x 20 cells of 5 m (600 m3), one hour |
+
+**Constraints**
+
+| Constraint | Class | Condition | Source |
+|---|---|---|---|
+| `finite_difference` | precondition | \|P - P_f\| / P_f is a finite float64 | IEEE 754 binary64, the float64 of NumPy: largest finite number 1.8e308, the quotient of the rain check |
+
+**Constants**
+
+| Constant | Symbol | Value | Unit | Source |
+|---|---|---|---|---|
+| `rain_tolerance` | $d_{max}$ | 0.01 | - | Hydraulik's reader of SFINCS results, hydraulik.engines.sfincs.results (ADR-0004), surface_balance: 1 % of the file's rain, the threshold of the balance; provisional until the author sets it (ADR-0021, C4) |
+
+**Outputs**
+
+| Output | Unit | Kind | Physical range | Boundary tolerance |
+|---|---|---|---|---|
+| `rain_difference` | - | real | [0.0, inf) | 4 ulp of the bound |
+| `flag` | - | choice | – | 4 ulp of the bound |
+
+**Conventions (CMP-2.3)**
+
+- checked only when the run had rain, its map holds the accumulated rain and the file's rain is known and above zero
+- the difference must exceed d_max of the file's rain, not equal it
+
+**Assumptions**
+
+None stated.
+
+**Validation:** none: SFINCS applies the rain of its file (cumprcp); a difference points at a wrong file or unit; the threshold is the author's
+
+**Notices:** `unreferenced_formula`
+
+**Numerical traps (CMP-6.6)**
+
+- `class_limit`: limit at_the_limit: a map rain of exactly (1 + d_max) P_f and the next float beyond
+
+**Properties (CMP-6.5)**
+
+- units: homogeneous
+- scaling `volumes`: inputs times 2^e (`rain_m3` e = 1.0, `expected_rain_m3` e = 1.0) give outputs times 2^e (none)
+- limit `at_the_limit`: a difference of exactly d_max raises no flag, more does
+
+**Reference cases (CMP-6.1)**
+
+None.
+
+**Oracles (CMP-6.2 to CMP-6.4)**
+
+None.
+
+**Tests by class (CMP §6):** generated ranges and types (CMP-6.5); properties (CMP-6.5); numerical traps (CMP-6.6).
+
+<a id="time_check"></a>
+### Flag of a SFINCS map whose last depth map is not at the end of the run
+
+`hydraulik.flags.time_flag` · family `classification` · formula_version 1 · status **unreferenced** · mutation score not measured
+
+$$
+|t_{map} - t_{end}| > o_{max}
+$$
+
+Plain text: `o = |t_map - t_end|; time_mismatch where o > o_max`
+
+**Sources**
+
+- Hydraulik's reader of SFINCS results, hydraulik.engines.sfincs.results (ADR-0004), surface_balance: the depth map stored at the end gives the water left on the surface; one taken earlier does not (open)
+- Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes), README 7.1: the checks of a run and their thresholds, provisional until the author sets it (ADR-0021, C4) (author-provided)
+
+**Variables**
+
+| Variable | Symbol | Unit | Kind | Physical range | Applicability | Typical range |
+|---|---|---|---|---|---|---|
+| `map_time_s` | $t_{map}$ | s | real | [0.0, inf), test bound high 31622400.0 (a year of a leap year, longer than any run) | unstated | [1800.0, 14400.0]: Hydraulik's model build (hydraulik.model.build), a run of a design rain of 15 to 180 min and the recession of 60 min of --recession-min |
+| `end_time_s` | $t_{end}$ | s | real | [0.0, inf), test bound high 31622400.0 (a year of a leap year, longer than any run) | unstated | [1800.0, 14400.0]: Hydraulik's model build (hydraulik.model.build), a run of a design rain of 15 to 180 min and the recession of 60 min of --recession-min |
+
+**Constants**
+
+| Constant | Symbol | Value | Unit | Source |
+|---|---|---|---|---|
+| `time_tolerance` | $o_{max}$ | 1.0 | s | Hydraulik's reader of SFINCS results, hydraulik.engines.sfincs.results (ADR-0004), surface_balance: 1 s; provisional until the author sets it (ADR-0021, C4) |
+
+**Outputs**
+
+| Output | Unit | Kind | Physical range | Boundary tolerance |
+|---|---|---|---|---|
+| `time_offset_s` | s | real | [0.0, inf) | 4 ulp of the bound |
+| `flag` | - | choice | – | 4 ulp of the bound |
+
+**Conventions (CMP-2.3)**
+
+- checked only when the map gives the end of the run
+- the distance must exceed o_max, not equal it
+
+**Assumptions**
+
+None stated.
+
+**Validation:** none: a run that ends between two output times keeps its last map earlier; the threshold is the author's
+
+**Notices:** `unreferenced_formula`
+
+**Numerical traps (CMP-6.6)**
+
+- `class_limit`: limit at_the_limit: a distance of exactly o_max and the next float beyond
+
+**Properties (CMP-6.5)**
+
+- units: homogeneous
+- scaling `times`: inputs times 2^e (`map_time_s` e = 1.0, `end_time_s` e = 1.0) give outputs times 2^e (`time_offset_s` e = 1.0)
+- limit `at_the_limit`: a map exactly o_max from the end raises no flag, the next float beyond does
+
+**Reference cases (CMP-6.1)**
+
+None.
+
+**Oracles (CMP-6.2 to CMP-6.4)**
+
+None.
+
+**Tests by class (CMP §6):** generated ranges and types (CMP-6.5); properties (CMP-6.5); numerical traps (CMP-6.6).
+
+<a id="continuity_check"></a>
+### Notice of a SWMM run whose flow-routing continuity error is too large
+
+`hydraulik.flags.continuity_flag` · family `classification` · formula_version 1 · status **unreferenced** · mutation score not measured
+
+$$
+|e| > e_{max}
+$$
+
+Plain text: `continuity_error where |e| > e_max`
+
+**Sources**
+
+- Hydraulik ADR-0005: couple SFINCS and SWMM by exchanging volumes through the BMI, in a process of its own (2026-10-25), Consequences: a continuity error above 5 % is a notice (open) <https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0005-coupler.md>
+- Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes), README 7.1: the checks of a run and their thresholds, provisional until the author sets it (ADR-0021, C4) (author-provided)
+
+**Variables**
+
+| Variable | Symbol | Unit | Kind | Physical range | Applicability | Typical range |
+|---|---|---|---|---|---|---|
+| `continuity_error_percent` | $e$ | % | real | (-inf, inf), test bound low -1000.0 and high 1000.0 (ten times all the water of the run) | unstated | [-3.0, 12.0]: Hydraulik's live corpus of model couple on SFINCS v2.4.1 (tests/reference_live/model/couple.json) and ADR-0005, -0.48 to 11.3 % in the live runs; -2.3 % with SLOT (ADR-0005, Evidence) |
+
+**Constants**
+
+| Constant | Symbol | Value | Unit | Source |
+|---|---|---|---|---|
+| `continuity_limit` | $e_{max}$ | 5.0 | % | Hydraulik ADR-0005: couple SFINCS and SWMM by exchanging volumes through the BMI, in a process of its own (2026-10-25), Consequences: above 5 %; provisional until the author sets it (ADR-0021, C4) |
+
+**Outputs**
+
+| Output | Unit | Kind | Physical range | Boundary tolerance |
+|---|---|---|---|---|
+| `flag` | - | choice | – | 4 ulp of the bound |
+
+**Conventions (CMP-2.3)**
+
+- the error of the flow routing, the last continuity error of SWMM's report
+- the error must exceed e_max, either sign, not equal it
+
+**Assumptions**
+
+None stated.
+
+**Validation:** none: SWMM reports the error of its own routing; the threshold is the author's
+
+**Notices:** `unreferenced_formula`
+
+**Numerical traps (CMP-6.6)**
+
+- `class_limit`: limit at_the_limit: errors of exactly e_max and -e_max and the next floats beyond
+
+**Properties (CMP-6.5)**
+
+- units: homogeneous
+- scaling `no_dimensional_input`: inputs times 2^e (none) give outputs times 2^e (none)
+- limit `at_the_limit`: an error of exactly e_max, either sign, gives no notice, the next float beyond does
+
+**Reference cases (CMP-6.1)**
+
+None.
+
+**Oracles (CMP-6.2 to CMP-6.4)**
+
+None.
+
+**Tests by class (CMP §6):** generated ranges and types (CMP-6.5); properties (CMP-6.5); numerical traps (CMP-6.6).
 
 ## Tier B
 

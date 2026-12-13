@@ -1,0 +1,107 @@
+schema = "nogat-formula-card/1"
+name = "balance_residual"
+title = "Flag of the residual of a water balance: an error of a closed model, a gain of an open one"
+function = "hydraulik.flags.balance_flag"
+family = "classification"
+formula_version = 1
+status = "unreferenced"
+equation = "balance_residual where closed and |r| > r_max; balance_gain where open and r < -r_max; else none"
+latex = "|r| > r_{max}\\ \\text{(closed)}, \\quad r < -r_{max}\\ \\text{(open)}"
+validation = "none: a right coupled run closes within 0.3 % (ADR-0005, Evidence); the threshold is the author's"
+conventions = ["a run forced at its boundary (water-level cells, discharge points) exchanges water the map does not hold: its residual is no check and is not flagged", "a SFINCS run without rain books no balance and is not flagged", "the residual must exceed r_max, not equal it"]
+assumptions = []
+notices = ["unreferenced_formula"]
+reference_cases = []
+constraints = []
+oracles = []
+tables = []
+
+[properties]
+units = "homogeneous"
+conservation = []
+symmetries = []
+
+[properties.monotonic]
+
+[[properties.scalings]]
+name = "no_dimensional_input"
+
+[properties.scalings.inputs]
+
+[properties.scalings.outputs]
+
+[properties.scalings.tolerance]
+reason = "a percent and a choice have no unit: a change of units changes no input; the generic check compares no choice"
+abs = 0.0
+
+[[properties.limits]]
+name = "at_the_limits"
+text = "a residual of exactly r_max raises no flag, the next float beyond does; an open model is flagged only for a gain"
+
+[[sources]]
+citation = "Hydraulik ADR-0005: couple SFINCS and SWMM by exchanging volumes through the BMI, in a process of its own (2026-10-25)"
+access = "open"
+locator = "Decision, the worker: the parent books the water and flags a residual above 1 %; with outflow cells only a gain is an error"
+url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0005-coupler.md"
+
+[[sources]]
+citation = "Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes)"
+access = "author-provided"
+locator = "README 7.1: the checks of a run and their thresholds, provisional until the author sets it (ADR-0021, C4)"
+
+[[variables]]
+name = "residual_percent"
+symbol = "r"
+unit = "%"
+kind = "real"
+description = "Residual of the balance: of the rain (a SFINCS run) or of the water that entered (a coupled run)."
+applicability = "unstated"
+
+[variables.physical]
+test_low = -10000.0
+test_high = 10000.0
+test_reason = "a residual a hundred times the water that entered"
+
+[variables.typical]
+low = -20.0
+low_inclusive = true
+high = 20.0
+high_inclusive = true
+
+[variables.typical.source]
+citation = "Hydraulik ADR-0005: couple SFINCS and SWMM by exchanging volumes through the BMI, in a process of its own (2026-10-25)"
+access = "open"
+locator = "Evidence: -0.125 % of a right run, -12.1 % and +19.0 % with the wrong unit of qext"
+url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0005-coupler.md"
+
+[[variables]]
+name = "open_boundary"
+symbol = "\\text{open}"
+unit = "-"
+kind = "choice"
+description = "yes when the model has outflow cells, so the residual is the water that left over them."
+choices = ["no", "yes"]
+
+[[constants]]
+name = "residual_limit"
+value = 1.0
+unit = "%"
+symbol = "r_{max}"
+
+[constants.source]
+citation = "Hydraulik ADR-0005: couple SFINCS and SWMM by exchanging volumes through the BMI, in a process of its own (2026-10-25)"
+access = "open"
+locator = "Decision, the worker: a residual above 1 %; provisional until the author sets it (ADR-0021, C4)"
+url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0005-coupler.md"
+
+[[outputs]]
+name = "flag"
+unit = "-"
+kind = "choice"
+description = "The flag the balance gets."
+choices = ["none", "balance_residual", "balance_gain"]
+
+[[traps]]
+name = "class_limit"
+description = "A value exactly at a limit of a published class or table."
+test = "limit at_the_limits: residuals of exactly r_max and -r_max and the next floats beyond"

@@ -23,7 +23,10 @@ Rules that hold for every command:
   `hydrolog.beta_hyetograph`). Every GeoTIFF Hydraulik writes carries the same record in
   its tag `formula_versions`. An input outside the
   range a formula's source covers is used, with the notice `outside_applicability`
-  naming the formula, the input, the range and the source.
+  naming the formula, the input, the range and the source. A result that depends on a
+  value the author has not yet confirmed (the land classes, the values of the cells,
+  the thresholds of the balance, the diagnostics and SWMM's continuity error) carries
+  the `info` notice `unreferenced_formula`, once per formula.
 - Human-readable text is Polish unless `--lang en` or `HYDRAULIK_LANG=en`; JSON is
   English always.
 - Times in every table are minutes elapsed since the start of the run

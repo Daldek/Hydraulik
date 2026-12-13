@@ -2,8 +2,9 @@
 
 The coupler exchanges volumes, so the interface adds no error: the surface side closes
 to the error of SFINCS alone and the network side to SWMM's own continuity error.
-:func:`coupled_balance` books every term so both can be told apart and a residual
-above the threshold is reported (spec of 2026-08-20, section 6).
+:func:`coupled_balance` books every term so both can be told apart, and the spec
+``balance_residual`` (:func:`hydraulik.flags.balance_flag`) flags a residual above its
+threshold.
 
 The terms, all in cubic metres: water enters the surface as ``rain`` and ``inflow`` and
 the network as ``network_inflow`` (a hydrograph that enters a node from outside the
@@ -25,15 +26,11 @@ from typing import Final
 from hydraulik.nogat_formulas import Constant, Source, TierBSpec
 
 __all__ = [
-    "BALANCE_WARNING_PERCENT",
     "TIER_B",
     "CoupledBalance",
     "coupled_balance",
     "lost_flooding_m3",
 ]
-
-BALANCE_WARNING_PERCENT: Final = 1.0
-"""Residual [percent of the water that entered] above which the balance is flagged."""
 
 
 @dataclass(frozen=True)
@@ -95,11 +92,6 @@ class CoupledBalance:
     lost_flooding_m3: float = 0.0
     network_inflow_m3: float = 0.0
 
-    @property
-    def flagged(self) -> bool:
-        """bool: True when the total error exceeds :data:`BALANCE_WARNING_PERCENT`."""
-        return abs(self.total_error_percent) > BALANCE_WARNING_PERCENT
-
 
 def coupled_balance(
     *,
@@ -155,8 +147,8 @@ def coupled_balance(
     ...     rain_m3=100.0, inflow_m3=0.0, surface_m3=60.0, network_m3=10.0,
     ...     outfall_net_m3=30.0, exchanged_m3=40.0,
     ... )
-    >>> balance.total_error_m3, balance.flagged
-    (0.0, False)
+    >>> balance.total_error_m3, balance.total_error_percent
+    (0.0, 0.0)
     >>> coupled_balance(
     ...     rain_m3=100.0, inflow_m3=0.0, surface_m3=50.0, network_m3=10.0,
     ...     outfall_net_m3=30.0, exchanged_m3=40.0, infiltration_m3=10.0,

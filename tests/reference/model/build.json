@@ -1,6 +1,6 @@
 {
   "command": "model build",
-  "computation_version": 2,
+  "computation_version": 3,
   "cases": [
     {
       "name": "own-rasters-curve-number",
@@ -656,12 +656,12 @@
             },
             {
               "path": "$CASE/model/hydraulik_manning.tif",
-              "content_sha256": "265664153069bfea06449d971d7688716c834317f4d8dc774498f496812e4000",
+              "content_sha256": "755f990eb75a827f12b50d4a693f9efe735f14227050af04eb077f77f3a55c58",
               "status": "written"
             },
             {
               "path": "$CASE/model/hydraulik_curve-number.tif",
-              "content_sha256": "38271a5d9d9b578fbd6f0ee38a7d359a6b8f5ba146160a28b08b39c6f1a1718e",
+              "content_sha256": "31491ea14c31137f378db076fb2b9620f05ee04034beb3879fd1a6f7b5319ebd",
               "status": "written"
             }
           ],
@@ -739,7 +739,71 @@
           },
           {
             "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "road_buffer",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "bdot10k_land_class",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "painting_subdivision",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "land_class_values",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "landcover_manning_n",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "landcover_curve_number",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "unclassified_land",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
             "code": "landcover_buildings"
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "building_raise",
+              "formula_version": 1
+            }
           },
           {
             "level": "info",
@@ -747,7 +811,7 @@
           }
         ]
       },
-      "sha256": "100b345562da3815f344c7008cacff5202e56153e5c96a6a786273ce640b39cd"
+      "sha256": "77adb0560322d1b256beabf184bce8c5fc9bc91a4e13bc05bc52edd60f7f1b15"
     },
     {
       "name": "landcover-classes-building-raise",
@@ -880,12 +944,12 @@
             },
             {
               "path": "$CASE/model/hydraulik_manning.tif",
-              "content_sha256": "4d9716fdb80eaceb5a7d8a9818c0857c1b8bd33acd20618aec17fe0b3f4d1c7d",
+              "content_sha256": "dd5b44882d99996ad08b495f3d1d2017102eb7a071d77122681f3f7f6e785628",
               "status": "written"
             },
             {
               "path": "$CASE/model/hydraulik_curve-number.tif",
-              "content_sha256": "121511969e2eab0d54b7d9410f092d3d3edd762511a36be246b6d837f88dedc9",
+              "content_sha256": "bce82b3d72decad97672324c68c0b5622c4c1232ffb44dc9ec0ab9b7ae981c57",
               "status": "written"
             }
           ],
@@ -965,7 +1029,71 @@
           },
           {
             "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "road_buffer",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "bdot10k_land_class",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "painting_subdivision",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "land_class_values",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "landcover_manning_n",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "landcover_curve_number",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "unclassified_land",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
             "code": "landcover_buildings"
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "building_raise",
+              "formula_version": 1
+            }
           },
           {
             "level": "info",
@@ -973,7 +1101,7 @@
           }
         ]
       },
-      "sha256": "7015c9eeed540ffee3b6250bc5a75c727fd861c0431a3d9270b90e805454c9cc"
+      "sha256": "1197e28dbf73dddd8ef9aa79d88b73fb0ad26f1dee41381fe90db77de9e32a54"
     },
     {
       "name": "landcover-without-soil",
@@ -1077,7 +1205,7 @@
             },
             {
               "path": "$CASE/model/hydraulik_manning.tif",
-              "content_sha256": "4ea42bc718435554be2b1b7b7f8f80c2f656457c164867c8eeaa1fc9c8042d14",
+              "content_sha256": "c229f20978eb6612a96f61a17963432cbcfe7ad5cbe7a1d33cbe9426acb202dc",
               "status": "written"
             }
           ],
@@ -1151,7 +1279,63 @@
           },
           {
             "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "road_buffer",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "bdot10k_land_class",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "painting_subdivision",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "land_class_values",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "landcover_manning_n",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "unclassified_land",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
             "code": "landcover_buildings"
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "building_raise",
+              "formula_version": 1
+            }
           },
           {
             "level": "info",
@@ -1163,7 +1347,7 @@
           }
         ]
       },
-      "sha256": "f002a4450a302f50198bd3a07fa194d0080a9bc7e5af3ab6c3d77aa557fb99ff"
+      "sha256": "2b5bb8142024f0ae239369f95082be3e00fe9ea5a21642caff2ac12a98285faf"
     },
     {
       "name": "rain-with-attribution",

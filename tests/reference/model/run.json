@@ -1,6 +1,6 @@
 {
   "command": "model run",
-  "computation_version": 1,
+  "computation_version": 2,
   "cases": [
     {
       "name": "check",
@@ -192,9 +192,34 @@
             }
           ]
         },
-        "notices": []
+        "notices": [
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "balance_residual",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "rain_check",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "time_check",
+              "formula_version": 1
+            }
+          }
+        ]
       },
-      "sha256": "cdf70a98174c89ca32720fb461c15207c61b97457749b4aad7cfb19d1226ef40"
+      "sha256": "fff02c895f8627b0a0694c22b01a1f95e19fa33e8c4d7f5e2189b07ed1945e38"
     },
     {
       "name": "missing-engine",

@@ -1,23 +1,22 @@
-"""Oscillation, held maxima and sustained spills of coupled runs."""
+"""Oscillation, held maxima and sustained spills of coupled runs, and their balance.
+
+The class limits and conventions of the diagnostics are the limits of their specs
+(``tests/unit/test_formulas_unreferenced.py``); this file holds what a limit does not
+say: the steady states of the window statistics, the held maximum of a long record,
+the totals of the spills and the balance with its threshold.
+"""
 
 import numpy as np
 import pytest
 
 from hydraulik.coupling.balance import coupled_balance
 from hydraulik.coupling.diagnostics import (
-    held_maximum,
-    is_numerical_spike,
-    sign_flips,
+    numerical_spike,
     sustained_spill,
     window_statistics,
 )
-
-
-def test_sign_flips_ignore_values_near_zero() -> None:
-    assert sign_flips([0.1, -0.1, 0.0, 0.2, 0.3, -0.2]) == 3
-    assert sign_flips([1e-9, -1e-9, 1e-9]) == 0
-    assert sign_flips([]) == 0
-    assert sign_flips([1.0]) == 0
+from hydraulik.exceptions import InvalidInputError
+from hydraulik.flags import balance_flag
 
 
 def test_window_statistics_of_a_steady_state_have_no_spread() -> None:
@@ -45,71 +44,35 @@ def test_window_statistics_refuse_an_empty_window() -> None:
         window_statistics([1, 2], [1.0, 2.0], end_s=100, length_s=10)
 
 
-def test_a_one_second_spike_does_not_raise_the_held_maximum() -> None:
-    t = np.arange(60, dtype=float)
-    head = np.full(60, 30.0)
-    head[20] = 31.4
-
-    assert held_maximum(t, head, hold_s=10.0) == 30.0
-    assert is_numerical_spike(head.max(), held_maximum(t, head, 10.0))
-
-
-def test_a_plateau_as_long_as_the_hold_time_is_kept() -> None:
-    t = np.arange(60, dtype=float)
-    head = np.full(60, 30.0)
-    head[20:35] = 31.0
-
-    assert held_maximum(t, head, hold_s=10.0) == 31.0
-    assert not is_numerical_spike(head.max(), held_maximum(t, head, 10.0))
-
-
 def test_held_maximum_does_not_depend_on_the_length_of_the_record() -> None:
     # A percentile would: README 7.1 (one measured peak, p99 = 0.054, 0.039, 0.005).
     peak = np.zeros(600)
     peak[100:130] = 0.053
-    short = held_maximum(np.arange(600.0), peak, 10.0)
-    long = held_maximum(
-        np.arange(21600.0), np.concatenate([peak, np.zeros(21000)]), 10.0
-    )
+    short = numerical_spike(np.arange(600.0), peak)
+    long = numerical_spike(np.arange(21600.0), np.concatenate([peak, np.zeros(21000)]))
 
-    assert short == long == pytest.approx(0.053)
-
-
-def test_held_maximum_of_a_record_shorter_than_the_hold_time_is_its_minimum() -> None:
-    assert held_maximum([0.0, 1.0, 2.0], [3.0, 1.0, 2.0], hold_s=10.0) == 1.0
+    assert short.held_max_head_m == long.held_max_head_m == pytest.approx(0.053)
+    assert short.flag == long.flag == "none"
 
 
-def test_held_maximum_refuses_an_empty_or_ragged_series() -> None:
-    with pytest.raises(ValueError):
-        held_maximum([], [], 10.0)
-    with pytest.raises(ValueError):
-        held_maximum([0.0, 1.0], [1.0], 10.0)
+def test_a_ragged_record_is_refused_with_the_reason() -> None:
+    with pytest.raises(InvalidInputError) as caught:
+        numerical_spike([0.0, 1.0], [1.0])
+
+    assert caught.value.details["reason"] == "precondition_failed"
+    assert caught.value.details["constraint"] == "one_time_per_value"
 
 
-def test_a_long_spill_is_sustained_and_a_short_one_is_not() -> None:
+def test_the_totals_of_the_spills_count_every_interval() -> None:
     t = list(range(1, 21))
 
     real = sustained_spill(t, [0.0] * 5 + [2.0] * 12 + [0.0] * 3)
     false = sustained_spill(t, [0.0] * 5 + [0.05] * 2 + [0.0] * 13)
 
     assert real.sustained and real.longest_s == 12.0
-    assert real.sustained_m3 == pytest.approx(24.0)
-    assert not false.sustained
+    assert not false.sustained and false.longest_s == 2.0
     assert false.total_m3 == pytest.approx(0.1)
     assert false.sustained_m3 == 0.0
-
-
-def test_a_long_trickle_below_the_volume_threshold_is_not_a_spill() -> None:
-    t = list(range(1, 31))
-
-    summary = sustained_spill(t, [0.001] * 30, min_duration_s=10, min_volume_m3=1.0)
-
-    assert summary.longest_s == 30.0
-    assert not summary.sustained
-
-
-def test_no_spill_in_an_empty_series() -> None:
-    assert not sustained_spill([], []).sustained
 
 
 def test_balance_closes_when_every_volume_is_booked() -> None:
@@ -125,7 +88,7 @@ def test_balance_closes_when_every_volume_is_booked() -> None:
     assert balance.total_error_m3 == 0.0
     assert balance.surface_side_error_m3 == 0.0
     assert balance.network_side_error_m3 == 0.0
-    assert not balance.flagged
+    assert balance_flag(balance.total_error_percent, "no").flag == "none"
 
 
 def test_balance_separates_the_surface_error_from_the_network_error() -> None:
@@ -142,7 +105,8 @@ def test_balance_separates_the_surface_error_from_the_network_error() -> None:
     assert balance.surface_side_error_m3 == pytest.approx(0.1)
     assert balance.network_side_error_m3 == pytest.approx(3.0)
     assert balance.total_error_m3 == pytest.approx(3.1)
-    assert balance.flagged
+    flagged = balance_flag(balance.total_error_percent, "no")
+    assert flagged.flag == "balance_residual"
 
 
 def test_balance_counts_backwater_and_pending_spill() -> None:

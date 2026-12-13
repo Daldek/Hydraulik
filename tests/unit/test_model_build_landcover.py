@@ -54,6 +54,17 @@ ALL_FILES = [
     "hydraulik_manning.tif",
     "hydraulik_curve-number.tif",
 ]
+LANDCOVER_FORMULAS = [
+    "bdot10k_land_class",
+    "painting_subdivision",
+    "land_class_values",
+    "landcover_manning_n",
+    "landcover_curve_number",
+    "unclassified_land",
+    "building_raise",
+]
+"""The formulas of the land cover whose notice unreferenced_formula a build with the
+fixture's land cover and soil carries, in order (the fixture has no road)."""
 
 
 def ground() -> Float:
@@ -249,7 +260,10 @@ def test_the_manning_and_curve_number_rasters_are_written_beside_the_model(
         assert manning.tags()["source"] == "bdot10k.gpkg"
         # the versions of the formulas of the operation (Nogat CMP-2.8)
         versions = json.loads(manning.tags()["formula_versions"])
-        assert versions == {RETENTION.name: RETENTION.formula_version}
+        assert versions == {
+            RETENTION.name: RETENTION.formula_version,
+            **dict.fromkeys(LANDCOVER_FORMULAS, 1),
+        }
         # north-up: the first row of the file is the northern row of the model
         np.testing.assert_allclose(
             np.flipud(manning.read(1)), expected_n(raised=False), rtol=1e-5
@@ -550,6 +564,15 @@ def test_the_command_line_takes_the_five_options_and_the_catalog_refuses_a_bad_g
     assert result["roughness"]["source"] == "landcover"
     assert result["landcover"]["buildings"]["raise_m"] == 3.0
     assert result["infiltration"]["hsg"]["cells"]["B"] == 16
+    # the author's values are unreferenced: one notice per formula (Nogat CMP-5.1)
+    unreferenced = [
+        n for n in envelope["notices"] if n["code"] == "unreferenced_formula"
+    ]
+    assert [n["details"]["formula"] for n in unreferenced] == LANDCOVER_FORMULAS
+    assert {n["level"] for n in unreferenced} == {"info"}
+    assert envelope["formula_versions"] == dict(
+        sorted({RETENTION.name: 1, **dict.fromkeys(LANDCOVER_FORMULAS, 1)}.items())
+    )
 
     code = main([*base, "--default-hsg", "E", "--json"])
 

@@ -152,8 +152,9 @@ def summarise(
     -------
     ResultsDocument
         The grid, the depth statistics, the balance and the stations; the notices
-        carry the flags of the balance, and ``boundary_forcing`` says why a run forced
-        at its boundary (``balance.forcing``) has no residual or gain flag.
+        carry the flags of the balance, ``boundary_forcing`` says why a run forced at
+        its boundary (``balance.forcing``) has no residual or gain flag, and
+        ``unreferenced_formula`` names each threshold of the balance that was applied.
     """
     from hydraulik.engines.sfincs.results import (  # numpy: only when results are read
         depth_statistics,
@@ -229,4 +230,5 @@ def summarise(
                 "no cell reached the wet/dry threshold: there is nothing to map",
             )
         )
+    document.notices.extend(balance.notices)
     return document

@@ -1,0 +1,93 @@
+schema = "nogat-formula-card/1"
+name = "bdot10k_land_class"
+title = "Land class of a BDOT10k feature from its layer and attribute value"
+function = "hydraulik.model.landcover.land_class_of"
+family = "classification"
+formula_version = 1
+status = "unreferenced"
+equation = "class = M(layer, value), M the mapping table mapping.csv"
+latex = "\\text{class} = M(\\text{layer}, \\text{value})"
+validation = "none: Hydraulik's reading of the BDOT10k classification (ADR-0007), checked against no land survey"
+conventions = ["attribute values compare in Unicode NFC, case-folded, runs of white space as one space", "a feature is painted by every row it matches, in the order of the file: a later row lies over an earlier one, the buildings last as a mask of roofs", "a value that no row of its layer names, where the layer has no * row, is not painted and is reported (landcover_unmapped)", "land that no feature covers is the class unclassified"]
+assumptions = []
+notices = ["unreferenced_formula"]
+reference_cases = []
+no_traps_reason = "a lookup of categorical keys: no numeric class limit and no series"
+constants = []
+traps = []
+oracles = []
+tables = []
+
+[properties]
+units = "homogeneous"
+conservation = []
+symmetries = []
+
+[properties.monotonic]
+
+[[properties.scalings]]
+name = "no_dimensional_input"
+
+[properties.scalings.inputs]
+
+[properties.scalings.outputs]
+
+[properties.scalings.tolerance]
+reason = "the inputs have no unit (classes, soil groups, a percent): a change of units changes no input"
+abs = 0.0
+
+[[properties.limits]]
+name = "every_row"
+text = "each row of the mapping gives its class"
+
+[[sources]]
+citation = "Hydraulik's mapping of BDOT10k to the land classes, src/hydraulik/_data/landcover/mapping.csv (ADR-0007)"
+access = "open"
+locator = "a row per layer, attribute value and class, painted in the order of the file; the author's own choice, provisional until he sets it (ADR-0021, C4)"
+url = "https://github.com/Daldek/Hydraulik/blob/develop/src/hydraulik/_data/landcover/mapping.csv"
+
+[[sources]]
+citation = "Hydraulik ADR-0007: paint BDOT10k classes on a fine grid and average them into each cell (2026-10-25)"
+access = "open"
+locator = "Context: the classification list of GUGiK is the reference; Decision: the rows are painted in order"
+url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0007-land-cover-classes.md"
+
+[[sources]]
+citation = "Hydraulik, docs/LAND_COVER.md: land cover to Manning n and curve number"
+access = "open"
+locator = "The mapping"
+url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/LAND_COVER.md"
+
+[[variables]]
+name = "layer"
+symbol = "\\text{layer}"
+unit = "-"
+kind = "choice"
+description = "The layer of the BDOT10k GeoPackage."
+choices = ["OT_PTWP_A", "OT_PTLZ_A", "OT_PTRK_A", "OT_PTTR_A", "OT_PTUT_A", "OT_PTGN_A", "OT_PTSO_A", "OT_PTWZ_A", "OT_PTZB_A", "OT_PTNZ_A", "OT_PTKM_A", "OT_PTPL_A", "OT_SKJZ_L", "OT_BUBD_A"]
+
+[[variables]]
+name = "value"
+symbol = "\\text{value}"
+unit = "-"
+kind = "choice"
+description = "The value of the layer's attribute in the mapping: any for a layer whose features are all one class, * for every value the other rows of the layer do not name."
+choices = ["any", "roślinność trawiasta", "uprawa na gruntach ornych", "pozostała zabudowa", "jednorodzinna", "wielorodzinna", "handlowo-usługowa", "przemysłowo-składowa", "grunt naturalny", "żwir", "tłuczeń", "*"]
+
+[[constraints]]
+name = "row_in_mapping"
+class = "precondition"
+text = "the mapping has a row of the layer and the value"
+
+[constraints.source]
+citation = "Hydraulik's mapping of BDOT10k to the land classes, src/hydraulik/_data/landcover/mapping.csv (ADR-0007)"
+access = "open"
+locator = "a row per layer, attribute value and class, painted in the order of the file; the author's own choice, provisional until he sets it (ADR-0021, C4)"
+url = "https://github.com/Daldek/Hydraulik/blob/develop/src/hydraulik/_data/landcover/mapping.csv"
+
+[[outputs]]
+name = "land_class"
+unit = "-"
+kind = "choice"
+description = "The class of the table."
+choices = ["water", "forest", "shrub", "grass", "arable", "permanent_crops", "barren", "built_up_low", "built_up_dense", "commercial", "industrial", "road_paved", "road_gravel", "road_dirt", "building", "unclassified"]

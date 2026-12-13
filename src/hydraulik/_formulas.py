@@ -18,10 +18,13 @@ notices as Hydraulik's: ``outside_applicability`` (CMP-3.3) and, for a formula w
 status ``unreferenced``, ``unreferenced_formula`` (CMP-5.1), each a notice of the
 envelope (``level``, ``code``, ``message``) with the standard's ``details``. A formula
 returns them in the ``notices`` of its result, and its caller passes them on to the
-document of the command, so they reach the envelope. :func:`checked_outputs` runs
-``check_outputs`` (:class:`~hydraulik.exceptions.CalculationError`, code
-``calculation_error``, for a result a formula must not return, CMP-3.4) and records the
-spec's ``formula_version`` (:mod:`hydraulik._formula_versions`, CMP-2.8).
+document of the command, so they reach the envelope; a formula that one run
+evaluates many times (per tile of the land cover, per node of a network) gives the
+command one notice per formula, code and subject (:func:`merged_notices`).
+:func:`checked_outputs` runs ``check_outputs``
+(:class:`~hydraulik.exceptions.CalculationError`, code ``calculation_error``, for a
+result a formula must not return, CMP-3.4) and records the spec's
+``formula_version`` (:mod:`hydraulik._formula_versions`, CMP-2.8).
 
 The formula modules are :data:`FORMULA_MODULES`: each lists its specs in ``SPECS``
 and its Tier B formulas in ``TIER_B`` (CMP-2.2); :data:`DELEGATED` lists the
@@ -35,7 +38,7 @@ the options of the commands and ``import hydraulik`` never import them.
 from __future__ import annotations
 
 import importlib
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from typing import Any, Final, cast
 
 from hydraulik._formula_versions import record
@@ -57,6 +60,7 @@ __all__ = [
     "FormulaErrors",
     "checked_inputs",
     "checked_outputs",
+    "merged_notices",
     "notice_of",
     "specs",
     "tier_b",
@@ -83,6 +87,9 @@ FORMULA_MODULES: Final[tuple[str, ...]] = (
     "hydraulik.engines.dflowfm.domain",
     "hydraulik.engines.dflowfm.mesh",
     "hydraulik.engines.dflowfm.results",
+    "hydraulik.model.landcover",
+    "hydraulik.coupling.diagnostics",
+    "hydraulik.flags",
 )
 """The modules that declare formulas, in the order of ``docs/FORMULAS.md``."""
 
@@ -327,3 +334,38 @@ def tier_b() -> tuple[TierBSpec, ...]:
         module = importlib.import_module(name)
         found += cast("tuple[TierBSpec, ...]", getattr(module, "TIER_B", ()))
     return tuple(found)
+
+
+def merged_notices(notices: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """Return one notice per formula, code and subject of many evaluations (CMP-5.1).
+
+    A formula that one run evaluates many times gives the same notice each time; the
+    command's result carries it once (``unreferenced_formula`` on every result,
+    CMP-5.1).
+
+    Parameters
+    ----------
+    notices : iterable of mapping
+        The notices of the evaluations, in their order.
+
+    Returns
+    -------
+    list of dict
+        The first notice of each formula (``details.formula``), code and subject
+        (``details.variable`` or ``details.constraint``), in the order first seen; a
+        notice without a formula is kept as it is.
+    """
+    found: list[dict[str, Any]] = []
+    seen: set[tuple[str, str, str]] = set()
+    for item in notices:
+        details = item.get("details") or {}
+        formula = details.get("formula")
+        if formula is None:
+            found.append(dict(item))
+            continue
+        subject = details.get("variable") or details.get("constraint") or ""
+        key = (str(formula), str(item["code"]), str(subject))
+        if key not in seen:
+            seen.add(key)
+            found.append(dict(item))
+    return found

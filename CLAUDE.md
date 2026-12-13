@@ -101,6 +101,8 @@ src/hydraulik/
   data/formulas.py                         Tier B of the rain, hydrographs and PMAXTP
   terrain/, model/                         DEM and land cover to model files
   model/scs.py                             SCS retention and curve number (specs)
+  model/landcover.py                       land cover to n and CN (unreferenced specs)
+  flags.py                                 thresholds that flag a result (unreferenced)
   schemas/                                 JSON Schemas of the result documents
 tests/{unit,integration,contract,fixtures}
 tests/reference/, tests/reference_live/   the reference corpus: cases, inputs (CMP-2.9)
@@ -145,11 +147,10 @@ libraries, all optional.
   (`cli/messages.py`); other messages stay English.
 - AGI-8.2: `commands guide --inject` rewrites the named file in place (temporary
   file and `os.replace` in its directory); it is not a DEV §19 write.
-- CMP §1 to §9 (`computes: true`): the reference corpus (CMP-2.9) and the Tier A specs
-  exist; until step C3b of `docs/plans/2026-12-13-hydraulik-0.2.0.md` there are no
-  specs with status `unreferenced` (class tables, per-cell values, thresholds; CMP-5.1);
-  until C4, CMP-2.4 and CMP-2.5 do not hold for the class tables, the thresholds and the
-  1 cm branch of the exchange law.
+- CMP §1 to §9 (`computes: true`): until step C4 of
+  `docs/plans/2026-12-13-hydraulik-0.2.0.md`, CMP-2.4 and CMP-2.5 do not hold for the
+  class tables, the per-cell values, the thresholds and the 1 cm branch of the exchange
+  law, whose specs are `unreferenced` until the author sets their values.
 - DEV-19.21: the engine files keep the engines' names (`sfincs.inp` and the files it
   names, `sfincs_map.nc`, `sfincs_his.nc`, `sfincs.log`, `network.inp`, `network.rpt`),
   not `hydraulik_<content>_…`; the exception is asked for in

@@ -48,9 +48,6 @@ OUTPUT_NAMES: Final = (INP_NAME, REPORT_NAME)
 DEFAULT_RECESSION_MIN: Final = 10.0
 """Minutes the run of a network table lasts after the inflow ends."""
 
-CONTINUITY_WARNING_PERCENT: Final = 5.0
-"""A flow-routing continuity error above this [percent] is a warning."""
-
 Surcharge = Literal["EXTRAN", "SLOT"]
 
 
@@ -179,17 +176,20 @@ def _prepare(
     )
 
 
-def _notices(job: _Job, summary: SwmmSummary) -> list[dict[str, str]]:
-    found: list[dict[str, str]] = []
+def _notices(job: _Job, summary: SwmmSummary) -> list[dict[str, Any]]:
+    from hydraulik.flags import CONTINUITY, continuity_flag
+
+    found: list[dict[str, Any]] = []
     error = summary.continuity_error_percent
-    if abs(error) > CONTINUITY_WARNING_PERCENT:
+    continuity = continuity_flag(error)
+    if continuity.flag == "continuity_error":
         found.append(
             notice(
                 "warning",
                 "continuity_error",
                 f"SWMM's flow routing continuity error is {error:.2f} %, above "
-                f"{CONTINUITY_WARNING_PERCENT:g} %: read {REPORT_NAME} before using "
-                "the result",
+                f"{CONTINUITY.constant('continuity_limit'):g} %: read {REPORT_NAME} "
+                "before using the result",
             )
         )
     flooded = [node for node in summary.nodes if node.flooded]
@@ -214,6 +214,7 @@ def _notices(job: _Job, summary: SwmmSummary) -> list[dict[str, str]]:
                 f"{summary.duration_s:g} s: the rest of it did not enter the network",
             )
         )
+    found.extend(continuity.notices)  # unreferenced_formula of continuity_check
     return found
 
 
