@@ -61,6 +61,17 @@ follows [Semantic Versioning](https://semver.org/).
   from `[hydraulik]` of `nogat.toml`, which is now refused as an unknown setting
   (`validation_error`, reason `unknown_setting`), and unset `HYDRAULIK_SFINCS_IMAGE`,
   which is no longer read.
+- **Breaking:** Hydraulik's own files carry its name (Nogat DEV-19.21): `model couple`
+  writes the exchange of every node as `hydraulik_coupling.csv` instead of `coupling.csv`,
+  and `model build` writes its check rasters as `hydraulik_manning.tif` and
+  `hydraulik_curve-number.tif` instead of `manning.tif` and `curve_number.tif`
+  ([ADR-0008](decisions/0008-land-cover-options-of-model-build.md), erratum 1). The engine files (`sfincs.inp` and the files it names,
+  `sfincs_map.nc`, `sfincs_his.nc`, `sfincs.log`, `network.inp`, `network.rpt`) keep
+  their names. The writer deletes nothing, so a file of an earlier version stays in a
+  reused output directory; the new `info` notice `old_file_name` names it with its new
+  name. Migration: read `hydraulik_coupling.csv`, `hydraulik_manning.tif` and
+  `hydraulik_curve-number.tif`; an old file in a reused directory is stale, the notice
+  names it, and you may delete it.
 - The catalog texts of `model build` are shorter: the description says what the command
   does, when to use it and its limits, and points to `docs/USAGE.md` §5 and
   `docs/LAND_COVER.md`; each option is one sentence with its unit; the rules keep what no

@@ -66,8 +66,9 @@ a Python string that holds backslashes.
 4. **`model build`, step two: wire the land cover in**: done ([ADR-0008](decisions/0008-land-cover-options-of-model-build.md)). The options
    `landcover`, `hsg`, `default_hsg`, `classes` and `building_raise_m` are in
    `BuildOptions`, the catalog (English and Polish texts, rules, an example), the schema
-   (`landcover` key, `infiltration.hsg`) and the README; `manning.tif` and
-   `curve_number.tif` are written beside the model. Checked by hand on the real data of
+   (`landcover` key, `infiltration.hsg`) and the README; `hydraulik_manning.tif` and
+   `hydraulik_curve-number.tif` (named so since 0.2.0, ADR-0008 erratum 1) are written
+   beside the model. Checked by hand on the real data of
    the proof of concept (read only: `~/hydraulik-work/poznan_rataje_poc/data`, a 1 km
    square of Poznan at 10 m, group C, 40 mm in 2 h: 1.7 s to build, infiltration 66 %
    of the rain, balance residual -0.003 %; group D, 100 mm in 1 h, buildings raised by

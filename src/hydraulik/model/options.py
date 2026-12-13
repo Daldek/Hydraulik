@@ -20,6 +20,7 @@ __all__ = [
     "DEFAULT_RECESSION_MIN",
     "DEFAULT_START",
     "MANNING_RASTER",
+    "OLD_RASTER_NAMES",
     "BuildOptions",
 ]
 
@@ -32,12 +33,18 @@ DEFAULT_RECESSION_MIN: Final = 60.0
 DEFAULT_START: Final = datetime(2000, 1, 1, tzinfo=UTC)
 """The start of a model that has neither a time-series boundary nor ``start``."""
 
-MANNING_RASTER: Final = "manning.tif"
+MANNING_RASTER: Final = "hydraulik_manning.tif"
 """The Manning ``n`` of the land cover as a GeoTIFF beside the model (a check, SFINCS
 does not read it)."""
 
-CURVE_NUMBER_RASTER: Final = "curve_number.tif"
+CURVE_NUMBER_RASTER: Final = "hydraulik_curve-number.tif"
 """The curve number of the land cover and the soil as a GeoTIFF beside the model."""
+
+OLD_RASTER_NAMES: Final = {
+    "manning.tif": MANNING_RASTER,
+    "curve_number.tif": CURVE_NUMBER_RASTER,
+}
+"""The names of the two rasters before 0.2.0, each with its name now (DEV-19.21)."""
 
 
 @dataclass(frozen=True)

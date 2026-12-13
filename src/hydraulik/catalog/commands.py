@@ -738,8 +738,9 @@ _MODEL_BUILD = CommandSpec(
             examples=("./data/landcover/1465.gpkg",),
             description=(
                 "BDOT10k GeoPackage of `terrain download` whose classes give Manning "
-                "n and, with a soil group, the curve number (checked in manning.tif "
-                "and curve_number.tif); not with --manning or --manning-raster."
+                "n and, with a soil group, the curve number (checked in "
+                "hydraulik_manning.tif and hydraulik_curve-number.tif); not with "
+                "--manning or --manning-raster."
             ),
         ),
         OptionSpec(
@@ -1208,8 +1209,8 @@ _MODEL_COUPLE = CommandSpec(
             examples=("./coupled",),
             description=(
                 "Directory for sfincs_map.nc, sfincs_his.nc (with stations), "
-                "sfincs.log, network.inp, network.rpt and coupling.csv (plain files, "
-                "created if missing)."
+                "sfincs.log, network.inp, network.rpt and hydraulik_coupling.csv "
+                "(plain files, created if missing)."
             ),
         ),
         OptionSpec(

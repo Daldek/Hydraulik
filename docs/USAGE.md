@@ -162,8 +162,10 @@ hydraulik model build --dem ./data/elevation/nmt.tif --dx-m 5 --rain ./rain.csv 
   that are half or more under roofs. A regular grid has no building footprints, so for an
   urban model raise them (3 m is what the checks of this project used); a notice says
   when the option is 0.
-- `manning.tif` and `curve_number.tif` are written beside the model, and the `landcover`
-  part of the result lists the area of every class: look at both before you run.
+- `hydraulik_manning.tif` and `hydraulik_curve-number.tif` are written beside the model,
+  and the `landcover` part of the result lists the area of every class: look at both
+  before you run. A `manning.tif` or `curve_number.tif` that a version before 0.2.0 left
+  in the directory stays there, and the notice `old_file_name` names it.
 
 With a water level, a tide or river discharges from step 4 (and with a rain, or without
 one):
@@ -285,9 +287,10 @@ How to read the result (`hydraulik-couple/1`):
 - Notices to act on: `exchange_oscillation` (more than 20 sign changes of one node's
   exchange: shorten `--exchange-interval-s`), `numerical_spike`, `nodes_outside_domain`,
   `flooding_lost` and `continuity_error`.
-- `coupling.csv` in the output directory is the exchange of every node and interval, and
-  `sfincs_map.nc` is read with `results read --run ./coupled` as for a run without the
-  network.
+- `hydraulik_coupling.csv` in the output directory is the exchange of every node and
+  interval (a `coupling.csv` of a version before 0.2.0 stays, named by the notice
+  `old_file_name`), and `sfincs_map.nc` is read with `results read --run ./coupled` as
+  for a run without the network.
 
 The coupled run happens in a process of its own, because SFINCS keeps its state in global
 variables. Most options (`--mode`, `--relaxation`, the weir and orifice coefficients of a

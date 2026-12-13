@@ -162,7 +162,7 @@ class Worker:
         write_his(directory / "sfincs_his.nc", names=("centre",), x=(55.0,), y=(55.0,))
         (directory / "sfincs.log").write_text("log\n", encoding="utf-8")
         (directory / "network.rpt").write_text("report\n", encoding="utf-8")
-        (directory / "coupling.csv").write_text("time_s\n", encoding="utf-8")
+        (directory / "hydraulik_coupling.csv").write_text("time_s\n", encoding="utf-8")
         return self.summary
 
 
@@ -212,7 +212,7 @@ def test_a_coupled_run_publishes_its_files_and_books_the_water(
     document = couple(model, network, out)
 
     assert names(out) == [
-        "coupling.csv",
+        "hydraulik_coupling.csv",
         "network.inp",
         "network.rpt",
         "sfincs.log",
@@ -238,6 +238,24 @@ def test_a_coupled_run_publishes_its_files_and_books_the_water(
     assert "coupling-job.json" in seen["files"] and "sfincs.precip" in seen["files"]
     assert seen["inp"]["dtmax"] == "1.0"  # kept at most the exchange interval
     assert seen["timeout_s"] == 7200.0 and seen["threads"] is None
+
+
+def test_a_coupling_csv_of_an_earlier_version_stays_and_a_notice_names_it(
+    tmp_path: Path, model: Path, network: Path, worker: Worker
+) -> None:
+    out = tmp_path / "coupled"
+    out.mkdir()
+    (out / "coupling.csv").write_text("old\n", encoding="utf-8")
+
+    document = couple(model, network, out)
+
+    assert (out / "coupling.csv").read_text(encoding="utf-8") == "old\n"
+    assert (out / "hydraulik_coupling.csv").read_text(encoding="utf-8") == "time_s\n"
+    assert "coupling.csv" not in [Path(f["path"]).name for f in document.files]
+    [old] = [n for n in document.notices if n["code"] == "old_file_name"]
+    assert old["level"] == "info"
+    assert "coupling.csv in" in old["message"]
+    assert "hydraulik_coupling.csv" in old["message"]
 
 
 def test_the_model_and_the_inflow_hand_their_attribution_on_to_the_run(
@@ -665,7 +683,7 @@ def test_check_plans_the_run_and_names_what_is_missing(
         "sfincs.log",
         "network.inp",
         "network.rpt",
-        "coupling.csv",
+        "hydraulik_coupling.csv",
     ]
     assert not out.exists()
     status = EngineStatus("sfincs-library", True, "setting", LIBRARY, None, "fake")
