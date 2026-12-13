@@ -25,7 +25,7 @@ dynamic. The release branch, with the two default changes of 2026-12-12, was mer
 | Commands `engines check`, `model run`, `results read`, `results export` | done | live tests pass on SFINCS v2.4.1 and `main` (`-m live` with `HYDRAULIK_SFINCS_EXE`) |
 | Command `swmm run` (`operations/swmm.py`) | done | network table or the user's INP, inflow hydrograph; tests on the real SWMM, run through the CLI |
 | Command `rainfall build` (`operations/rainfall.py`, `data/rainfall.py`) | done | Hydrolog shapes, PMAXTP from a document or Obserwator, Hydrolog document; only the network call is faked in tests |
-| Command `terrain download` (`data/kartograf.py`, `operations/terrain.py`) | done | [ADR-0006](decisions/0006-kartograf-adapter.md); written against the data-output convention, tested with a fake Kartograf; refuses a Kartograf whose `output_dir` is a store root; Kartograf writes plain files since 0.8.0, and on 2026-12-13 `engines check` accepted Kartograf 0.12.0 and `--check` planned the three products on it; the live download (`test_terrain_live.py`) has not run |
+| Command `terrain download` (`data/kartograf.py`, `operations/terrain.py`) | done | [ADR-0006](decisions/0006-kartograf-adapter.md); written against the data-output convention, tested with a fake Kartograf; refuses a Kartograf whose `output_dir` is a store root; Kartograf writes plain files since 0.8.0; on 2026-12-13 the live download (`test_terrain_live.py`) passed on Kartograf 0.12.0, and a model of its three products carries G and SG (Next 3) |
 | Command `model build`, step one: your own rasters (`terrain/`, `model/`, `operations/build.py`) | done | elevation, Manning, curve number or retention, rain, outlet, stations; live test on SFINCS v2.4.1 and `main` |
 | `model build`, step two: land cover (BDOT10k) and soil (HSG) to Manning `n` and the curve number | done | `--landcover`, `--hsg`, `--default-hsg`, `--classes`, `--building-raise-m` (`model/{options,build,classes,landcover}.py`, `operations/build.py`, `_data/landcover/`, [`docs/LAND_COVER.md`](LAND_COVER.md), [ADR-0007](decisions/0007-land-cover-classes.md), [ADR-0008](decisions/0008-land-cover-options-of-model-build.md)); tested on synthetic GeoPackages with hand-computed values; by hand on the real BDOT10k and NMT of Poznan, a square kilometre at 10 m, on SFINCS v2.4.1; the class values need the author's review |
 | End-to-end chain test (`tests/integration/test_terrain_to_model.py`) | done | a fake Kartograf delivers a real GeoTIFF, GeoPackage and soil raster; then the real commands `terrain download`, `rainfall build`, `model build` (land cover, soil groups, stations), `model run`, `results export`; the build is in the gate, the run is `live`; on SFINCS v2.4.1 and `main` the infiltration of each half of the catchment is the SCS equation of its curve number (51.4 and 6.0 mm of 100 mm; 286.9 m3 in all, 286.9 expected) and the balance closes (0.002 %) |
@@ -34,12 +34,13 @@ dynamic. The release branch, with the two default changes of 2026-12-12, was mer
 | Producer pins of the `rainfall` extra | done | [ADR-0011](decisions/0011-producer-commit-pins.md#errata) erratum 4 (2026-12-10): the release tags Hydrolog `v0.14.0` and Obserwator `v3.9.4` in `[tool.uv.sources]` (REL-5.1), ranges `hydrolog>=0.14.0,<0.15` and `obserwator>=3.9.4,<4`; Hydrolog's names since 0.12.0 (`BlockHyetograph`, `TriangularHyetograph`, `BetaHyetograph`, `EulerIIHyetograph`, `precip hyetograph`) and Hydraulik's own `--hyetograph-type`, `--hyetograph`; `euler_ii` from the PMAXTP curve; the Hydrolog fixtures recorded again from v0.14.0 |
 | [`docs/USAGE.md`](USAGE.md), the README links, the last review | done | the task guide with offline examples run by `tests/contract/test_docs_examples.py`; README links absolute; no `TODO`, stub or alias left; three definitions without a caller removed; the agent surfaces are English whatever `LANG` is; `--inp` run live on both SFINCS builds; gate on a clean clone |
 | Field run on a real catchment (Kamiennik, 37.22 km2, 2026-11-01/02) | done | Next 9: runs 1 to 3 done; run 3 (24 h, p = 1 %) is in Hydrograf production as `sfincs-kamiennik-24h-p1` (the 12 h result removed); compared with Hydrolog and ISOK MZP; eight findings for `model build`, `model run`, `results` and `rainfall build`, none fixed in the code yet |
-| Provider attribution (`attribution.py`, every command that writes provider data) | done, G and SG open | [ADR-0012](decisions/0012-provider-attribution.md), Nogat DEV §20 / ECO-060 (2026-11-13), amended by ECO-065: a PMAXTP rain carries PS, PP, the monograph and the terms line RK („Regulamin danych PMAXTP: …”) in the result fields `attribution` and `terms_notice`, the trailing CSV columns, `ATTRIBUTION.txt` of the model, run and network-run directories and the GeoTIFF tags; Hydrolog and Obserwator documents and inflow tables pass their lines on, read without the retired H and N and with the old „Regulamin: …” lines in their new form. Open: `model build` drops the GUGiK line G and the SoilGrids line SG of its terrain, land-cover and soil inputs (Next 10). Not in this repository: the Kamiennik run 3 already in Hydrograf production (`sfincs-kamiennik-24h-p1`) was made before this and carries no attribution; Hydrograf shows it |
+| Provider attribution (`attribution.py`, every command that writes provider data) | done | [ADR-0012](decisions/0012-provider-attribution.md), Nogat DEV §20 / ECO-060 (2026-11-13), amended by ECO-065: a PMAXTP rain carries PS, PP, the monograph and the terms line RK („Regulamin danych PMAXTP: …”) in the result fields `attribution` and `terms_notice`, the trailing CSV columns, `ATTRIBUTION.txt` of the model, run and network-run directories and the GeoTIFF tags; Hydrolog and Obserwator documents and inflow tables pass their lines on, read without the retired H and N and with the old „Regulamin: …” lines in their new form. Amended by ECO-068 on 2026-12-13 (plan 0.2.0, S3; Next 10): the whole table of DEV §20 of standard 1.9 in `_data/provider_lines.json`, one line for the products, years and days of a row (one G for „NMT, BDOT10k”); `model build` reads the `ATTRIBUTION.txt` beside each input and the GeoTIFF tags, so its models carry the G and SG of `terrain download`, which reports Kartograf's lines. Not in this repository: the Kamiennik run 3 already in Hydrograf production (`sfincs-kamiennik-24h-p1`) was made before this and carries no attribution; Hydrograf shows it |
 | Koga H0 (Nogat plan `2026-12-09-koga`): `hydraulik-boundary/1`, its adapters, SFINCS `bnd`/`bzs`/`bca`/`src`/`dis`, the D-Flow FM engine | done, SFINCS boundaries not run | branch `feat/boundary-dflowfm`, merged into `develop` on 2026-12-10, released in 0.1.0. [ADR-0013](decisions/0013-hydraulik-boundary-contract.md) to [ADR-0016](decisions/0016-dflowfm-model-files.md), [`docs/BOUNDARY.md`](BOUNDARY.md). The contract with its adapters and `hydraulik.testing`; `boundary build` and `boundary read`; `model build --boundary`, `--water-level-edge`, `--datum-name`, `--datum-epoch`, `--start`, `--stop` with `--rain` optional, the forced balance in `results read` and `model couple`; D-Flow FM in `engines check` with the recipe in the package; `hydraulik.engines.dflowfm` (`write_model`, `run_model`, `read_results`) in the extra `dflowfm`; one boundary file builds both toy models (`tests/integration/test_boundary_toy_models.py`). The recipe built the D-Flow FM image and `test_dflowfm_live.py` passes on it (2026-12-11); no SFINCS on this machine, so `test_boundary_sfincs_live.py` has never run (Open questions) |
 | D-Flow FM mesh of a domain with islands and refinement zones (`engines/dflowfm/{domain,mesh}.py`) | done | [ADR-0017](decisions/0017-dflowfm-mesh-holes-and-zones.md), for variant B of the Szczecin Lagoon trial (2026-12-11); branch `feature/dflowfm-mesh-holes`, merged into `develop` with the author's approval. `DflowfmInputs.holes` and `refinement_zones` (`RefinementZone`), `read_domain` and `read_refinement_zones`; faces stay when their centre lies in the water; `MeshSummary.closed_loops` and `detached_faces`. Unit tests on synthetic lakes; `tests/integration/test_dflowfm_live.py` runs a slanted bay with an island and a refined channel on DIMRset_2027.01 (D-Flow FM opened 38 cells of the sea line, `write_model` counted 40 edges) |
 | D-Flow FM gaps found by the Szczecin Lagoon trials ([ADR-0018](decisions/0018-dflowfm-models-after-the-lagoon-trials.md)) | done | branch `feature/dflowfm-model-gaps` (night work of 2026-12-11, merged into `develop` with the author's approval). Closed loops come back as the faces they enclose and a mesh above cos phi 0.5 is refused (`mesh_not_orthogonal`; on DIMRset_2027.01 the merged face stopped the run, the restored faces ran); `initial_water_level_m` (`WaterLevIni`); `discharge_edges` (`dischargebnd` across a line; live: 445,035 m3 entered in 6 h against 444,988 m3 of the river); `DflowfmInputs.attribution`; `[Lateral]` without `name` (no warning left about the ext); `describe_boundary` takes a path. Not done: a ready-made mesh ([ADR-0017](decisions/0017-dflowfm-mesh-holes-and-zones.md) option E, open question 7) |
-| Formulas under Nogat CMP, step C1 of the 0.2.0 plan: the inventory | done | [ADR-0021](decisions/0021-formulas-and-reference-corpus.md) (2026-12-13): every function that returns a quantity in one class (own Tier A or Tier B, another Nogat project's formula, delegated library or engine), the plan's table corrected (the coupling scheme `coupler.couple` is Tier A, Kartograf's soil groups are another project's formula), and every constant of an own Tier A formula checked against open sources. C3 specifies the SCS retention, the exchange law, the relaxation, the limit to the available water and the coupling scheme; the class tables, the per-cell values, the thresholds and the 1 cm branch of the orifice law wait for C4. The corpus (C2) is not built yet; the specs: next row |
-| Formulas under Nogat CMP, step C3a of the 0.2.0 plan: the Tier A specs | done, not merged | [ADR-0021](decisions/0021-formulas-and-reference-corpus.md#specs-c3) (2026-12-13, branch `feat/formula-specs`): the copies `nogat_formulas.py` and `card-1.schema.json` of `std-1.9` (CMP-8.1); `_formulas.py` (the registry, the errors, the notices) and the leaf `_formula_versions.py`; six specs of the five Tier A formulas: `scs_retention`, `scs_curve_number` (`model/scs.py`), `exchange_law`, `exchange_relaxation`, `available_water_limit` (`coupling/laws.py`), `coupling_interval` (`coupling/scheme.py`); g = 9.806 65 m/s2 (NIST); the curve number refused only outside (0, 100], `outside_applicability` below 40 (TR-55 p. 2-11), no substitution of 30; `formula_versions` in the envelope and in the GeoTIFF tag of the same name; `docs/FORMULAS.md`, `formulas/*.toml` and `_formula_constants.py` generated by `scripts/generate_formulas.py`; Hypothesis and mutmut in the dev group. Left for C3b: the Tier B tables, the `unreferenced` specs, the `Delegated` entries, Hydrolog's versions passed on, mutmut and the nightly workflow; for C4: the class tables, the thresholds and the 1 cm branch |
+| Formulas under Nogat CMP, step C1 of the 0.2.0 plan: the inventory | done | [ADR-0021](decisions/0021-formulas-and-reference-corpus.md) (2026-12-13): every function that returns a quantity in one class (own Tier A or Tier B, another Nogat project's formula, delegated library or engine), the plan's table corrected (the coupling scheme `coupler.couple` is Tier A, Kartograf's soil groups are another project's formula), and every constant of an own Tier A formula checked against open sources. C3 specifies the SCS retention, the exchange law, the relaxation, the limit to the available water and the coupling scheme; the class tables, the per-cell values, the thresholds and the 1 cm branch of the orifice law wait for C4. The corpus is step C2 and the Tier A specs are step C3a (the next rows) |
+| Reference corpus, step C2 of the 0.2.0 plan | done | [ADR-0021](decisions/0021-formulas-and-reference-corpus.md#corpus-mechanics-c2) (2026-12-13): `tests/contract/test_reference_corpus.py` checks 94 cases of the ten computing commands with Szkarpawa v0.4.0 (a dev dependency pinned by tag) through the adapter `tests/reference_tool.py`, whose canonical form leaves out the lines of DEV §20, the texts of plans, `elapsed_s` and SWMM's clock; `engines check` and the framework's commands are excluded. The live corpus `tests/reference_live/` (6 cases: five coupled runs of `model couple` and one `model run` on SFINCS v2.4.1) runs by hand with `pytest -m live` before each release. Every `computation_version` stays 1; from now on a changed canonical result raises it in the same commit |
+| Formulas under Nogat CMP, step C3a of the 0.2.0 plan: the Tier A specs | done | [ADR-0021](decisions/0021-formulas-and-reference-corpus.md#specs-c3) (2026-12-13, branch `feat/formula-specs`): the copies `nogat_formulas.py` and `card-1.schema.json` of `std-1.9` (CMP-8.1); `_formulas.py` (the registry, the errors, the notices) and the leaf `_formula_versions.py`; six specs of the five Tier A formulas: `scs_retention`, `scs_curve_number` (`model/scs.py`), `exchange_law`, `exchange_relaxation`, `available_water_limit` (`coupling/laws.py`), `coupling_interval` (`coupling/scheme.py`); g = 9.806 65 m/s2 (NIST); the curve number refused only outside (0, 100], `outside_applicability` below 40 (TR-55 p. 2-11), no substitution of 30; `formula_versions` in the envelope and in the GeoTIFF tag of the same name; `docs/FORMULAS.md`, `formulas/*.toml` and `_formula_constants.py` generated by `scripts/generate_formulas.py`; Hypothesis and mutmut in the dev group; the corpus raised `model build` (the GeoTIFF tag) and `model couple` (g, `math.fsum` and the notice of the free weir in the live corpus) to `computation_version` 2. Left for C3b: the Tier B tables, the `unreferenced` specs, the `Delegated` entries, Hydrolog's versions passed on, mutmut and the nightly workflow; for C4: the class tables, the thresholds and the 1 cm branch |
 | Formulas under Nogat CMP, step C3b-4 of the 0.2.0 plan: the delegated computations | done | [ADR-0021](decisions/0021-formulas-and-reference-corpus.md#the-delegated-computations-and-hydrologs-versions-c3b-4) (2026-12-13, branch `feat/formula-delegated`): `DELEGATED` in `_formulas.py` and in `docs/FORMULAS.md` (CMP-1.2): SFINCS v2.4.1 and D-Flow FM DIMRset_2027.01 with their live smoke tests, SWMM of pyswmm with the continuity of the chain network, GDAL through rasterio, pyproj, Shapely and GeoPandas, MeshKernel, HYDROLIB-core and netCDF4 with one offline smoke case each (`tests/unit/test_delegated.py`); `rainfall build` passes on Hydrolog's hyetograph versions as `hydrolog.<spec name>` in `formula_versions`. Kartograf reports no versions yet. |
 | Weekly live workflow for the library tests | planned | Next 6; [ADR-0005](decisions/0005-coupler.md) is written |
 | Phase 2 items that need the author | blocked | see Open questions |
@@ -64,8 +65,15 @@ a Python string that holds backslashes.
    since 0.8.0 (2026-11-16, `--output-dir`), with an `ATTRIBUTION.txt` since 0.10.0. On
    2026-12-13 `engines check` accepted Kartograf 0.12.0 („--output-dir writes plain
    files”) and `terrain download --check` planned the three products on it, each with its
-   `ATTRIBUTION.txt`. Not exercised yet: the download itself; run `pytest -m live
-   tests/integration/test_terrain_live.py` with `HYDRAULIK_KARTOGRAF_EXE`.
+   `ATTRIBUTION.txt`. The same day `pytest -m live tests/integration/test_terrain_live.py`
+   passed on Kartograf 0.12.0 (the checkout's `.venv/bin/kartograf` as
+   `HYDRAULIK_KARTOGRAF_EXE`, 2.5 min): the NMT and the soil groups of a square
+   kilometre of Poznan (362000,504000,363000,505000, EPSG:2180), the plan, the second
+   plan's `output_exists` and the refusal; then all three products (BDOT10k `3064.gpkg`)
+   and a `model build` whose `ATTRIBUTION.txt` holds „Źródło: Główny Urząd Geodezji i
+   Kartografii – GUGiK, NMT, BDOT10k (wytworzono 2026, pozyskano 2026-12-13); dane
+   przetworzone” and SG. Kartograf writes `wytworzono b.d.` for the NMT cutout, whose
+   WCS answer names no year of the data.
 4. **`model build`, step two: wire the land cover in**: done ([ADR-0008](decisions/0008-land-cover-options-of-model-build.md)). The options
    `landcover`, `hsg`, `default_hsg`, `classes` and `building_raise_m` are in
    `BuildOptions`, the catalog (English and Polish texts, rules, an example), the schema
@@ -122,7 +130,12 @@ a Python string that holds backslashes.
    producer is taken by moving the tag and the range together, then `uv lock`, the gate
    and, when the producer changed a format, the fixtures recorded again. Not moved yet:
    Nogat's release set `v0.9.0` (2026-12-13) has Hydrolog `v0.14.2` and Obserwator
-   `v3.10.0`, while the pins are still `v0.14.0` and `v3.9.4`.
+   `v3.10.0`, while the pins are still `v0.14.0` and `v3.9.4`. Since the reference corpus
+   (2026-12-13, CMP-2.9) a move is a corpus event: run the corpus test on the new pins;
+   a command whose result changes gets its `computation_version` raised and is recorded
+   again in the same commit, and only differences that are all floats within 1e-12 are
+   recorded again without a raise, in a commit that names the producer and the largest
+   difference (`rainfall build` reads Hydrolog's hyetographs and Obserwator's PMAXTP).
 9. **Findings of the first field run (Kamiennik, 2026-11-01/02).** The catchment of the
    Kamiennik above segment 21911 of Hydrograf (37.22 km2; the dam of the Świerzawa
    reservoir has no bottom outlet in the model, the author's decision), the 5 m NMT from
@@ -138,6 +151,9 @@ a Python string that holds backslashes.
    map (MZP) is done: the IoU of the flooded area is 0.55 in the river corridor and 0.94
    at the reservoir; SFINCS levels are about 0.9 m higher, mainly from Manning `n`. Every
    finding below was worked around by hand outside Hydraulik; the fix of each is a proposal.
+   Each fix that changes a result is a corpus event: it raises the `computation_version`
+   of the commands whose cases change (`model build`, `model run`, `results read`,
+   `results export` or `rainfall build`) and records them again in the same commit.
    1. **`huthresh` 0.05 m does not suit rain on the grid.** Run 1 kept the water under 5
       cm where it fell: 1.7 thousand m3 left through the outlet (0.04 % of the rain), the
       deepest cell 2.27 m, 0.57 km2 deeper than 0.1 m, the reservoir station 0.05 m, the
@@ -220,20 +236,17 @@ a Python string that holds backslashes.
       `hydraulik`, which such a signal leaves running until it ends. Fix: trap SIGHUP like
       SIGTERM, and record the PID of the child with the staging directory, so that `model
       run` finds the run of a dead `hydraulik` and stops it or reports it in a notice.
-10. **`model build` drops the attribution of GUGiK and SoilGrids (G and SG).** Nogat
-    DEV-20.9 and DEV-20.10 (ECO-068, 2026-11-13) give a product made from GUGiK data
-    (NMT, BDOT10k) the line G and one made from SoilGrids the line SG. Kartograf writes
-    them into the `ATTRIBUTION.txt` of each directory of a plain write, so `terrain
-    download` leaves one in `elevation/`, `landcover/` and `soil/`. `model build` takes
-    its attribution only from the rain table and the boundary files
-    (`operations/build.py`, `Attribution.of(read_csv_attribution(options.rain), …)`): the
-    lines of the elevation, land-cover and soil inputs are not read, so the model's
-    `ATTRIBUTION.txt`, its result document and everything made from it lack G and SG.
-    [ADR-0012](decisions/0012-provider-attribution.md) still says that GUGiK and ISRIC are not under DEV §20, which ECO-068 changed.
-    Not fixed in the code. Fix: read the `ATTRIBUTION.txt` beside each raster and
-    GeoPackage input (and the `attribution` tags of a GeoTIFF) into the merge, place G
-    and SG in the order of DEV-20.4 (13 and 14) in `attribution.py`, amend ADR-0012; a
-    test with a fake Kartograf directory.
+10. **G and SG in `model build`**: done ([ADR-0012](decisions/0012-provider-attribution.md) amendment of 2026-12-13, plan
+    `2026-12-13-hydraulik-0.2.0` S3, branch `feat/terrain-soil-attribution`). Nogat
+    DEV-20.9 and DEV-20.10 (ECO-068) give a product made from GUGiK data the line G and
+    one made from SoilGrids the line SG. `hydraulik.attribution` takes the whole table of
+    DEV §20 of standard 1.9 from `_data/provider_lines.json` and merges the lines of one
+    row with products, years and days into one line, as Kartograf does; `model build`
+    reads the `ATTRIBUTION.txt` beside each path input and the GeoTIFF tags of a raster,
+    so a model of the data of `terrain download` carries one G („NMT, BDOT10k”) and SG;
+    `terrain download` reports Kartograf's lines in `attribution`, `terms_notice` and
+    `sources[].attribution`. Tested with fake Kartograf directories laid out as 0.12
+    writes them, in the chain test and live on Kartograf 0.12.0 (Next 3).
 
 ## Open questions
 
@@ -258,10 +271,6 @@ a Python string that holds backslashes.
   building footprints, and raising the cells that are half or more under roofs is the
   usual way to make the flow go round them. Which default do you want for an urban
   model, and which height (3 m is what I used in the checks)?
-- Kartograf has plain mode since 0.8.0 (2026-11-16): `engines check` accepts 0.12.0 and
-  `terrain download --check` plans on it (2026-12-13), but the download has not been run
-  on the real tool; the field names of its plan and the ids of its items are the unknowns
-  until it is.
 - Soil groups come from `soil hsg --depth 0-5cm` (SoilGrids, 250 m); is the top layer
   the depth you want, and is 250 m enough for plots?
 - `model build` takes `recession_min` 60 and Manning `n` 0.04 when not given;

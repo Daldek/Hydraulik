@@ -1,0 +1,1 @@
+{"type": "FeatureCollection", "crs": {"type": "name", "properties": {"name": "urn:ogc:def:crs:EPSG::2180"}}, "features": [{"type": "Feature", "properties": {"id": 1}, "geometry": {"type": "LineString", "coordinates": [[362010.0, 504001.0], [362030.0, 504001.0]]}}]}

@@ -285,8 +285,58 @@ secondary sources, read on 2026-12-13.
 
 ## Corpus mechanics (C2)
 
-> C2 amends this section with what it built: the adapter, the canonical form, the cases,
-> the excluded commands, the live corpus and the commands that recording raised.
+What C2 built (2026-12-13):
+
+- The adapter is `tests/reference_tool.py` (`TOOL`): it runs a command as
+  `hydraulik <command> --json` does (the dispatcher and the envelope) and returns the
+  envelope, or the error document the command line writes; every exception becomes that
+  error document, so Szkarpawa never meets an exception of Hydraulik. Szkarpawa v0.4.0
+  (REL-5.1) is pinned by tag in the `dev` group.
+- The canonical form drops `attribution` and `terms_notice` at any depth of `result`
+  (so `sources[].attribution` of `terrain download` too) and the `ATTRIBUTION.txt` entry
+  of every file list and plan target. CSV tables, GeoTIFFs and the NetCDF files of
+  `hydraulik-boundary/1` are identified by `content_sha256`, the digest of their content
+  without the lines, in place of `sha256` and `size_bytes`. Every case runs with no
+  `HYDRAULIK_*` or `NOGAT_*` variable and an empty settings file, the fake programs of the
+  tests as SFINCS and Kartograf (written `$FAKES`), the recorded PMAXTP answer, a fixed
+  clock and version, in a copy of its inputs written `$CASE`.
+- Four additions beyond the plan, accepted by the coordinator, without which the corpus
+  would be neither repeatable nor independent of the machine:
+  - the texts of a plan (`hydraulik-plan/1`) meant for a person, its `steps` and each
+    blocker's `message` and `hint`, are dropped and the blocker's `reason` stays: a hint
+    names the directory of the installed package, and a reworded text is no change of a
+    computation (Szkarpawa leaves the notices' texts out for the same reason);
+  - `elapsed_s`, the wall time of `model run` and `model couple`, is dropped: it measures
+    the machine;
+  - a SWMM report (`.rpt`) is identified by the digest of its text without the three lines
+    of SWMM's own clock, which no fixed clock of Python reaches (two recordings differed
+    there only);
+  - a case may set conditions of its own under the option key `$conditions` (environment
+    variables of the fake engines, an unset variable, packages Hydraulik then finds
+    missing), so the refusals and the engine branches have cases; the key is taken out
+    before the command runs.
+- 94 cases in `tests/reference/` (about 0.95 MB): `terrain download` 7, `rainfall build`
+  15, `boundary build` 14, `boundary read` 6, `model build` 17, `model run` 7,
+  `model couple` 6, `results read` 5, `results export` 8, `swmm run` 9. They reach each
+  command's sources and shapes, its plan (`--check`) and its refusals.
+- Excluded: Szkarpawa's default list (`commands list`, `commands schema`,
+  `commands guide`, `config show`), which describes the catalog and the settings, and
+  `engines check`, which reports what the machine has and computes nothing. The check
+  runs on Linux only (ECO-097).
+- The live corpus `tests/reference_live/` (`tests/integration/test_reference_corpus_live.py`,
+  marker `live`, skipped without `HYDRAULIK_SFINCS_EXE`) holds 6 cases on the recipe's
+  SFINCS v2.4.1: five coupled runs of `model couple` (the bowl whose manhole floods and the
+  hydrograph that fills the pipe, each in both modes, and an own SWMM input) and one
+  `model run` of the bowl. SFINCS runs on one thread with `qext` in m/s; the build
+  directory is written `$SFINCS`, and `runtime_s` and the digests of the files the
+  engines write are dropped; the engine's banner (version and build revision) stays in
+  each result. It runs by hand before each release (Q5).
+- Recording raised no command: every `computation_version` stays 1, recorded on develop
+  with S2 and S3.
+- The rule is in `CLAUDE.md`: a change of a canonical result raises the command's
+  `computation_version` and records it again in the same commit; a dependency update
+  whose differences all stay within a relative 1e-12 records again without a raise, in a
+  commit that names the dependency.
 
 Decided by the plan (step C2):
 
@@ -437,6 +487,22 @@ CMP-3.5); every envelope, and the tags of the GeoTIFFs Hydraulik writes (Q7), ca
   - `exchange-cases.json`: [USBR-WMM] appendix table A9-2, five cases of the spill and
     five of the orifice cap of `exchange_law` (a submerged orifice, Δh 0.20 to 0.80 ft,
     A 0.25 to 2.0 ft2, C 0.61), with g = 32.2 ft/s2 listed as an intermediate rounding.
+- **The corpus (CMP-2.9).** Checked after the merge of C2, the corpus named two commands,
+  raised to `computation_version` 2 in the commit that recorded them again:
+  - `model build`: the check rasters `hydraulik_manning.tif` and
+    `hydraulik_curve-number.tif` carry the tag `formula_versions`, so their
+    `content_sha256` changed in the two cases with land cover and soil groups. The
+    values of `sfincs.scs` kept their bits, and no case has a curve number below 40;
+    the envelope's `formula_versions` is outside the canonical form, so it changed no
+    case by itself.
+  - `model couple`: its five coupled runs in the live corpus changed with g = 9.806 65
+    m/s2, the sums by `math.fsum` and the notice `outside_applicability` of
+    `free_weir_tested_depth`, which every one of them now has (the exchanged and
+    flooded volumes by 0.005 % to 0.08 %, the balance errors by up to 4 % of their
+    value, and the sign flips of the oscillating hydrograph run from 103 to 73). Its
+    six cases in `tests/reference/`, plans and refusals, were recorded again unchanged.
+  - The other eight computing commands, `model run` among them (in the live corpus too),
+    kept their results and their version 1.
 
 ### What C3b does
 

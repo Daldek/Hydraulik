@@ -1,0 +1,428 @@
+{
+  "command": "terrain download",
+  "computation_version": 1,
+  "cases": [
+    {
+      "name": "check-three-products",
+      "options": {
+        "bbox": [
+          361500.0,
+          504000.0,
+          363000.0,
+          505500.0
+        ],
+        "crs": "EPSG:2180",
+        "output_dir": "data",
+        "check": true
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-plan/1",
+          "output_dir": "$CASE/data",
+          "force": false,
+          "targets": [
+            {
+              "name": "elevation/361500_504000_363000_505500.tif",
+              "path": "$CASE/data/elevation/361500_504000_363000_505500.tif",
+              "action": "write"
+            },
+            {
+              "name": "landcover/1465.gpkg",
+              "path": "$CASE/data/landcover/1465.gpkg",
+              "action": "write"
+            },
+            {
+              "name": "soil/hsg_361500_504000_363000_505500.tif",
+              "path": "$CASE/data/soil/hsg_361500_504000_363000_505500.tif",
+              "action": "write"
+            }
+          ],
+          "conflicts": [],
+          "blockers": []
+        },
+        "notices": []
+      },
+      "sha256": "b2853417665c99efa0b63d98abb60428f7cb7ba38ea20d1d05840cf68ed24cca"
+    },
+    {
+      "name": "check-geometry-elevation",
+      "options": {
+        "geometry": "catchment.geojson",
+        "products": [
+          "elevation"
+        ],
+        "output_dir": "data",
+        "check": true
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-plan/1",
+          "output_dir": "$CASE/data",
+          "force": false,
+          "targets": [
+            {
+              "name": "elevation/catchment.tif",
+              "path": "$CASE/data/elevation/catchment.tif",
+              "action": "write"
+            }
+          ],
+          "conflicts": [],
+          "blockers": []
+        },
+        "notices": []
+      },
+      "sha256": "251d536e43cb72cdba09692550f2e1e6063c44dc6e5a2616339f6a96d50daf95"
+    },
+    {
+      "name": "three-products",
+      "options": {
+        "bbox": [
+          361500.0,
+          504000.0,
+          363000.0,
+          505500.0
+        ],
+        "crs": "EPSG:2180",
+        "output_dir": "data"
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-terrain/1",
+          "engine": {
+            "name": "kartograf",
+            "version": "kartograf 9.9.9-fake",
+            "location": "$FAKES/kartograf.exe"
+          },
+          "area": {
+            "source": "bbox",
+            "bbox": [
+              361500.0,
+              504000.0,
+              363000.0,
+              505500.0
+            ],
+            "crs": "EPSG:2180"
+          },
+          "products": [
+            {
+              "product": "elevation",
+              "command": "elevation download",
+              "directory": "$CASE/data/elevation",
+              "status": "ok",
+              "files": [
+                "$CASE/data/elevation/361500_504000_363000_505500.tif"
+              ],
+              "summary": "the 1 m terrain model (NMT) as one GeoTIFF in EPSG:2180"
+            },
+            {
+              "product": "landcover",
+              "command": "landcover download",
+              "directory": "$CASE/data/landcover",
+              "status": "ok",
+              "files": [
+                "$CASE/data/landcover/1465.gpkg"
+              ],
+              "summary": "the BDOT10k GeoPackage of the county or counties of the area"
+            },
+            {
+              "product": "soil",
+              "command": "soil hsg",
+              "directory": "$CASE/data/soil",
+              "status": "ok",
+              "files": [
+                "$CASE/data/soil/hsg_361500_504000_363000_505500.tif"
+              ],
+              "summary": "the hydrologic soil groups of SoilGrids (uint8: 1 A to 4 D, 0 no data) as one GeoTIFF"
+            }
+          ],
+          "files": [
+            {
+              "path": "$CASE/data/elevation/361500_504000_363000_505500.tif",
+              "size_bytes": 1550,
+              "sha256": "4be65a9a61d5df63b5df0e7b2bf823a81b45adffaecc62546209e1bf2a715af7",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/data/landcover/1465.gpkg",
+              "size_bytes": 450,
+              "sha256": "3e289be06c6a28be7423497c60670f91ae541fdd04d6679eb0c1bafa7aa3a50b",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/data/soil/hsg_361500_504000_363000_505500.tif",
+              "size_bytes": 1750,
+              "sha256": "40e0a6b250369da5a72e79b5f60fd5c4d31208ff309b5c770f2f60d3c9585fe3",
+              "status": "written"
+            }
+          ],
+          "skipped": [],
+          "sources": [
+            {
+              "product": "elevation",
+              "provider": "GUGiK",
+              "licence": "PL-PGiK-40a",
+              "url": "https://www.geoportal.gov.pl"
+            },
+            {
+              "product": "landcover",
+              "provider": "GUGiK",
+              "licence": "PL-PGiK-40a",
+              "url": "https://www.geoportal.gov.pl"
+            },
+            {
+              "product": "soil",
+              "provider": "ISRIC",
+              "licence": "CC-BY-4.0",
+              "url": "https://www.isric.org/explore/soilgrids"
+            }
+          ]
+        },
+        "items": [
+          {
+            "id": "elevation/361500_504000_363000_505500",
+            "status": "ok"
+          },
+          {
+            "id": "landcover/1465",
+            "status": "ok"
+          },
+          {
+            "id": "soil/hsg_361500_504000_363000_505500",
+            "status": "ok"
+          }
+        ],
+        "notices": [
+          {
+            "level": "info",
+            "code": "fake_notice"
+          },
+          {
+            "level": "info",
+            "code": "fake_notice"
+          },
+          {
+            "level": "info",
+            "code": "fake_notice"
+          }
+        ]
+      },
+      "sha256": "dc602d1adb6186dbd8f3a93f737752c2b2fba7ddca68afa506d30b58ec639438"
+    },
+    {
+      "name": "one-product-failing",
+      "options": {
+        "bbox": [
+          361500.0,
+          504000.0,
+          363000.0,
+          505500.0
+        ],
+        "crs": "EPSG:2180",
+        "output_dir": "data",
+        "$conditions": {
+          "environment": {
+            "FAKE_KARTOGRAF": {
+              "errors": {
+                "soil hsg": {
+                  "code": "source_unavailable",
+                  "message": "SoilGrids did not answer",
+                  "details": {
+                    "reason": "download_failed"
+                  },
+                  "exit_code": 5
+                }
+              }
+            }
+          }
+        }
+      },
+      "canonical": {
+        "status": "partial",
+        "result": {
+          "schema": "hydraulik-terrain/1",
+          "engine": {
+            "name": "kartograf",
+            "version": "kartograf 9.9.9-fake",
+            "location": "$FAKES/kartograf.exe"
+          },
+          "area": {
+            "source": "bbox",
+            "bbox": [
+              361500.0,
+              504000.0,
+              363000.0,
+              505500.0
+            ],
+            "crs": "EPSG:2180"
+          },
+          "products": [
+            {
+              "product": "elevation",
+              "command": "elevation download",
+              "directory": "$CASE/data/elevation",
+              "status": "ok",
+              "files": [
+                "$CASE/data/elevation/361500_504000_363000_505500.tif"
+              ],
+              "summary": "the 1 m terrain model (NMT) as one GeoTIFF in EPSG:2180"
+            },
+            {
+              "product": "landcover",
+              "command": "landcover download",
+              "directory": "$CASE/data/landcover",
+              "status": "ok",
+              "files": [
+                "$CASE/data/landcover/1465.gpkg"
+              ],
+              "summary": "the BDOT10k GeoPackage of the county or counties of the area"
+            },
+            {
+              "product": "soil",
+              "command": "soil hsg",
+              "directory": "$CASE/data/soil",
+              "status": "failed",
+              "files": [],
+              "summary": "the hydrologic soil groups of SoilGrids (uint8: 1 A to 4 D, 0 no data) as one GeoTIFF"
+            }
+          ],
+          "files": [
+            {
+              "path": "$CASE/data/elevation/361500_504000_363000_505500.tif",
+              "size_bytes": 1550,
+              "sha256": "4be65a9a61d5df63b5df0e7b2bf823a81b45adffaecc62546209e1bf2a715af7",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/data/landcover/1465.gpkg",
+              "size_bytes": 450,
+              "sha256": "3e289be06c6a28be7423497c60670f91ae541fdd04d6679eb0c1bafa7aa3a50b",
+              "status": "written"
+            }
+          ],
+          "skipped": [],
+          "sources": [
+            {
+              "product": "elevation",
+              "provider": "GUGiK",
+              "licence": "PL-PGiK-40a",
+              "url": "https://www.geoportal.gov.pl"
+            },
+            {
+              "product": "landcover",
+              "provider": "GUGiK",
+              "licence": "PL-PGiK-40a",
+              "url": "https://www.geoportal.gov.pl"
+            }
+          ]
+        },
+        "items": [
+          {
+            "id": "elevation/361500_504000_363000_505500",
+            "status": "ok"
+          },
+          {
+            "id": "landcover/1465",
+            "status": "ok"
+          },
+          {
+            "id": "soil",
+            "status": "failed",
+            "code": "source_unavailable",
+            "reason": "download_failed"
+          }
+        ],
+        "notices": [
+          {
+            "level": "info",
+            "code": "fake_notice"
+          },
+          {
+            "level": "info",
+            "code": "fake_notice"
+          }
+        ]
+      },
+      "sha256": "fbd1a8a79fd02dba4cc4c260e39fabe458e2d097223711d7f103c57ebe67af55"
+    },
+    {
+      "name": "incompatible-kartograf",
+      "options": {
+        "bbox": [
+          361500.0,
+          504000.0,
+          363000.0,
+          505500.0
+        ],
+        "crs": "EPSG:2180",
+        "output_dir": "data",
+        "$conditions": {
+          "environment": {
+            "FAKE_KARTOGRAF": {
+              "plain": false
+            }
+          }
+        }
+      },
+      "canonical": {
+        "error": {
+          "code": "missing_dependency",
+          "details": {
+            "engine": "kartograf",
+            "reason": "engine_incompatible"
+          }
+        }
+      },
+      "sha256": "067d1212b0ff0ee57bfd7f3ae2965b0758c5c38e18c1bf5a4d4d24dfb326aa6a"
+    },
+    {
+      "name": "output-into-a-store",
+      "options": {
+        "bbox": [
+          361500.0,
+          504000.0,
+          363000.0,
+          505500.0
+        ],
+        "crs": "EPSG:2180",
+        "output_dir": "store/terrain"
+      },
+      "canonical": {
+        "error": {
+          "code": "conflict",
+          "details": {
+            "paths": [
+              "$CASE/store/kartograf-store.json"
+            ],
+            "reason": "output_in_store"
+          }
+        }
+      },
+      "sha256": "13c5edcc15f69b0600a7dd80e5beef7176657855ea811efce587aefc729316cd"
+    },
+    {
+      "name": "refusal-bbox-without-crs",
+      "options": {
+        "bbox": [
+          361500.0,
+          504000.0,
+          363000.0,
+          505500.0
+        ],
+        "output_dir": "data"
+      },
+      "canonical": {
+        "error": {
+          "code": "validation_error",
+          "details": {
+            "option": "crs",
+            "reason": "missing_option"
+          }
+        }
+      },
+      "sha256": "b2ef20c6339589773ef45b72e72fb4d82b76447539b59daf6d5e157577d45419"
+    }
+  ]
+}

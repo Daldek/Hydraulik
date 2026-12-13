@@ -1,0 +1,115 @@
+{
+ "schema": "oceanolog-result/1",
+ "tool": "oceanolog",
+ "version": "0.2.0",
+ "command": "tide harmonics",
+ "check": false,
+ "status": "ok",
+ "result": {
+  "schema": "oceanolog-tide-harmonics/1",
+  "station": "CMEMS-WarnemuendeTG",
+  "dataset": "xx.cmems.tide_gauge_hourly",
+  "series_datum": "BSCD2000(DHHN2016)",
+  "latitude_deg": 54.17,
+  "periods": "record",
+  "first_time": "2023-10-01T00:00:00Z",
+  "last_time": "2023-11-30T23:00:00Z",
+  "hours": 1464,
+  "hours_with_value": 1464,
+  "min_snr": 2.0,
+  "analyses": [
+   {
+    "period": {
+     "kind": "record",
+     "label": "record",
+     "year": null,
+     "season": null,
+     "month": null
+    },
+    "first_time": "2023-10-01T00:00:00Z",
+    "last_time": "2023-11-30T23:00:00Z",
+    "hours": 1464,
+    "hours_with_value": 1464,
+    "parameters": 72,
+    "mean_m": 0.2644641090169036,
+    "trend_m_per_day": -0.0008353177144376128,
+    "reference_time": "2023-10-31T11:30:00Z",
+    "constituents": [
+     {
+      "name": "MM",
+      "frequency_cph": 0.0015121519758680363,
+      "amplitude_m": 0.1244508894518362,
+      "amplitude_ci_m": 0.05722299507328054,
+      "phase_deg": 313.6964601978499,
+      "phase_ci_deg": 26.471178238571884,
+      "snr": 18.17050435230373,
+      "energy_share": 0.6337859556663014,
+      "significant": true
+     },
+     {
+      "name": "MSF",
+      "frequency_cph": 0.002821932660704458,
+      "amplitude_m": 0.053302606074126686,
+      "amplitude_ci_m": 0.05701236172709827,
+      "phase_deg": 89.82039250538939,
+      "phase_ci_deg": 62.02939917830196,
+      "snr": 3.35792479248048,
+      "energy_share": 0.11626352539998687,
+      "significant": true
+     },
+     {
+      "name": "M2",
+      "frequency_cph": 0.08051140067262888,
+      "amplitude_m": 0.047516967262937415,
+      "amplitude_ci_m": 0.004412747433312267,
+      "phase_deg": 165.28357354522797,
+      "phase_ci_deg": 5.322989174353718,
+      "snr": 445.44227260273055,
+      "energy_share": 0.09239405548151022,
+      "significant": true
+     },
+     {
+      "name": "ALP1",
+      "frequency_cph": 0.03439656981430791,
+      "amplitude_m": 0.03876096873930179,
+      "amplitude_ci_m": 0.014909392703205753,
+      "phase_deg": 112.88015869496246,
+      "phase_ci_deg": 22.019205437028997,
+      "snr": 25.964590663413457,
+      "energy_share": 0.06148028143602497,
+      "significant": true
+     },
+     {
+      "name": "Q1",
+      "frequency_cph": 0.03721850247501237,
+      "amplitude_m": 0.03326408499239573,
+      "amplitude_ci_m": 0.014903421178708437,
+      "phase_deg": 40.55146669991681,
+      "phase_ci_deg": 25.668165657174914,
+      "snr": 19.137771105461805,
+      "energy_share": 0.045279097799478904,
+      "significant": true
+     },
+     {
+      "name": "O1",
+      "frequency_cph": 0.0387306544508804,
+      "amplitude_m": 0.017318769952092333,
+      "amplitude_ci_m": 0.014909990559669779,
+      "phase_deg": 149.94895900033978,
+      "phase_ci_deg": 49.27898744872051,
+      "snr": 5.183122731746814,
+      "energy_share": 0.012273846524024381,
+      "significant": true
+     }
+    ]
+   }
+  ]
+ },
+ "computation_version": 1,
+ "formula_versions": {},
+ "notices": [],
+ "inputs": [],
+ "attribution": [
+  "Generated using E.U. Copernicus Marine Service Information; https://doi.org/10.48670/moi-00032"
+ ]
+}
