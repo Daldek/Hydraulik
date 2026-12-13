@@ -18,8 +18,10 @@ Rules that hold for every command:
   with `code`, `details.reason` and a `hint`.
 - The envelope carries the command's `computation_version` and, when a formula of
   [FORMULAS.md](https://github.com/Daldek/Hydraulik/blob/main/docs/FORMULAS.md) gave the
-  result, `formula_versions`: the version of each, by its name. Every GeoTIFF Hydraulik
-  writes carries the same record in its tag `formula_versions`. An input outside the
+  result, `formula_versions`: the version of each, by its name. The hyetographs of
+  `rainfall build` are Hydrolog's formulas, named `hydrolog.<name>` (for example
+  `hydrolog.beta_hyetograph`). Every GeoTIFF Hydraulik writes carries the same record in
+  its tag `formula_versions`. An input outside the
   range a formula's source covers is used, with the notice `outside_applicability`
   naming the formula, the input, the range and the source.
 - Human-readable text is Polish unless `--lang en` or `HYDRAULIK_LANG=en`; JSON is
