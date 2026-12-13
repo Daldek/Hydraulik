@@ -32,6 +32,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from fractions import Fraction
 from pathlib import Path
 from typing import Final
 
@@ -50,12 +51,14 @@ from hydraulik.engines.sfincs.inp import FILES
 from hydraulik.engines.tide import delft3d_names
 from hydraulik.exceptions import InvalidInputError, UnsupportedError
 from hydraulik.model.scs import RETENTION
+from hydraulik.nogat_formulas import UNITS, Constant, Source, TierBSpec, convert
 
 __all__ = [
     "FILES",
     "ModelInputs",
     "PrecipSeries",
     "RegularGrid",
+    "TIER_B",
     "active_order",
     "next_to",
     "precip_breakpoints",
@@ -75,10 +78,40 @@ _BOUNDARY_KEYS: Final = {
 """The ``sfincs.inp`` key of each boundary file, by role of :data:`FILES`."""
 
 
-STEP_HOLD_S: Final = 1.0
+_EXTRACTION = Source(
+    citation="Hydraulik, the extraction of SFINCS and SWMM (plan 2026-10-24), "
+    "checked on SFINCS v2.4.1",
+    locator="docs/plans/2026-10-24-sfincs-swmm-extraction.md, section 4, precipfile: "
+    "time [s] and intensity [mm/h], linearly interpolated, the last segment extended "
+    "linearly past the last record",
+)
+_INP = Source(
+    citation="Deltares, SFINCS documentation at the tag v2.4.1, docs/input.rst",
+    locator="tref, tstart and tstop as yyyymmdd HHMMSS; the precipitation file in "
+    "mm/h against seconds from tref",
+    url="https://github.com/Deltares/SFINCS/blob/v2.4.1/docs/input.rst",
+)
+_STEP_HOLD = Constant(
+    name="step_hold",
+    value=Fraction(1),
+    unit="s",
+    source=Source(
+        citation="Hydraulik's SFINCS writer, a convention of its own (ADR-0021, "
+        "Inventory, the Tier B row of precipitation)",
+        locator="a block written from its start to this time before its end keeps "
+        "the volume within half of it times the jump of intensity per change of step",
+    ),
+)
+_SECONDS_PER_HOUR = Constant(
+    name="seconds_per_hour",
+    value=UNITS["h"].factor,
+    unit="s/h",
+    source=UNITS["h"].source,
+)
+
+STEP_HOLD_S: Final = float(_STEP_HOLD.value)
 """A block of rain is written from its start to ``STEP_HOLD_S`` before its end, so the
-linear interpolation of SFINCS reproduces the block (the volume is exact to within
-``0.5 * STEP_HOLD_S * |jump|`` per step change)."""
+linear interpolation of SFINCS reproduces the block (Tier B ``precip_breakpoints``)."""
 
 Float = NDArray[np.float64]
 Bool = NDArray[np.bool_]
@@ -163,7 +196,8 @@ class PrecipSeries:
         """float: the depth [mm] SFINCS integrates (trapezoids of the breakpoints)."""
         t = np.asarray(self.times_s, dtype=float)
         i = np.asarray(self.intensity_mm_h, dtype=float)
-        return float(np.sum(0.5 * (i[1:] + i[:-1]) * np.diff(t)) / 3600.0)
+        per_hour = convert(1.0, "h", "s")
+        return float(np.sum(0.5 * (i[1:] + i[:-1]) * np.diff(t)) / per_hour)
 
 
 def precip_breakpoints(
@@ -224,7 +258,7 @@ def precip_breakpoints(
             hint="Lengthen the simulation (the recession after the rain).",
             reason="out_of_range",
         )
-    intensity = depth * 3600.0 / timestep_s
+    intensity = depth * convert(1.0, "h", "s") / timestep_s
     times: list[float] = []
     values: list[float] = []
     for index, value in enumerate(intensity):
@@ -849,3 +883,53 @@ def write_model(directory: Path, inputs: ModelInputs) -> dict[str, str]:
     for role, text in texts.items():
         (directory / files[role]).write_text(text, encoding="utf-8")
     return files
+
+
+TIER_B: Final = (
+    TierBSpec(
+        name="precip_breakpoints",
+        function="hydraulik.engines.sfincs.model.precip_breakpoints",
+        definition="the depth of each step of a rain table as the intensity "
+        "breakpoints of sfincs.precip: the depth times 3600 over the step in seconds, "
+        "in mm/h, written at the start of the step and step_hold (at most half the "
+        "step) before its end; a zero at the end of the rain, and a zero at tstop "
+        "(or step_hold after the rain when it lasts to tstop)",
+        convention="SFINCS interpolates the records linearly and extends the last "
+        "segment, so every series ends flat; the volume of a block is kept within "
+        "step_hold / 2 times the jump of intensity per change of step; seconds per "
+        "hour by the units table (CMP-4.3)",
+        source=_EXTRACTION,
+        constants=(_STEP_HOLD, _SECONDS_PER_HOUR),
+    ),
+    TierBSpec(
+        name="precip_series_depth",
+        function="hydraulik.engines.sfincs.model.PrecipSeries.depth_mm",
+        definition="the depth SFINCS integrates from the breakpoints: the trapezoids "
+        "(i0 + i1) / 2 (t1 - t0) over 3600, in mm",
+        convention="linear between the breakpoints, as SFINCS reads them; NumPy's "
+        "pairwise sum (CMP-3.6)",
+        source=_EXTRACTION,
+        constants=(_SECONDS_PER_HOUR,),
+    ),
+    TierBSpec(
+        name="precip_file_depth",
+        function="hydraulik.engines.sfincs.inp.precip_depth_mm",
+        definition="the depth a sfincs.precip file gives: the trapezoids of its "
+        "records, time in s and intensity in mm/h, over 3600, in mm",
+        convention="linear between the records; nothing past the last one, since the "
+        "writer ends every series flat; summed by math.fsum, correctly rounded "
+        "(CMP-3.6); seconds per hour by the units table (CMP-4.3)",
+        source=_EXTRACTION,
+        constants=(_SECONDS_PER_HOUR,),
+    ),
+    TierBSpec(
+        name="run_length",
+        function="hydraulik.engines.sfincs.inp.tstop_s",
+        definition="the length of a SFINCS run: tstop minus tstart of sfincs.inp, in "
+        "seconds",
+        convention="both are yyyymmdd HHMMSS on one clock, with no time zone, so the "
+        "difference has no daylight-saving shift",
+        source=_INP,
+    ),
+)
+"""The conventions of the rain SFINCS reads and of the length of its run (CMP-2.2)."""

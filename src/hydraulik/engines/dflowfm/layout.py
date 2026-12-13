@@ -18,10 +18,12 @@ from pathlib import Path
 from typing import Final
 
 from hydraulik.exceptions import InputDataError, InvalidInputError, NotFoundError
+from hydraulik.nogat_formulas import UNITS, Constant, Source, TierBSpec, convert
 
 __all__ = [
     "DIA_ERROR_PREFIXES",
     "OUTPUT_PREFIX",
+    "TIER_B",
     "ModelLayout",
     "find_mdu",
     "read_layout",
@@ -34,8 +36,20 @@ OUTPUT_PREFIX: Final = "DFM_OUTPUT_"
 DIA_ERROR_PREFIXES: Final = ("** ERROR", "** FATAL")
 """How D-Flow FM starts the lines of an error in its diagnostics (``.dia``) file."""
 
-_UNIT_S: Final = {"S": 1.0, "M": 60.0, "H": 3600.0, "D": 86400.0}
-_SECONDS: Final = {"second": 1.0, "minute": 60.0, "hour": 3600.0, "day": 86400.0}
+_UNIT_S: Final = {
+    "S": convert(1.0, "s", "s"),
+    "M": convert(1.0, "min", "s"),
+    "H": convert(1.0, "h", "s"),
+    "D": convert(1.0, "d", "s"),
+}
+"""Seconds per ``[time] Tunit`` of an MDU, by the units table (CMP-4.3)."""
+_SECONDS: Final = {
+    "second": _UNIT_S["S"],
+    "minute": _UNIT_S["M"],
+    "hour": _UNIT_S["H"],
+    "day": _UNIT_S["D"],
+}
+"""Seconds per CF time unit, by the units table (CMP-4.3)."""
 _SINCE: Final = re.compile(
     r"\s*(?P<unit>second|minute|hour|day)s?\s+since\s+"
     r"(?P<date>\d{4}-\d{1,2}-\d{1,2})"
@@ -275,3 +289,71 @@ def _iso_clock(text: str) -> str:
     whole, _, fraction = second.partition(".")
     clock = f"{hour:02d}:{minute:02d}:{int(whole):02d}"
     return f"{clock}.{fraction}" if fraction else clock
+
+
+_TIME_CONSTANTS: Final = tuple(
+    Constant(
+        name=f"seconds_per_{name}",
+        value=UNITS[unit].factor,
+        unit=f"s/{unit}",
+        source=UNITS[unit].source,
+    )
+    for name, unit in (("minute", "min"), ("hour", "h"), ("day", "d"))
+)
+_CF = Source(
+    citation="CF Conventions 1.11, section 4.4 Time Coordinate",
+    locator="units of the form <unit> since <reference date and time>, the "
+    "reference in UTC when it names no time zone; the standard (gregorian) calendar",
+    url="https://cfconventions.org/Data/cf-conventions/cf-conventions-1.11/"
+    "cf-conventions.html#time-coordinate",
+)
+
+
+TIER_B: Final = (
+    TierBSpec(
+        name="cf_time_units",
+        function="hydraulik.engines.dflowfm.layout.seconds_since",
+        definition="CF time units <unit> since <date>[ <time>][ <zone>] as the "
+        "seconds of a unit and the reference instant in UTC seconds since "
+        "1970-01-01: a value v is the instant reference + v times the factor",
+        convention="seconds, minutes, hours or days; a zone of +hh:mm is "
+        "subtracted from the reference, none (or Z, UTC, GMT) is UTC; seconds per "
+        "unit by the units table (CMP-4.3)",
+        source=_CF,
+        constants=_TIME_CONSTANTS,
+    ),
+    TierBSpec(
+        name="boundary_time_units",
+        function="hydraulik.boundary.netcdf._seconds",
+        definition="the time of a hydraulik-boundary/1 file as UTC seconds since "
+        "1970-01-01: the reference of its CF units plus each value times the "
+        "seconds of the unit",
+        convention="the reference without a time zone or in UTC and the standard, "
+        "gregorian or proleptic_gregorian calendar, others refused; a masked value "
+        "is a gap (NaN); seconds per unit by the units table (CMP-4.3)",
+        source=Source(
+            citation="Hydraulik, the boundary contract hydraulik-boundary/1",
+            locator="docs/BOUNDARY.md, the time coordinate; CF Conventions 1.11, "
+            "section 4.4",
+        ),
+        constants=_TIME_CONSTANTS,
+    ),
+    TierBSpec(
+        name="mdu_times",
+        function="hydraulik.engines.dflowfm.layout.read_layout",
+        definition="the times of an MDU as UTC seconds: RefDate (yyyymmdd) at "
+        "midnight of the zone Tzone hours east of UTC; TStart and TStop as seconds "
+        "from it, their values times the seconds of Tunit (S, M, H or D)",
+        convention="Tunit S and Tzone 0 when absent, as D-Flow FM takes them; the "
+        "result files count seconds from the same RefDate; seconds per unit by the "
+        "units table (CMP-4.3)",
+        source=Source(
+            citation="Deltares, D-Flow Flexible Mesh User Manual (DIMRset_2027.01), "
+            "the MDU file",
+            locator="[time] RefDate, Tzone, Tunit, TStart, TStop; Hydraulik "
+            "ADR-0016 (RefDate the UTC day of the start, Tzone = 0)",
+        ),
+        constants=_TIME_CONSTANTS,
+    ),
+)
+"""The conventions of the times of D-Flow FM and of the CF files (CMP-2.2)."""

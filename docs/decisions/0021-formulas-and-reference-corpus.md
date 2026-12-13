@@ -546,8 +546,9 @@ CMP-3.5); every envelope, and the tags of the GeoTIFFs Hydraulik writes (Q7), ca
 - **Constants (CMP-2.2, CMP-4.3).** The daily hour (12 h), `DtUser`'s 300 s, the half
   cell and the half length of a D-Flow FM line, the 1 mm of an edge, the floor 1e-9 m3 of
   the lost flooding and the percent (SI Brochure 5.4.7) are constants of the tables, read
-  from there by the code; minutes to seconds (`model_period`, `swmm run`), hours to
-  seconds (the daily hour) and mm to m (`surface_balance`) go through the units table.
+  from there by the code; minutes to seconds and back (`model_period`, the recession in
+  the report of `build_inputs`, `swmm run`), hours to seconds (the daily hour) and mm to
+  m (`surface_balance`) go through the units table.
   `coupling.balance.lost_flooding_m3` is the booking that was part of `_document` of
   `model couple`.
 - **Sums (CMP-3.6).** `math.fsum` in the totals of `CouplerResult`, the three residuals
@@ -555,6 +556,90 @@ CMP-3.5); every envelope, and the tags of the GeoTIFFs Hydraulik writes (Q7), ca
   volume of `SwmmStepper` and the mean of `WaterLevIni`; the other sums of these modules
   were NumPy's pairwise sums already. Python's own `sum` of floats is compensated since
   3.12 but not exact: 2^53 + 3 + 3 + 0.1 gives 2^53 + 8, `math.fsum` 2^53 + 6.
+#### Tier B of the data (C3b-1, 2026-12-13)
+
+- **The tables (CMP-2.2).** 23 `TierBSpec` rows, each with its definition, convention,
+  source and its exact constants, in four modules added to `FORMULA_MODULES` and two of
+  C3a's:
+
+  | Module | Rows |
+  |---|---|
+  | `model/scs.py` | `retention_inch_to_mm` (25.4 mm per inch, the units table) |
+  | `coupling/laws.py` | `swmm_node_area` (12.566 ft2, 1.167 m2 in SWMM's SI rounding, 0.036 % under the converted value) |
+  | `data/formulas.py` | the rain table: `rain_table_steps`, `hyetograph_document_steps`, `rain_step_seconds`, `rain_duration`, `rain_total`, `rain_peak_intensity`; hydrographs: `hydrograph_minutes_to_seconds`, `hydrograph_interpolation`, `hydrograph_volume`, `swmm_stride_inflow`; PMAXTP: `pmaxtp_quantile`, `pmaxtp_curve`, `pmaxtp_keys` |
+  | `engines/sfincs/model.py` | `precip_breakpoints` (with `step_hold` 1 s), `precip_series_depth`, `precip_file_depth`, `run_length` |
+  | `engines/sfincs/bmi.py` | `qext_unit` |
+  | `engines/dflowfm/layout.py` | `cf_time_units`, `boundary_time_units`, `mdu_times` (`Tunit`, `Tzone`) |
+
+- **Modules that `import hydraulik` loads.** `data/tables.py`, `data/rainfall.py`,
+  `engines/sfincs/inp.py` and `engines/swmm/run.py` are loaded by `import hydraulik`,
+  which must not load NumPy, and the reference module imports it. Their rows are in a
+  module that imports it (`data/formulas.py`, new, and `engines/sfincs/model.py`), as
+  Hydrolog keeps its routing formulas in `hydrolog.routing.formulas`, and each row names
+  the function it declares. The generator writes the constants of the Tier B rows into
+  `_formula_constants.py` beside those of the specs, by the name of the row, and these
+  modules read their conversion factors there (`seconds_per_minute`,
+  `minutes_per_hour`, `seconds_per_hour`, `middle_of_stride`). The other modules convert
+  through the units table (`convert`); no conversion literal is left in the functions of
+  the inventory's units, precipitation and hydrograph rows (CMP-4.3).
+  `boundary/netcdf.py` reads its CF factors from the units table, and its row is in
+  `engines/dflowfm/layout.py` beside the other CF reader, since the generator imports
+  the formula modules without the package's `__init__` and `boundary/netcdf.py` imports
+  `hydraulik.__version__`. That bare package now has the spec of `src/hydraulik`
+  (unexecuted), so a formula module that reads package data on import
+  (`attribution.py`, through `engines/sfincs/model.py`) imports under it.
+  `_formulas.specs()` takes a module without `SPECS` as one without Tier A formulas.
+- **Parts moved into functions of their own (CMP-1.1).** The inflow of a SWMM stride is
+  `engines/swmm/run.py` `stride_inflow_m3s` (`run_swmm` calls it); the step of a rain
+  table in seconds is `RainTable.step_s` (`model/build.py` calls it in place of
+  `step_min * 60`). The minutes of `model/build.py` `model_period` and `_document`
+  belong to the time axis of C3b-2.
+- **Sums (CMP-3.6).** `RainTable.total_mm`, `Hydrograph.volume_m3` and
+  `engines/sfincs/inp.py` `precip_depth_mm` sum by `math.fsum`; `PrecipSeries.depth_mm`
+  already used NumPy's pairwise sum. The built-in `sum` they used is compensated since
+  Python 3.12 (Neumaier), not correctly rounded: `tests/unit/test_formulas_tier_b_data.py`
+  gives each three terms (for the rain table 1, 1e16 and 1e-16 mm) whose built-in sum
+  misses by one unit in the last place the exact sum of the same float terms
+  (`fractions`, rounded once), which the function now returns. Results change only
+  where such a tie is decided by the small terms. The conversions keep the bits of
+  0.1.0: each multiplies or divides by the same float as before.
+- **Contract test.** `tests/contract/test_formulas.py` checks that the function of each
+  Tier B row exists and that the names of the specs and the rows are unique, since they
+  key `_formula_constants`.
+- **Corpus.** The reference corpus and the live corpus (SFINCS v2.4.1) pass unchanged
+  after the merge with C3a and C3b-4: no canonical result moved beyond the corpus's
+  1e-12, so no `computation_version` rises.
+
+#### The delegated computations and Hydrolog's versions (C3b-4)
+
+- **`DELEGATED`** in `src/hydraulik/_formulas.py` (CMP-1.2), shown by the generator in
+  the section „Delegated computations” of `docs/FORMULAS.md`. Each entry names the
+  library or engine, the range Hydraulik declares and the version `uv.lock` holds (with
+  the GDAL, PROJ, netCDF-C or SWMM its wheel bundles), one smoke case with a known answer
+  and the test that holds it:
+  - the engines: SFINCS v2.4.1 of the recipe (the two halves of the chain test's
+    catchment infiltrate by the SCS equation of their curve numbers, a live test), SWMM
+    of pyswmm (the continuity of the chain network, a run of the real engine without the
+    network) and D-Flow FM DIMRset_2027.01 (the volume a discharge boundary lets into a
+    closed bay is the river's volume, a live test);
+  - the libraries, each with an offline test in `tests/unit/test_delegated.py`: GDAL
+    through rasterio (the average resampling of a 2 × 2 block is its mean), pyproj (Web
+    Mercator's closed form of IOGP Guidance Note 7-2 and the false easting of EPSG:2180
+    on its central meridian), Shapely and GeoPandas (the exact areas of two squares in
+    EPSG:2180, their intersection and their union), MeshKernel (the 6 faces, 12 nodes
+    and 17 edges of a base mesh of 3 × 2 cells), HYDROLIB-core (an MDU's values read
+    back) and netCDF4 (values read back bit for bit, and the fill value).
+  A contract test checks that each entry's test exists.
+- **Hydrolog's versions.** `rainfall build` runs Hydrolog's hyetographs inside
+  Szkarpawa's `recording_formulas` (Hydrolog records its specs' `formula_version`
+  through Szkarpawa, a dependency of Hydrolog) and records each again in Hydraulik's
+  record under `hydrolog.<spec name>`: `hydrolog.block_hyetograph`,
+  `hydrolog.triangular_hyetograph`, `hydrolog.beta_hyetograph`,
+  `hydrolog.euler_ii_hyetograph`. The prefix keeps another project's spec apart from
+  Hydraulik's own names, which carry none. A hyetograph read from Hydrolog's document
+  (`--hyetograph`) is not recorded. `formula_versions` is outside the canonical result,
+  so the reference corpus does not change.
+- **Kartograf's soil groups** enter nothing: Kartograf reports no versions yet.
 
 ## Consequences
 

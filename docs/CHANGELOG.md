@@ -90,8 +90,27 @@ follows [Semantic Versioning](https://semver.org/).
   sorted, and absent when none ran (CMP-2.8); the library's documents carry it as
   `Document.formula_versions`. Every GeoTIFF Hydraulik writes carries the same record of
   its operation in the tag `formula_versions` (compact JSON), unless it is empty.
+- `rainfall build` passes on the `formula_version` that Hydrolog reports for each
+  hyetograph it runs, in `formula_versions` under `hydrolog.<spec name>` (for example
+  `hydrolog.beta_hyetograph`); a hyetograph read from Hydrolog's document is not
+  recorded (Nogat CMP-2.8).
+- The computations delegated to engines and libraries (Nogat CMP-1.2) in
+  `hydraulik._formulas.DELEGATED` and in `docs/FORMULAS.md`: SFINCS v2.4.1, SWMM of
+  pyswmm, D-Flow FM DIMRset_2027.01, GDAL through rasterio, pyproj, Shapely and
+  GeoPandas, MeshKernel, HYDROLIB-core and netCDF4, each with its version range, the
+  locked version and one smoke case with a known answer, held by a test.
 - Hypothesis and mutmut in the `dev` group, at the versions of Nogat's release set
   (`hypothesis>=6.170.15`, `mutmut>=3.8.1`), and the pytest marker `formula`.
+- The Tier B tables of the units, the rain, the hydrographs and PMAXTP in
+  `docs/FORMULAS.md` (Nogat CMP-2.2, [ADR-0021](decisions/0021-formulas-and-reference-corpus.md)): 23 rows with their
+  definitions, conventions, sources and exact constants, among them minutes to seconds,
+  the mm/h of the heaviest step, 25.4 mm per inch, `qext` in m3/s per cell or m/s, the CF
+  time units and D-Flow FM's `Tunit` and `Tzone`, SWMM's node area of 12.566 ft2 given
+  as 1.167 m2, the precipitation breakpoints and their flat end, the depth SFINCS
+  integrates, the length of a run, the hydrograph between and outside its records, its
+  trapezoid volume, the inflow at the middle of a SWMM stride, and the PMAXTP quantile,
+  curve and keys. `hydraulik._formula_constants` also holds the constants of the Tier B
+  rows; `RainTable.step_s` and `hydraulik.engines.swmm.run.stride_inflow_m3s` are new.
 - The Tier B tables (`TIER_B`, Nogat CMP-2.2) of the time axis of the boundaries, the
   datum shifts, the grid and its cells, the balances and depth statistics, the
   conventions of the SFINCS, D-Flow FM and SWMM results read, the D-Flow FM model files
@@ -192,6 +211,11 @@ follows [Semantic Versioning](https://semver.org/).
   weir was tested for adds the notice `outside_applicability`; in the live corpus (all
   five runs have that notice) the exchanged and flooded volumes move by 0.005 % to
   0.08 % and the balance errors by up to 4 % of their value.
+- The total depth of a rain table (`total_mm` of `rainfall build` and `model build`),
+  the volume of an inflow hydrograph (`swmm run`, `model couple`) and the depth of a
+  `sfincs.precip` file (the rain check of `model run` and `model couple`) are correctly
+  rounded sums (`math.fsum`, CMP-3.6); a long series can differ from 0.1.0 in its last
+  digits.
 
 ### Removed
 

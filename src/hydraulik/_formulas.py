@@ -66,6 +66,10 @@ FORMULA_MODULES: Final[tuple[str, ...]] = (
     "hydraulik.model.scs",
     "hydraulik.coupling.laws",
     "hydraulik.coupling.scheme",
+    "hydraulik.data.formulas",
+    "hydraulik.engines.sfincs.model",
+    "hydraulik.engines.sfincs.bmi",
+    "hydraulik.engines.dflowfm.layout",
     "hydraulik.boundary.forcing",
     "hydraulik.boundary.model",
     "hydraulik.engines.sfincs.boundary",
@@ -82,8 +86,117 @@ FORMULA_MODULES: Final[tuple[str, ...]] = (
 )
 """The modules that declare formulas, in the order of ``docs/FORMULAS.md``."""
 
-DELEGATED: Final[tuple[Delegated, ...]] = ()
-"""Computations delegated to third-party libraries and engines (CMP-1.2)."""
+_INTEGRATION: Final = "tests/integration/"
+_OFFLINE: Final = "tests/unit/test_delegated.py::"
+
+DELEGATED: Final[tuple[Delegated, ...]] = (
+    Delegated(
+        name="sfincs_flow",
+        library="SFINCS, the engine Hydraulik finds (ADR-0019): 2D flow, the SCS "
+        "infiltration with sfacinf 0.2, the msk 2 levels, the tide, discharge points, "
+        "the map and cumprcp/cuminf (engines.sfincs.run.run_sfincs, "
+        "engines.sfincs.bmi.SfincsBmi)",
+        versions="v2.4.1 of the recipe build-sfincs.sh (commit 850d3535); a newer "
+        "build with sfincs.qext_unit m3s",
+        smoke_case="the chain test's catchment in two halves, CN 79 and CN 98, under "
+        "one rain: the infiltration of each half is the SCS equation of its curve "
+        "number within 0.1 mm, and the balance closes within 0.1 percent (live)",
+        test=f"{_INTEGRATION}test_terrain_to_model.py::"
+        "test_the_model_runs_on_sfincs_and_every_half_infiltrates_by_the_scs_equation",
+    ),
+    Delegated(
+        name="swmm_routing",
+        library="SWMM of the pyswmm wheel (swmm-toolkit): dynamic-wave routing, "
+        "flooding, the continuity error (engines.swmm.run.SwmmStepper, run_swmm)",
+        versions="pyswmm>=2.0 (2.2.0 locked; swmm-toolkit 0.17.0, SWMM 5.2.4)",
+        smoke_case="0.05 m3/s for 900 s into the chain network: 45 m3 enter within "
+        "1 percent, nothing floods, the continuity error from the totals is SWMM's "
+        "own within 0.01 percent and below 5 percent",
+        test=f"{_INTEGRATION}test_swmm_run.py::"
+        "test_a_steady_inflow_leaves_by_the_outfall_and_the_water_is_accounted_for",
+    ),
+    Delegated(
+        name="dflowfm_flow",
+        library="D-Flow FM, the engine Hydraulik finds (ADR-0015): 2D flow on the "
+        "mesh, its boundaries and water balance (engines.dflowfm.run.run_model)",
+        versions="DIMRset_2027.01 (the image hydraulik/dflowfm:dimrset_2027.01); "
+        "another release is found with a hint",
+        smoke_case="a river's discharge into a closed bay for 6 h: the volume the "
+        "boundary lets in is the trapezoidal volume of the river within 1 percent "
+        "(live)",
+        test=f"{_INTEGRATION}test_dflowfm_live.py::"
+        "test_a_river_across_the_south_coast_fills_a_closed_bay_from_its_initial_level",
+    ),
+    Delegated(
+        name="gdal_raster",
+        library="GDAL through rasterio: resampling, by Hydraulik's choice the average "
+        "of finer source cells, bilinear otherwise and the nearest cell for codes; "
+        "rasterising; the bounds of a reprojected raster (terrain.grid)",
+        versions="rasterio>=1.4 (1.5.2 locked, GDAL 3.12.2 of its wheel)",
+        smoke_case="the average resampling of the 2 x 2 block 1, 2, 3, 6 onto one "
+        "cell is its mean 3, exactly",
+        test=f"{_OFFLINE}test_gdal_averages_a_two_by_two_block_into_its_mean",
+    ),
+    Delegated(
+        name="pyproj_transform",
+        library="pyproj: CRS transforms and checks (engines.sfincs.boundary, "
+        "model.build, engines.dflowfm.domain, terrain.grid)",
+        versions="pyproj>=3.6 (3.8.0 locked, PROJ 9.8.1 of its wheel)",
+        smoke_case="19 E 52 N to EPSG:3857 is the closed form of IOGP Guidance Note "
+        "7-2, R lambda and R ln tan(pi/4 + phi/2), and to EPSG:2180 the false easting "
+        "500000 m, within 1e-6 m",
+        test=f"{_OFFLINE}"
+        "test_pyproj_gives_the_closed_form_of_web_mercator_and_the_false_easting",
+    ),
+    Delegated(
+        name="shapely_geometry",
+        library="Shapely and GeoPandas: geometry, buffers, intersections, validity, "
+        "point in polygon (terrain.grid, engines.dflowfm.domain, model.landcover, "
+        "engines.dflowfm.mesh)",
+        versions="shapely>=2.0 (2.2.0 locked, GEOS 3.14.1), geopandas>=1.0 (1.2.0 "
+        "locked)",
+        smoke_case="two 2 m squares of EPSG:2180 overlapping by 1 m: areas 4, "
+        "intersection 1, union 7, exactly",
+        test=f"{_OFFLINE}test_shapely_and_geopandas_give_exact_areas_of_squares_in_"
+        "epsg_2180",
+    ),
+    Delegated(
+        name="meshkernel_mesh",
+        library="MeshKernel: the base mesh, refinement, bed levels, orthogonality, "
+        "connected parts; by Hydraulik's rule the faces whose centre lies in the "
+        "domain stay and those a closed loop encloses come back "
+        "(engines.dflowfm.mesh.build_mesh)",
+        versions="meshkernel>=8.4.1,<9 (8.4.1 locked, MeshKernel 8.4.1)",
+        smoke_case="the base mesh of a rectangle of 3 x 2 cells has 6 faces, 12 "
+        "nodes and 17 edges on its corners",
+        test=f"{_OFFLINE}"
+        "test_meshkernel_makes_the_faces_of_a_rectangle_of_three_by_two_cells",
+    ),
+    Delegated(
+        name="hydrolib_model_files",
+        library="HYDROLIB-core: the D-Flow FM model files (engines.dflowfm.model, "
+        "engines.dflowfm.forcing)",
+        versions="hydrolib-core>=1.6.1,<2 (1.6.1 locked)",
+        smoke_case="an MDU written with refdate 20261213, tstop 21600 and "
+        "uniffrictcoef 0.023 reads back with the same values",
+        test=f"{_OFFLINE}test_hydrolib_core_reads_back_the_values_of_an_mdu_it_wrote",
+    ),
+    Delegated(
+        name="netcdf_files",
+        library="netCDF4: the NetCDF files (boundary.netcdf, engines.sfincs.results, "
+        "engines.dflowfm.results)",
+        versions="netcdf4>=1.7 (1.7.5.1.post1 locked, netCDF-C 4.10.1 of its wheel)",
+        smoke_case="four float64 values, 0.1 and 1e-300 among them, read back bit "
+        "for bit, and a masked value as the fill",
+        test=f"{_OFFLINE}test_netcdf4_reads_back_the_values_and_the_fill_it_wrote",
+    ),
+)
+"""Computations delegated to third-party libraries and engines (CMP-1.2).
+
+Each names the range Hydraulik declares and the version ``uv.lock`` holds, one smoke
+case with a known answer and the test that holds it; the engines' tests are live,
+except SWMM's, whose engine comes with pyswmm.
+"""
 
 
 class FormulaErrors:

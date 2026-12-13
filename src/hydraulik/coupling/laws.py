@@ -31,6 +31,7 @@ from numpy.typing import NDArray
 
 from hydraulik._formulas import checked_inputs, checked_outputs
 from hydraulik.nogat_formulas import (
+    UNITS,
     Conservation,
     Constant,
     Constraint,
@@ -1270,6 +1271,32 @@ SPECS: Final = (LAW, RELAXATION, AVAILABLE_WATER)
 
 TIER_B: Final[tuple[TierBSpec, ...]] = (
     TierBSpec(
+        name="swmm_node_area",
+        function="hydraulik.coupling.coupler.Inlet.area_m2",
+        definition="the default area of a node: SWMM's MIN_SURFAREA, 12.566 ft2 (a "
+        "manhole of 4 ft), which is 1.16742 m2 at 0.3048 m per foot; SWMM's manual "
+        "gives it in SI units as 1.167 m2, the constant default_node_area of "
+        "exchange_law",
+        convention="the default is SWMM's own SI value, 1.167 m2 (0.036 % under the "
+        "converted 12.566 ft2), so a coupled node and SWMM's own node have one area; "
+        "Hydraulik converts no square feet",
+        source=_SWMM_UM52,
+        constants=(
+            Constant(
+                name="min_surfarea_ft2",
+                value=Fraction(12_566, 1000),
+                unit="ft2",
+                source=_SWMM_UM52,
+            ),
+            Constant(
+                name="square_metres_per_square_foot",
+                value=UNITS["ft"].factor ** 2,
+                unit="m2/ft2",
+                source=UNITS["ft"].source,
+            ),
+        ),
+    ),
+    TierBSpec(
         name="inlet_scaled",
         function="hydraulik.coupling.coupler.Inlet.scaled",
         definition="An inlet with both coefficients of the exchange law, C_w and C_o, "
@@ -1284,4 +1311,5 @@ TIER_B: Final[tuple[TierBSpec, ...]] = (
         ),
     ),
 )
-"""The Tier B formulas of the module (CMP-2.2)."""
+"""The Tier B formulas of the module: the default area of a node and the scaled inlet
+(CMP-2.2)."""
