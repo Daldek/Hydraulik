@@ -9,6 +9,7 @@ import hydraulik
 from hydraulik import _errors, command_schema, list_commands
 from hydraulik.catalog.commands import COMMAND_PATTERN, COMMANDS
 from hydraulik.catalog.spec import CommandSpec
+from hydraulik.cli import main
 from hydraulik.cli.parser import build_parser
 
 from . import _nogat
@@ -23,6 +24,24 @@ def test_command_schema_validates_against_the_vendored_schema(
     command: CommandSpec,
 ) -> None:
     _nogat.validator("commands-1").validate(command_schema(command.name).to_dict())
+
+
+RESULT_BUDGET = 20_000  # characters of one `--json` answer (AGI-1.5)
+
+
+@pytest.mark.parametrize(
+    "args",
+    [("commands", "list")]
+    + [("commands", "schema", "--command", c.name) for c in COMMANDS],
+    ids=lambda args: args[-1],
+)
+def test_json_answer_of_the_catalog_fits_the_result_budget(
+    capsys: pytest.CaptureFixture[str], args: tuple[str, ...]
+) -> None:
+    assert main([*args, "--json"]) == 0
+    size = len(capsys.readouterr().out)
+
+    assert size <= RESULT_BUDGET, f"{' '.join(args)} prints {size:,} characters"
 
 
 def test_names_and_operation_ids_are_unique_and_follow_the_rules() -> None:
