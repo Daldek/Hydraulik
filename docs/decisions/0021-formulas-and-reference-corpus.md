@@ -487,6 +487,22 @@ CMP-3.5); every envelope, and the tags of the GeoTIFFs Hydraulik writes (Q7), ca
   - `exchange-cases.json`: [USBR-WMM] appendix table A9-2, five cases of the spill and
     five of the orifice cap of `exchange_law` (a submerged orifice, Δh 0.20 to 0.80 ft,
     A 0.25 to 2.0 ft2, C 0.61), with g = 32.2 ft/s2 listed as an intermediate rounding.
+- **The corpus (CMP-2.9).** Checked after the merge of C2, the corpus named two commands,
+  raised to `computation_version` 2 in the commit that recorded them again:
+  - `model build`: the check rasters `hydraulik_manning.tif` and
+    `hydraulik_curve-number.tif` carry the tag `formula_versions`, so their
+    `content_sha256` changed in the two cases with land cover and soil groups. The
+    values of `sfincs.scs` kept their bits, and no case has a curve number below 40;
+    the envelope's `formula_versions` is outside the canonical form, so it changed no
+    case by itself.
+  - `model couple`: its five coupled runs in the live corpus changed with g = 9.806 65
+    m/s2, the sums by `math.fsum` and the notice `outside_applicability` of
+    `free_weir_tested_depth`, which every one of them now has (the exchanged and
+    flooded volumes by 0.005 % to 0.08 %, the balance errors by up to 4 % of their
+    value, and the sign flips of the oscillating hydrograph run from 103 to 73). Its
+    six cases in `tests/reference/`, plans and refusals, were recorded again unchanged.
+  - The other eight computing commands, `model run` among them (in the live corpus too),
+    kept their results and their version 1.
 
 ### What C3b does
 

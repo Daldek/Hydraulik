@@ -12,9 +12,9 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- Every command declares its `computation_version`, 1 for all of them today; `commands
-  list`, `commands schema` and every result envelope publish it (Nogat AGI-2.2,
-  AGI-4.2, CMP-2.9).
+- Every command declares its `computation_version`, 1 for all of them but `model build`
+  and `model couple` (2, see Changed); `commands list`, `commands schema` and every result
+  envelope publish it (Nogat AGI-2.2, AGI-4.2, CMP-2.9).
 - The recipe that builds SFINCS from its GPL source, `hydraulik/_data/sfincs/build-sfincs.sh`
   with `NOTES.txt` ([ADR-0019](decisions/0019-sfincs-only-own-build.md)): `--prefix DIR` (required), `--tag` (default v2.4.1, commit
   `850d3535`; another tag is resolved with `git ls-remote` when the build starts), `--jobs`
@@ -170,6 +170,15 @@ follows [Semantic Versioning](https://semver.org/).
   discharge is about 0.017 % smaller, which changes the exchange of a coupled run by
   about as much.
 - The coupler adds the volumes of its intervals with `math.fsum` (CMP-3.6).
+- `computation_version` 2 for `model build` and `model couple`, whose results the specs
+  change (the reference corpus, CMP-2.9). `model build`: the check rasters
+  `hydraulik_manning.tif` and `hydraulik_curve-number.tif` of a build from `--landcover`
+  with soil groups carry the tag `formula_versions`, so their content differs (the values
+  of `sfincs.scs` keep their bits). `model couple`: g = 9.806 65 m/s2 and the sums by
+  `math.fsum` change every coupled run, and water deeper over a manhole than the free
+  weir was tested for adds the notice `outside_applicability`; in the live corpus (all
+  five runs have that notice) the exchanged and flooded volumes move by 0.005 % to
+  0.08 % and the balance errors by up to 4 % of their value.
 
 ### Removed
 
