@@ -50,7 +50,7 @@ uv run scripts/generate_errors.py  # regenerate src/hydraulik/_errors.py
 uv run hydraulik commands guide --format agents > AGENTS.md   # and llms.txt
 ```
 
-Engines (settings in `nogat.toml` `[hydraulik]` or environment, see README):
+Engines (settings in `nogat.toml` `[hydraulik]` or environment, see `docs/USAGE.md`):
 `HYDRAULIK_SFINCS_EXE`, `HYDRAULIK_SFINCS_IMAGE`, `HYDRAULIK_SFINCS_LIBRARY`
 (shared library for the coupling), `HYDRAULIK_DFLOWFM_EXE`, `HYDRAULIK_DFLOWFM_IMAGE`,
 `HYDRAULIK_KARTOGRAF_EXE`.

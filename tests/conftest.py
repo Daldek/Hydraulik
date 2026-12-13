@@ -12,7 +12,7 @@ if sys.platform == "darwin":
     # ships an older libomp of its own. When swmm-toolkit's is loaded first, the
     # first MeshKernel of the process ends in a segmentation fault; the other way
     # round both work. Test modules import pyswmm at collection, so meshkernel goes
-    # first here (README, "Install").
+    # first here (docs/USAGE.md, "Installation and engines").
     with contextlib.suppress(ImportError, OSError):
         from meshkernel import MeshKernel
 
