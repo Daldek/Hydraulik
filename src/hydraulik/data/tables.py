@@ -20,6 +20,9 @@ the SFINCS writer takes. The trailing columns ``attribution`` and ``terms_notice
 rain or hydrograph table carry what the data providers' terms require
 (:mod:`hydraulik.attribution`); the readers take the value columns by name, and the
 commands read the attribution with :func:`hydraulik.attribution.read_csv_attribution`.
+:mod:`hydraulik.data.formulas` declares their conventions (Nogat CMP-2.2), and the
+conversions read the constants of those rows from :mod:`hydraulik._formula_constants`,
+since ``import hydraulik`` loads this module and must not load NumPy.
 """
 
 from __future__ import annotations
@@ -33,6 +36,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
+from hydraulik._formula_constants import CONSTANTS
 from hydraulik.attribution import Attribution
 from hydraulik.exceptions import InputDataError, NotFoundError
 
@@ -116,19 +120,25 @@ class RainTable:
     depth_mm: tuple[float, ...]
 
     @property
+    def step_s(self) -> float:
+        """float: length of a step [s]."""
+        return self.step_min * CONSTANTS["rain_step_seconds"]["seconds_per_minute"]
+
+    @property
     def duration_min(self) -> float:
         """float: length of the rain [min]."""
         return self.step_min * len(self.depth_mm)
 
     @property
     def total_mm(self) -> float:
-        """float: total depth [mm]."""
-        return float(sum(self.depth_mm))
+        """float: total depth [mm], the correctly rounded sum of the steps."""
+        return math.fsum(self.depth_mm)
 
     @property
     def peak_intensity_mm_h(self) -> float:
         """float: intensity of the heaviest step [mm/h]."""
-        return max(self.depth_mm) * 60.0 / self.step_min
+        per_hour = CONSTANTS["rain_peak_intensity"]["minutes_per_hour"]
+        return max(self.depth_mm) * per_hour / self.step_min
 
 
 def read_rain_table(path: str | Path) -> RainTable:
@@ -310,8 +320,8 @@ class Hydrograph:
 
     @property
     def volume_m3(self) -> float:
-        """float: the volume under the series [m3] (trapezoids)."""
-        return sum(
+        """float: the volume under the series [m3] (trapezoids, correctly summed)."""
+        return math.fsum(
             0.5 * (a + b) * (t1 - t0)
             for (t0, a), (t1, b) in zip(
                 zip(self.times_s, self.discharge_m3s, strict=True),
@@ -366,7 +376,8 @@ def read_hydrograph(path: str | Path) -> Hydrograph:
             details={"path": str(source)},
             reason="invalid_hydrograph",
         )
-    return Hydrograph(tuple(t * 60.0 for t in times), tuple(flows))
+    per_minute = CONSTANTS["hydrograph_minutes_to_seconds"]["seconds_per_minute"]
+    return Hydrograph(tuple(t * per_minute for t in times), tuple(flows))
 
 
 def read_station_table(path: str | Path) -> tuple[tuple[float, float, str], ...]:

@@ -5,10 +5,11 @@ from __future__ import annotations
 import logging
 import os
 from collections.abc import Mapping, Sequence
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Final
 
+from hydraulik.attribution import Attribution, line_code, read_attribution_file
 from hydraulik.data.kartograf import (
     PRODUCTS,
     RECIPES,
@@ -261,6 +262,23 @@ def _unit_items(
     ]
 
 
+def _source(name: str, recipe: Recipe, found: Attribution) -> dict[str, str]:
+    """Return the entry of ``sources`` of a product: its provider, licence and line.
+
+    The line is the provider's line of Nogat DEV §20 (G, SG) that Kartograf wrote
+    into the ``ATTRIBUTION.txt`` of the directory; empty when it wrote none.
+    """
+    return {
+        "product": name,
+        "provider": recipe.source.provider,
+        "licence": recipe.source.licence,
+        "attribution": "\n".join(
+            line for line in found.lines if line_code(line) == recipe.source.line
+        ),
+        "url": recipe.source.url,
+    }
+
+
 def _document(
     status: EngineStatus,
     area: _Area,
@@ -269,13 +287,18 @@ def _document(
     runs: Mapping[str, KartografRun],
     errors: Mapping[str, HydraulikError],
 ) -> TerrainDocument:
-    """Assemble ``hydraulik-terrain/1`` from what the calls returned."""
+    """Assemble ``hydraulik-terrain/1`` from what the calls returned.
+
+    The lines of Nogat DEV §20 are those Kartograf wrote into the ``ATTRIBUTION.txt``
+    of each product directory that got files, merged (DEV-20.4).
+    """
     products: list[dict[str, Any]] = []
     files: list[dict[str, Any]] = []
     skipped: list[dict[str, Any]] = []
     items: list[dict[str, Any]] = []
     notices: list[dict[str, str]] = []
     sources: list[dict[str, Any]] = []
+    found: list[Attribution] = []
     for name in names:
         recipe = RECIPES[name]
         run = runs.get(name)
@@ -305,7 +328,8 @@ def _document(
             for entry in run.notices
         )
         if run.files:
-            sources.append({"product": name, **asdict(recipe.source)})
+            found.append(read_attribution_file(root / name))
+            sources.append(_source(name, recipe, found[-1]))
     document = TerrainDocument(
         engine={
             "name": "kartograf",
@@ -321,20 +345,7 @@ def _document(
     document.items.extend(items)
     document.status = _outcome(items)
     document.notices.extend(notices)
-    if sources:
-        terms = "; ".join(
-            dict.fromkeys(
-                f"{source['provider']} ({source['licence']})" for source in sources
-            )
-        )
-        document.notices.append(
-            notice(
-                "info",
-                "attribution",
-                f"plain files carry no licence sidecar: name the sources when you "
-                f"publish a result: {terms}; see sources[]",
-            )
-        )
+    document.attribute(Attribution.of(*found))
     return document
 
 
@@ -357,7 +368,9 @@ def download_terrain(
     ``landcover`` (the BDOT10k GeoPackage of the county or counties) and ``soil`` (the
     hydrologic soil groups as a GeoTIFF). Before the first byte is fetched, the plan of
     every product is read with ``--check`` and a conflict in any of them fails the whole
-    call (DEV-19.6); nothing is replaced without ``force``.
+    call (DEV-19.6); nothing is replaced without ``force``. Kartograf writes the lines
+    of Nogat DEV §20 that its data carry (G of GUGiK, SG of ISRIC SoilGrids) into the
+    ``ATTRIBUTION.txt`` of each sub-directory, which ``model build`` reads.
 
     Parameters
     ----------
@@ -389,7 +402,9 @@ def download_terrain(
         ``hydraulik-terrain/1`` with the files written, or the ``hydraulik-plan/1`` of
         ``check``. Its status is ``partial`` when a product failed after another had
         succeeded and ``failed`` when every product of several failed; ``items`` has the
-        outcome of every unit.
+        outcome of every unit. Its ``attribution`` and ``terms_notice`` are the lines of
+        the ``ATTRIBUTION.txt`` of the product directories, and each entry of
+        ``sources`` has the line of its provider.
 
     Raises
     ------

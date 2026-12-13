@@ -54,9 +54,11 @@ from hydraulik.boundary.model import BoundarySet, Datum, utc_text
 from hydraulik.engines.dflowfm.mesh import CRS_VARIABLE
 from hydraulik.engines.tide import delft3d_names
 from hydraulik.exceptions import InvalidInputError
+from hydraulik.nogat_formulas import Source, TierBSpec
 
 __all__ = [
     "DRIVEN_QUANTITIES",
+    "TIER_B",
     "BoundaryLine",
     "BoundaryPlan",
     "MeteoField",
@@ -826,3 +828,61 @@ def write_meteo(
                 {"standard_name": name, "units": units, "grid_mapping": CRS_VARIABLE}
             )
             variable[:] = np.asarray(field, dtype=np.float32)
+
+
+_ADR_0016: Final = Source(
+    citation="Hydraulik, ADR-0016: D-Flow FM 2D models are written with HYDROLIB-core "
+    "and MeshKernel from hydraulik-boundary/1, run with three checks and read per face",
+    locator="Decision: write_model, RefDate and the times of .bc and meteo.nc",
+    url="https://github.com/Daldek/Hydraulik/blob/main/docs/decisions/0016-dflowfm-model-files.md",
+)
+
+TIER_B: Final[tuple[TierBSpec, ...]] = (
+    TierBSpec(
+        name="dflowfm_model_period",
+        function="hydraulik.engines.dflowfm.forcing.model_period",
+        definition="The period of a D-Flow FM model: the start and the stop given, "
+        "else the common span of the time series it uses (boundary_common_span).",
+        convention="UTC seconds; a start or a stop given must lie in the span; a "
+        "model without time series needs both.",
+        source=_ADR_0016,
+    ),
+    TierBSpec(
+        name="dflowfm_time_unit",
+        function="hydraulik.engines.dflowfm.forcing.bc_time_unit",
+        definition="The unit of the time of a .bc file and of meteo.nc: seconds since "
+        "the midnight of RefDate, +00:00.",
+        convention="RefDate is the UTC day of the start and Tzone = 0.",
+        source=_ADR_0016,
+    ),
+    TierBSpec(
+        name="dflowfm_line_forcing",
+        function="hydraulik.engines.dflowfm.forcing.line_forcing",
+        definition="The .bc block of each point of a boundary line: a time series on "
+        "the line's time axis in seconds from RefDate, gaps bridged and counted; a "
+        "tide as an astronomic block with the mean level Z0 as A0.",
+        convention="Linear interpolation in time (timeinterpolation linear); A0 is the "
+        "constant term of the astronomic forcing, amplitude Z0 and phase 0.",
+        source=_ADR_0016,
+    ),
+    TierBSpec(
+        name="dflowfm_lateral_forcing",
+        function="hydraulik.engines.dflowfm.forcing.lateral_forcing",
+        definition="The lateral_discharge of each point source in m3/s on its time "
+        "axis, in seconds from RefDate, gaps bridged and counted.",
+        convention="A 2D lateral of one coordinate, the counterpart of a SFINCS "
+        "discharge point; linear interpolation in time.",
+        source=_ADR_0016,
+    ),
+    TierBSpec(
+        name="dflowfm_meteo_times",
+        function="hydraulik.engines.dflowfm.forcing.write_meteo",
+        definition="The times of the wind and pressure fields of meteo.nc, in seconds "
+        "from RefDate.",
+        convention="CF time with the standard calendar; the fields keep their values "
+        "(m s-1, Pa), written as float32 with the fill value -999.",
+        source=_ADR_0016,
+    ),
+)
+"""The Tier B formulas of the module: the period and the times of the forcing
+(CMP-2.2)."""

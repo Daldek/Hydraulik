@@ -27,7 +27,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Final
 
 import numpy as np
 from numpy.typing import NDArray
@@ -61,6 +61,7 @@ from hydraulik.model.options import (
     BuildOptions,
 )
 from hydraulik.model.scs import RETENTION, curve_number_from_retention, retention_in
+from hydraulik.nogat_formulas import Source, TierBSpec, convert
 from hydraulik.terrain.grid import (
     Extent,
     edge_cells,
@@ -74,6 +75,7 @@ from hydraulik.terrain.grid import (
 )
 
 __all__ = [
+    "TIER_B",
     "BuiltModel",
     "Period",
     "build_inputs",
@@ -219,7 +221,9 @@ def model_period(
             if options.recession_min is None
             else options.recession_min
         )
-        stop = start + math.ceil(rain.duration_min * 60.0 + recession * 60.0)
+        stop = start + math.ceil(
+            convert(rain.duration_min, "min", "s") + convert(recession, "min", "s")
+        )
     else:
         raise InvalidInputError(
             "--stop: a model driven by a tide alone needs its end",
@@ -229,7 +233,7 @@ def model_period(
             reason="missing_option",
         )
     check_period(span, start, stop)
-    if rain is not None and stop - start < rain.duration_min * 60.0:
+    if rain is not None and stop - start < convert(rain.duration_min, "min", "s"):
         raise InvalidInputError(
             f"the rain lasts {rain.duration_min:g} min from the start "
             f"{utc_text(start)}, the model ends at {utc_text(stop)}",
@@ -843,7 +847,7 @@ def build_inputs(
     tstop_s = period.tstop_s
     precip = None
     if rain is not None:
-        precip = precip_breakpoints(list(rain.depth_mm), rain.step_min * 60.0, tstop_s)
+        precip = precip_breakpoints(list(rain.depth_mm), rain.step_s, tstop_s)
 
     outflow: Bool | None = None
     outlet: dict[str, Any] | None = None
@@ -954,7 +958,9 @@ def build_inputs(
             "duration_min": rain.duration_min,
             "timestep_min": rain.step_min,
             "peak_intensity_mm_h": rain.peak_intensity_mm_h,
-            "recession_min": (tstop_s - rain.duration_min * 60.0) / 60.0,
+            "recession_min": convert(
+                tstop_s - convert(rain.duration_min, "min", "s"), "s", "min"
+            ),
             "tstop_s": tstop_s,
         },
         "outlet": outlet,
@@ -987,3 +993,94 @@ def build_inputs(
                 },
             )
     return BuiltModel(inputs, report, notices, rasters)
+
+
+_ADR_0014: Final = Source(
+    citation="Hydraulik, ADR-0014: SFINCS takes its water level and discharges from "
+    "hydraulik-boundary/1, written by Hydraulik",
+    locator="Decision: Time and Period",
+    url="https://github.com/Daldek/Hydraulik/blob/main/docs/decisions/0014-sfincs-boundaries.md",
+)
+_ADR_0004: Final = Source(
+    citation="Hydraulik, ADR-0004: Write the regular-grid SFINCS model ourselves, "
+    "without hydromt_sfincs",
+    locator="Decision",
+    url="https://github.com/Daldek/Hydraulik/blob/main/docs/decisions/0004-own-regular-grid-writer.md",
+)
+_INVENTORY: Final = Source(
+    citation="Hydraulik, ADR-0021: the formulas of Hydraulik and their reference "
+    "corpus",
+    locator="Inventory, the Tier B row of the grid and its cells",
+    url="https://github.com/Daldek/Hydraulik/blob/main/docs/decisions/0021-formulas-and-reference-corpus.md",
+)
+
+TIER_B: Final[tuple[TierBSpec, ...]] = (
+    TierBSpec(
+        name="sfincs_model_period",
+        function="hydraulik.model.build.model_period",
+        definition="The period of a model: the start given, else the start of the "
+        "common span of the time series, else DEFAULT_START; the stop given, else "
+        "the end of the span, else the end of the rain plus recession_min (60 min "
+        "by default), minutes converted to seconds by the units table.",
+        convention="UTC seconds; a start rounded up and a stop down to whole seconds; "
+        "the rain starts with the model and the model must outlast it.",
+        source=_ADR_0014,
+    ),
+    TierBSpec(
+        name="sfincs_run_length",
+        function="hydraulik.model.build.Period.tstop_s",
+        definition="tstop: the stop minus the start [s].",
+        convention="Seconds from tref, which is the start.",
+        source=_ADR_0014,
+    ),
+    TierBSpec(
+        name="model_grid_extent",
+        function="hydraulik.model.build.plan_grid",
+        definition="The extent the grid covers: the bounds of --geometry or of --bbox "
+        "in the model CRS, else the union of the bounds of the elevation rasters; the "
+        "grid of grid_for_extent on it.",
+        convention="The CRS of the model is that of the first elevation raster.",
+        source=_ADR_0004,
+    ),
+    TierBSpec(
+        name="model_elevation_merge",
+        function="hydraulik.model.build._elevation",
+        definition="The elevation of each cell from the first elevation raster that "
+        "has a finite value there.",
+        convention="The first raster given wins where rasters overlap; a cell without "
+        "a value stays NaN.",
+        source=_INVENTORY,
+    ),
+    TierBSpec(
+        name="domain_statistics",
+        function="hydraulik.model.build._statistics",
+        definition="The minimum, the mean and the maximum of a raster over the finite "
+        "cells of the domain.",
+        convention="Gaps left out; the mean by NumPy's pairwise sum (CMP-3.6).",
+        source=_INVENTORY,
+    ),
+    TierBSpec(
+        name="water_level_cells",
+        function="hydraulik.model.build._water_level_edge",
+        definition="The cells with msk = 2: the edge cells of the domain (edge_cells) "
+        "that the lines of --water-level-edge touch, without the outlet cells, and of "
+        "them only those with a regular neighbour (msk = 1) among their four "
+        "neighbours.",
+        convention="A touched cell is every cell the line passes through "
+        "(all_touched); SFINCS passes the level of a msk = 2 cell on to a regular "
+        "neighbour only.",
+        source=_INVENTORY,
+    ),
+    TierBSpec(
+        name="domain_and_outlet_cells",
+        function="hydraulik.model.build.build_inputs",
+        definition="Part: the domain is the cells whose centre lies in --geometry or "
+        "--bbox (or every cell with an elevation without them); the outlet cells "
+        "(msk = 3) are the edge cells of the domain that the lines of --outlet touch.",
+        convention="Cell centres for a polygon, every touched cell for a line; a "
+        "domain cell without an elevation is refused (dem_gaps).",
+        source=_INVENTORY,
+    ),
+)
+"""The Tier B formulas of the module: the period, the grid and the cells of a model
+(CMP-2.2)."""

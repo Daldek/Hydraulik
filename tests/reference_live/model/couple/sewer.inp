@@ -1,0 +1,54 @@
+[TITLE]
+network.csv
+
+[OPTIONS]
+FLOW_UNITS           CMS
+INFILTRATION         HORTON
+FLOW_ROUTING         DYNWAVE
+START_DATE           01/01/2000
+START_TIME           00:00:00
+REPORT_START_DATE    01/01/2000
+REPORT_START_TIME    00:00:00
+END_DATE             01/01/2000
+END_TIME             00:30:00
+REPORT_STEP          00:01:00
+WET_STEP             00:00:01
+DRY_STEP             00:00:01
+ROUTING_STEP         0.5
+VARIABLE_STEP        0
+ALLOW_PONDING        NO
+INERTIAL_DAMPING     PARTIAL
+NORMAL_FLOW_LIMITED  BOTH
+SURCHARGE_METHOD     EXTRAN
+MIN_SURFAREA         1.167
+
+[JUNCTIONS]
+;;Name Invert MaxDepth InitDepth SurDepth Aponded
+J1       8.0000 2.0000 0 0.0 0
+
+[OUTFALLS]
+;;Name Invert Type Stage Gated
+OUT      7.0000 FREE NO
+
+[CONDUITS]
+;;Name From To Length Roughness InOffset OutOffset InitFlow MaxFlow
+C_J1       J1       OUT      97.500 0.013 0 0 0 0
+
+[XSECTIONS]
+;;Link Shape Geom1 Geom2 Geom3 Geom4 Barrels
+C_J1       CIRCULAR 0.1500 0 0 0 1
+
+[LOSSES]
+;;Link Kentry Kexit Kavg Flap Seepage
+C_J1       0.5 1 0 NO 0
+
+[COORDINATES]
+;;Node X Y
+J1       52.500 52.500
+OUT      150.000 52.500
+
+[REPORT]
+INPUT NO
+CONTROLS NO
+NODES NONE
+LINKS NONE

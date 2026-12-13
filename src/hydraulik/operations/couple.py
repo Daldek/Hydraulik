@@ -502,7 +502,7 @@ def _document(
 ) -> CoupleDocument:
     """Read the map of the run, book the water and build the result document."""
     from hydraulik._formulas import merged_notices
-    from hydraulik.coupling.balance import coupled_balance
+    from hydraulik.coupling.balance import coupled_balance, lost_flooding_m3
     from hydraulik.engines.sfincs.results import (
         depth_statistics,
         read_map,
@@ -527,7 +527,6 @@ def _document(
     returned_to_surface = (
         summary["flooded_m3"] if job.settings.mode == "swmm_flooding" else 0.0
     )
-    lost = max(swmm["flooding_m3"] - returned_to_surface, 0.0)
     coupled = coupled_balance(
         rain_m3=surface.rain_m3,
         inflow_m3=0.0,
@@ -538,7 +537,7 @@ def _document(
         exchanged_m3=summary["exchanged_m3"],
         outfall_gross_inflow_m3=summary["outfall_gross_inflow_m3"],
         pending_m3=summary["pending_m3"],
-        lost_flooding_m3=lost if lost > 1e-9 else 0.0,
+        lost_flooding_m3=lost_flooding_m3(swmm["flooding_m3"], returned_to_surface),
         network_inflow_m3=summary["network_inflow_m3"],
     )
     flags = [f for f in surface.flags if f not in ("balance_residual", "balance_gain")]

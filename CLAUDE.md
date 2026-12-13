@@ -46,6 +46,14 @@ imports `hydromt_sfincs` or `dfm_tools`.
   `@pytest.mark.live` (DEV-10.1) and skips itself when the engine is missing.
 - Units are in names: `dx_m`, `discharge_m3s`, `intensity_mm_h` (DEV-8.2).
 - No shims, aliases or deprecated paths; migrate every caller (ECO-020).
+- Every computing command has a reference corpus (CMP-2.9): `tests/reference/` in the
+  gate, `tests/reference_live/` by hand on SFINCS v2.4.1. A change of a canonical
+  result raises the command's `computation_version` (`catalog/commands.py`) and records
+  the command again in the same commit (`uv run python -m
+  tests.contract.test_reference_corpus "<group> <verb>"`); only a dependency update whose
+  differences all stay within a relative 1e-12 records again without a raise, in a
+  commit that names the dependency and the largest difference. Never record to make a
+  failing check pass.
 
 ## Environment and commands
 
@@ -57,6 +65,7 @@ uv run pytest -m live              # tests that use the real engines
 uv run scripts/generate_errors.py  # regenerate src/hydraulik/_errors.py
 uv run scripts/generate_formulas.py   # docs/FORMULAS.md, formulas/*.toml, _formula_constants.py
 uv run hydraulik commands guide --format agents > AGENTS.md   # and llms.txt
+uv run python -m tests.contract.test_reference_corpus ["<group> <verb>"]   # record the corpus
 ```
 
 Engines (settings in `nogat.toml` `[hydraulik]` or environment, see `docs/USAGE.md`):
@@ -87,12 +96,15 @@ src/hydraulik/
   coupling/                                exchange laws, coupler, balance, diagnostics
   coupling/scheme.py                       the coupling scheme of one interval (spec)
   data/                                    Kartograf CLI, Obserwator PMAXTP, Hydrolog rain
+  data/formulas.py                         Tier B of the rain, hydrographs and PMAXTP
   terrain/, model/                         DEM and land cover to model files
   model/scs.py                             SCS retention and curve number (specs)
   model/landcover.py                       land cover to n and CN (unreferenced specs)
   flags.py                                 thresholds that flag a result (unreferenced)
   schemas/                                 JSON Schemas of the result documents
 tests/{unit,integration,contract,fixtures}
+tests/reference/, tests/reference_live/   the reference corpus: cases, inputs (CMP-2.9)
+tests/reference_tool.py                   the catalog as the tool of szkarpawa.testing.corpus
 ```
 
 ## Documentation map
@@ -133,14 +145,12 @@ libraries, all optional.
   (`cli/messages.py`); other messages stay English.
 - AGI-8.2: `commands guide --inject` rewrites the named file in place (temporary
   file and `os.replace` in its directory); it is not a DEV §19 write.
-- CMP §1 to §9 (`computes: true`), until steps C3b and C4 of
-  `docs/plans/2026-12-13-hydraulik-0.2.0.md`: no Tier B tables (`TierBSpec`), no
-  `Delegated` entries and no mutation testing (CMP-1.2, CMP-2.2, CMP-6.9, CMP-8.3);
-  CMP-2.4 and CMP-2.5 for the class tables, the per-cell values, the thresholds and the
-  1 cm branch of the exchange law, whose specs are `unreferenced` until C4; no reference
-  corpus (CMP-2.9) until step C2 merges.
-- DEV-20.9, DEV-20.10: `model build` drops the lines G and SG of its GUGiK and
-  SoilGrids inputs (`docs/PROGRESS.md`, Next 10).
+- CMP §1 to §9 (`computes: true`): the reference corpus (CMP-2.9), the Tier A specs, the
+  Tier B tables and the delegated entries exist; until step C3b-5 of
+  `docs/plans/2026-12-13-hydraulik-0.2.0.md` there is no mutation testing (CMP-6.9,
+  CMP-8.3); until C4, CMP-2.4 and CMP-2.5 do not hold for the class tables, the per-cell
+  values, the thresholds and the 1 cm branch of the exchange law, whose specs are
+  `unreferenced`.
 - DEV-19.21: the engine files keep the engines' names (`sfincs.inp` and the files it
   names, `sfincs_map.nc`, `sfincs_his.nc`, `sfincs.log`, `network.inp`, `network.rpt`),
   not `hydraulik_<content>_…`; the exception is asked for in

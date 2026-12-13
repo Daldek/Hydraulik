@@ -19,9 +19,9 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- Every command declares its `computation_version`, 1 for all of them today; `commands
-  list`, `commands schema` and every result envelope publish it (Nogat AGI-2.2,
-  AGI-4.2, CMP-2.9).
+- Every command declares its `computation_version`, 1 for all of them but `model build`
+  and `model couple` (2, see Changed); `commands list`, `commands schema` and every result
+  envelope publish it (Nogat AGI-2.2, AGI-4.2, CMP-2.9).
 - The recipe that builds SFINCS from its GPL source, `hydraulik/_data/sfincs/build-sfincs.sh`
   with `NOTES.txt` ([ADR-0019](decisions/0019-sfincs-only-own-build.md)): `--prefix DIR` (required), `--tag` (default v2.4.1, commit
   `850d3535`; another tag is resolved with `git ls-remote` when the build starts), `--jobs`
@@ -49,6 +49,33 @@ follows [Semantic Versioning](https://semver.org/).
   DEV-18.7). `hydraulik-config/1` keeps its number: `store` widens from `null` to the
   object. No command writes to the root on its own: `--output-dir` stays required, and
   the usage guide shows `-o "$(hydraulik config show --json | jq -r .result.store.root)/<name>"`.
+- `model build` carries on the lines of Nogat DEV §20 of all its inputs: the
+  `ATTRIBUTION.txt` beside each path input (every `--dem`, `--geometry`,
+  `--manning-raster`, `--curve-number-raster`, `--retention-mm-raster`, `--landcover`,
+  `--hsg`, `--outlet`, `--water-level-edge`, `--observation-points`) and the GeoTIFF tags
+  `attribution` and `terms_notice` of a raster join those of the rain table and the
+  boundary files in the model's `ATTRIBUTION.txt` and result. A model of the data of
+  `terrain download` carries G (GUGiK) and SG (ISRIC SoilGrids), and `model run`, `model
+  couple` and `results` carry them on (DEV-20.9, DEV-20.10;
+  [ADR-0012](decisions/0012-provider-attribution.md), amendment of 2026-12-13). A raster
+  you derived without copying its `ATTRIBUTION.txt` carries no lines.
+- `hydraulik-terrain/1` has the optional fields `attribution` and `terms_notice`: the
+  lines that Kartograf wrote into the `ATTRIBUTION.txt` of each product directory, merged
+  (AGI-4.1; the version stays `/1`).
+- The reference corpus (Nogat CMP-2.9, ECO-107): `tests/reference/` holds 94 recorded
+  cases of the ten commands that compute (`terrain download` 7, `rainfall build` 15,
+  `boundary build` 14, `boundary read` 6, `model build` 17, `model run` 7, `model
+  couple` 6, `results read` 5, `results export` 8, `swmm run` 9), each with its inputs
+  and its canonical result or error, and the gate checks them with Szkarpawa's
+  `testing.corpus` through an adapter of the catalog (`tests/reference_tool.py`,
+  `tests/contract/test_reference_corpus.py`). The canonical form leaves out the lines of
+  DEV §20, the texts of a plan and the wall time; the cases run on the fake engines, the
+  recorded PMAXTP answer and a fixed clock. From now on a change of a result raises the
+  command's `computation_version` and records it again in the same commit. The coupled
+  runs of `model couple` and a `model run` on SFINCS v2.4.1 form a live corpus,
+  `tests/reference_live/`, run by hand with `pytest -m live`.
+- Szkarpawa v0.4.0 is a development dependency, pinned by its tag (REL-5.1), for the
+  corpus helper.
 - Specs of Hydraulik's own Tier A formulas under Nogat's computation standard
   ([ADR-0021](decisions/0021-formulas-and-reference-corpus.md), Nogat CMP §2 to §5):
   `scs_retention` and `scs_curve_number` (`hydraulik.model.scs`), `exchange_law`,
@@ -70,11 +97,43 @@ follows [Semantic Versioning](https://semver.org/).
   sorted, and absent when none ran (CMP-2.8); the library's documents carry it as
   `Document.formula_versions`. Every GeoTIFF Hydraulik writes carries the same record of
   its operation in the tag `formula_versions` (compact JSON), unless it is empty.
+- `rainfall build` passes on the `formula_version` that Hydrolog reports for each
+  hyetograph it runs, in `formula_versions` under `hydrolog.<spec name>` (for example
+  `hydrolog.beta_hyetograph`); a hyetograph read from Hydrolog's document is not
+  recorded (Nogat CMP-2.8).
+- The computations delegated to engines and libraries (Nogat CMP-1.2) in
+  `hydraulik._formulas.DELEGATED` and in `docs/FORMULAS.md`: SFINCS v2.4.1, SWMM of
+  pyswmm, D-Flow FM DIMRset_2027.01, GDAL through rasterio, pyproj, Shapely and
+  GeoPandas, MeshKernel, HYDROLIB-core and netCDF4, each with its version range, the
+  locked version and one smoke case with a known answer, held by a test.
 - Hypothesis and mutmut in the `dev` group, at the versions of Nogat's release set
   (`hypothesis>=6.170.15`, `mutmut>=3.8.1`), and the pytest marker `formula`.
+- The Tier B tables of the units, the rain, the hydrographs and PMAXTP in
+  `docs/FORMULAS.md` (Nogat CMP-2.2, [ADR-0021](decisions/0021-formulas-and-reference-corpus.md)): 23 rows with their
+  definitions, conventions, sources and exact constants, among them minutes to seconds,
+  the mm/h of the heaviest step, 25.4 mm per inch, `qext` in m3/s per cell or m/s, the CF
+  time units and D-Flow FM's `Tunit` and `Tzone`, SWMM's node area of 12.566 ft2 given
+  as 1.167 m2, the precipitation breakpoints and their flat end, the depth SFINCS
+  integrates, the length of a run, the hydrograph between and outside its records, its
+  trapezoid volume, the inflow at the middle of a SWMM stride, and the PMAXTP quantile,
+  curve and keys. `hydraulik._formula_constants` also holds the constants of the Tier B
+  rows; `RainTable.step_s` and `hydraulik.engines.swmm.run.stride_inflow_m3s` are new.
+- The Tier B tables (`TIER_B`, Nogat CMP-2.2) of the time axis of the boundaries, the
+  datum shifts, the grid and its cells, the balances and depth statistics, the
+  conventions of the SFINCS, D-Flow FM and SWMM results read, the D-Flow FM model files
+  and `Inlet.scaled`, each row with its definition, convention, source and constants, in
+  the section "Tier B" of `docs/FORMULAS.md`
+  ([ADR-0021](decisions/0021-formulas-and-reference-corpus.md)).
 
 ### Changed
 
+- The sums of the balances are exact (`math.fsum`, Nogat CMP-3.6): the totals of a
+  coupled run over its nodes, the three residuals of the coupled balance, the residual of
+  the surface balance, the outfall flow and the stored volume of the SWMM network and the
+  initial level of a D-Flow FM model; a result can differ in its last digits. The
+  conversions of minutes, hours and millimetres in the period of a model, the length of
+  `swmm run`, the daily value of a series and the rain of the surface balance go through
+  the units table of `nogat_formulas` (CMP-4.3), which gives the same numbers.
 - **Breaking:** `commands list` returns the summary of the catalog,
   `hydraulik-command-list/1` (per command its name, operation id, summary, `read_only`,
   effects, plan command and computation version), instead of the whole catalog
@@ -117,6 +176,18 @@ follows [Semantic Versioning](https://semver.org/).
   `docs/LAND_COVER.md`; each option is one sentence with its unit; the rules keep what no
   option says. `commands schema --command 'model build' --json` prints about 17,600
   characters instead of 23,064 (AGI-1.5).
+- `hydraulik.attribution` takes every line from the whole table of Nogat DEV §20 of
+  standard 1.9, copied byte for byte into `hydraulik/_data/provider_lines.json` (24 rows
+  and the terms lines RD, RH, RK, RE, RW; DEV-20.4). Merged lines follow the order of the
+  table, a line of a provider it does not hold after them; the lines of one row whose
+  only values are products, years and days (G, Z, W, MM, RC, VZ, GU) become one line, so
+  one G names „NMT, BDOT10k” with the years and days of both; an old CP „Dane ČHMÚ
+  zostały przetworzone (…)” becomes the canonical CP, and an L of standards 1.2 to 1.5
+  keeps the place of L as it was read.
+- `sources[].attribution` of `hydraulik-terrain/1` takes a new value: the product's line
+  of DEV §20 (G or SG) as Kartograf wrote it, instead of Hydraulik's own text (ECO-085).
+  The notice `attribution` of `terrain download` („plain files carry no licence sidecar
+  …”) is gone.
 - `model build` computes a curve number below 30 instead of refusing it: the spec
   `scs_retention` refuses only a curve number outside its physical range (0, 100], and
   below 40, where TR-55 (p. 2-11) asks for another procedure, it adds the notice
@@ -138,6 +209,20 @@ follows [Semantic Versioning](https://semver.org/).
   discharge is about 0.017 % smaller, which changes the exchange of a coupled run by
   about as much.
 - The coupler adds the volumes of its intervals with `math.fsum` (CMP-3.6).
+- `computation_version` 2 for `model build` and `model couple`, whose results the specs
+  change (the reference corpus, CMP-2.9). `model build`: the check rasters
+  `hydraulik_manning.tif` and `hydraulik_curve-number.tif` of a build from `--landcover`
+  with soil groups carry the tag `formula_versions`, so their content differs (the values
+  of `sfincs.scs` keep their bits). `model couple`: g = 9.806 65 m/s2 and the sums by
+  `math.fsum` change every coupled run, and water deeper over a manhole than the free
+  weir was tested for adds the notice `outside_applicability`; in the live corpus (all
+  five runs have that notice) the exchanged and flooded volumes move by 0.005 % to
+  0.08 % and the balance errors by up to 4 % of their value.
+- The total depth of a rain table (`total_mm` of `rainfall build` and `model build`),
+  the volume of an inflow hydrograph (`swmm run`, `model couple`) and the depth of a
+  `sfincs.precip` file (the rain check of `model run` and `model couple`) are correctly
+  rounded sums (`math.fsum`, CMP-3.6); a long series can differ from 0.1.0 in its last
+  digits.
 
 ### Removed
 

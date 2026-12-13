@@ -1,5 +1,6 @@
 """Reading SFINCS results: map, statistics, balance, stations, GeoTIFF export."""
 
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -253,3 +254,27 @@ def test_a_map_that_is_not_a_regular_grid_is_unsupported(tmp_path: Path) -> None
         read_map(tmp_path / "q.nc")
 
     assert caught.value.details["reason"] == "map_layout"
+
+
+def test_a_small_term_beside_large_ones_stays_in_the_residual(tmp_path: Path) -> None:
+    # 1e16 - 1 - (1e16 - 2) is 1; subtracted from the left in float64 it is 2 (CMP-3.6)
+    write_map(tmp_path / "m.nc")
+    run = read_map(tmp_path / "m.nc")
+    one_cell = np.zeros((ROWS, COLUMNS))
+
+    def only(value: float) -> np.ndarray:
+        array = one_cell.copy()
+        array[0, 0] = value
+        return array
+
+    balance = surface_balance(
+        replace(
+            run,
+            grid=replace(run.grid, dx_m=1.0),
+            rain_m=only(1e16),
+            infiltration_m=only(1.0),
+            depth_m=only(1e16 - 2.0),
+        )
+    )
+
+    assert balance.residual_m3 == 1.0

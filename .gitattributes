@@ -3,3 +3,6 @@
 
 # Byte-exact fixtures (DEV-14.1): engine inputs and outputs are compared as written.
 tests/fixtures/** -text
+# The reference corpus: its cases read their inputs byte for byte as they were recorded.
+tests/reference/** -text
+tests/reference_live/** -text

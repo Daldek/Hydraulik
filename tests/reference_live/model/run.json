@@ -1,0 +1,97 @@
+{
+  "command": "model run",
+  "computation_version": 1,
+  "cases": [
+    {
+      "name": "bowl",
+      "options": {
+        "model": "model",
+        "output_dir": "run"
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-run/1",
+          "engine": {
+            "kind": "exe",
+            "location": "$SFINCS/bin/sfincs",
+            "version": "v2.4.1 Galibier+",
+            "build_revision": "$Rev: v2.4.1 Galibier+"
+          },
+          "results": {
+            "schema": "hydraulik-results/1",
+            "source": "$CASE/run/sfincs_map.nc",
+            "engine": {
+              "build_revision": "$Rev: v2.4.1 Galibier+",
+              "status": 0,
+              "average_dt_s": 1.262
+            },
+            "grid": {
+              "epsg": 2180,
+              "dx_m": 5.0,
+              "x0_m": 0.0,
+              "y0_m": 0.0,
+              "rows": 20,
+              "columns": 20,
+              "active_cells": 400,
+              "area_m2": 10000.0,
+              "huthresh_m": 0.05
+            },
+            "depth": {
+              "max_depth_m": 0.40250587463378906,
+              "max_depth_x_m": 52.5,
+              "max_depth_y_m": 52.5,
+              "max_velocity_ms": 0.6577380895614624,
+              "flooded_area_m2": [
+                {
+                  "threshold_m": 0.1,
+                  "area_m2": 775.0
+                },
+                {
+                  "threshold_m": 0.3,
+                  "area_m2": 75.0
+                }
+              ]
+            },
+            "balance": {
+              "rain_m3": 599.6153503656387,
+              "infiltration_m3": 0.0,
+              "stored_m3": 599.6073007583618,
+              "residual_m3": 0.008049607276916504,
+              "residual_percent": 0.0013424618419138109,
+              "open_boundary": false,
+              "forcing": [],
+              "expected_rain_m3": 599.8333333333333,
+              "flags": []
+            },
+            "stations": [
+              {
+                "name": "node",
+                "x_m": 52.5,
+                "y_m": 52.5,
+                "max_depth_m": 0.3975191116333008,
+                "time_of_max_s": 1800.0
+              }
+            ]
+          },
+          "files": [
+            {
+              "path": "$CASE/run/sfincs_map.nc",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/run/sfincs_his.nc",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/run/sfincs.log",
+              "status": "written"
+            }
+          ]
+        },
+        "notices": []
+      },
+      "sha256": "5654f1edd95855fb3866af093e6818cfe2a3653e8eddff698226d6ddca6cb730"
+    }
+  ]
+}

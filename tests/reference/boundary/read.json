@@ -1,0 +1,430 @@
+{
+  "command": "boundary read",
+  "computation_version": 1,
+  "cases": [
+    {
+      "name": "time-series-water-level-and-discharge",
+      "options": {
+        "boundary": "toy.nc"
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-boundary/1",
+          "kind": "timeSeries",
+          "title": "the sea and the river of the toy bay (hydraulik.testing)",
+          "source": "hydraulik.testing 0.2.0.dev0",
+          "crs": "EPSG:2180",
+          "datum": {
+            "name": "PL-EVRF2007-NH",
+            "epoch": "2000.0"
+          },
+          "quantities": [
+            "water_level",
+            "discharge"
+          ],
+          "places": [
+            {
+              "name": "sea_1",
+              "boundary": "sea",
+              "x": 500000.0,
+              "y": 601000.0,
+              "quantities": [
+                "water_level"
+              ]
+            },
+            {
+              "name": "sea_2",
+              "boundary": "sea",
+              "x": 501000.0,
+              "y": 601000.0,
+              "quantities": [
+                "water_level"
+              ]
+            },
+            {
+              "name": "sea_3",
+              "boundary": "sea",
+              "x": 502000.0,
+              "y": 601000.0,
+              "quantities": [
+                "water_level"
+              ]
+            },
+            {
+              "name": "river",
+              "boundary": "river",
+              "x": 501000.0,
+              "y": 600050.0,
+              "quantities": [
+                "discharge"
+              ]
+            }
+          ],
+          "boundaries": [
+            {
+              "name": "sea",
+              "places": [
+                "sea_1",
+                "sea_2",
+                "sea_3"
+              ]
+            },
+            {
+              "name": "river",
+              "places": [
+                "river"
+              ]
+            }
+          ],
+          "time": {
+            "start": "2026-01-01T00:00:00Z",
+            "end": "2026-01-02T00:00:00Z",
+            "steps": 145,
+            "step_s": 600.0
+          },
+          "series": {
+            "water_level": {
+              "units": "m",
+              "min": -0.29997954192447096,
+              "max": 0.7999575758225116,
+              "missing": 145
+            },
+            "discharge": {
+              "units": "m3 s-1",
+              "min": 20.0037022941226,
+              "max": 50.0,
+              "missing": 435
+            }
+          },
+          "constituents": null,
+          "mean_level_m": null,
+          "history": [
+            "built by hydraulik.testing.boundary_set"
+          ],
+          "provenance": {
+            "inputs": [],
+            "producer": "hydraulik.testing",
+            "version": "0.2.0.dev0"
+          },
+          "files": []
+        },
+        "notices": []
+      },
+      "sha256": "16dca7136741ea9785d322a6cb4b15c6a53ca974611ca14f64a9917effa69e3c"
+    },
+    {
+      "name": "time-series-water-level",
+      "options": {
+        "boundary": "sea.nc"
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-boundary/1",
+          "kind": "timeSeries",
+          "title": "water_level at sea from the Obserwator series obserwator_sea_level_hourly.csv",
+          "source": "hydraulik 0.2.0.dev0 from obserwator-series-csv obserwator_sea_level_hourly.csv",
+          "crs": "EPSG:2180",
+          "datum": {
+            "name": "BSCD2000(DHHN2016)",
+            "epoch": "2000.0"
+          },
+          "quantities": [
+            "water_level"
+          ],
+          "places": [
+            {
+              "name": "sea",
+              "boundary": "sea",
+              "x": 501000.0,
+              "y": 601000.0,
+              "quantities": [
+                "water_level"
+              ]
+            }
+          ],
+          "boundaries": [
+            {
+              "name": "sea",
+              "places": [
+                "sea"
+              ]
+            }
+          ],
+          "time": {
+            "start": "2023-10-01T00:00:00Z",
+            "end": "2023-10-01T05:00:00Z",
+            "steps": 6,
+            "step_s": 3600.0
+          },
+          "series": {
+            "water_level": {
+              "units": "m",
+              "min": 0.061,
+              "max": 0.171,
+              "missing": 1
+            }
+          },
+          "constituents": null,
+          "mean_level_m": null,
+          "history": [
+            "read sea_level [m] of obserwator_sea_level_hourly.csv (obserwator-series-csv) as water_level: 6 instants, 1 missing"
+          ],
+          "provenance": {
+            "inputs": [
+              {
+                "format": "obserwator-series-csv",
+                "name": "obserwator_sea_level_hourly.csv",
+                "sha256": "8bd0892e7dfbeea19e96f54d2820652d1cf095694ec8bb4dde0450172ae67107"
+              }
+            ],
+            "producer": "hydraulik",
+            "version": "0.2.0.dev0"
+          },
+          "files": []
+        },
+        "notices": []
+      },
+      "sha256": "63376d2f0c0e54ff8c674a0926cad341a44d3758f770e0e3511af968ddcfe0c2"
+    },
+    {
+      "name": "time-series-discharge",
+      "options": {
+        "boundary": "river.nc"
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-boundary/1",
+          "kind": "timeSeries",
+          "title": "discharge at river from the Hydrolog hydrograph hydrolog_node-hydrograph_J2.csv",
+          "source": "hydraulik 0.2.0.dev0 from hydrolog-hydrograph-csv hydrolog_node-hydrograph_J2.csv",
+          "crs": "EPSG:2180",
+          "datum": null,
+          "quantities": [
+            "discharge"
+          ],
+          "places": [
+            {
+              "name": "river",
+              "boundary": "river",
+              "x": 501000.0,
+              "y": 600050.0,
+              "quantities": [
+                "discharge"
+              ]
+            }
+          ],
+          "boundaries": [
+            {
+              "name": "river",
+              "places": [
+                "river"
+              ]
+            }
+          ],
+          "time": {
+            "start": "2026-01-01T00:00:00Z",
+            "end": "2026-01-01T00:15:00Z",
+            "steps": 4,
+            "step_s": 300.0
+          },
+          "series": {
+            "discharge": {
+              "units": "m3 s-1",
+              "min": 0.0,
+              "max": 1.25,
+              "missing": 0
+            }
+          },
+          "constituents": null,
+          "mean_level_m": null,
+          "history": [
+            "read discharge_m3s of hydrolog_node-hydrograph_J2.csv (hydrolog-hydrograph-csv): 4 instants, minute 0 at 2026-01-01T00:00:00Z"
+          ],
+          "provenance": {
+            "inputs": [
+              {
+                "format": "hydrolog-hydrograph-csv",
+                "name": "hydrolog_node-hydrograph_J2.csv",
+                "sha256": "cd0cf546c64548e65001e9ea8bf5905d56865d25c9b6d71640368468d4dc71c1"
+              }
+            ],
+            "producer": "hydraulik",
+            "version": "0.2.0.dev0"
+          },
+          "files": []
+        },
+        "notices": []
+      },
+      "sha256": "b42b5b693448ad131eeffc7b0f3e85b86caa589ac954757b22a5e1283dc86b54"
+    },
+    {
+      "name": "harmonic",
+      "options": {
+        "boundary": "tide.nc"
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-boundary/1",
+          "kind": "harmonic",
+          "title": "the tide of the toy bay (hydraulik.testing)",
+          "source": "hydraulik.testing 0.2.0.dev0",
+          "crs": "EPSG:2180",
+          "datum": {
+            "name": "PL-EVRF2007-NH",
+            "epoch": "2000.0"
+          },
+          "quantities": [
+            "water_level"
+          ],
+          "places": [
+            {
+              "name": "sea_1",
+              "boundary": "sea",
+              "x": 500000.0,
+              "y": 601000.0,
+              "quantities": [
+                "water_level"
+              ]
+            },
+            {
+              "name": "sea_2",
+              "boundary": "sea",
+              "x": 501000.0,
+              "y": 601000.0,
+              "quantities": [
+                "water_level"
+              ]
+            },
+            {
+              "name": "sea_3",
+              "boundary": "sea",
+              "x": 502000.0,
+              "y": 601000.0,
+              "quantities": [
+                "water_level"
+              ]
+            }
+          ],
+          "boundaries": [
+            {
+              "name": "sea",
+              "places": [
+                "sea_1",
+                "sea_2",
+                "sea_3"
+              ]
+            }
+          ],
+          "time": null,
+          "series": {},
+          "constituents": [
+            {
+              "name": "M2",
+              "amplitude_m": [
+                0.5,
+                0.51,
+                0.52
+              ],
+              "phase_deg": [
+                30.0,
+                35.0,
+                40.0
+              ]
+            },
+            {
+              "name": "S2",
+              "amplitude_m": [
+                0.15,
+                0.16,
+                0.16999999999999998
+              ],
+              "phase_deg": [
+                60.0,
+                65.0,
+                70.0
+              ]
+            },
+            {
+              "name": "K1",
+              "amplitude_m": [
+                0.08,
+                0.09,
+                0.1
+              ],
+              "phase_deg": [
+                200.0,
+                205.0,
+                210.0
+              ]
+            },
+            {
+              "name": "O1",
+              "amplitude_m": [
+                0.06,
+                0.06999999999999999,
+                0.08
+              ],
+              "phase_deg": [
+                180.0,
+                185.0,
+                190.0
+              ]
+            }
+          ],
+          "mean_level_m": [
+            0.2,
+            0.25,
+            0.30000000000000004
+          ],
+          "history": [
+            "built by hydraulik.testing.boundary_set"
+          ],
+          "provenance": {
+            "inputs": [],
+            "producer": "hydraulik.testing",
+            "version": "0.2.0.dev0"
+          },
+          "files": []
+        },
+        "notices": []
+      },
+      "sha256": "e73d3182e4378c1189d6e1ecabdfecfae1475155063edc428fcf0bfcc53b22b3"
+    },
+    {
+      "name": "refusal-not-a-boundary",
+      "options": {
+        "boundary": "other.nc"
+      },
+      "canonical": {
+        "error": {
+          "code": "data_error",
+          "details": {
+            "path": "other.nc",
+            "reason": "invalid_netcdf"
+          }
+        }
+      },
+      "sha256": "a963e6106ea900488d2e00ce0d341bbc2416554cd16cd5afdea47595407bbfb6"
+    },
+    {
+      "name": "refusal-missing-file",
+      "options": {
+        "boundary": "absent.nc"
+      },
+      "canonical": {
+        "error": {
+          "code": "not_found",
+          "details": {
+            "path": "absent.nc",
+            "reason": "path_missing"
+          }
+        }
+      },
+      "sha256": "f9785612c96c15b603acb5541f14c8bf6a106afb130eabbe9ab0e88f05eb1ca6"
+    }
+  ]
+}

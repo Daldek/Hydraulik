@@ -1,0 +1,1882 @@
+{
+  "command": "model build",
+  "computation_version": 2,
+  "cases": [
+    {
+      "name": "own-rasters-curve-number",
+      "options": {
+        "dem": [
+          "dem.tif"
+        ],
+        "dx_m": 5.0,
+        "output_dir": "model",
+        "rain": "rain.csv",
+        "curve_number_raster": "cn.tif",
+        "manning": 0.05,
+        "outlet": "outlet.geojson",
+        "observation_points": "stations.csv"
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-model/1",
+          "grid": {
+            "epsg": 2180,
+            "dx_m": 5.0,
+            "x0_m": 362000.0,
+            "y0_m": 504000.0,
+            "rows": 4,
+            "columns": 8,
+            "cells": 32,
+            "active_cells": 32,
+            "area_m2": 800.0,
+            "outflow_cells": 4
+          },
+          "domain": {
+            "source": "dem"
+          },
+          "elevation": {
+            "min_m": 0.7499999940395357,
+            "mean_m": 4.000000005029142,
+            "max_m": 7.250000000000001,
+            "sources": [
+              {
+                "path": "dem.tif",
+                "cell_size_m": 1.0,
+                "resampling": "average",
+                "cells": 32
+              }
+            ],
+            "datum": null
+          },
+          "roughness": {
+            "source": "uniform",
+            "value_s_m13": 0.05
+          },
+          "infiltration": {
+            "source": "curve_number_raster",
+            "path": "cn.tif",
+            "resampling": "bilinear",
+            "gap_cells": 0,
+            "initial_abstraction": 0.2,
+            "curve_number": {
+              "min": 60.0,
+              "mean": 79.75,
+              "max": 98.0
+            }
+          },
+          "rain": {
+            "path": "rain.csv",
+            "start": "2000-01-01T00:00:00Z",
+            "total_mm": 30.0,
+            "duration_min": 60.0,
+            "timestep_min": 5.0,
+            "peak_intensity_mm_h": 30.0,
+            "recession_min": 60.0,
+            "tstop_s": 7200.0
+          },
+          "outlet": {
+            "path": "outlet.geojson",
+            "layer": null,
+            "cells": 4
+          },
+          "observation_points": [
+            {
+              "name": "low",
+              "x_m": 362012.5,
+              "y_m": 504002.5
+            },
+            {
+              "name": "high",
+              "x_m": 362032.5,
+              "y_m": 504017.5
+            }
+          ],
+          "files": [
+            {
+              "path": "$CASE/model/sfincs.inp",
+              "size_bytes": 750,
+              "sha256": "05f952ab317f07815b0e2ebd3e2a701c51eb832ecec7ab661de9b121273a128f",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.ind",
+              "size_bytes": 132,
+              "sha256": "6376715e9e909e0589719746161ec224a230a10a35916f61096f2607c967ea3b",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.msk",
+              "size_bytes": 32,
+              "sha256": "047f4171664f8c013cd1630ab29a080167c2d3c29f026177c318969d08b172b9",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.dep",
+              "size_bytes": 128,
+              "sha256": "b2429ef7ca96d9a6563c6f14b1c9d1f0a5ad6539b8020bd7194e153bb9f3c510",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.precip",
+              "size_bytes": 624,
+              "sha256": "b99d6d01de7c34a6ca3c93072ec941b985883092bc741101aa0d4ea05c83fc9e",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.scs",
+              "size_bytes": 128,
+              "sha256": "ddb03071c0557c81e92bf5e22f0397240aad503165d2138cae51fef4a010244c",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.obs",
+              "size_bytes": 57,
+              "sha256": "572196fec200ae1b37fe3b688d42f7dda3b0173e67de254af506d4e0ef4ab101",
+              "status": "written"
+            }
+          ],
+          "landcover": null,
+          "boundary": null
+        },
+        "notices": []
+      },
+      "sha256": "cdd8e953de3a6a75343d9d66ca7bb208d13715d6a57927212313ce814c0ccbaf"
+    },
+    {
+      "name": "own-rasters-retention",
+      "options": {
+        "dem": [
+          "dem.tif"
+        ],
+        "dx_m": 5.0,
+        "output_dir": "model",
+        "rain": "rain.csv",
+        "retention_mm_raster": "retention.tif",
+        "manning_raster": "manning.tif"
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-model/1",
+          "grid": {
+            "epsg": 2180,
+            "dx_m": 5.0,
+            "x0_m": 362000.0,
+            "y0_m": 504000.0,
+            "rows": 4,
+            "columns": 8,
+            "cells": 32,
+            "active_cells": 32,
+            "area_m2": 800.0,
+            "outflow_cells": 0
+          },
+          "domain": {
+            "source": "dem"
+          },
+          "elevation": {
+            "min_m": 0.7499999940395357,
+            "mean_m": 4.000000005029142,
+            "max_m": 7.250000000000001,
+            "sources": [
+              {
+                "path": "dem.tif",
+                "cell_size_m": 1.0,
+                "resampling": "average",
+                "cells": 32
+              }
+            ],
+            "datum": null
+          },
+          "roughness": {
+            "source": "raster",
+            "path": "manning.tif",
+            "resampling": "bilinear",
+            "min_s_m13": 0.019999999552965164,
+            "mean_s_m13": 0.05187499965541065,
+            "max_s_m13": 0.10000000149011612
+          },
+          "infiltration": {
+            "source": "retention_mm_raster",
+            "path": "retention.tif",
+            "resampling": "bilinear",
+            "gap_cells": 0,
+            "initial_abstraction": 0.2,
+            "curve_number": {
+              "min": 62.87128712871287,
+              "mean": 81.96722257188378,
+              "max": 100.0
+            }
+          },
+          "rain": {
+            "path": "rain.csv",
+            "start": "2000-01-01T00:00:00Z",
+            "total_mm": 30.0,
+            "duration_min": 60.0,
+            "timestep_min": 5.0,
+            "peak_intensity_mm_h": 30.0,
+            "recession_min": 60.0,
+            "tstop_s": 7200.0
+          },
+          "outlet": null,
+          "observation_points": [],
+          "files": [
+            {
+              "path": "$CASE/model/sfincs.inp",
+              "size_bytes": 727,
+              "sha256": "8793698fb6ab542226681cb9518935878b53135147df4e71034e20eb39ad098c",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.ind",
+              "size_bytes": 132,
+              "sha256": "6376715e9e909e0589719746161ec224a230a10a35916f61096f2607c967ea3b",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.msk",
+              "size_bytes": 32,
+              "sha256": "72cd6e8422c407fb6d098690f1130b7ded7ec2f7f5e1d30bd9d521f015363793",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.dep",
+              "size_bytes": 128,
+              "sha256": "b2429ef7ca96d9a6563c6f14b1c9d1f0a5ad6539b8020bd7194e153bb9f3c510",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.precip",
+              "size_bytes": 624,
+              "sha256": "b99d6d01de7c34a6ca3c93072ec941b985883092bc741101aa0d4ea05c83fc9e",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.man",
+              "size_bytes": 128,
+              "sha256": "b2fa556b259f8bbb678cc0570ef48607c9d50d0ef71407641045fc2f65e42193",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.scs",
+              "size_bytes": 128,
+              "sha256": "35773c2566930c9a73213c3879817c89832ec1e69ad8f5feabfbd8fb6b69ba9a",
+              "status": "written"
+            }
+          ],
+          "landcover": null,
+          "boundary": null
+        },
+        "notices": [
+          {
+            "level": "info",
+            "code": "closed_boundary"
+          }
+        ]
+      },
+      "sha256": "82757d8ce161a0347f6dc1499e43de123c68caed893154a187226237bcb23a69"
+    },
+    {
+      "name": "defaults-bbox",
+      "options": {
+        "dem": [
+          "dem.tif"
+        ],
+        "dx_m": 5.0,
+        "output_dir": "model",
+        "rain": "rain.csv",
+        "bbox": [
+          362005.0,
+          504000.0,
+          362035.0,
+          504020.0
+        ],
+        "crs": "EPSG:2180",
+        "recession_min": 30.0
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-model/1",
+          "grid": {
+            "epsg": 2180,
+            "dx_m": 5.0,
+            "x0_m": 362005.0,
+            "y0_m": 504000.0,
+            "rows": 4,
+            "columns": 6,
+            "cells": 24,
+            "active_cells": 24,
+            "area_m2": 600.0,
+            "outflow_cells": 0
+          },
+          "domain": {
+            "source": "bbox",
+            "bbox": [
+              362005.0,
+              504000.0,
+              362035.0,
+              504020.0
+            ],
+            "crs": "EPSG:2180"
+          },
+          "elevation": {
+            "min_m": 1.2499999952316283,
+            "mean_m": 4.000000005165736,
+            "max_m": 6.750000000000001,
+            "sources": [
+              {
+                "path": "dem.tif",
+                "cell_size_m": 1.0,
+                "resampling": "average",
+                "cells": 24
+              }
+            ],
+            "datum": null
+          },
+          "roughness": {
+            "source": "uniform",
+            "value_s_m13": 0.04
+          },
+          "infiltration": null,
+          "rain": {
+            "path": "rain.csv",
+            "start": "2000-01-01T00:00:00Z",
+            "total_mm": 30.0,
+            "duration_min": 60.0,
+            "timestep_min": 5.0,
+            "peak_intensity_mm_h": 30.0,
+            "recession_min": 30.0,
+            "tstop_s": 5400.0
+          },
+          "outlet": null,
+          "observation_points": [],
+          "files": [
+            {
+              "path": "$CASE/model/sfincs.inp",
+              "size_bytes": 670,
+              "sha256": "e2f0f9968373ee2e6fa31745895394cbf686233e8120ef801c3f5e261e899c51",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.ind",
+              "size_bytes": 100,
+              "sha256": "8762e64d68385f834569e046a4b7ad7139029b4f5b53c8ea630b2796f435f725",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.msk",
+              "size_bytes": 24,
+              "sha256": "5b8b4d29020ea5b1bc427c40a0cab2bf944be057ec482110f1d12b68008cd286",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.dep",
+              "size_bytes": 96,
+              "sha256": "845dad31d79aea7a7170c31c31321e6ccc67b323ac1e843a4a2e33bd318e2c9c",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.precip",
+              "size_bytes": 624,
+              "sha256": "c63ef66307a3fdad8f66453455dbade3b5727bb910f0cfbad1e15b5ebe75cb7f",
+              "status": "written"
+            }
+          ],
+          "landcover": null,
+          "boundary": null
+        },
+        "notices": [
+          {
+            "level": "info",
+            "code": "manning_default"
+          },
+          {
+            "level": "info",
+            "code": "no_infiltration"
+          },
+          {
+            "level": "info",
+            "code": "closed_boundary"
+          }
+        ]
+      },
+      "sha256": "2aca4129c009ad1612aca9f3a07d6330fea526dfe7daf3be42d49a01283e1185"
+    },
+    {
+      "name": "two-dems-geometry",
+      "options": {
+        "dem": [
+          "dem_gap.tif",
+          "dem_fill.tif"
+        ],
+        "dx_m": 5.0,
+        "output_dir": "model",
+        "rain": "rain.csv",
+        "geometry": "catchment.geojson"
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-model/1",
+          "grid": {
+            "epsg": 2180,
+            "dx_m": 5.0,
+            "x0_m": 362000.0,
+            "y0_m": 504000.0,
+            "rows": 4,
+            "columns": 8,
+            "cells": 32,
+            "active_cells": 12,
+            "area_m2": 300.0,
+            "outflow_cells": 0
+          },
+          "domain": {
+            "source": "geometry",
+            "path": "catchment.geojson",
+            "layer": null
+          },
+          "elevation": {
+            "min_m": 2.250000004768371,
+            "mean_m": 4.251666668653488,
+            "max_m": 6.28,
+            "sources": [
+              {
+                "path": "dem_gap.tif",
+                "cell_size_m": 1.0,
+                "resampling": "average",
+                "cells": 16
+              },
+              {
+                "path": "dem_fill.tif",
+                "cell_size_m": 2.0,
+                "resampling": "average",
+                "cells": 16
+              }
+            ],
+            "datum": null
+          },
+          "roughness": {
+            "source": "uniform",
+            "value_s_m13": 0.04
+          },
+          "infiltration": null,
+          "rain": {
+            "path": "rain.csv",
+            "start": "2000-01-01T00:00:00Z",
+            "total_mm": 30.0,
+            "duration_min": 60.0,
+            "timestep_min": 5.0,
+            "peak_intensity_mm_h": 30.0,
+            "recession_min": 60.0,
+            "tstop_s": 7200.0
+          },
+          "outlet": null,
+          "observation_points": [],
+          "files": [
+            {
+              "path": "$CASE/model/sfincs.inp",
+              "size_bytes": 670,
+              "sha256": "085bd5f794de8be1769f2ad84c64979c5f248ab9b914fafa298a825ca9ef519c",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.ind",
+              "size_bytes": 52,
+              "sha256": "90dffc3527c18f6e37a55aa06c207e913d65f334650fdaf2d94b1aeffd7441d7",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.msk",
+              "size_bytes": 12,
+              "sha256": "3ee5f0d83bf791f0fb4d750a5719ce19d6d352ef7e5a4264e4b760f0f9c15014",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.dep",
+              "size_bytes": 48,
+              "sha256": "dbd4380c17452b83343bf643f54debe1286d5005043c93578bef47ece7f30f1e",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.precip",
+              "size_bytes": 624,
+              "sha256": "b99d6d01de7c34a6ca3c93072ec941b985883092bc741101aa0d4ea05c83fc9e",
+              "status": "written"
+            }
+          ],
+          "landcover": null,
+          "boundary": null
+        },
+        "notices": [
+          {
+            "level": "info",
+            "code": "manning_default"
+          },
+          {
+            "level": "info",
+            "code": "no_infiltration"
+          },
+          {
+            "level": "info",
+            "code": "closed_boundary"
+          }
+        ]
+      },
+      "sha256": "82b51059c0615767be95631aadb66ebb8b4c2ed1e35e80faaf3ddf2d32bba8c7"
+    },
+    {
+      "name": "landcover-hsg-default-hsg",
+      "options": {
+        "dem": [
+          "dem.tif"
+        ],
+        "dx_m": 5.0,
+        "output_dir": "model",
+        "rain": "rain.csv",
+        "landcover": "bdot10k.gpkg",
+        "hsg": "hsg.tif",
+        "default_hsg": "C"
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-model/1",
+          "grid": {
+            "epsg": 2180,
+            "dx_m": 5.0,
+            "x0_m": 362000.0,
+            "y0_m": 504000.0,
+            "rows": 4,
+            "columns": 8,
+            "cells": 32,
+            "active_cells": 32,
+            "area_m2": 800.0,
+            "outflow_cells": 0
+          },
+          "domain": {
+            "source": "dem"
+          },
+          "elevation": {
+            "min_m": 0.7499999940395357,
+            "mean_m": 4.000000005029142,
+            "max_m": 7.250000000000001,
+            "sources": [
+              {
+                "path": "dem.tif",
+                "cell_size_m": 1.0,
+                "resampling": "average",
+                "cells": 32
+              }
+            ],
+            "datum": null
+          },
+          "roughness": {
+            "source": "landcover",
+            "min_s_m13": 0.035,
+            "mean_s_m13": 0.21547500000000003,
+            "max_s_m13": 0.4
+          },
+          "infiltration": {
+            "source": "landcover",
+            "resampling": "nearest",
+            "gap_cells": 0,
+            "initial_abstraction": 0.2,
+            "curve_number": {
+              "min": 69.0,
+              "mean": 77.7125,
+              "max": 98.0
+            },
+            "hsg": {
+              "path": "hsg.tif",
+              "default": "C",
+              "default_cells": 16,
+              "cells": {
+                "A": 0,
+                "B": 16,
+                "C": 16,
+                "D": 0
+              }
+            }
+          },
+          "rain": {
+            "path": "rain.csv",
+            "start": "2000-01-01T00:00:00Z",
+            "total_mm": 30.0,
+            "duration_min": 60.0,
+            "timestep_min": 5.0,
+            "peak_intensity_mm_h": 30.0,
+            "recession_min": 60.0,
+            "tstop_s": 7200.0
+          },
+          "outlet": null,
+          "observation_points": [],
+          "files": [
+            {
+              "path": "$CASE/model/sfincs.inp",
+              "size_bytes": 727,
+              "sha256": "8793698fb6ab542226681cb9518935878b53135147df4e71034e20eb39ad098c",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.ind",
+              "size_bytes": 132,
+              "sha256": "6376715e9e909e0589719746161ec224a230a10a35916f61096f2607c967ea3b",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.msk",
+              "size_bytes": 32,
+              "sha256": "72cd6e8422c407fb6d098690f1130b7ded7ec2f7f5e1d30bd9d521f015363793",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.dep",
+              "size_bytes": 128,
+              "sha256": "b2429ef7ca96d9a6563c6f14b1c9d1f0a5ad6539b8020bd7194e153bb9f3c510",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.precip",
+              "size_bytes": 624,
+              "sha256": "b99d6d01de7c34a6ca3c93072ec941b985883092bc741101aa0d4ea05c83fc9e",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.man",
+              "size_bytes": 128,
+              "sha256": "59be7bf9875dccee313d0a194e04f4bde4ed10bdfa3995d25bd093299dc63ada",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.scs",
+              "size_bytes": 128,
+              "sha256": "7609ee76a8d1ace2df581b180de8a970add0b194c11b9de48a879ec6c39da80f",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/hydraulik_manning.tif",
+              "content_sha256": "265664153069bfea06449d971d7688716c834317f4d8dc774498f496812e4000",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/hydraulik_curve-number.tif",
+              "content_sha256": "38271a5d9d9b578fbd6f0ee38a7d359a6b8f5ba146160a28b08b39c6f1a1718e",
+              "status": "written"
+            }
+          ],
+          "landcover": {
+            "path": "bdot10k.gpkg",
+            "table": {
+              "source": "shipped",
+              "overridden": []
+            },
+            "layers": {
+              "missing": [
+                "OT_PTRK_A",
+                "OT_PTUT_A",
+                "OT_PTGN_A",
+                "OT_PTSO_A",
+                "OT_PTWZ_A",
+                "OT_PTZB_A",
+                "OT_PTNZ_A",
+                "OT_PTKM_A",
+                "OT_PTPL_A"
+              ]
+            },
+            "classes": [
+              {
+                "class": "forest",
+                "area_m2": 300.0,
+                "percent": 37.5
+              },
+              {
+                "class": "grass",
+                "area_m2": 270.0,
+                "percent": 33.75
+              },
+              {
+                "class": "water",
+                "area_m2": 100.0,
+                "percent": 12.5
+              },
+              {
+                "class": "road_paved",
+                "area_m2": 80.0,
+                "percent": 10.0
+              },
+              {
+                "class": "building",
+                "area_m2": 50.0,
+                "percent": 6.25
+              }
+            ],
+            "unclassified_percent": 0.0,
+            "roads": {
+              "features": 1,
+              "skipped_not_on_ground": 0,
+              "skipped_conventional": 0,
+              "default_width": 0
+            },
+            "unmapped": [],
+            "painting_cell_m": 1.0,
+            "buildings": {
+              "cells": 2,
+              "share": 0.5,
+              "raise_m": 0.0
+            }
+          },
+          "boundary": null
+        },
+        "notices": [
+          {
+            "level": "warning",
+            "code": "hsg_default"
+          },
+          {
+            "level": "info",
+            "code": "landcover_layers_missing"
+          },
+          {
+            "level": "info",
+            "code": "landcover_buildings"
+          },
+          {
+            "level": "info",
+            "code": "closed_boundary"
+          }
+        ]
+      },
+      "sha256": "100b345562da3815f344c7008cacff5202e56153e5c96a6a786273ce640b39cd"
+    },
+    {
+      "name": "landcover-classes-building-raise",
+      "options": {
+        "dem": [
+          "dem.tif"
+        ],
+        "dx_m": 5.0,
+        "output_dir": "model",
+        "rain": "rain.csv",
+        "landcover": "bdot10k.gpkg",
+        "default_hsg": "B",
+        "classes": "classes.csv",
+        "building_raise_m": 3.0
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-model/1",
+          "grid": {
+            "epsg": 2180,
+            "dx_m": 5.0,
+            "x0_m": 362000.0,
+            "y0_m": 504000.0,
+            "rows": 4,
+            "columns": 8,
+            "cells": 32,
+            "active_cells": 32,
+            "area_m2": 800.0,
+            "outflow_cells": 0
+          },
+          "domain": {
+            "source": "dem"
+          },
+          "elevation": {
+            "min_m": 1.7500000047683713,
+            "mean_m": 4.187500005029142,
+            "max_m": 7.250000000000001,
+            "sources": [
+              {
+                "path": "dem.tif",
+                "cell_size_m": 1.0,
+                "resampling": "average",
+                "cells": 32
+              }
+            ],
+            "datum": null
+          },
+          "roughness": {
+            "source": "landcover",
+            "min_s_m13": 0.011,
+            "mean_s_m13": 0.22366250000000001,
+            "max_s_m13": 0.4
+          },
+          "infiltration": {
+            "source": "landcover",
+            "gap_cells": 0,
+            "initial_abstraction": 0.2,
+            "curve_number": {
+              "min": 55.0,
+              "mean": 69.05,
+              "max": 98.0
+            },
+            "hsg": {
+              "path": null,
+              "default": "B",
+              "default_cells": 32,
+              "cells": {
+                "A": 0,
+                "B": 32,
+                "C": 0,
+                "D": 0
+              }
+            }
+          },
+          "rain": {
+            "path": "rain.csv",
+            "start": "2000-01-01T00:00:00Z",
+            "total_mm": 30.0,
+            "duration_min": 60.0,
+            "timestep_min": 5.0,
+            "peak_intensity_mm_h": 30.0,
+            "recession_min": 60.0,
+            "tstop_s": 7200.0
+          },
+          "outlet": null,
+          "observation_points": [],
+          "files": [
+            {
+              "path": "$CASE/model/sfincs.inp",
+              "size_bytes": 727,
+              "sha256": "8793698fb6ab542226681cb9518935878b53135147df4e71034e20eb39ad098c",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.ind",
+              "size_bytes": 132,
+              "sha256": "6376715e9e909e0589719746161ec224a230a10a35916f61096f2607c967ea3b",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.msk",
+              "size_bytes": 32,
+              "sha256": "72cd6e8422c407fb6d098690f1130b7ded7ec2f7f5e1d30bd9d521f015363793",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.dep",
+              "size_bytes": 128,
+              "sha256": "d1a45bba030d38158a1b42ad550596fa92800df4032ac679028f85aff50e781a",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.precip",
+              "size_bytes": 624,
+              "sha256": "b99d6d01de7c34a6ca3c93072ec941b985883092bc741101aa0d4ea05c83fc9e",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.man",
+              "size_bytes": 128,
+              "sha256": "828233bbec971943da4bbc412c3a9c779f0dd4656022b758792ab21bba5805d9",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.scs",
+              "size_bytes": 128,
+              "sha256": "a739c0e041f1ae8598ec6597e93bb9efcb38625b52a2e1a6b52ecd1b3d051fcf",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/hydraulik_manning.tif",
+              "content_sha256": "4d9716fdb80eaceb5a7d8a9818c0857c1b8bd33acd20618aec17fe0b3f4d1c7d",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/hydraulik_curve-number.tif",
+              "content_sha256": "121511969e2eab0d54b7d9410f092d3d3edd762511a36be246b6d837f88dedc9",
+              "status": "written"
+            }
+          ],
+          "landcover": {
+            "path": "bdot10k.gpkg",
+            "table": {
+              "source": "classes.csv",
+              "overridden": [
+                "grass"
+              ]
+            },
+            "layers": {
+              "missing": [
+                "OT_PTRK_A",
+                "OT_PTUT_A",
+                "OT_PTGN_A",
+                "OT_PTSO_A",
+                "OT_PTWZ_A",
+                "OT_PTZB_A",
+                "OT_PTNZ_A",
+                "OT_PTKM_A",
+                "OT_PTPL_A"
+              ]
+            },
+            "classes": [
+              {
+                "class": "forest",
+                "area_m2": 300.0,
+                "percent": 37.5
+              },
+              {
+                "class": "grass",
+                "area_m2": 270.0,
+                "percent": 33.75
+              },
+              {
+                "class": "water",
+                "area_m2": 100.0,
+                "percent": 12.5
+              },
+              {
+                "class": "road_paved",
+                "area_m2": 80.0,
+                "percent": 10.0
+              },
+              {
+                "class": "building",
+                "area_m2": 50.0,
+                "percent": 6.25
+              }
+            ],
+            "unclassified_percent": 0.0,
+            "roads": {
+              "features": 1,
+              "skipped_not_on_ground": 0,
+              "skipped_conventional": 0,
+              "default_width": 0
+            },
+            "unmapped": [],
+            "painting_cell_m": 1.0,
+            "buildings": {
+              "cells": 2,
+              "share": 0.5,
+              "raise_m": 3.0
+            }
+          },
+          "boundary": null
+        },
+        "notices": [
+          {
+            "level": "info",
+            "code": "hsg_default"
+          },
+          {
+            "level": "info",
+            "code": "landcover_layers_missing"
+          },
+          {
+            "level": "info",
+            "code": "landcover_buildings"
+          },
+          {
+            "level": "info",
+            "code": "closed_boundary"
+          }
+        ]
+      },
+      "sha256": "7015c9eeed540ffee3b6250bc5a75c727fd861c0431a3d9270b90e805454c9cc"
+    },
+    {
+      "name": "landcover-without-soil",
+      "options": {
+        "dem": [
+          "dem.tif"
+        ],
+        "dx_m": 5.0,
+        "output_dir": "model",
+        "rain": "rain.csv",
+        "landcover": "bdot10k.gpkg"
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-model/1",
+          "grid": {
+            "epsg": 2180,
+            "dx_m": 5.0,
+            "x0_m": 362000.0,
+            "y0_m": 504000.0,
+            "rows": 4,
+            "columns": 8,
+            "cells": 32,
+            "active_cells": 32,
+            "area_m2": 800.0,
+            "outflow_cells": 0
+          },
+          "domain": {
+            "source": "dem"
+          },
+          "elevation": {
+            "min_m": 0.7499999940395357,
+            "mean_m": 4.000000005029142,
+            "max_m": 7.250000000000001,
+            "sources": [
+              {
+                "path": "dem.tif",
+                "cell_size_m": 1.0,
+                "resampling": "average",
+                "cells": 32
+              }
+            ],
+            "datum": null
+          },
+          "roughness": {
+            "source": "landcover",
+            "min_s_m13": 0.035,
+            "mean_s_m13": 0.21547500000000003,
+            "max_s_m13": 0.4
+          },
+          "infiltration": null,
+          "rain": {
+            "path": "rain.csv",
+            "start": "2000-01-01T00:00:00Z",
+            "total_mm": 30.0,
+            "duration_min": 60.0,
+            "timestep_min": 5.0,
+            "peak_intensity_mm_h": 30.0,
+            "recession_min": 60.0,
+            "tstop_s": 7200.0
+          },
+          "outlet": null,
+          "observation_points": [],
+          "files": [
+            {
+              "path": "$CASE/model/sfincs.inp",
+              "size_bytes": 676,
+              "sha256": "dd8246bee32e7188c7d467f79185b42b47b8aa011b867aa5120188ea62df374b",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.ind",
+              "size_bytes": 132,
+              "sha256": "6376715e9e909e0589719746161ec224a230a10a35916f61096f2607c967ea3b",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.msk",
+              "size_bytes": 32,
+              "sha256": "72cd6e8422c407fb6d098690f1130b7ded7ec2f7f5e1d30bd9d521f015363793",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.dep",
+              "size_bytes": 128,
+              "sha256": "b2429ef7ca96d9a6563c6f14b1c9d1f0a5ad6539b8020bd7194e153bb9f3c510",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.precip",
+              "size_bytes": 624,
+              "sha256": "b99d6d01de7c34a6ca3c93072ec941b985883092bc741101aa0d4ea05c83fc9e",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.man",
+              "size_bytes": 128,
+              "sha256": "59be7bf9875dccee313d0a194e04f4bde4ed10bdfa3995d25bd093299dc63ada",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/hydraulik_manning.tif",
+              "content_sha256": "4ea42bc718435554be2b1b7b7f8f80c2f656457c164867c8eeaa1fc9c8042d14",
+              "status": "written"
+            }
+          ],
+          "landcover": {
+            "path": "bdot10k.gpkg",
+            "table": {
+              "source": "shipped",
+              "overridden": []
+            },
+            "layers": {
+              "missing": [
+                "OT_PTRK_A",
+                "OT_PTUT_A",
+                "OT_PTGN_A",
+                "OT_PTSO_A",
+                "OT_PTWZ_A",
+                "OT_PTZB_A",
+                "OT_PTNZ_A",
+                "OT_PTKM_A",
+                "OT_PTPL_A"
+              ]
+            },
+            "classes": [
+              {
+                "class": "forest",
+                "area_m2": 300.0,
+                "percent": 37.5
+              },
+              {
+                "class": "grass",
+                "area_m2": 270.0,
+                "percent": 33.75
+              },
+              {
+                "class": "water",
+                "area_m2": 100.0,
+                "percent": 12.5
+              },
+              {
+                "class": "road_paved",
+                "area_m2": 80.0,
+                "percent": 10.0
+              },
+              {
+                "class": "building",
+                "area_m2": 50.0,
+                "percent": 6.25
+              }
+            ],
+            "unclassified_percent": 0.0,
+            "roads": {
+              "features": 1,
+              "skipped_not_on_ground": 0,
+              "skipped_conventional": 0,
+              "default_width": 0
+            },
+            "unmapped": [],
+            "painting_cell_m": 1.0,
+            "buildings": {
+              "cells": 2,
+              "share": 0.5,
+              "raise_m": 0.0
+            }
+          },
+          "boundary": null
+        },
+        "notices": [
+          {
+            "level": "info",
+            "code": "landcover_layers_missing"
+          },
+          {
+            "level": "info",
+            "code": "landcover_buildings"
+          },
+          {
+            "level": "info",
+            "code": "no_infiltration"
+          },
+          {
+            "level": "info",
+            "code": "closed_boundary"
+          }
+        ]
+      },
+      "sha256": "f002a4450a302f50198bd3a07fa194d0080a9bc7e5af3ab6c3d77aa557fb99ff"
+    },
+    {
+      "name": "rain-with-attribution",
+      "options": {
+        "dem": [
+          "dem.tif"
+        ],
+        "dx_m": 5.0,
+        "output_dir": "model",
+        "rain": "rain_pmaxtp.csv"
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-model/1",
+          "grid": {
+            "epsg": 2180,
+            "dx_m": 5.0,
+            "x0_m": 362000.0,
+            "y0_m": 504000.0,
+            "rows": 4,
+            "columns": 8,
+            "cells": 32,
+            "active_cells": 32,
+            "area_m2": 800.0,
+            "outflow_cells": 0
+          },
+          "domain": {
+            "source": "dem"
+          },
+          "elevation": {
+            "min_m": 0.7499999940395357,
+            "mean_m": 4.000000005029142,
+            "max_m": 7.250000000000001,
+            "sources": [
+              {
+                "path": "dem.tif",
+                "cell_size_m": 1.0,
+                "resampling": "average",
+                "cells": 32
+              }
+            ],
+            "datum": null
+          },
+          "roughness": {
+            "source": "uniform",
+            "value_s_m13": 0.04
+          },
+          "infiltration": null,
+          "rain": {
+            "path": "rain_pmaxtp.csv",
+            "start": "2000-01-01T00:00:00Z",
+            "total_mm": 27.100002,
+            "duration_min": 30.0,
+            "timestep_min": 5.0,
+            "peak_intensity_mm_h": 54.200004,
+            "recession_min": 60.0,
+            "tstop_s": 5400.0
+          },
+          "outlet": null,
+          "observation_points": [],
+          "files": [
+            {
+              "path": "$CASE/model/sfincs.inp",
+              "size_bytes": 670,
+              "sha256": "d00e6a3c5226f89c6cb98f0957953b237e9d166f18cd556a2b5882b034ba9d3e",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.ind",
+              "size_bytes": 132,
+              "sha256": "6376715e9e909e0589719746161ec224a230a10a35916f61096f2607c967ea3b",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.msk",
+              "size_bytes": 32,
+              "sha256": "72cd6e8422c407fb6d098690f1130b7ded7ec2f7f5e1d30bd9d521f015363793",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.dep",
+              "size_bytes": 128,
+              "sha256": "b2429ef7ca96d9a6563c6f14b1c9d1f0a5ad6539b8020bd7194e153bb9f3c510",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.precip",
+              "size_bytes": 336,
+              "sha256": "691f27c289d9fa208059ba5f0c6a6d0edc2358cf77fac03c10d145411028b62f",
+              "status": "written"
+            }
+          ],
+          "landcover": null,
+          "boundary": null
+        },
+        "notices": [
+          {
+            "level": "info",
+            "code": "manning_default"
+          },
+          {
+            "level": "info",
+            "code": "no_infiltration"
+          },
+          {
+            "level": "info",
+            "code": "closed_boundary"
+          }
+        ]
+      },
+      "sha256": "e8c37fecbb85ee8c91e4be030a93ae0a39257fc35883ff5486292787bfc4be76"
+    },
+    {
+      "name": "boundary-series",
+      "options": {
+        "dem": [
+          "bay.tif"
+        ],
+        "dx_m": 100.0,
+        "water_level_edge": "sea_edge.geojson",
+        "datum_name": "PL-EVRF2007-NH",
+        "datum_epoch": "2000.0",
+        "output_dir": "model",
+        "boundary": [
+          "toy.nc"
+        ]
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-model/1",
+          "grid": {
+            "epsg": 2180,
+            "dx_m": 100.0,
+            "x0_m": 500000.0,
+            "y0_m": 600000.0,
+            "rows": 10,
+            "columns": 20,
+            "cells": 200,
+            "active_cells": 200,
+            "area_m2": 2000000.0,
+            "outflow_cells": 0
+          },
+          "domain": {
+            "source": "dem"
+          },
+          "elevation": {
+            "min_m": -3.6999999284744263,
+            "mean_m": -1.0509999987576157,
+            "max_m": 1.699999988079071,
+            "sources": [
+              {
+                "path": "bay.tif",
+                "cell_size_m": 50.0,
+                "resampling": "average",
+                "cells": 200
+              }
+            ],
+            "datum": {
+              "name": "PL-EVRF2007-NH",
+              "epoch": "2000.0"
+            }
+          },
+          "roughness": {
+            "source": "uniform",
+            "value_s_m13": 0.04
+          },
+          "infiltration": null,
+          "rain": null,
+          "outlet": null,
+          "observation_points": [],
+          "files": [
+            {
+              "path": "$CASE/model/sfincs.inp",
+              "size_bytes": 742,
+              "sha256": "abf41c7992d21fdf0ace30fe6607b0874658ff34a4cba6cb9f204025b3060628",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.ind",
+              "size_bytes": 804,
+              "sha256": "be7bec6a793d47494001650f535ba32a7a270addbdd00b26be17fe5e206b0ac7",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.msk",
+              "size_bytes": 200,
+              "sha256": "8dc037c12d7be3630273518f5c3cf92dea74ccd11bd13aaeece0f15fcca11193",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.dep",
+              "size_bytes": 800,
+              "sha256": "1943b3fce4d0b973473b25374461d9e4087a0de0ef55e0d9be310cfbc0c72e0f",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.bnd",
+              "size_bytes": 66,
+              "sha256": "118900c48cc4b8f203dabf8421b499131dedd83eac94ac720c77da745f9ef6d4",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.bzs",
+              "size_bytes": 6380,
+              "sha256": "0538af4a69326b4974331d18d8c94c3d3b0f7c17b0999a2424c044eb980a10d0",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.src",
+              "size_bytes": 22,
+              "sha256": "4ed115d3ae619cee1dd9c8fd657835ed0a9ffb2e4e0200c5335637a88ff74783",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.dis",
+              "size_bytes": 3190,
+              "sha256": "ff4f92928fae410cb14974b40d395fc4ef897ab128996ff35c4c149b11d6de9f",
+              "status": "written"
+            }
+          ],
+          "landcover": null,
+          "boundary": {
+            "files": [
+              {
+                "path": "toy.nc",
+                "kind": "timeSeries",
+                "crs": "EPSG:2180",
+                "datum": {
+                  "name": "PL-EVRF2007-NH",
+                  "epoch": "2000.0"
+                },
+                "places": [
+                  {
+                    "name": "sea_1",
+                    "boundary": "sea",
+                    "quantities": [
+                      "water_level"
+                    ]
+                  },
+                  {
+                    "name": "sea_2",
+                    "boundary": "sea",
+                    "quantities": [
+                      "water_level"
+                    ]
+                  },
+                  {
+                    "name": "sea_3",
+                    "boundary": "sea",
+                    "quantities": [
+                      "water_level"
+                    ]
+                  },
+                  {
+                    "name": "river",
+                    "boundary": "river",
+                    "quantities": [
+                      "discharge"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "water_level_edge": {
+              "path": "sea_edge.geojson",
+              "layer": null,
+              "cells": 20
+            },
+            "tref": "2026-01-01T00:00:00Z",
+            "tstart": "2026-01-01T00:00:00Z",
+            "tstop": "2026-01-02T00:00:00Z",
+            "water_level_points": [
+              {
+                "path": "toy.nc",
+                "place": "sea_1",
+                "boundary": "sea",
+                "x_m": 500000.0,
+                "y_m": 601000.0
+              },
+              {
+                "path": "toy.nc",
+                "place": "sea_2",
+                "boundary": "sea",
+                "x_m": 501000.0,
+                "y_m": 601000.0
+              },
+              {
+                "path": "toy.nc",
+                "place": "sea_3",
+                "boundary": "sea",
+                "x_m": 502000.0,
+                "y_m": 601000.0
+              }
+            ],
+            "discharge_points": [
+              {
+                "path": "toy.nc",
+                "place": "river",
+                "boundary": "river",
+                "x_m": 501000.0,
+                "y_m": 600050.0
+              }
+            ],
+            "constituents": [],
+            "filled_values": 0
+          }
+        },
+        "notices": [
+          {
+            "level": "info",
+            "code": "manning_default"
+          }
+        ]
+      },
+      "sha256": "c56e7231de6be74a471395a70eb4d0d2b7c89e2ff78307b987ea9b465105aba8"
+    },
+    {
+      "name": "boundary-tide",
+      "options": {
+        "dem": [
+          "bay.tif"
+        ],
+        "dx_m": 100.0,
+        "water_level_edge": "sea_edge.geojson",
+        "datum_name": "PL-EVRF2007-NH",
+        "datum_epoch": "2000.0",
+        "output_dir": "model",
+        "boundary": [
+          "tide.nc"
+        ],
+        "start": "2026-01-01T00:00:00Z",
+        "stop": "2026-01-01T12:00:00Z"
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-model/1",
+          "grid": {
+            "epsg": 2180,
+            "dx_m": 100.0,
+            "x0_m": 500000.0,
+            "y0_m": 600000.0,
+            "rows": 10,
+            "columns": 20,
+            "cells": 200,
+            "active_cells": 200,
+            "area_m2": 2000000.0,
+            "outflow_cells": 0
+          },
+          "domain": {
+            "source": "dem"
+          },
+          "elevation": {
+            "min_m": -3.6999999284744263,
+            "mean_m": -1.0509999987576157,
+            "max_m": 1.699999988079071,
+            "sources": [
+              {
+                "path": "bay.tif",
+                "cell_size_m": 50.0,
+                "resampling": "average",
+                "cells": 200
+              }
+            ],
+            "datum": {
+              "name": "PL-EVRF2007-NH",
+              "epoch": "2000.0"
+            }
+          },
+          "roughness": {
+            "source": "uniform",
+            "value_s_m13": 0.04
+          },
+          "infiltration": null,
+          "rain": null,
+          "outlet": null,
+          "observation_points": [],
+          "files": [
+            {
+              "path": "$CASE/model/sfincs.inp",
+              "size_bytes": 713,
+              "sha256": "780380c05c25c8d65716949cf44f3646d7a3712d97f7f25b217dadfcdf28c09d",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.ind",
+              "size_bytes": 804,
+              "sha256": "be7bec6a793d47494001650f535ba32a7a270addbdd00b26be17fe5e206b0ac7",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.msk",
+              "size_bytes": 200,
+              "sha256": "8dc037c12d7be3630273518f5c3cf92dea74ccd11bd13aaeece0f15fcca11193",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.dep",
+              "size_bytes": 800,
+              "sha256": "1943b3fce4d0b973473b25374461d9e4087a0de0ef55e0d9be310cfbc0c72e0f",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.bnd",
+              "size_bytes": 66,
+              "sha256": "118900c48cc4b8f203dabf8421b499131dedd83eac94ac720c77da745f9ef6d4",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.bzs",
+              "size_bytes": 88,
+              "sha256": "6545f35c235197c4a623cdbab68b86ea60b6017f61c5275da1d5ea2988bd5802",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.bca",
+              "size_bytes": 1538,
+              "sha256": "9fc5a82dfc7118e533774de7e9d2e1252ea05b04d821ca88b280fe89414a768a",
+              "status": "written"
+            }
+          ],
+          "landcover": null,
+          "boundary": {
+            "files": [
+              {
+                "path": "tide.nc",
+                "kind": "harmonic",
+                "crs": "EPSG:2180",
+                "datum": {
+                  "name": "PL-EVRF2007-NH",
+                  "epoch": "2000.0"
+                },
+                "places": [
+                  {
+                    "name": "sea_1",
+                    "boundary": "sea",
+                    "quantities": [
+                      "water_level"
+                    ]
+                  },
+                  {
+                    "name": "sea_2",
+                    "boundary": "sea",
+                    "quantities": [
+                      "water_level"
+                    ]
+                  },
+                  {
+                    "name": "sea_3",
+                    "boundary": "sea",
+                    "quantities": [
+                      "water_level"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "water_level_edge": {
+              "path": "sea_edge.geojson",
+              "layer": null,
+              "cells": 20
+            },
+            "tref": "2026-01-01T00:00:00Z",
+            "tstart": "2026-01-01T00:00:00Z",
+            "tstop": "2026-01-01T12:00:00Z",
+            "water_level_points": [
+              {
+                "path": "tide.nc",
+                "place": "sea_1",
+                "boundary": "sea",
+                "x_m": 500000.0,
+                "y_m": 601000.0
+              },
+              {
+                "path": "tide.nc",
+                "place": "sea_2",
+                "boundary": "sea",
+                "x_m": 501000.0,
+                "y_m": 601000.0
+              },
+              {
+                "path": "tide.nc",
+                "place": "sea_3",
+                "boundary": "sea",
+                "x_m": 502000.0,
+                "y_m": 601000.0
+              }
+            ],
+            "discharge_points": [],
+            "constituents": [
+              "M2",
+              "S2",
+              "K1",
+              "O1"
+            ],
+            "filled_values": 0
+          }
+        },
+        "notices": [
+          {
+            "level": "info",
+            "code": "manning_default"
+          }
+        ]
+      },
+      "sha256": "341c4525c4e550d1f26567811eec3769ee90e08b4eec3147916ed1635b9caab6"
+    },
+    {
+      "name": "check-bbox",
+      "options": {
+        "dem": [
+          "dem.tif"
+        ],
+        "dx_m": 5.0,
+        "output_dir": "model",
+        "rain": "rain.csv",
+        "bbox": [
+          362005.0,
+          504000.0,
+          362035.0,
+          504020.0
+        ],
+        "crs": "EPSG:2180",
+        "check": true
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-plan/1",
+          "output_dir": "$CASE/model",
+          "force": false,
+          "targets": [
+            {
+              "name": "sfincs.inp",
+              "path": "$CASE/model/sfincs.inp",
+              "action": "write"
+            },
+            {
+              "name": "sfincs.ind",
+              "path": "$CASE/model/sfincs.ind",
+              "action": "write"
+            },
+            {
+              "name": "sfincs.msk",
+              "path": "$CASE/model/sfincs.msk",
+              "action": "write"
+            },
+            {
+              "name": "sfincs.dep",
+              "path": "$CASE/model/sfincs.dep",
+              "action": "write"
+            },
+            {
+              "name": "sfincs.precip",
+              "path": "$CASE/model/sfincs.precip",
+              "action": "write"
+            }
+          ],
+          "conflicts": [],
+          "blockers": []
+        },
+        "notices": []
+      },
+      "sha256": "80518b1625478000caca52419f87c7647efa05e2b326e329863fdbc6fad5b7a6"
+    },
+    {
+      "name": "refusal-curve-number-without-rain",
+      "options": {
+        "dem": [
+          "dem.tif"
+        ],
+        "dx_m": 5.0,
+        "output_dir": "model",
+        "curve_number_raster": "cn.tif"
+      },
+      "canonical": {
+        "error": {
+          "code": "validation_error",
+          "details": {
+            "option": "rain",
+            "reason": "missing_option"
+          }
+        }
+      },
+      "sha256": "56a4641d381ba8cc2f9c5cda2961684db3c9de290d5ced8bb7a8187218350a87"
+    },
+    {
+      "name": "refusal-hsg-without-landcover",
+      "options": {
+        "dem": [
+          "dem.tif"
+        ],
+        "dx_m": 5.0,
+        "output_dir": "model",
+        "rain": "rain.csv",
+        "hsg": "hsg.tif"
+      },
+      "canonical": {
+        "error": {
+          "code": "validation_error",
+          "details": {
+            "option": "hsg",
+            "reason": "option_not_applicable"
+          }
+        }
+      },
+      "sha256": "ff971274497903bde1200b08d64abae74dbcea8e0fd28c720331a0ee58882721"
+    },
+    {
+      "name": "refusal-landcover-with-manning",
+      "options": {
+        "dem": [
+          "dem.tif"
+        ],
+        "dx_m": 5.0,
+        "output_dir": "model",
+        "rain": "rain.csv",
+        "landcover": "bdot10k.gpkg",
+        "manning": 0.05
+      },
+      "canonical": {
+        "error": {
+          "code": "validation_error",
+          "details": {
+            "option": "landcover",
+            "reason": "exclusive_options"
+          }
+        }
+      },
+      "sha256": "29981b1edb44ffee0ba75cc99abd62a3450f24364a8e4250ff819f9d859d2561"
+    },
+    {
+      "name": "refusal-water-level-without-edge",
+      "options": {
+        "dem": [
+          "bay.tif"
+        ],
+        "dx_m": 100.0,
+        "boundary": [
+          "toy.nc"
+        ],
+        "datum_name": "PL-EVRF2007-NH",
+        "datum_epoch": "2000.0",
+        "output_dir": "model"
+      },
+      "canonical": {
+        "error": {
+          "code": "validation_error",
+          "details": {
+            "option": "water_level_edge",
+            "reason": "missing_option"
+          }
+        }
+      },
+      "sha256": "5dd287ec3c7d735e5d5ed030169cf7091d7a740c2a762a2c9bb5b2c6bc0c57fc"
+    },
+    {
+      "name": "refusal-datum-mismatch",
+      "options": {
+        "dem": [
+          "bay.tif"
+        ],
+        "dx_m": 100.0,
+        "water_level_edge": "sea_edge.geojson",
+        "datum_name": "NAP",
+        "datum_epoch": "2000.0",
+        "output_dir": "model",
+        "boundary": [
+          "toy.nc"
+        ]
+      },
+      "canonical": {
+        "error": {
+          "code": "validation_error",
+          "details": {
+            "datums": [
+              {
+                "name": "NAP",
+                "epoch": "2000.0"
+              },
+              {
+                "name": "PL-EVRF2007-NH",
+                "epoch": "2000.0"
+              }
+            ],
+            "reason": "datum_mismatch"
+          }
+        }
+      },
+      "sha256": "b1e03014d8de295c5cd35298682ebecb77065d674077abb286f63125edce9488"
+    },
+    {
+      "name": "refusal-missing-dem",
+      "options": {
+        "dem": [
+          "absent.tif"
+        ],
+        "dx_m": 5.0,
+        "output_dir": "model",
+        "rain": "rain.csv"
+      },
+      "canonical": {
+        "error": {
+          "code": "not_found",
+          "details": {
+            "path": "absent.tif",
+            "reason": "path_missing"
+          }
+        }
+      },
+      "sha256": "5b849a25591d4792b5db7c9c1982a833160c83cf2542be2653a6a64b0cbd34bb"
+    }
+  ]
+}
