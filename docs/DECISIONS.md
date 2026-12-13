@@ -15,8 +15,8 @@ Architecture decision records (DOC §8). Each ADR is a file in
 | [ADR-0008](decisions/0008-land-cover-options-of-model-build.md) | The land cover enters `model build` through five options, and roofs are raised only on request | accepted (values provisional) | 2026-10-25 |
 | [ADR-0009](decisions/0009-network-inflow-of-model-couple.md) | A hydrograph enters one node of the coupled network, and the balance has a term for it | accepted | 2026-10-25 |
 | [ADR-0010](decisions/0010-producer-testing-modules.md) | Test against the testing modules of the producers where they build what Hydraulik reads | accepted | 2026-10-25 |
-| [ADR-0011](decisions/0011-producer-commit-pins.md) | The `rainfall` extra pins the producers' development heads by commit and declares their development range | accepted | 2026-10-25 |
-| [ADR-0012](decisions/0012-provider-attribution.md) | The attribution of provider data travels with the data, from the rain table to every export | accepted | 2026-11-13 |
+| [ADR-0011](decisions/0011-producer-commit-pins.md) | The `rainfall` extra pins the producers' development heads by commit and declares their development range | accepted (release tags since erratum 4, 2026-12-10) | 2026-10-25 |
+| [ADR-0012](decisions/0012-provider-attribution.md) | The attribution of provider data travels with the data, from the rain table to every export | accepted (amended by Nogat ECO-065) | 2026-11-13 |
 | [ADR-0013](decisions/0013-hydraulik-boundary-contract.md) | The boundaries of a model travel as `hydraulik-boundary/1`, a CF NetCDF file Hydraulik owns | accepted | 2026-12-10 |
 | [ADR-0014](decisions/0014-sfincs-boundaries.md) | SFINCS takes its water level and discharges from `hydraulik-boundary/1`, written by Hydraulik | accepted | 2026-12-10 |
 | [ADR-0015](decisions/0015-dflowfm-engine-and-recipe.md) | D-Flow FM is found as SFINCS is, built by a recipe Hydraulik ships and the user runs, pinned to DIMRset_2027.01 | accepted | 2026-12-10 |

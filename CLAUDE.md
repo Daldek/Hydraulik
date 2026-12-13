@@ -110,8 +110,10 @@ libraries, all optional.
 - DEV-3.1: `main` is not yet the default branch on GitHub (author's setting).
 - DEV-13.7: `SECURITY.md` exists; private vulnerability reporting is a GitHub
   setting for the author.
-- ERR-3, AGI-4.1: the copies in `schemas/nogat/` come from Nogat commit
-  `cc656e7`, because the tag `std-2.1` does not exist yet.
+- ERR-3, AGI-4.1: the copies in `schemas/nogat/` come from Nogat commit `cc656e7`,
+  the draft then called standard 2.1 and published as 1.0, not from a tag; the
+  current standard is `std-1.9`, whose registry, result and catalog schemas differ
+  (`docs/PROGRESS.md`, Open questions).
 - AGI §5, §6: not applicable, the registry declares no MCP server and no REST API.
 - DOC-4.2: the command index of AGENTS.md points to `commands schema` for each
   command, not to a page of a generated reference.
