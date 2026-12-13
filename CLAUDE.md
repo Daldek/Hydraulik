@@ -134,8 +134,6 @@ libraries, all optional.
 - DOC-1.7, AGI-1.5: `docs/PROGRESS.md` is over 300 lines; no contract test of the
   result budget, and `commands schema --command 'model build'` prints about 23,000
   characters.
-- REL-1.1: `develop` still carries `0.1.0` after the release; REL-1.4 leaves the
-  `.devN` version to the author.
 - REL-2.1, REL-2.3, REL-3.1: no release workflow (`v0.1.0` has no GitHub Release) and
   no CI job that installs the built wheel and runs the contract tests; the
   distribution is `hydraulik`, not `nogat-hydraulik`, until it is on PyPI.
