@@ -127,8 +127,10 @@ libraries, all optional.
   every command declares `computation_version` 1 by hand (`docs/PROGRESS.md`).
 - DEV-20.9, DEV-20.10: `model build` drops the lines G and SG of its GUGiK and
   SoilGrids inputs (`docs/PROGRESS.md`, Next 10).
-- DEV-19.21: files a command names in `--output-dir` keep the engines' and its own
-  names (`sfincs.inp`, `network.inp`, `coupling.csv`), not `hydraulik_<content>_…`.
+- DEV-19.21: the engine files keep the engines' names (`sfincs.inp` and the files it
+  names, `sfincs_map.nc`, `sfincs_his.nc`, `sfincs.log`, `network.inp`, `network.rpt`),
+  not `hydraulik_<content>_…`; the exception is asked for in
+  [Nogat issue #4](https://github.com/Daldek/Nogat/issues/4).
 - DEV-18.2, DEV-18.7: no store, so `config show` reports no root of the `models`
   store that `nogat doctor` looks for (`HYDRAULIK_ROOT`, `[hydraulik] root`).
 - DOC-1.7, AGI-1.5: `docs/PROGRESS.md` is over 300 lines; no contract test of the

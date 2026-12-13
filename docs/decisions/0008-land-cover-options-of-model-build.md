@@ -76,4 +76,8 @@ Option A (`hydraulik.model.options`, `hydraulik.model.build`, `hydraulik.operati
 
 ## Errata
 
-None.
+**Erratum 1 (2026-12-13, plan `2026-12-13-hydraulik-0.2.0`, step S2):** the check rasters
+are `hydraulik_manning.tif` and `hydraulik_curve-number.tif` (Nogat DEV-19.21: Hydraulik's
+own files carry its name), not `manning.tif` and `curve_number.tif`. Nothing reads them
+back. The writer deletes nothing, so a raster of an earlier version stays in a reused
+directory, and the notice `old_file_name` names it with its new name.

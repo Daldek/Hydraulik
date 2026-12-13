@@ -534,8 +534,9 @@ _MODEL_BUILD = CommandSpec(
         "boundaries (--water-level-edge) and the stations (--observation-points). The "
         "land cover is painted on a grid of about 1 m and averaged into every cell "
         "(class values: docs/LAND_COVER.md; --classes replaces them, "
-        "--building-raise-m raises the cells under roofs); manning.tif and "
-        "curve_number.tif are written beside the model to check it. The domain is "
+        "--building-raise-m raises the cells under roofs); hydraulik_manning.tif and "
+        "hydraulik_curve-number.tif are written beside the model to check it. The "
+        "domain is "
         "--geometry (a polygon), --bbox with --crs, or every cell that has elevation. "
         "The run covers the common span of the time-series boundaries (--start and "
         "--stop choose a part of it), or without them the rain plus --recession-min "
@@ -779,8 +780,9 @@ _MODEL_BUILD = CommandSpec(
             description=(
                 "BDOT10k GeoPackage (`terrain download` writes it to landcover/). "
                 "Manning n, and with a soil group the curve number, are made from its "
-                "classes (docs/LAND_COVER.md); manning.tif and curve_number.tif go "
-                "beside the model. Not with --manning or --manning-raster."
+                "classes (docs/LAND_COVER.md); hydraulik_manning.tif and "
+                "hydraulik_curve-number.tif go beside the model. Not with --manning or "
+                "--manning-raster."
             ),
         ),
         OptionSpec(
@@ -961,7 +963,8 @@ _MODEL_BUILD = CommandSpec(
             "jest malowane na siatce około 1 m i uśredniane w każdej komórce "
             "(wartości klas: docs/LAND_COVER.md; --classes je zastępuje, "
             "--building-raise-m podnosi komórki pod dachami); obok modelu powstają "
-            "manning.tif i curve_number.tif do kontroli. Obszarem jest --geometry "
+            "hydraulik_manning.tif i hydraulik_curve-number.tif do kontroli. Obszarem "
+            "jest --geometry "
             "(wielokąt), --bbox z --crs albo każda komórka z wysokością. Przebieg "
             "obejmuje wspólny okres szeregów czasowych warunków brzegowych (--start i "
             "--stop wybierają jego część), a bez nich trwa tyle co opad plus "
@@ -1294,8 +1297,8 @@ _MODEL_COUPLE = CommandSpec(
             examples=("./coupled",),
             description=(
                 "Directory for sfincs_map.nc, sfincs_his.nc (with stations), "
-                "sfincs.log, network.inp, network.rpt and coupling.csv (plain files, "
-                "created if missing)."
+                "sfincs.log, network.inp, network.rpt and hydraulik_coupling.csv (plain "
+                "files, created if missing)."
             ),
         ),
         OptionSpec(
