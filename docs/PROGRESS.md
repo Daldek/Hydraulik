@@ -13,7 +13,7 @@ dynamic. The release branch, with the two default changes of 2026-12-12, was mer
 |---|---|---|
 | Tooling: uv, gate, CI, live workflow, Dependabot | done | `scripts/gate.sh`, `.github/` |
 | Extraction note and plan | done | `docs/plans/2026-10-24-sfincs-swmm-*.md`; the plan is approved (delegated, 2026-10-24) |
-| Error registry, settings, plain output writer | done | `_errors.py`, `settings.py`, `output.py`; [ADR-0001](decisions/0001-plain-output-only.md) |
+| Error registry, settings, plain output writer | done | `_errors.py`, `settings.py`, `output.py`; [ADR-0001](decisions/0001-plain-output-only.md); since 0.2.0 the settings `data_dir` and `root` and the models root as `store` of `config show`, which no command writes to on its own ([ADR-0020](decisions/0020-models-root.md)); `nogat doctor` takes its `models` row from Hydraulik |
 | Command catalog, envelope, CLI, AGENTS.md, llms.txt, schemas | done | `commands list\|schema\|guide`, `config show` |
 | Exchange law, diagnostics, balance (`coupling/`) | done | pure functions from the experiment |
 | SWMM network table, INP writer and reader, report parser | done | [ADR-0002](decisions/0002-swmm-network-input.md); runs on the real SWMM in `tests/integration` |
@@ -360,6 +360,10 @@ Author's decisions of 2026-11-09 unless noted.
   SFINCS”): [ADR-0019](decisions/0019-sfincs-only-own-build.md). No image, no downloaded binary, no `docker pull` hint; the recipe
   `build-sfincs.sh` ships in the package. It also answers the earlier question whether
   CI may pull `deltares/sfincs-cpu`: no, a live workflow builds SFINCS with the recipe.
+- **A models root, never written on its own** (plan `2026-12-13-hydraulik-0.2.0`, answer
+  B1, `hydraulik-config/1` kept): [ADR-0020](decisions/0020-models-root.md). `HYDRAULIK_ROOT`, `[hydraulik] root`, default
+  `<data_dir>/models`; `config show` reports it as `store`; `--output-dir` stays required,
+  no `--root`, no marker.
 - **Road data source in the README.** BDOT10k of GUGiK, not OpenStreetMap (Hydraulik
   reads no OpenStreetMap data): done on 2026-11-09 (`d9d8536`).
 - **The integration plan and the SWMM coupling.** The coordinator, the author's delegate,

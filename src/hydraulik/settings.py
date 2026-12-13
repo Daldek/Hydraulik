@@ -8,8 +8,10 @@ underscores: ``sfincs.exe`` is ``HYDRAULIK_SFINCS_EXE``. The file is read with
 ``tomllib``; Hydraulik works without it and without the ``nogat`` package. An empty
 variable counts as unset.
 
-Hydraulik keeps no store and no cache, so ``data_dir`` and ``cache_dir`` are not read
-and it needs no credentials (DEV-18.4, DEV-19.2).
+Hydraulik keeps no store and no cache, so ``cache_dir`` is not read and it needs no
+credentials (DEV-18.4, DEV-19.2). It resolves ``data_dir`` and a models root ``root``
+(default ``<data_dir>/models``) that ``config show`` reports as its ``store``; no
+command writes there on its own (ADR-0020).
 """
 
 from __future__ import annotations
@@ -40,7 +42,7 @@ CONFIG_SCHEMA: Final = "hydraulik-config/1"
 DEFAULT_DFLOWFM_IMAGE: Final = "hydraulik/dflowfm:dimrset_2027.01"
 """The image that Hydraulik's recipe builds from the pinned release DIMRset_2027.01."""
 
-Kind = Literal["string", "integer", "number", "path", "choice"]
+Kind = Literal["string", "integer", "number", "path", "directory", "choice"]
 
 
 @dataclass(frozen=True)
@@ -51,10 +53,12 @@ class SettingSpec:
     ----------
     key : str
         Dotted key, as in the ``[hydraulik]`` table of ``nogat.toml``.
-    kind : {"string", "integer", "number", "path", "choice"}
-        Type of the value; ``path`` is a string that names a file or program.
+    kind : {"string", "integer", "number", "path", "directory", "choice"}
+        Type of the value; ``path`` is a string that names a file or program,
+        ``directory`` a folder whose leading ``~`` is expanded.
     default : object
-        Value when nothing sets it; ``None`` means "not set".
+        Value when nothing sets it; ``None`` means "not set". The default of
+        ``data_dir`` and ``root`` is computed (:func:`_default`).
     shared : bool
         True for a key that ``NOGAT_<KEY>`` and the ``[nogat]`` table also set.
     description : str
@@ -86,6 +90,21 @@ SETTINGS: Final[tuple[SettingSpec, ...]] = (
         "Language of human-readable output; machine output is always English.",
         shared=True,
         choices=("pl", "en"),
+    ),
+    SettingSpec(
+        "data_dir",
+        "directory",
+        None,
+        "Data folder shared by the Nogat tools; default: the user data folder of "
+        "nogat.",
+        shared=True,
+    ),
+    SettingSpec(
+        "root",
+        "directory",
+        None,
+        "Models root that config show reports; no command writes there on its own. "
+        "Default: <data_dir>/models.",
     ),
     SettingSpec(
         "log_level",
@@ -233,7 +252,10 @@ class Settings:
         -------
         dict
             Every key with its value and source, the settings file that was looked
-            for, the credentials (none) and the store (none, DEV-18.6).
+            for, the credentials (none) and the store (DEV-18.6): the models root
+            ``{root, source, name, exists, size_bytes}``, ``source`` ``default``,
+            ``env`` or ``file`` and ``name`` the variable or the table (``None`` for
+            the default), ``size_bytes`` ``None`` while the root is missing.
         """
         return {
             "schema": CONFIG_SCHEMA,
@@ -253,7 +275,21 @@ class Settings:
                 for item in self
             ],
             "credentials": [],
-            "store": None,
+            "store": self._store(),
+        }
+
+    def _store(self) -> dict[str, Any]:
+        """Return the models root in the form of Kartograf's ``StoreInfo``."""
+        item = self._setting("root")
+        root = Path(str(item.value))
+        source, _, name = item.source.partition(":")
+        exists = root.is_dir()
+        return {
+            "root": str(root),
+            "source": source,
+            "name": name or None,
+            "exists": exists,
+            "size_bytes": _tree_size(root) if exists else None,
         }
 
     def value(self, key: str) -> Any:
@@ -376,10 +412,10 @@ def _convert(spec: SettingSpec, raw: object, origin: str) -> object:
             reason="invalid_setting",
         )
 
-    if spec.kind in ("string", "path"):
+    if spec.kind in ("string", "path", "directory"):
         if not isinstance(raw, str):
             raise bad("expected text")
-        return raw
+        return str(Path(raw).expanduser()) if spec.kind == "directory" else raw
     if spec.kind == "choice":
         text = str(raw).lower()
         if text not in spec.choices:
@@ -394,6 +430,45 @@ def _convert(spec: SettingSpec, raw: object, origin: str) -> object:
     if number <= 0:
         raise bad("expected a positive number")
     return number
+
+
+def _default(spec: SettingSpec, resolved: Mapping[str, Setting]) -> object:
+    """Return the default of ``spec``; ``root`` follows the resolved ``data_dir``."""
+    if spec.key == "data_dir":
+        return str(platformdirs.user_data_path("nogat"))
+    if spec.key == "root":
+        return str(Path(str(resolved["data_dir"].value)) / "models")
+    return spec.default
+
+
+def _tree_size(root: Path) -> int:
+    """Return the bytes of the files below ``root``; a hard-linked file counts once."""
+    total = 0
+    seen: set[tuple[int, int]] = set()
+    pending = [root]
+    while pending:
+        try:
+            with os.scandir(pending.pop()) as entries:
+                for entry in entries:
+                    if entry.is_dir(follow_symlinks=False):
+                        pending.append(Path(entry.path))
+                    elif entry.is_file(follow_symlinks=False):
+                        # On Windows DirEntry.stat() leaves st_nlink, st_ino and
+                        # st_dev at 0; only os.stat() reads them there.
+                        info = (
+                            os.stat(entry.path, follow_symlinks=False)
+                            if os.name == "nt"
+                            else entry.stat(follow_symlinks=False)
+                        )
+                        if info.st_nlink > 1:
+                            identity = (info.st_dev, info.st_ino)
+                            if identity in seen:
+                                continue
+                            seen.add(identity)
+                        total += info.st_size
+        except OSError:
+            continue  # a directory that vanished or cannot be listed
+    return total
 
 
 def load_settings(
@@ -465,7 +540,7 @@ def load_settings(
             )
     items: dict[str, Setting] = {}
     for spec in SETTINGS:
-        value: object = spec.default
+        value: object = _default(spec, items)
         source = "default"
         if spec.key in given:
             value, source = _convert(spec, given[spec.key], "option"), "option"

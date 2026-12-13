@@ -5,7 +5,7 @@ Architecture decision records (DOC §8). Each ADR is a file in
 
 | ID | Title | Status | Date |
 |---|---|---|---|
-| [ADR-0001](decisions/0001-plain-output-only.md) | Plain output only, Hydraulik has no store | accepted | 2026-10-24 |
+| [ADR-0001](decisions/0001-plain-output-only.md) | Plain output only, Hydraulik has no store | accepted (the store of `config show` amended by [ADR-0020](decisions/0020-models-root.md)) | 2026-10-24 |
 | [ADR-0002](decisions/0002-swmm-network-input.md) | SWMM network from a table or from the user's own input file | accepted | 2026-10-24 |
 | [ADR-0003](decisions/0003-engines-are-found-not-bundled.md) | Engines are found on the user's machine, never bundled, installed or pulled | accepted (the SFINCS image, its default and the download hint amended by [ADR-0019](decisions/0019-sfincs-only-own-build.md)) | 2026-10-24 |
 | [ADR-0004](decisions/0004-own-regular-grid-writer.md) | Write the regular-grid SFINCS model ourselves, without hydromt_sfincs | accepted | 2026-10-24 |
@@ -24,3 +24,4 @@ Architecture decision records (DOC §8). Each ADR is a file in
 | [ADR-0017](decisions/0017-dflowfm-mesh-holes-and-zones.md) | A D-Flow FM mesh covers a domain with holes, is refined in zones by size and keeps the faces whose centre lies in the water | accepted (closed loops amended by [ADR-0018](decisions/0018-dflowfm-models-after-the-lagoon-trials.md)) | 2026-12-11 |
 | [ADR-0018](decisions/0018-dflowfm-models-after-the-lagoon-trials.md) | A D-Flow FM mesh never merges faces, and a model takes an initial level, a discharge across a line and the attribution of its inputs | accepted | 2026-12-11 |
 | [ADR-0019](decisions/0019-sfincs-only-own-build.md) | SFINCS is only the user's own build from the GPL source, made with a recipe Hydraulik ships; no image, no downloaded binary | accepted | 2026-12-13 |
+| [ADR-0020](decisions/0020-models-root.md) | Hydraulik reports a models root that no command writes to on its own | accepted | 2026-12-13 |

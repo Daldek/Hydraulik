@@ -31,7 +31,9 @@ imports `hydromt_sfincs` or `dfm_tools`.
   `PATH`, its library beside it); its hint is the recipe, never an image or a
   download (ADR-0019).
 - Data is written only through `--output-dir` and `--output` (DEV-19.1) with
-  the plain-write rules of `hydraulik.output` (DEV §19). Hydraulik has no store.
+  the plain-write rules of `hydraulik.output` (DEV §19). Hydraulik has no store;
+  a models root that `config show` reports and that no command writes to on its
+  own (ADR-0020).
 - Every error is a registry code (`schemas/nogat/error_registry.json`);
   precision goes to `details.reason` (ERR-1). Never invent a code.
 - Never edit generated files: `src/hydraulik/_errors.py`
@@ -131,8 +133,6 @@ libraries, all optional.
   names, `sfincs_map.nc`, `sfincs_his.nc`, `sfincs.log`, `network.inp`, `network.rpt`),
   not `hydraulik_<content>_…`; the exception is asked for in
   [Nogat issue #4](https://github.com/Daldek/Nogat/issues/4).
-- DEV-18.2, DEV-18.7: no store, so `config show` reports no root of the `models`
-  store that `nogat doctor` looks for (`HYDRAULIK_ROOT`, `[hydraulik] root`).
 - DOC-1.7: `docs/PROGRESS.md` is over 300 lines.
 - REL-2.1, REL-2.3, REL-3.1: no release workflow (`v0.1.0` has no GitHub Release) and
   no CI job that installs the built wheel and runs the contract tests; the
