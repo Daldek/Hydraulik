@@ -228,16 +228,16 @@ def _orifice_m3s(x: Values, head_difference_m: float) -> float:
         * math.sqrt(2.0 * LAW.constant("g"))
     )
     linear_below = LAW.constant("linear_below")
-    if dh < linear_below:
+    if dh < linear_below:  # pragma: no mutate: the branches meet there, within an ulp
         return coefficient * math.sqrt(linear_below) * dh / linear_below
     return coefficient * math.sqrt(dh)
 
 
 def _exchange_m3s(x: Values) -> float:
     depth, head = x.real("surface_depth_m"), x.real("head_above_rim_m")
-    if head >= depth:
+    if head >= depth:  # pragma: no mutate: at head = depth both branches give zero
         return -_orifice_m3s(x, head - depth)
-    if depth <= 0.0:
+    if depth <= 0.0:  # pragma: no mutate: at depth 0 the weir gives 0 as well
         return 0.0
     perimeter = 2.0 * math.sqrt(math.pi * x.real("node_area_m2"))
     weir = (
@@ -247,7 +247,7 @@ def _exchange_m3s(x: Values) -> float:
         * math.pow(depth, LAW.constant("weir_exponent"))
         * math.sqrt(2.0 * LAW.constant("g"))
     )
-    if head > 0.0:
+    if head > 0.0:  # pragma: no mutate: at head 0 Villemonte's factor is exactly 1
         ratio = math.pow(head / depth, LAW.constant("villemonte_n"))
         weir *= math.pow(1.0 - ratio, LAW.constant("villemonte_exponent"))
     # Below the rim the water falls freely into the node: the head of the orifice is
@@ -255,6 +255,8 @@ def _exchange_m3s(x: Values) -> float:
     return min(weir, _orifice_m3s(x, depth - max(head, 0.0)))
 
 
+# pragma: no mutate start, test code: the oracles of the spec's limits (CMP-6.2), run
+# only by the tests; their mutants change the checks, not the formula
 def _decimal_exchange(point: tuple[float, ...]) -> Decimal:
     """Return the law at a point in decimal arithmetic of 50 digits, another form."""
     depth, head, area, weir_c, orifice_c = (Decimal(repr(v)) for v in point)
@@ -333,6 +335,7 @@ def _continuous(run: Callable[..., Values]) -> None:
         )
 
 
+# pragma: no mutate end
 LAW: Final = FormulaSpec(
     name="exchange_law",
     title="Discharge between a surface cell and a sewer node: free weir, Villemonte, "
@@ -725,6 +728,8 @@ def exchange_discharge_m3s(
 # --- the relaxation ------------------------------------------------------------------
 
 
+# pragma: no mutate start, test code: an oracle of the spec's limits (CMP-6.2), run
+# only by the tests; its mutants change the check, not the formula
 def _relaxation_oracle(run: Callable[..., Values]) -> None:
     points = ((1.0, 0.0, 0.1), (0.3, -0.2, 0.7), (-0.05, 0.4, 0.25), (2.5, 2.5, 0.3))
     for new, old, weight in points:
@@ -742,6 +747,7 @@ def _relaxation_oracle(run: Callable[..., Values]) -> None:
         )
 
 
+# pragma: no mutate end
 RELAXATION: Final = FormulaSpec(
     name="exchange_relaxation",
     title="Under-relaxation of the exchange discharge",
@@ -903,7 +909,10 @@ def relax(new_m3s: float, previous_m3s: float, weight: float) -> Relaxed:
     weight_ = x.real("weight")
     relaxed = weight_ * x.real("new_m3s") + (1.0 - weight_) * x.real("previous_m3s")
     out = checked_outputs(RELAXATION, {"relaxed_m3s": relaxed})
-    return Relaxed(out.real("relaxed_m3s"), notices)
+    return Relaxed(
+        out.real("relaxed_m3s"),
+        notices,  # pragma: no mutate: the spec has no applicability range: always ()
+    )
 
 
 # --- the limit to the water of a cell ------------------------------------------------
@@ -921,13 +930,16 @@ def _share(x: Values) -> float:
         return 0.0
     stored, asked = _water(x)
     wanted = x.real("window_s") * asked
-    return 1.0 if stored >= wanted else stored / wanted
+    if stored >= wanted:  # pragma: no mutate: the quotient is exactly 1 there too
+        return 1.0
+    return stored / wanted
 
 
 def _limited(x: Values) -> tuple[NDArray[np.float64], float]:
     discharges = x.array("discharge_m3s")
     share = _share(x)
-    return np.where(discharges > 0.0, discharges * share, discharges), share
+    inflows = discharges > 0.0  # pragma: no mutate: s times a zero Q is that zero
+    return np.where(inflows, discharges * share, discharges), share
 
 
 def _normal_water(x: Values) -> bool:
@@ -940,6 +952,9 @@ def _normal_water(x: Values) -> bool:
     return stored >= smallest and (not limited or asked >= smallest)
 
 
+# pragma: no mutate start, test code: the residual of the conservation law and the
+# oracle of the spec's limits (CMP-6.2, CMP-6.5), run only by the tests; their
+# mutants change the checks, not the formula
 def _kept(x: Values, out: Values) -> float:
     """Return what the nodes take beyond the water of the cell, over the larger."""
     held = x.real("depth_m") * x.real("cell_area_m2") / x.real("window_s")
@@ -980,6 +995,7 @@ def _limit_oracle(run: Callable[..., Values]) -> None:
         )
 
 
+# pragma: no mutate end
 AVAILABLE_WATER: Final = FormulaSpec(
     name="available_water_limit",
     title="Inflow of the nodes of a cell limited to the water that stands in it",
@@ -1260,7 +1276,11 @@ def limit_to_available_water(
     )
     limited, share = _limited(x)
     out = checked_outputs(AVAILABLE_WATER, {"limited_m3s": limited, "share": share})
-    return Limited(out.array("limited_m3s"), out.real("share"), notices)
+    return Limited(
+        out.array("limited_m3s"),
+        out.real("share"),
+        notices,  # pragma: no mutate: the spec has no applicability range: always ()
+    )
 
 
 SPECS: Final = (LAW, RELAXATION, AVAILABLE_WATER)

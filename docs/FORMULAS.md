@@ -6,17 +6,17 @@
 
 | Formula | Function | Status | Version | Mutation score |
 |---|---|---|---|---|
-| [Potential maximum retention S of the SCS curve number, in inches](#scs_retention) | `hydraulik.model.scs.retention_in` | referenced | 1 | not measured |
-| [SCS curve number of a potential maximum retention S in mm](#scs_curve_number) | `hydraulik.model.scs.curve_number_from_retention` | referenced | 1 | not measured |
-| [Discharge between a surface cell and a sewer node: free weir, Villemonte, orifice cap and spill](#exchange_law) | `hydraulik.coupling.laws.exchange_discharge_m3s` | referenced | 1 | not measured |
-| [Under-relaxation of the exchange discharge](#exchange_relaxation) | `hydraulik.coupling.laws.relax` | oracle only | 1 | not measured |
-| [Inflow of the nodes of a cell limited to the water that stands in it](#available_water_limit) | `hydraulik.coupling.laws.limit_to_available_water` | oracle only | 1 | not measured |
-| [Volumes of one node in one interval of the explicit coupling of SFINCS and SWMM](#coupling_interval) | `hydraulik.coupling.scheme.interval_volumes` | oracle only | 1 | not measured |
+| [Potential maximum retention S of the SCS curve number, in inches](#scs_retention) | `hydraulik.model.scs.retention_in` | referenced | 1 | 100% |
+| [SCS curve number of a potential maximum retention S in mm](#scs_curve_number) | `hydraulik.model.scs.curve_number_from_retention` | referenced | 1 | 100% |
+| [Discharge between a surface cell and a sewer node: free weir, Villemonte, orifice cap and spill](#exchange_law) | `hydraulik.coupling.laws.exchange_discharge_m3s` | referenced | 1 | 100% |
+| [Under-relaxation of the exchange discharge](#exchange_relaxation) | `hydraulik.coupling.laws.relax` | oracle only | 1 | 100% |
+| [Inflow of the nodes of a cell limited to the water that stands in it](#available_water_limit) | `hydraulik.coupling.laws.limit_to_available_water` | oracle only | 1 | 100% |
+| [Volumes of one node in one interval of the explicit coupling of SFINCS and SWMM](#coupling_interval) | `hydraulik.coupling.scheme.interval_volumes` | oracle only | 1 | 100% |
 
 <a id="scs_retention"></a>
 ### Potential maximum retention S of the SCS curve number, in inches
 
-`hydraulik.model.scs.retention_in` · family `empirical` · formula_version 1 · status **referenced** · mutation score not measured
+`hydraulik.model.scs.retention_in` · family `empirical` · formula_version 1 · status **referenced** · mutation score 100%
 
 $$
 S = \frac{1000}{CN} - 10
@@ -96,7 +96,7 @@ Plain text: `S = 1000 / CN - 10 [in]; a cell without CN has S = 0`
 <a id="scs_curve_number"></a>
 ### SCS curve number of a potential maximum retention S in mm
 
-`hydraulik.model.scs.curve_number_from_retention` · family `empirical` · formula_version 1 · status **referenced** · mutation score not measured
+`hydraulik.model.scs.curve_number_from_retention` · family `empirical` · formula_version 1 · status **referenced** · mutation score 100%
 
 $$
 CN = \frac{1000}{10 + S / 25.4}
@@ -165,7 +165,7 @@ None applies: the denominator S + 254 mm is at least 254 mm on the physical rang
 <a id="exchange_law"></a>
 ### Discharge between a surface cell and a sewer node: free weir, Villemonte, orifice cap and spill
 
-`hydraulik.coupling.laws.exchange_discharge_m3s` · family `empirical` · formula_version 1 · status **referenced** · mutation score not measured
+`hydraulik.coupling.laws.exchange_discharge_m3s` · family `empirical` · formula_version 1 · status **referenced** · mutation score 100%
 
 $$
 Q = \begin{cases} -Q_o(h_2 - h_1) & h_2 \ge h_1 \\ 0 & h_1 \le 0 \\ \min\left(\tfrac{2}{3} C_w P \sqrt{2g}\, h_1^{3/2} K,\ Q_o(h_1 - \max(h_2, 0))\right) & \text{otherwise} \end{cases},\quad K = \left[1 - (h_2/h_1)^{3/2}\right]^{0.385},\quad Q_o(d) = C_o A \sqrt{2g} \begin{cases} \sqrt{d} & d \ge \delta \\ d / \sqrt{\delta} & d < \delta \end{cases},\quad P = 2\sqrt{\pi A}
@@ -260,7 +260,7 @@ Plain text: `with the surface depth h1 and the head h2 over the rim of the node,
 <a id="exchange_relaxation"></a>
 ### Under-relaxation of the exchange discharge
 
-`hydraulik.coupling.laws.relax` · family `scheme` · formula_version 1 · status **oracle only** · mutation score not measured
+`hydraulik.coupling.laws.relax` · family `scheme` · formula_version 1 · status **oracle only** · mutation score 100%
 
 $$
 Q = w\,Q_{new} + (1 - w)\,Q_{previous}
@@ -325,7 +325,7 @@ None.
 <a id="available_water_limit"></a>
 ### Inflow of the nodes of a cell limited to the water that stands in it
 
-`hydraulik.coupling.laws.limit_to_available_water` · family `scheme` · formula_version 1 · status **oracle only** · mutation score not measured
+`hydraulik.coupling.laws.limit_to_available_water` · family `scheme` · formula_version 1 · status **oracle only** · mutation score 100%
 
 $$
 Q_i' = \begin{cases} s\,Q_i & Q_i > 0 \\ Q_i & \text{otherwise} \end{cases},\quad s = \begin{cases} \min\left(1, \frac{h A}{W \sum_j \max(Q_j, 0)}\right) & h > 0 \\ 0 & h = 0 \end{cases}
@@ -402,7 +402,7 @@ None.
 <a id="coupling_interval"></a>
 ### Volumes of one node in one interval of the explicit coupling of SFINCS and SWMM
 
-`hydraulik.coupling.scheme.interval_volumes` · family `scheme` · formula_version 1 · status **oracle only** · mutation score not measured
+`hydraulik.coupling.scheme.interval_volumes` · family `scheme` · formula_version 1 · status **oracle only** · mutation score 100%
 
 $$
 V = Q\,\Delta t_s,\quad R = s\,\Delta t_s,\quad q = Q\,\frac{\Delta t_s}{\Delta t_c} + q_{in}
@@ -477,3 +477,11 @@ None.
 - exact: V = Q dt_s, R = s dt_s and Q dt_s / dt_c + q_in in exact rational arithmetic (fractions) (`tests/unit/test_formulas_coupling.py (limit exact_rational)`)
 
 **Tests by class (CMP §6):** oracles (CMP-6.2); generated ranges and types (CMP-6.5); properties (CMP-6.5); numerical traps (CMP-6.6).
+
+## Mutation scores (CMP-7.1)
+
+| Module | Score |
+|---|---|
+| `hydraulik.coupling.laws` | 100% |
+| `hydraulik.coupling.scheme` | 100% |
+| `hydraulik.model.scs` | 100% |

@@ -5,15 +5,21 @@ generated from their specs (CMP-6.5). The reference cases are those of the files
 specs name (CMP-6.1): NEH 630-10 table 10-1 read both ways and KZGW 2017 example 6.1.
 The limits hold the exact rational oracles (CMP-6.2), and each spec and its function
 keep the standard (``spec_problems``, with the reference-case files under the root).
+One hand-written test covers what the generated cases cannot see: they keep only the
+notices among the warnings of a call, so a stray NumPy warning beside a refusal passes
+them (found by the mutation testing of CMP-7.1).
 """
 
+import warnings
 from collections.abc import Callable
 from pathlib import Path
 
+import numpy as np
 import pytest
 from hypothesis import given
 
 from hydraulik._formulas import ERRORS
+from hydraulik.exceptions import InvalidInputError
 from hydraulik.model.scs import (
     CURVE_NUMBER,
     RETENTION,
@@ -96,3 +102,15 @@ def test_retention_properties(inputs: dict[str, object]) -> None:
 def test_curve_number_properties(inputs: dict[str, object]) -> None:
     assert_property_contract(CURVE_NUMBER, curve_number_from_retention, inputs, ERRORS)
     assert_properties(CURVE_NUMBER, curve_number_from_retention, inputs, ERRORS)
+
+
+def test_a_curve_number_refused_for_its_overflow_gives_the_error_alone() -> None:
+    # The precondition finite_retention refuses a curve number whose 1000 / CN
+    # overflows (CMP-3.2) with validation_error, and NumPy reports no overflow
+    # beside it: the overflow is what the check looks for, not a fault.
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", RuntimeWarning)
+        with pytest.raises(InvalidInputError) as caught:
+            retention_in(np.array([80.0, 1e-307]))
+    assert caught.value.details["reason"] == "precondition_failed"
+    assert caught.value.details["constraint"] == "finite_retention"

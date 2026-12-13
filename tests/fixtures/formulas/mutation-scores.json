@@ -1,0 +1,5 @@
+{
+  "hydraulik.coupling.laws": 1.0,
+  "hydraulik.coupling.scheme": 1.0,
+  "hydraulik.model.scs": 1.0
+}
