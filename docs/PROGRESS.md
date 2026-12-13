@@ -9,6 +9,14 @@ status in the README and the classifier Alpha; `uv.lock` is unchanged, the versi
 dynamic. The release branch, with the two default changes of 2026-12-12, was merged into
 `develop`, `develop` became the first `main` and the annotated tag `v0.1.0` is on it.
 
+Release 0.2.0 is prepared on `develop` (`0.2.0.dev0`) by the plan
+[2026-12-13-hydraulik-0.2.0](plans/2026-12-13-hydraulik-0.2.0.md), approved on 2026-12-13
+with every question answered as recommended. P0, S1 to S4, C1, C2 (with a fix of its
+inputs) and C3 (C3a, C3b-1 to C3b-5) were merged into `develop` on 2026-12-13; the plan's
+Results list each merge and CI run. Left: C4, which waits for the author's class values,
+thresholds, the default of `--building-raise-m` and the 1 cm branch, and R, the release,
+which is the author's.
+
 | Component | State | Note |
 |---|---|---|
 | Tooling: uv, gate, CI, live workflow, Dependabot | done | `scripts/gate.sh`, `.github/` |
@@ -325,6 +333,21 @@ a Python string that holds backslashes.
   hyetograph --json` carries `formula_versions`. Should they be passed on too (under
   the same `hydrolog.<name>`; a bare `result` has none)? Recommendation: yes, when the
   document is the whole envelope; it is the version of the formula that made the rain.
+- Decisions taken in the 0.2.0 steps, for the author to confirm (each is in
+  [ADR-0021](decisions/0021-formulas-and-reference-corpus.md) or
+  [ADR-0012](decisions/0012-provider-attribution.md)): g is the conventional 9.806 65 m/s2
+  (NIST) instead of 9.81, which moves `model couple` by about 0.017 %; a curve number
+  under 30 is computed with the notice `outside_applicability` (under 40, TR-55), not
+  replaced by 30 as TR-55's footnote does; the canonical form of the corpus also leaves
+  out the plan's steps and blocker texts, `elapsed_s` and SWMM's clock lines, and a case
+  may carry its own `$conditions`; the coupled node keeps SWMM's 1.167 m2, not the exact
+  1.167 42 m2; Hydraulik's own conventions (a daily value at 12:00 UTC, `DtUser` 300 s,
+  1 mm from an edge) cite its ADRs as their source; Hydrolog's versions are keyed
+  `hydrolog.<spec name>`. Recommendation: keep each. Open as well: merging several OM
+  lines into one (DEV §20 merges OM like G; S3 merged only the plan's G, Z, W, MM, RC,
+  VZ, GU; recommendation: a small follow-up), the year of the NMT cutout, which Kartograf
+  writes `b.d.` (a `request` issue in Kartograf if G should carry it), and a Nogat
+  `request` that an `unreferenced` spec may be `unit_specific` without a reference case.
 - The Hydrolog hand-off ([ADR-0009](decisions/0009-network-inflow-of-model-couple.md)) has five questions for the author:
   1. Answered by Koga H0 ([ADR-0014](decisions/0014-sfincs-boundaries.md)): a discharge of `hydraulik-boundary/1` enters the
      SFINCS surface at its place (`sfincs.src`, `sfincs.dis`); `boundary build
@@ -356,11 +379,14 @@ a Python string that holds backslashes.
   [docs/plans/2026-10-25-merge-into-develop.md](plans/2026-10-25-merge-into-develop.md))
   and the tag `v0.1.0` (2026-12-12).
 - Nogat standard 1.9 (`std-1.9`, audited 2026-12-13): copies, `_errors.py`, the summary
-  `commands list`, `computation_version` and non-blocking Windows CI done. Open, each a
-  CLAUDE.md deviation: (1) CMP: formula specs, `docs/FORMULAS.md`, reference corpus;
-  (2) DEV-19.21 names of Hydraulik's own output files; (3) a `models` root in `config
-  show` for `nogat doctor`; (4) the `.devN` version of `develop` (REL-1.1); (5) the
-  result budget of `commands schema --command 'model build'`.
+  `commands list`, `computation_version` and non-blocking Windows CI done; the five open
+  items of the audit are closed by the 0.2.0 plan: (1) CMP: the corpus (C2), the specs,
+  `docs/FORMULAS.md`, `formula_versions`, the delegated computations and mutation testing
+  (C3); CMP-2.4 and CMP-2.5 stay a deviation for the class tables, the per-cell values,
+  the thresholds and the 1 cm branch until C4; (2) DEV-19.21: Hydraulik's own files are
+  renamed (S2), the engine files wait for [Nogat issue #4](https://github.com/Daldek/Nogat/issues/4);
+  (3) the models root (S4, [ADR-0020](decisions/0020-models-root.md)); (4) `0.2.0.dev0`
+  on `develop`; (5) the result budget (S1, a contract test).
 - Koga H0 (2026-12-10), for the author:
   1. Run the two live tests on a machine with the engines: `pytest -m live
      tests/integration/test_boundary_sfincs_live.py` (SFINCS v2.4.1) and
