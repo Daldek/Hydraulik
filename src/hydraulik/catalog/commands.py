@@ -1209,8 +1209,8 @@ _MODEL_COUPLE = CommandSpec(
             examples=("./coupled",),
             description=(
                 "Directory for sfincs_map.nc, sfincs_his.nc (with stations), "
-                "sfincs.log, network.inp, network.rpt and hydraulik_coupling.csv (plain "
-                "files, created if missing)."
+                "sfincs.log, network.inp, network.rpt and hydraulik_coupling.csv "
+                "(plain files, created if missing)."
             ),
         ),
         OptionSpec(
