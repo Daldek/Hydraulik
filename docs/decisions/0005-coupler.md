@@ -81,7 +81,7 @@ return to the cell):
   30 % (extraction note 7), and `SLOT` loses 2 to 17 % of the water in pressurised flow.
   A continuity error above 5 %, an oscillation (more than 20 sign changes of the exchange
   of a node) and a head spike above the head held for 10 s are notices.
-- It needs a `libsfincs` that the user built (ADR-0003); the weekly live workflow does not
+- It needs a `libsfincs` that the user built ([ADR-0003](0003-engines-are-found-not-bundled.md)); the weekly live workflow does not
   build one yet, so the live tests run on a machine that has it (`HYDRAULIK_SFINCS_LIBRARY`
   and `HYDRAULIK_SFINCS_QEXT_UNIT`). Only Linux was exercised.
 - A model for which `get_sfincs_cell_index` differs from the index file (subgrid, quadtree)

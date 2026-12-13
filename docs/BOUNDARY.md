@@ -1,7 +1,7 @@
 # `hydraulik-boundary/1`: the boundaries of a model
 
 The contract by which a model of the sea (Koga) or a person hands boundary conditions
-to Hydraulik's engines (Nogat plan `2026-12-09-koga`, step H0; ADR-0013). Hydraulik
+to Hydraulik's engines (Nogat plan `2026-12-09-koga`, step H0; [ADR-0013](decisions/0013-hydraulik-boundary-contract.md)). Hydraulik
 owns it; the dependency runs one way, from its users to Hydraulik. Producers that keep
 their own formats (Hydrolog, Obserwator, Oceanolog) are read by Hydraulik's adapters
 (`hydraulik.boundary.adapters`) and never write this file themselves. The engines'

@@ -522,7 +522,7 @@ writing command has `--check` so you can inspect its plan first.
 ### Build SFINCS
 
 Hydraulik runs only a SFINCS that you compiled from its GPL-3.0 source; it never uses a
-ready-made image or binary, from Deltares or anyone else (ADR-0019). The package ships
+ready-made image or binary, from Deltares or anyone else ([ADR-0019](decisions/0019-sfincs-only-own-build.md)). The package ships
 the recipe that builds it on Linux, `build-sfincs.sh`; the hint of `hydraulik engines
 check` prints the command with the path of the recipe in your installation. It needs
 gfortran, gcc, make, autoconf, automake, libtool, pkg-config, git, curl and the netCDF-C

@@ -1,14 +1,14 @@
 # ADR-0017: A D-Flow FM mesh covers a domain with holes, is refined in zones by size and keeps the faces whose centre lies in the water
 
 - Status: accepted (variant B of the Szczecin Lagoon trial and the merge of this change,
-  approved by the author on 2026-12-11; amends the mesh of ADR-0016); closed loops
-  amended by ADR-0018 on 2026-12-11: their faces are put back, never merged into one
+  approved by the author on 2026-12-11; amends the mesh of [ADR-0016](0016-dflowfm-model-files.md)); closed loops
+  amended by [ADR-0018](0018-dflowfm-models-after-the-lagoon-trials.md) on 2026-12-11: their faces are put back, never merged into one
 - Date: 2026-12-11
-- Requirements: ADR-0016, DEV-6.5; Nogat plan `2026-12-09-koga` Decision 3
+- Requirements: [ADR-0016](0016-dflowfm-model-files.md), DEV-6.5; Nogat plan `2026-12-09-koga` Decision 3
 
 ## Context
 
-ADR-0016 meshes one polygon: MeshKernel's rectangular mesh of the cells wholly inside it,
+[ADR-0016](0016-dflowfm-model-files.md) meshes one polygon: MeshKernel's rectangular mesh of the cells wholly inside it,
 refined by the wave Courant number of the bathymetry samples. The second Szczecin Lagoon
 trial covers the Pomeranian Bay (750 m cells), the lagoons and the Greifswalder Bodden
 (about 200 m) and the channels that join them (the Peenestrom, the Świna, the Piast
@@ -30,7 +30,7 @@ Canal, the Dziwna and the branches of the lower Oder, 50 to 100 m), around islan
 | Option | Verdict |
 |---|---|
 | A. Base cells on the bounding box, refined by levels in zones of a given size, then cut to the faces whose centre lies in the domain and on no hole | Chosen |
-| B. As A, cut to the faces wholly inside the domain (the rule of ADR-0016) | Rejected: the staircase misses a curved open boundary (above), takes half a cell of water off the outline on average and needs a channel twice as wide to keep a row of faces |
+| B. As A, cut to the faces wholly inside the domain (the rule of [ADR-0016](0016-dflowfm-model-files.md)) | Rejected: the staircase misses a curved open boundary (above), takes half a cell of water off the outline on average and needs a channel twice as wide to keep a row of faces |
 | C. MeshKernel's triangular mesh of the polygon (`mesh2d_make_triangular_mesh_from_polygon`) | Rejected: one size, from the edges of the polygon; no grading from 750 m to 50 m |
 | D. Casulli refinement per zone (`mesh2d_casulli_refinement_on_polygon`) | Rejected for now: one level per call and per polygon; nested zones need an order of calls |
 | E. Take a mesh file made elsewhere | Deferred: it needs rules for the domain, the meteo extent and `AngLat` that a mesh file does not carry |

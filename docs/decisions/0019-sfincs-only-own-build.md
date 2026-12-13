@@ -2,19 +2,19 @@
 
 - Status: accepted (the author's decision of 2026-12-13: „Hydraulik całkowicie odchodzi od
   gotowych obrazów, będziemy pracować tylko na skompilowanych wersjach SFINCS”); amends
-  ADR-0003 (the SFINCS image, its default and the download in the hint) and the
-  comparison with SFINCS in ADR-0015
+  [ADR-0003](0003-engines-are-found-not-bundled.md) (the SFINCS image, its default and the download in the hint) and the
+  comparison with SFINCS in [ADR-0015](0015-dflowfm-engine-and-recipe.md)
 - Date: 2026-12-13
-- Requirements: ADR-0003, ADR-0005, ADR-0015, ECO-041, DEV-13.5, ECO-020
+- Requirements: [ADR-0003](0003-engines-are-found-not-bundled.md), [ADR-0005](0005-coupler.md), [ADR-0015](0015-dflowfm-engine-and-recipe.md), ECO-041, DEV-13.5, ECO-020
 
 ## Context
 
-ADR-0003 looked for SFINCS in three places: `sfincs.exe`, `sfincs` on `PATH`, then the
+[ADR-0003](0003-engines-are-found-not-bundled.md) looked for SFINCS in three places: `sfincs.exe`, `sfincs` on `PATH`, then the
 Docker image `sfincs.image` (default `deltares/sfincs-cpu:sfincs-v2.4.1`), and its hint sent
 the user to download Deltares' executable (`download.deltares.nl/sfincs`) or to `docker
 pull` the image. Those executables and images are Deltares Freeware (no distribution, no
 modification), while the source is GPL-3.0, and the image has no shared library, so the
-coupling (ADR-0005) always needed a build of the user's own. On 2026-12-13 the author
+coupling ([ADR-0005](0005-coupler.md)) always needed a build of the user's own. On 2026-12-13 the author
 decided that Hydraulik works only with SFINCS compiled from the source, never with a
 ready-made image or binary of Deltares or anyone else.
 
@@ -22,7 +22,7 @@ A native build of v2.4.1 (commit `850d3535123ef46a10bd48c8021b58b91e0b3daa`) wit
 netCDF-Fortran 4.6.1, OpenMP, `--disable-openacc` and `--enable-shared` was made on this
 machine on 2026-12-10 and runs the live tests; `make install` puts the executable in
 `<prefix>/bin` and `libsfincs.so` in `<prefix>/lib`. D-Flow FM is not concerned: its image
-is the one the user compiles from the Delft3D source with Hydraulik's recipe (ADR-0015),
+is the one the user compiles from the Delft3D source with Hydraulik's recipe ([ADR-0015](0015-dflowfm-engine-and-recipe.md)),
 not a ready-made one.
 
 ## Options considered
@@ -32,7 +32,7 @@ not a ready-made one.
 | A. Find only an executable (the setting, then `PATH`) and the library beside it; ship a native build recipe (Hydraulik's MIT script, no binaries) that the user runs; no image and no download in any hint | Chosen |
 | B. Keep an image, but only one the user built (`sfincs.image` without a default) | Rejected: the author drops images; an image does not say who built it, and it still has no library |
 | C. Recognise and refuse Deltares' binaries by their banner or checksum | Rejected: a binary does not say who built it; the documentation and the hint lead to the recipe instead |
-| D. Build SFINCS from Hydraulik, on install or on first use | Rejected: ADR-0003; a compiler toolchain and minutes of a build the user did not start |
+| D. Build SFINCS from Hydraulik, on install or on first use | Rejected: [ADR-0003](0003-engines-are-found-not-bundled.md); a compiler toolchain and minutes of a build the user did not start |
 
 ## Decision
 
@@ -74,7 +74,7 @@ Option A (`hydraulik.engines.detect`: `detect_sfincs`, `detect_sfincs_library`,
 
 - Breaking: whoever ran SFINCS from the image or from Deltares' executable builds it with
   the recipe (3.5 minutes on the test machine) and sets `HYDRAULIK_SFINCS_EXE`; the
-  CHANGELOG has the steps. `SfincsInstall` is `(command, version)`, and `SfincsRunInfo` has
+  [CHANGELOG](../CHANGELOG.md) has the steps. `SfincsInstall` is `(command, version)`, and `SfincsRunInfo` has
   no `kind`.
 - The coupling needs no setting of its own when the library lies beside the executable, as
   the recipe installs it.
@@ -83,7 +83,7 @@ Option A (`hydraulik.engines.detect`: `detect_sfincs`, `detect_sfincs_library`,
   Windows SFINCS builds with its Visual Studio solution, outside the recipe.
 - CI runners have no SFINCS; a live workflow that wants one runs the recipe first. Nothing
   pulls an image.
-- ADR-0015 stays as it is: the D-Flow FM image is compiled by the user with Hydraulik's
+- [ADR-0015](0015-dflowfm-engine-and-recipe.md) stays as it is: the D-Flow FM image is compiled by the user with Hydraulik's
   recipe. Its „found as SFINCS is” holds now for the setting and `PATH` only.
 
 ## Errata

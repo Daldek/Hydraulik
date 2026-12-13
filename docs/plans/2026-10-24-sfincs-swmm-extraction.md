@@ -35,7 +35,7 @@ checked is marked `[INFERENCE]`.
 Decisions 3 and 9 pull in different directions on this branch: the assignment
 asks for a SWMM integration, SCOPE.md keeps it out of the product. The branch
 builds it as an optional, separately switched feature and leaves the product
-decision open (question Q1 in PROGRESS).
+decision open (question Q1 in [PROGRESS](../PROGRESS.md)).
 
 ## 3. Data flows
 
@@ -145,7 +145,7 @@ coupler hands the volume back), `[OUTFALLS]` (`FREE` or `TIMESERIES` stage),
 ## 6. What works (evidence on the old branch)
 
 All numbers are from the old README; none was reproduced in this branch except
-where PROGRESS says so.
+where [PROGRESS](../PROGRESS.md) says so.
 
 - Coupling through the unchanged SFINCS BMI and pyswmm works without a change
   in either model (3.1).
@@ -234,7 +234,7 @@ Coupler and model:
 
 The author's uncommitted `CLAUDE.md`, `docs/PROGRESS.md`, `docs/PRD.md`,
 `docs/SCOPE.md`, `docs/research/` and `docs/superpowers/` stay as they are. The
-branch adds its own English `CLAUDE.md` and `docs/PROGRESS.md`; merging it into
+branch adds its own English `CLAUDE.md` and [`docs/PROGRESS.md`](../PROGRESS.md); merging it into
 `develop` needs the untracked copies moved aside first (git refuses to overwrite
 untracked files). The PoC package uses the same import name `hydraulik`, so the
 two code bases collide in `__init__.py`, `cli.py`, `config.py`, `data.py` and
@@ -242,7 +242,7 @@ two code bases collide in `__init__.py`, `cli.py`, `config.py`, `data.py` and
 
 ## 9. Questions for the author
 
-Recorded in PROGRESS as Open questions: the product status of the SWMM coupling
+Recorded in [PROGRESS](../PROGRESS.md#open-questions) as Open questions: the product status of the SWMM coupling
 (decision 9), where `hydromt_sfincs` and the subgrid belong (the regular-grid
 writer of this branch needs neither), the order in which the PoC and this
 branch reach `develop`, which SFINCS build the coupling targets while v2.4.1

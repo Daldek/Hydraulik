@@ -1,15 +1,15 @@
 # ADR-0006: Fetch the data through the Kartograf program and the data-output convention
 
 - Status: accepted (delegated approval of the plan, 2026-10-24; the author reviews the
-  open questions in PROGRESS)
+  open questions in [PROGRESS](../PROGRESS.md#open-questions))
 - Date: 2026-10-25
-- Requirements: ECO-051, DEV-19.1 to DEV-19.19, AGI-3.1, AGI-4.2, ADR-0001, ADR-0003
+- Requirements: ECO-051, DEV-19.1 to DEV-19.19, AGI-3.1, AGI-4.2, [ADR-0001](0001-plain-output-only.md), [ADR-0003](0003-engines-are-found-not-bundled.md)
 
 ## Context
 
 A model needs the terrain (NMT), the land cover (BDOT10k) and the soil groups (HSG),
 and Kartograf is the tool of the ecosystem that downloads them. Hydraulik writes plain
-files only (ADR-0001) and never bundles or imports what it does not own (ADR-0003).
+files only ([ADR-0001](0001-plain-output-only.md)) and never bundles or imports what it does not own ([ADR-0003](0003-engines-are-found-not-bundled.md)).
 On 2026-10-25 the working tree of Kartograf 0.8.0.dev0 has no plain mode: its
 `output_dir` is `path_role: root`, the root of a versioned store, the plan option is
 `check_updates` and a file entry is `{unit, country, file: {path, status, label,
@@ -23,7 +23,7 @@ sha256, status}` and `skipped[]` is `{id, reason, message}`.
 | Option | Verdict |
 |---|---|
 | A. Call `kartograf ... --output-dir DIR --json` as a program, written against the convention, discovering what the installed one offers from `kartograf commands schema` and refusing clearly when `output_dir` is not a plain target | Chosen |
-| B. Call today's Kartograf with its store root and read the store layout (what the proof of concept did) | Rejected: a store is hard-linked versions with sidecars; Hydraulik would depend on the layout of another tool and write a store where ADR-0001 says it has none |
+| B. Call today's Kartograf with its store root and read the store layout (what the proof of concept did) | Rejected: a store is hard-linked versions with sidecars; Hydraulik would depend on the layout of another tool and write a store where [ADR-0001](0001-plain-output-only.md) says it has none |
 | C. Import Kartograf as a library | Rejected: its dependencies (GDAL stack, the network clients) would become Hydraulik's, and the library has the same store semantics as the program |
 | D. Download from GUGiK and ISRIC in Hydraulik | Rejected: duplicates Kartograf; the README sends the user to Kartograf for data |
 
