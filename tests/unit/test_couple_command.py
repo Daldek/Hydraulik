@@ -232,7 +232,7 @@ def test_a_coupled_run_publishes_its_files_and_books_the_water(
     assert worker.seen["job"]["inflows"] == {}
     assert document.surface["stations"][0]["name"] == "centre"
     assert document.coupling["intervals"] == 7200 and document.nodes[0]["name"] == "J1"
-    assert document.notices == []
+    assert {n["code"] for n in document.notices} == {"unreferenced_formula"}
     seen = worker.seen
     assert seen["directory"].parent.name == ".hydraulik-incoming"
     assert not (out / ".hydraulik-incoming").exists()  # staging is gone
@@ -543,7 +543,8 @@ def test_an_inflow_hydrograph_goes_into_the_job_and_has_its_own_term_in_the_book
     assert balance["total_error_m3"] == pytest.approx(0.0, abs=1e-3)
     assert balance["surface_side_error_m3"] == pytest.approx(0.0, abs=1e-3)
     assert balance["network_side_error_m3"] == pytest.approx(0.0, abs=1e-3)
-    assert balance["flags"] == [] and document.notices == []
+    assert balance["flags"] == []
+    assert {n["code"] for n in document.notices} == {"unreferenced_formula"}
 
 
 def test_a_hydrograph_that_outlasts_the_run_is_cut_and_the_plan_says_so(

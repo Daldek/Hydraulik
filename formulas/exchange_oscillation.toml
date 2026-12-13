@@ -1,0 +1,128 @@
+schema = "nogat-formula-card/1"
+name = "exchange_oscillation"
+title = "Limit cycle of the exchange of a node: too many changes of direction"
+function = "hydraulik.coupling.diagnostics.exchange_oscillation"
+family = "classification"
+formula_version = 1
+status = "unreferenced"
+equation = "k = changes of sign of Q among |Q| > q_0; exchange_oscillation where k > k_max"
+latex = "k = \\#\\{\\operatorname{sign} Q_{i+1} \\ne \\operatorname{sign} Q_i : |Q| > q_0\\} > k_{max}"
+validation = "none: the feasibility test saw limit cycles above the limit (README 3.9, 7.1); the limit is the author's, provisional"
+conventions = ["a value whose magnitude is q_0 or less has no sign and is skipped", "the count compares consecutive values above the floor, whatever lies between"]
+assumptions = []
+notices = ["unreferenced_formula"]
+reference_cases = []
+constraints = []
+oracles = []
+tables = []
+
+[properties]
+units = "homogeneous"
+conservation = []
+symmetries = []
+
+[properties.monotonic]
+
+[[properties.scalings]]
+name = "none_generic"
+
+[properties.scalings.inputs]
+
+[properties.scalings.outputs]
+
+[properties.scalings.tolerance]
+reason = "the verdict compares the input with constants in its units, which a change of units converts with it; the generic check compares no choice and no integer"
+abs = 0.0
+
+[[properties.limits]]
+name = "floor_and_limit"
+text = "zero and values at the floor are no sign; k_max changes are no oscillation, one more is"
+
+[[sources]]
+citation = "Hydraulik ADR-0005: couple SFINCS and SWMM by exchanging volumes through the BMI, in a process of its own (2026-10-25)"
+access = "open"
+locator = "Consequences: a continuity error above 5 %, an oscillation (more than 20 sign changes of the exchange of a node) and a head spike above the head held for 10 s are notices"
+url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0005-coupler.md"
+
+[[sources]]
+citation = "Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes)"
+access = "author-provided"
+locator = "README 7.1: the diagnostics of a coupled run and their thresholds, provisional until the author sets it (ADR-0021, C4)"
+
+[[variables]]
+name = "exchange_m3s"
+symbol = "Q"
+unit = "m3/s"
+kind = "real_array"
+description = "Net exchange of the node in each interval, positive into the network."
+applicability = "unstated"
+gaps_allowed = false
+dims = 1
+min_length = 1
+
+[variables.physical]
+test_low = -1000.0
+test_high = 1000.0
+test_reason = "a thousand m3/s through one node, beyond any manhole"
+
+[variables.typical]
+low = -0.5
+low_inclusive = true
+high = 0.6
+high_inclusive = true
+
+[variables.typical.source]
+citation = "Hydraulik's live corpus of model couple on SFINCS v2.4.1 (tests/reference_live/model/couple.json): the bowl of ADR-0005, one hour"
+access = "open"
+locator = "peak_exchange_m3s up to 0.34, peak_return_m3s up to 0.71 m3/s"
+
+[[constants]]
+name = "noise_floor"
+value = 1e-06
+unit = "m3/s"
+symbol = "q_0"
+
+[constants.source]
+citation = "Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes)"
+access = "author-provided"
+locator = "README 7.1: the diagnostics of a coupled run and their thresholds, provisional until the author sets it (ADR-0021, C4)"
+
+[[constants]]
+name = "sign_change_limit"
+value = 20.0
+unit = "-"
+symbol = "k_{max}"
+
+[constants.source]
+citation = "Hydraulik ADR-0005: couple SFINCS and SWMM by exchanging volumes through the BMI, in a process of its own (2026-10-25)"
+access = "open"
+locator = "Consequences: a continuity error above 5 %, an oscillation (more than 20 sign changes of the exchange of a node) and a head spike above the head held for 10 s are notices"
+url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0005-coupler.md"
+
+[[outputs]]
+name = "sign_flips"
+unit = "-"
+kind = "integer"
+symbol = "k"
+description = "Changes of sign between consecutive values above the floor."
+
+[outputs.physical]
+low = 0.0
+low_inclusive = true
+
+[[outputs]]
+name = "flag"
+unit = "-"
+kind = "choice"
+description = "The notice the result gets."
+choices = ["none", "exchange_oscillation"]
+
+[[traps]]
+name = "class_limit"
+description = "A value exactly at a limit of a published class or table."
+test = "limit floor_and_limit: values exactly at q_0, and exactly k_max and k_max + 1 changes"
+
+[[traps]]
+name = "gap_propagation"
+description = "A gap (NaN) that propagates through a sum, a convolution or a moving window."
+test = "type case exchange_m3s-nan_element: a gap is refused"

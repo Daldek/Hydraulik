@@ -850,8 +850,9 @@ ROAD_BUFFER: Final = FormulaSpec(
                 inputs={"surface_width_m": 1},
                 outputs={"buffer_m": 1},
                 tolerance=Tolerance(
-                    abs=0.0,
-                    reason="a power of two scales half a width exactly; a gap takes "
+                    abs=1e-300,
+                    reason="a power of two scales half a width exactly, but for "
+                    "subnormal widths; a gap takes "
                     "w_0, which the drawn widths, without gaps, never need",
                 ),
             ),

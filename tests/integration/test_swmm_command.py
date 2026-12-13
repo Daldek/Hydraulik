@@ -65,7 +65,7 @@ def test_a_network_table_runs_and_only_the_input_and_the_report_are_written(
     assert {c["name"] for c in body["conduits"]} == {"C_J1", "C_J2", "C_J3"}
     assert "Flow Routing Continuity" in (tmp_path / "swmm" / "network.rpt").read_text()
     assert "FLOW_UNITS" in (tmp_path / "swmm" / "network.inp").read_text()
-    assert document.notices == []
+    assert [n["code"] for n in document.notices] == ["unreferenced_formula"]
 
 
 def test_an_inflow_beyond_the_capacity_floods_the_node_and_says_so(

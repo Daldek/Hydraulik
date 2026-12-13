@@ -20,6 +20,7 @@ from typing import Any, Final
 from hydraulik._formulas import checked_inputs, checked_outputs
 from hydraulik.nogat_formulas import (
     Constant,
+    Constraint,
     FormulaSpec,
     Limit,
     Output,
@@ -39,6 +40,8 @@ __all__ = [
     "SPECS",
     "TIME",
     "Flag",
+    "RainCheck",
+    "TimeCheck",
     "balance_flag",
     "continuity_flag",
     "rain_flag",
@@ -91,6 +94,44 @@ class Flag:
         ``unreferenced_formula``.
     """
 
+    flag: str
+    notices: tuple[dict[str, Any], ...] = ()
+
+
+@dataclass(frozen=True)
+class RainCheck:
+    """The rain of a map against its file (spec ``rain_check``).
+
+    Attributes
+    ----------
+    rain_difference : float
+        Difference of the two as a share of the file's rain.
+    flag : {"none", "rain_mismatch"}
+        The flag the balance gets.
+    notices : tuple of dict
+        ``unreferenced_formula``.
+    """
+
+    rain_difference: float
+    flag: str
+    notices: tuple[dict[str, Any], ...] = ()
+
+
+@dataclass(frozen=True)
+class TimeCheck:
+    """The time of the last depth map against the end of the run (spec ``time_check``).
+
+    Attributes
+    ----------
+    time_offset_s : float
+        Distance of the last depth map from the end of the run [s].
+    flag : {"none", "time_mismatch"}
+        The flag the balance gets.
+    notices : tuple of dict
+        ``unreferenced_formula``.
+    """
+
+    time_offset_s: float
     flag: str
     notices: tuple[dict[str, Any], ...] = ()
 
@@ -314,6 +355,24 @@ RAIN: Final = FormulaSpec(
             typical=Range(low=100.0, high=1000.0, source=_RUNS),
         ),
     ),
+    constraints=(
+        Constraint(
+            name="finite_difference",
+            cls="precondition",
+            check=lambda x: math.isfinite(
+                abs(x.real("rain_m3") - x.real("expected_rain_m3"))
+                / x.real("expected_rain_m3")
+            ),
+            text="|P - P_f| / P_f is a finite float64",
+            source=Source(
+                citation="IEEE 754 binary64, the float64 of NumPy: largest finite "
+                "number 1.8e308",
+                locator="the quotient of the rain check",
+            ),
+            satisfied={"rain_m3": 600.0, "expected_rain_m3": 600.0},
+            violated={"rain_m3": 1e9, "expected_rain_m3": 1e-310},
+        ),
+    ),
     outputs=(
         Output(
             name="rain_difference",
@@ -392,7 +451,7 @@ RAIN: Final = FormulaSpec(
 )
 
 
-def rain_flag(rain_m3: float, expected_rain_m3: float) -> Flag:
+def rain_flag(rain_m3: float, expected_rain_m3: float) -> RainCheck:
     """Return the flag of a map whose rain differs from its file, spec rain_check.
 
     The inputs are the rain the map holds over the domain and the rain of the
@@ -402,8 +461,9 @@ def rain_flag(rain_m3: float, expected_rain_m3: float) -> Flag:
 
     Returns
     -------
-    Flag
-        ``none`` or ``rain_mismatch``, and the notice of the spec.
+    RainCheck
+        The relative difference, ``none`` or ``rain_mismatch``, and the notice of the
+        spec.
 
     Raises
     ------
@@ -423,7 +483,7 @@ def rain_flag(rain_m3: float, expected_rain_m3: float) -> Flag:
     out = checked_outputs(
         RAIN, {"rain_difference": difference / expected, "flag": flag}
     )
-    return Flag(out.choice("flag"), notices)
+    return RainCheck(out.real("rain_difference"), out.choice("flag"), notices)
 
 
 def _time_limits(run: Callable[..., Values]) -> None:
@@ -564,7 +624,7 @@ TIME: Final = FormulaSpec(
 )
 
 
-def time_flag(map_time_s: float, end_time_s: float) -> Flag:
+def time_flag(map_time_s: float, end_time_s: float) -> TimeCheck:
     """Return the flag of a map whose last depth map is off the end, spec time_check.
 
     Parameters
@@ -576,8 +636,8 @@ def time_flag(map_time_s: float, end_time_s: float) -> Flag:
 
     Returns
     -------
-    Flag
-        ``none`` or ``time_mismatch``, and the notice of the spec.
+    TimeCheck
+        The distance, ``none`` or ``time_mismatch``, and the notice of the spec.
 
     Raises
     ------
@@ -588,7 +648,7 @@ def time_flag(map_time_s: float, end_time_s: float) -> Flag:
     offset = abs(x.real("map_time_s") - x.real("end_time_s"))
     flag = "time_mismatch" if offset > TIME.constant("time_tolerance") else "none"
     out = checked_outputs(TIME, {"time_offset_s": offset, "flag": flag})
-    return Flag(out.choice("flag"), notices)
+    return TimeCheck(out.real("time_offset_s"), out.choice("flag"), notices)
 
 
 # --- SWMM -----------------------------------------------------------------------------

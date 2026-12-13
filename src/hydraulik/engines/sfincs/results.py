@@ -48,7 +48,7 @@ from hydraulik.exceptions import (
     NotFoundError,
     UnsupportedError,
 )
-from hydraulik.flags import Flag, balance_flag, rain_flag, time_flag
+from hydraulik.flags import Flag, RainCheck, balance_flag, rain_flag, time_flag
 from hydraulik.terrain.grid import write_grid_raster
 
 __all__ = [
@@ -548,7 +548,7 @@ def surface_balance(
     if run.rain_input and not rain_output:
         flags.append("no_rain_output")  # storecumprcp was off: nothing to book
     elif run.rain_input:
-        checks: list[Flag] = []
+        checks: list[Flag | RainCheck] = []
         if rain > 0.0 and not forcing:
             checks.append(balance_flag(percent, "yes" if open_boundary else "no"))
         if expected:
