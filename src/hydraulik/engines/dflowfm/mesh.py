@@ -45,10 +45,12 @@ from numpy.typing import NDArray
 from hydraulik._optional import require
 from hydraulik.engines.dflowfm.domain import RefinementZone
 from hydraulik.exceptions import CalculationError, InvalidInputError
+from hydraulik.nogat_formulas import Constant, Source, TierBSpec
 
 __all__ = [
     "CRS_VARIABLE",
     "MAX_COS_PHI",
+    "TIER_B",
     "BuiltMesh",
     "MeshGeometry",
     "MeshSummary",
@@ -72,9 +74,6 @@ centre of its neighbour) and the edge it crosses that D-Flow FM takes: its defau
 _MISSING: Final = -999.0
 """MeshKernel's missing value: a node outside the hull of the samples, or the
 orthogonality of an edge on the outline."""
-_ON_EDGE_M: Final = 1e-3
-"""A point this close to the edge of a face [m] is in the face, as D-Flow FM's
-point-in-polygon test (``pinpok``) counts a point on an edge as inside."""
 
 _LATTICE_POINTS: Final = 1_000_000
 """The most lattice points of a refinement zone tested at once."""
@@ -197,7 +196,7 @@ class MeshGeometry:
         for index, (x, y) in enumerate(zip(np.ravel(x_m), np.ravel(y_m), strict=True)):
             along = np.clip(((x - x1) * dx + (y - y1) * dy) / length2, 0.0, 1.0)
             gap2 = (x1 + along * dx - x) ** 2 + (y1 + along * dy - y) ** 2
-            if bool((valid & (gap2 <= _ON_EDGE_M**2)).any()):
+            if bool((valid & (gap2 <= float(_ON_EDGE.value) ** 2)).any()):
                 found[index] = True
                 continue
             crossing = valid & ((y1 > y) != (y2 > y))
@@ -671,3 +670,49 @@ def add_crs_variable(
         for name in stamp:
             if name in dataset.variables:
                 dataset[name].grid_mapping = CRS_VARIABLE
+
+
+_ADR_0017: Final = Source(
+    citation="Hydraulik, ADR-0017: A D-Flow FM mesh covers a domain with holes, is "
+    "refined in zones by size and keeps the faces whose centre lies in the water",
+    locator="Decision and Consequences: the places and the lines checked against the "
+    "mesh",
+    url="https://github.com/Daldek/Hydraulik/blob/main/docs/decisions/0017-dflowfm-mesh-holes-and-zones.md",
+)
+_ON_EDGE: Final = Constant(
+    name="on_edge",
+    value=1e-3,
+    unit="m",
+    source=Source(
+        citation="Hydraulik, ADR-0021: the formulas of Hydraulik and their reference "
+        "corpus",
+        locator="Inventory, the Tier B row of the grid and its cells: a point within "
+        "1 mm of an edge is in the face",
+        url="https://github.com/Daldek/Hydraulik/blob/main/docs/decisions/0021-formulas-and-reference-corpus.md",
+    ),
+)
+"""How near an edge a point counts as on it [m]."""
+
+TIER_B: Final[tuple[TierBSpec, ...]] = (
+    TierBSpec(
+        name="mesh_contains",
+        function="hydraulik.engines.dflowfm.mesh.MeshGeometry.contains",
+        definition="A point lies on the mesh when it lies within on_edge of an edge "
+        "of a face, or inside a face by the parity of the crossings of a ray to the "
+        "east.",
+        convention="A point on an edge counts as in the face, as D-Flow FM's "
+        "point-in-polygon test (pinpok) counts it.",
+        source=_ADR_0017,
+        constants=(_ON_EDGE,),
+    ),
+    TierBSpec(
+        name="mesh_outline_along",
+        function="hydraulik.engines.dflowfm.mesh.MeshGeometry.outline_along",
+        definition="The outline edges (edges of one face) whose middle lies within a "
+        "tolerance of a polyline, their number and their total length.",
+        convention="The distance to the nearest point of any segment of the line; the "
+        "lengths summed by NumPy's pairwise sum (CMP-3.6).",
+        source=_ADR_0017,
+    ),
+)
+"""The Tier B formulas of the module: the checks of places against a mesh (CMP-2.2)."""

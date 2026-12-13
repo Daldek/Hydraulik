@@ -516,6 +516,46 @@ CMP-3.5); every envelope, and the tags of the GeoTIFFs Hydraulik writes (Q7), ca
   the mutation run; the mutation scores in `docs/FORMULAS.md` (CMP-6.9, CMP-7.1,
   CMP-8.3).
 
+#### C3b-2: the Tier B tables of time, space and balances (2026-12-13)
+
+- **Tables (`TIER_B`, CMP-2.2)**, each module in `FORMULA_MODULES`:
+  `boundary/forcing.py` (the common span, the time axis, the gaps bridged and counted);
+  `boundary/model.py` (UTC seconds and their text, the datum shift, minute 0 of a
+  Hydrolog hydrograph, a daily value at 12:00 UTC, flags to gaps, Oceanolog's shift and
+  its epoch, the summary of a boundary); `engines/sfincs/boundary.py` (times from
+  `tref`); `model/build.py` (the period and `tstop`, the extent of the grid, the first
+  elevation raster wins, minimum, mean and maximum over the domain, the water-level and
+  outlet cells); `terrain/grid.py` (the corner on a multiple of `--dx-m`, the edge cells,
+  `RegularGrid.cell_of`, `centre_of`, `next_to`); `engines/sfincs/results.py` (the
+  conventions of `read_map`, with the last `timemax` frame as today, the volumes of
+  `surface_balance`, the depth statistics, the station series, the stored volume of the
+  BMI); `coupling/balance.py` (the residuals, the totals and intervals of
+  `CouplerResult`, the lost flooding, the summaries of the worker);
+  `engines/swmm/report.py` (the continuity error, rims and inverts, the outfall flow, the
+  stored volume, the node statistics, the conduit lengths, the length of `swmm run`); the
+  D-Flow FM modules `forcing.py` (the period, `RefDate`, Z0 as `A0`), `model.py`
+  (`DtUser`, `WaterLevIni`, the places on the mesh, `AngLat`), `domain.py` (a level is a
+  halving), `mesh.py` (1 mm of an edge, the outline along a line) and `results.py` (the
+  maxima over the frames); `Inlet.scaled` in `coupling/laws.py`.
+- **Where a row sits.** A `TIER_B` imports NumPy through the reference module, so the
+  rows of the modules that `import hydraulik` loads (`coupling/coupler.py`, the SWMM
+  modules, `operations/`) sit in a registered sibling, and so do those of
+  `boundary/adapters.py` and `coupling/worker.py`, which import the package or the
+  generated constants and would break `scripts/generate_formulas.py` where those are
+  missing; `TierBSpec.function` names the function where it is.
+- **Constants (CMP-2.2, CMP-4.3).** The daily hour (12 h), `DtUser`'s 300 s, the half
+  cell and the half length of a D-Flow FM line, the 1 mm of an edge, the floor 1e-9 m3 of
+  the lost flooding and the percent (SI Brochure 5.4.7) are constants of the tables, read
+  from there by the code; minutes to seconds and back (`model_period`, the recession in
+  the report of `build_inputs`, `swmm run`), hours to seconds (the daily hour) and mm to
+  m (`surface_balance`) go through the units table.
+  `coupling.balance.lost_flooding_m3` is the booking that was part of `_document` of
+  `model couple`.
+- **Sums (CMP-3.6).** `math.fsum` in the totals of `CouplerResult`, the three residuals
+  of `coupled_balance`, the residual of `surface_balance`, the outfall flow and the stored
+  volume of `SwmmStepper` and the mean of `WaterLevIni`; the other sums of these modules
+  were NumPy's pairwise sums already. Python's own `sum` of floats is compensated since
+  3.12 but not exact: 2^53 + 3 + 3 + 0.1 gives 2^53 + 8, `math.fsum` 2^53 + 6.
 #### Tier B of the data (C3b-1, 2026-12-13)
 
 - **The tables (CMP-2.2).** 23 `TierBSpec` rows, each with its definition, convention,

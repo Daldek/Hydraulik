@@ -70,6 +70,19 @@ FORMULA_MODULES: Final[tuple[str, ...]] = (
     "hydraulik.engines.sfincs.model",
     "hydraulik.engines.sfincs.bmi",
     "hydraulik.engines.dflowfm.layout",
+    "hydraulik.boundary.forcing",
+    "hydraulik.boundary.model",
+    "hydraulik.engines.sfincs.boundary",
+    "hydraulik.model.build",
+    "hydraulik.terrain.grid",
+    "hydraulik.engines.sfincs.results",
+    "hydraulik.coupling.balance",
+    "hydraulik.engines.swmm.report",
+    "hydraulik.engines.dflowfm.forcing",
+    "hydraulik.engines.dflowfm.model",
+    "hydraulik.engines.dflowfm.domain",
+    "hydraulik.engines.dflowfm.mesh",
+    "hydraulik.engines.dflowfm.results",
 )
 """The modules that declare formulas, in the order of ``docs/FORMULAS.md``."""
 
@@ -290,7 +303,8 @@ def specs() -> tuple[FormulaSpec, ...]:
     Returns
     -------
     tuple of FormulaSpec
-        In the order of :data:`FORMULA_MODULES` and of each module's ``SPECS``.
+        In the order of :data:`FORMULA_MODULES` and of each module's ``SPECS``; a
+        module without ``SPECS`` has none.
     """
     found: list[FormulaSpec] = []
     for name in FORMULA_MODULES:

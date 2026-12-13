@@ -26,12 +26,15 @@ from numpy.typing import NDArray
 
 from hydraulik.attribution import Attribution
 from hydraulik.exceptions import InvalidInputError
+from hydraulik.nogat_formulas import Constant, Source, TierBSpec
 
 __all__ = [
+    "DAILY_HOUR",
     "KINDS",
     "QUANTITIES",
     "READABLE_KINDS",
     "SCHEMA",
+    "TIER_B",
     "VERTICAL_AXES",
     "BoundarySet",
     "Datum",
@@ -550,3 +553,126 @@ def utc_text(seconds: float) -> str:
     moment = _EPOCH + timedelta(seconds=float(seconds))
     pattern = "%Y-%m-%dT%H:%M:%S.%f" if moment.microsecond else "%Y-%m-%dT%H:%M:%S"
     return moment.strftime(pattern) + "Z"
+
+
+_POSIX: Final = Source(
+    citation="IEEE Std 1003.1-2017 (POSIX.1-2017), Base Definitions",
+    locator="section 4.16, Seconds Since the Epoch: from 1970-01-01T00:00:00Z, every "
+    "day 86400 seconds, no leap seconds",
+    url="https://pubs.opengroup.org/onlinepubs/9699919799/basedefs/V1_chap04.html",
+)
+_CONTRACT: Final = "Hydraulik, docs/BOUNDARY.md: hydraulik-boundary/1"
+_CONTRACT_URL: Final = "https://github.com/Daldek/Hydraulik/blob/main/docs/BOUNDARY.md"
+_PRODUCERS: Final = Source(citation=_CONTRACT, locator="Producers", url=_CONTRACT_URL)
+_INVENTORY: Final = Source(
+    citation="Hydraulik, ADR-0021: the formulas of Hydraulik and their reference "
+    "corpus",
+    locator="Inventory, the Tier B row of the time axis of the boundaries",
+    url="https://github.com/Daldek/Hydraulik/blob/main/docs/decisions/0021-formulas-and-reference-corpus.md",
+)
+DAILY_HOUR: Final = Constant(
+    name="daily_hour",
+    value=12.0,
+    unit="h",
+    source=_INVENTORY,
+)
+"""The hour of the day, UTC, at which a daily value of a series is placed."""
+
+TIER_B: Final[tuple[TierBSpec, ...]] = (
+    TierBSpec(
+        name="utc_seconds",
+        function="hydraulik.boundary.model.utc_seconds",
+        definition="An ISO 8601 date or instant as seconds since 1970-01-01T00:00:00Z.",
+        convention="UTC: an instant with an offset is moved to UTC, a date alone is "
+        "that day's midnight UTC, an instant without a time zone is refused; the "
+        "proleptic Gregorian calendar without leap seconds (Python's datetime).",
+        source=_POSIX,
+    ),
+    TierBSpec(
+        name="utc_text",
+        function="hydraulik.boundary.model.utc_text",
+        definition="Seconds since 1970-01-01T00:00:00Z as an ISO 8601 instant that "
+        "ends in Z.",
+        convention="UTC; a fraction of a second is written, to the microsecond, only "
+        "when there is one.",
+        source=_POSIX,
+    ),
+    TierBSpec(
+        name="datum_shift",
+        function="hydraulik.boundary.model.shift_datum",
+        definition="A water level moved to another datum: shift_m added to every "
+        "level, or to the mean level Z0 of harmonics, whose amplitudes and phases "
+        "stay.",
+        convention="Another datum only by an explicit shift, recorded in history with "
+        "its origin; a set without a water level or a shift that is not finite is "
+        "refused.",
+        source=Source(
+            citation=_CONTRACT,
+            locator="Datum: one datum per file, another datum only by an explicit "
+            "shift recorded in history",
+            url=_CONTRACT_URL,
+        ),
+    ),
+    TierBSpec(
+        name="boundary_summary",
+        function="hydraulik.boundary.netcdf.describe_boundary",
+        definition="The summary of a boundary: its first and last instant, the number "
+        "of instants and the step when every step equals the first; per quantity the "
+        "minimum, the maximum and the number of missing values; the amplitudes and "
+        "phases of harmonics.",
+        convention="A missing value is a non-finite one, left out of the minimum and "
+        "the maximum; a step equals the first within numpy.allclose (rtol 1e-05, "
+        "atol 1e-08); instants in UTC.",
+        source=Source(citation=_CONTRACT, locator="The JSON form", url=_CONTRACT_URL),
+    ),
+    TierBSpec(
+        name="hydrograph_minute_zero",
+        function="hydraulik.boundary.adapters.from_hydrograph",
+        definition="The instants of a Hydrolog node hydrograph: the UTC start the "
+        "caller gives plus the elapsed time of each row.",
+        convention="Minute 0 of the hydrograph is the start; the rows keep their "
+        "values, the discharge in m3/s.",
+        source=_PRODUCERS,
+    ),
+    TierBSpec(
+        name="series_daily_noon",
+        function="hydraulik.boundary.adapters._series_times",
+        definition="The instants of an Obserwator series: each time as UTC seconds; a "
+        "daily value at daily_hour of its day.",
+        convention="A daily value (a date without a time) stands for its whole UTC "
+        "day and is placed at its middle; a series mixing dates and instants, or "
+        "times that do not increase, is refused.",
+        source=_PRODUCERS,
+        constants=(DAILY_HOUR,),
+    ),
+    TierBSpec(
+        name="series_flags_to_gaps",
+        function="hydraulik.boundary.adapters._series_values",
+        definition="The values of an Obserwator series, NaN where the flag says "
+        "missing or the cell is empty.",
+        convention="The flags value, missing and no_phenomenon; a value accumulated "
+        "over several periods, an unknown flag or a value that disagrees with its "
+        "flag is refused, never taken.",
+        source=_PRODUCERS,
+    ),
+    TierBSpec(
+        name="oceanolog_datum_shift",
+        function="hydraulik.boundary.adapters.shift_to_datum",
+        definition="A water level moved to the datum of an Oceanolog "
+        "sealevel-datum document: its shift_m added to every level (or to Z0).",
+        convention="The boundary must lie on the document's series_datum; the shift "
+        "is Oceanolog's result, applied as it is (datum_shift).",
+        source=_PRODUCERS,
+    ),
+    TierBSpec(
+        name="datum_epoch",
+        function="hydraulik.boundary.adapters._epoch",
+        definition="The epoch of the datum after a shift: the reference years of the "
+        "document (first_year, or first_year-last_year) for the rule "
+        "reference_years, the boundary's own epoch for the rule shift.",
+        convention="Years as integers in order; any other rule is refused.",
+        source=_PRODUCERS,
+    ),
+)
+"""The Tier B formulas of the boundaries: UTC seconds, the times, gaps and datum
+shifts of the producers' files, and the summary of a boundary (CMP-2.2)."""

@@ -1,6 +1,7 @@
 """The SWMM network table, the INP writer, the INP reader and the report parser."""
 
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -15,6 +16,7 @@ from hydraulik.engines.swmm.network import (
     write_inp,
 )
 from hydraulik.engines.swmm.report import routing_continuity_error_percent
+from hydraulik.engines.swmm.run import SwmmStepper
 from hydraulik.exceptions import (
     InputDataError,
     InvalidInputError,
@@ -279,3 +281,21 @@ def test_the_last_continuity_error_is_the_flow_routing_one() -> None:
 
 def test_a_report_without_a_continuity_table_gives_none() -> None:
     assert routing_continuity_error_percent("run aborted") is None
+
+
+def test_the_flows_and_volumes_of_the_network_are_exact_sums() -> None:
+    # 2^53 + 3 + 3 + 0.1 rounds to 2^53 + 6; Python's compensated sum gives 2^53 + 8
+    stepper = object.__new__(SwmmStepper)
+    stepper._outfall_in = [SimpleNamespace(flow=v) for v in (2.0**53, 3.0, 3.0, 0.1)]
+    stepper._outfall_out = []
+    stepper._nodes = {
+        "J1": SimpleNamespace(volume=2.0**53),
+        "J2": SimpleNamespace(volume=3.0),
+    }
+    stepper._links = {
+        "C1": SimpleNamespace(volume=3.0),
+        "C2": SimpleNamespace(volume=0.1),
+    }
+
+    assert stepper.outfall_flow_m3s() == 2.0**53 + 6.0
+    assert stepper.stored_volume_m3() == 2.0**53 + 6.0

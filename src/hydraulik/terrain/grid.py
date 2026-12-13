@@ -35,10 +35,12 @@ from hydraulik.exceptions import (
     NotFoundError,
     UnsupportedError,
 )
+from hydraulik.nogat_formulas import Source, TierBSpec
 
 __all__ = [
     "MAX_CELLS",
     "NODATA",
+    "TIER_B",
     "Extent",
     "Resampled",
     "edge_cells",
@@ -558,3 +560,65 @@ def edge_cells(active: Bool) -> Bool:
     inside = padded[2:, 1:-1] & padded[:-2, 1:-1] & padded[1:-1, 2:] & padded[1:-1, :-2]
     result: Bool = active & ~inside
     return result
+
+
+_ADR_0004: Final = Source(
+    citation="Hydraulik, ADR-0004: Write the regular-grid SFINCS model ourselves, "
+    "without hydromt_sfincs",
+    locator="Decision",
+    url="https://github.com/Daldek/Hydraulik/blob/main/docs/decisions/0004-own-regular-grid-writer.md",
+)
+_SFINCS: Final = Source(
+    citation="Deltares. SFINCS documentation, Input: grid and mask (msk)",
+    locator="a regular grid of x0, y0, dx, mmax, nmax; cells exchange water across "
+    "their four sides",
+    url="https://sfincs.readthedocs.io/en/latest/input.html",
+)
+
+TIER_B: Final[tuple[TierBSpec, ...]] = (
+    TierBSpec(
+        name="grid_corner",
+        function="hydraulik.terrain.grid.grid_for_extent",
+        definition="The grid of cells of dx_m over an extent: the lower-left corner "
+        "floor(min / dx_m) dx_m, and ceil((max - corner) / dx_m) columns and rows.",
+        convention="The corner on a multiple of dx_m, so grids of one cell size share "
+        "their edges; a ratio within 1e-9 of a whole number counts as whole and the "
+        "counts are rounded to six decimals before the ceiling.",
+        source=_ADR_0004,
+    ),
+    TierBSpec(
+        name="grid_edge_cells",
+        function="hydraulik.terrain.grid.edge_cells",
+        definition="The active cells of which one of the four neighbours is not "
+        "active or lies outside the grid.",
+        convention="Neighbours by sides (four), not corners.",
+        source=_SFINCS,
+    ),
+    TierBSpec(
+        name="grid_cell_of",
+        function="hydraulik.engines.sfincs.model.RegularGrid.cell_of",
+        definition="The cell (row, column) of a point: floor((y - y0) / dx) and "
+        "floor((x - x0) / dx), none outside the grid.",
+        convention="Row 0 at the south and column 0 at the west edge; a point on a "
+        "shared edge belongs to the cell to its north or east.",
+        source=_SFINCS,
+    ),
+    TierBSpec(
+        name="grid_centre_of",
+        function="hydraulik.engines.sfincs.model.RegularGrid.centre_of",
+        definition="The centre of a cell: (x0 + (column + 1/2) dx, y0 + (row + 1/2) "
+        "dx).",
+        convention="Row 0 at the south and column 0 at the west edge.",
+        source=_SFINCS,
+    ),
+    TierBSpec(
+        name="grid_next_to",
+        function="hydraulik.engines.sfincs.model.next_to",
+        definition="The cells with at least one of the given cells among their four "
+        "neighbours.",
+        convention="Neighbours by sides, as SFINCS exchanges water between cells "
+        "that share a side.",
+        source=_SFINCS,
+    ),
+)
+"""The Tier B formulas of the module: the grid and its cells (CMP-2.2)."""

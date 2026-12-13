@@ -1289,7 +1289,7 @@ def limit_to_available_water(
 SPECS: Final = (LAW, RELAXATION, AVAILABLE_WATER)
 """The Tier A formulas of this module, in the order of ``docs/FORMULAS.md``."""
 
-TIER_B: Final = (
+TIER_B: Final[tuple[TierBSpec, ...]] = (
     TierBSpec(
         name="swmm_node_area",
         function="hydraulik.coupling.coupler.Inlet.area_m2",
@@ -1316,5 +1316,20 @@ TIER_B: Final = (
             ),
         ),
     ),
+    TierBSpec(
+        name="inlet_scaled",
+        function="hydraulik.coupling.coupler.Inlet.scaled",
+        definition="An inlet with both coefficients of the exchange law, C_w and C_o, "
+        "multiplied by one factor; the area unchanged.",
+        convention="One factor for both coefficients; no caller in Hydraulik's code, "
+        "the tests vary the coefficients with it.",
+        source=Source(
+            citation=_RUBINATO,
+            locator="the weir coefficient C_w and the orifice coefficient C_o of the "
+            "exchange equations",
+            url=_RUBINATO_URL,
+        ),
+    ),
 )
-"""The convention of the default area of a node (CMP-2.2)."""
+"""The Tier B formulas of the module: the default area of a node and the scaled inlet
+(CMP-2.2)."""

@@ -16,6 +16,7 @@ nodes and links instead.
 from __future__ import annotations
 
 import logging
+import math
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -309,14 +310,16 @@ class SwmmStepper:
 
         Positive leaves the network; a backwater from the receiving water is negative.
         """
-        leaving = sum(float(link.flow) for link in self._outfall_in)
-        entering = sum(float(link.flow) for link in self._outfall_out)
-        return leaving - entering
+        return math.fsum(
+            [float(link.flow) for link in self._outfall_in]
+            + [-float(link.flow) for link in self._outfall_out]
+        )
 
     def stored_volume_m3(self) -> float:
         """Return the water in all nodes and conduits now [m3]."""
-        return sum(float(node.volume) for node in self._nodes.values()) + sum(
-            float(link.volume) for link in self._links.values()
+        return math.fsum(
+            [float(node.volume) for node in self._nodes.values()]
+            + [float(link.volume) for link in self._links.values()]
         )
 
     def finish(self) -> SwmmSummary:

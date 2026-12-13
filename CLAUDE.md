@@ -147,11 +147,9 @@ libraries, all optional.
   file and `os.replace` in its directory); it is not a DEV §19 write.
 - CMP §1 to §9 (`computes: true`): the reference corpus (CMP-2.9) and the Tier A specs
   exist; until step C3b of `docs/plans/2026-12-13-hydraulik-0.2.0.md` there are no
-  Tier B tables (`TierBSpec`) of the boundary time axis, the datum shifts, the grid, the
-  balances and the conventions of the data read (those of the units, the rain, the
-  hydrographs and PMAXTP exist) and no specs with status `unreferenced` (class tables,
-  per-cell values, thresholds; CMP-2.2, CMP-5.1); until C4, CMP-2.4 and CMP-2.5 do not
-  hold for the class tables, the thresholds and the 1 cm branch of the exchange law.
+  specs with status `unreferenced` (class tables, per-cell values, thresholds; CMP-5.1);
+  until C4, CMP-2.4 and CMP-2.5 do not hold for the class tables, the thresholds and the
+  1 cm branch of the exchange law.
 - DEV-19.21: the engine files keep the engines' names (`sfincs.inp` and the files it
   names, `sfincs_map.nc`, `sfincs_his.nc`, `sfincs.log`, `network.inp`, `network.rpt`),
   not `hydraulik_<content>_…`; the exception is asked for in

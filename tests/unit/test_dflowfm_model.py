@@ -3,6 +3,7 @@
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import netCDF4
@@ -21,6 +22,7 @@ from hydraulik.engines.dflowfm import (
     WrittenModel,
     write_model,
 )
+from hydraulik.engines.dflowfm.model import _initial_level
 from hydraulik.exceptions import HydraulikError, InvalidInputError, UnsupportedError
 from hydraulik.testing import TOY_START, boundary_set
 
@@ -667,3 +669,19 @@ def test_a_water_level_without_the_datum_of_the_bathymetry_names_its_option(
 
     assert caught.value.details["reason"] == "datum_missing"
     assert caught.value.details["option"] == "bathymetry_datum"
+
+
+def test_the_initial_level_is_the_exact_mean_of_the_places() -> None:
+    # 2^53 + 3 + 3 + 0.1 rounds to 2^53 + 6; Python's compensated sum gives 2^53 + 8
+    tide = SimpleNamespace(mean_level_m=np.array([2.0**53, 3.0, 3.0, 0.1]))
+    line = SimpleNamespace(
+        quantity="water_level",
+        source=SimpleNamespace(boundary=SimpleNamespace(harmonics=tide)),
+        places=(0, 1, 2, 3),
+    )
+    plan = SimpleNamespace(lines=[line])
+    inputs = SimpleNamespace(initial_water_level_m=None)
+
+    level = _initial_level(inputs, plan, 0.0)  # type: ignore[arg-type]
+
+    assert level == (2.0**53 + 6.0) / 4
