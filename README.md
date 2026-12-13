@@ -11,7 +11,7 @@ screen pluvial and coastal flooding.
 ## Installation
 
 Prerequisites: Git and [uv](https://docs.astral.sh/uv/getting-started/installation/).
-Engine: SFINCS, your own build from its source ([USAGE](docs/USAGE.md#installation-and-engines)).
+Engine: SFINCS, your own build from its source ([USAGE](https://github.com/Daldek/Hydraulik/blob/main/docs/USAGE.md#installation-and-engines)).
 
 ```sh
 uv tool install --python 3.12 'hydraulik[model,sfincs,rainfall] @ git+https://github.com/Daldek/Hydraulik@v0.1.0'
@@ -33,8 +33,8 @@ hydraulik --version
 
 ## More
 
-- [Usage guide](docs/USAGE.md)
-- [Changelog](docs/CHANGELOG.md)
-- [Licence](LICENSE)
+- [Usage guide](https://github.com/Daldek/Hydraulik/blob/main/docs/USAGE.md)
+- [Changelog](https://github.com/Daldek/Hydraulik/blob/main/docs/CHANGELOG.md)
+- [Licence](https://github.com/Daldek/Hydraulik/blob/main/LICENSE)
 
 MIT licence · Author: Piotr de Bever ([Daldek](https://github.com/Daldek))
