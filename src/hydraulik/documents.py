@@ -708,7 +708,7 @@ class CoupleDocument(_Carrier, _Attributed, Document):
 
 
 @dataclass
-class TerrainDocument(_Carrier, Document):
+class TerrainDocument(_Carrier, _Attributed, Document):
     """``hydraulik-terrain/1``: terrain, land cover and soil groups from Kartograf.
 
     Attributes
@@ -730,8 +730,12 @@ class TerrainDocument(_Carrier, Document):
         The units that plain mode left out, ``id`` (with the product in front),
         ``reason`` and ``message`` (DEV-19.4).
     sources : list of dict
-        ``product``, ``provider``, ``licence``, ``attribution`` and ``url`` of the
-        data; plain files carry no sidecar, so the terms are named here.
+        ``product``, ``provider``, ``licence``, ``attribution`` (the provider's line
+        of Nogat DEV §20 in the ``ATTRIBUTION.txt`` of the product directory, G or SG;
+        empty when Kartograf wrote none) and ``url`` of the data.
+    attribution, terms_notice : list of str
+        The lines of the ``ATTRIBUTION.txt`` that Kartograf wrote into the product
+        directories, merged (Nogat DEV-20.4).
     """
 
     SCHEMA: ClassVar[str] = "hydraulik-terrain/1"

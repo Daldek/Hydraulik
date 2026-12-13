@@ -1,0 +1,1060 @@
+{
+  "command": "model couple",
+  "computation_version": 1,
+  "cases": [
+    {
+      "name": "bowl-floods",
+      "options": {
+        "model": "model",
+        "network": "network.csv",
+        "output_dir": "coupled",
+        "exchange_interval_s": 5
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-couple/1",
+          "engine": {
+            "sfincs": {
+              "library": "$SFINCS/lib/libsfincs.so",
+              "build_revision": "$Rev: v2.4.1 Galibier+",
+              "qext_unit": "ms"
+            },
+            "swmm": {
+              "name": "pyswmm",
+              "version": "2.2.0",
+              "toolkit": "0.17.0"
+            }
+          },
+          "coupling": {
+            "mode": "swmm_flooding",
+            "exchange_interval_s": 5,
+            "relaxation": 1.0,
+            "rim_tolerance_m": 0.1,
+            "inlet": {
+              "area_m2": 1.167,
+              "weir_coefficient": 0.54,
+              "orifice_coefficient": 0.167
+            },
+            "intervals": 360,
+            "overshoot_s": {
+              "mean": 0.6242915653352318,
+              "max": 1.2575981848601714
+            },
+            "capped_steps": 0,
+            "nodes_outside": []
+          },
+          "balance": {
+            "rain_m3": 599.6153503656387,
+            "inflow_m3": 0.0,
+            "surface_m3": 587.5077925885066,
+            "network_m3": 1.6968972483394804,
+            "outfall_net_m3": 8.561935049775556,
+            "outfall_gross_inflow_m3": 0.0,
+            "sink_m3": 0.0,
+            "exchanged_m3": 12.099554176476849,
+            "pending_m3": 2.524913944079982,
+            "total_error_m3": -0.6761884650629035,
+            "surface_side_error_m3": 0.008003600655266396,
+            "network_side_error_m3": -0.6841920657181699,
+            "total_error_percent": -0.11277037264816042,
+            "infiltration_m3": 0.0,
+            "lost_flooding_m3": 0.0,
+            "network_inflow_m3": 0,
+            "open_boundary": false,
+            "forcing": [],
+            "expected_rain_m3": 599.8333333333333,
+            "flags": []
+          },
+          "surface": {
+            "grid": {
+              "epsg": 2180,
+              "dx_m": 5.0,
+              "x0_m": 0.0,
+              "y0_m": 0.0,
+              "rows": 20,
+              "columns": 20,
+              "active_cells": 400,
+              "area_m2": 10000.0,
+              "huthresh_m": 0.05
+            },
+            "depth": {
+              "max_depth_m": 0.3884763717651367,
+              "max_depth_x_m": 52.5,
+              "max_depth_y_m": 52.5,
+              "max_velocity_ms": 0.6581324934959412,
+              "flooded_area_m2": [
+                {
+                  "threshold_m": 0.1,
+                  "area_m2": 625.0
+                },
+                {
+                  "threshold_m": 0.3,
+                  "area_m2": 25.0
+                }
+              ]
+            },
+            "stations": [
+              {
+                "name": "node",
+                "x_m": 52.5,
+                "y_m": 52.5,
+                "max_depth_m": 0.38092708587646484,
+                "time_of_max_s": 1800.0
+              }
+            ]
+          },
+          "network": {
+            "duration_s": 1800.0,
+            "totals": {
+              "external_inflow_m3": 143.83898561029747,
+              "outflow_m3": 8.562097187758928,
+              "flooding_m3": 134.27079628737513,
+              "final_storage_m3": 1.6968972483394804,
+              "continuity_error_percent": -0.4802292688906862
+            },
+            "nodes": [
+              {
+                "name": "J1",
+                "kind": "junction",
+                "max_depth_m": 1.9999999999999998,
+                "max_head_m": 9.999999999999998,
+                "peak_inflow_m3s": 0.542838011697639,
+                "peak_flooding_m3s": 0.5170343738000134,
+                "flooding_volume_m3": 134.39822863165884,
+                "flooding_hours": 0.08069444444444444
+              },
+              {
+                "name": "OUT",
+                "kind": "outfall",
+                "max_depth_m": 0.13960284666219436,
+                "max_head_m": 7.139602846662194,
+                "peak_inflow_m3s": 0.02580363789762554,
+                "peak_flooding_m3s": 0.0,
+                "flooding_volume_m3": 0.0,
+                "flooding_hours": 0.0
+              }
+            ],
+            "conduits": [
+              {
+                "name": "C_J1",
+                "peak_flow_m3s": 0.02580363789762554,
+                "peak_velocity_ms": 1.476432614095746,
+                "peak_depth_m": 0.14480142333109738,
+                "surcharged_hours": 0.0
+              }
+            ]
+          },
+          "nodes": [
+            {
+              "name": "J1",
+              "cell": 210,
+              "ground_m": 10.0,
+              "exchanged_m3": 12.099554176476849,
+              "flooded_m3": 134.39822863165884,
+              "returned_m3": 131.87331468757887,
+              "pending_m3": 2.524913944079982,
+              "capped_steps": 0,
+              "peak_exchange_m3s": 0.34316692674935495,
+              "peak_return_m3s": 0.5120429540684525,
+              "max_level_m": 10.38791436208778,
+              "max_head_m": 9.999999999999998,
+              "held_max_head_m": 9.999999999999998,
+              "numerical_spike": false,
+              "sign_flips": 4,
+              "spill": {
+                "total_m3": 131.7458655742165,
+                "sustained_m3": 131.7458655742165,
+                "sustained": true,
+                "longest_s": 290.0
+              }
+            }
+          ],
+          "files": [
+            {
+              "path": "$CASE/coupled/sfincs_map.nc",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/coupled/sfincs_his.nc",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/coupled/sfincs.log",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/coupled/network.inp",
+              "size_bytes": 1153,
+              "sha256": "3cb44d23056bff8579dd7d1c2a6d312f30b850154c8c1c279f2709344d7bf710",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/coupled/network.rpt",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/coupled/hydraulik_coupling.csv",
+              "content_sha256": "5c44a6d05730eb2fee3c0d11f1b228b05eea28a29726929bc221fbfa822df16c",
+              "status": "written"
+            }
+          ]
+        },
+        "notices": []
+      },
+      "sha256": "e0c2e7630e2901a1458096213f681b9526bf303d945db913e6bb9729d7b2c369"
+    },
+    {
+      "name": "bowl-coordinator",
+      "options": {
+        "model": "model",
+        "network": "network.csv",
+        "output_dir": "coupled",
+        "mode": "coordinator",
+        "exchange_interval_s": 2
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-couple/1",
+          "engine": {
+            "sfincs": {
+              "library": "$SFINCS/lib/libsfincs.so",
+              "build_revision": "$Rev: v2.4.1 Galibier+",
+              "qext_unit": "ms"
+            },
+            "swmm": {
+              "name": "pyswmm",
+              "version": "2.2.0",
+              "toolkit": "0.17.0"
+            }
+          },
+          "coupling": {
+            "mode": "coordinator",
+            "exchange_interval_s": 2,
+            "relaxation": 0.1,
+            "rim_tolerance_m": 0.1,
+            "inlet": {
+              "area_m2": 1.167,
+              "weir_coefficient": 0.54,
+              "orifice_coefficient": 0.167
+            },
+            "intervals": 900,
+            "overshoot_s": {
+              "mean": 4.999999579998378e-07,
+              "max": 4.999999987376214e-07
+            },
+            "capped_steps": 0,
+            "nodes_outside": []
+          },
+          "balance": {
+            "rain_m3": 599.6734648942947,
+            "inflow_m3": 0.0,
+            "surface_m3": 586.9042439932638,
+            "network_m3": 1.8758218961032904,
+            "outfall_net_m3": 9.220778836594073,
+            "outfall_gross_inflow_m3": 0.0,
+            "sink_m3": 0.0,
+            "exchanged_m3": 12.762427006938452,
+            "pending_m3": 0.0,
+            "total_error_m3": 1.672620168333598,
+            "surface_side_error_m3": 0.0067938940925103,
+            "network_side_error_m3": 1.6658262742410894,
+            "total_error_percent": 0.2789218243345873,
+            "infiltration_m3": 0.0,
+            "lost_flooding_m3": 0.0,
+            "network_inflow_m3": 0,
+            "open_boundary": false,
+            "forcing": [],
+            "expected_rain_m3": 599.8333333333333,
+            "flags": []
+          },
+          "surface": {
+            "grid": {
+              "epsg": 2180,
+              "dx_m": 5.0,
+              "x0_m": 0.0,
+              "y0_m": 0.0,
+              "rows": 20,
+              "columns": 20,
+              "active_cells": 400,
+              "area_m2": 10000.0,
+              "huthresh_m": 0.05
+            },
+            "depth": {
+              "max_depth_m": 0.3887443542480469,
+              "max_depth_x_m": 52.5,
+              "max_depth_y_m": 52.5,
+              "max_velocity_ms": 0.6529608964920044,
+              "flooded_area_m2": [
+                {
+                  "threshold_m": 0.1,
+                  "area_m2": 575.0
+                },
+                {
+                  "threshold_m": 0.3,
+                  "area_m2": 25.0
+                }
+              ]
+            },
+            "stations": [
+              {
+                "name": "node",
+                "x_m": 52.5,
+                "y_m": 52.5,
+                "max_depth_m": 0.38377857208251953,
+                "time_of_max_s": 1800.0
+              }
+            ]
+          },
+          "network": {
+            "duration_s": 1800.0,
+            "totals": {
+              "external_inflow_m3": 14.676456839962428,
+              "outflow_m3": 11.141738089342166,
+              "flooding_m3": 0.0,
+              "final_storage_m3": 1.8758218961032904,
+              "continuity_error_percent": 11.303405336502692
+            },
+            "nodes": [
+              {
+                "name": "J1",
+                "kind": "junction",
+                "max_depth_m": 2.9835372284224366,
+                "max_head_m": 10.983537228422435,
+                "peak_inflow_m3s": 0.2833594399946956,
+                "peak_flooding_m3s": 0.0,
+                "flooding_volume_m3": 0.0,
+                "flooding_hours": 0.0
+              },
+              {
+                "name": "OUT",
+                "kind": "outfall",
+                "max_depth_m": 0.15,
+                "max_head_m": 7.1499999999999995,
+                "peak_inflow_m3s": 0.032065278330199065,
+                "peak_flooding_m3s": 0.0,
+                "flooding_volume_m3": 0.0,
+                "flooding_hours": 0.0
+              }
+            ],
+            "conduits": [
+              {
+                "name": "C_J1",
+                "peak_flow_m3s": 0.032065278330199065,
+                "peak_velocity_ms": 1.814321526676533,
+                "peak_depth_m": 0.15,
+                "surcharged_hours": 0.0
+              }
+            ]
+          },
+          "nodes": [
+            {
+              "name": "J1",
+              "cell": 210,
+              "ground_m": 10.0,
+              "exchanged_m3": 12.762427006938452,
+              "flooded_m3": 0.0,
+              "returned_m3": 0.0,
+              "pending_m3": 0.0,
+              "capped_steps": 0,
+              "peak_exchange_m3s": 0.2833594399946956,
+              "peak_return_m3s": 0.1600539046045864,
+              "max_level_m": 10.388744511534806,
+              "max_head_m": 10.983537228422435,
+              "held_max_head_m": 10.44478450953333,
+              "numerical_spike": true,
+              "sign_flips": 16,
+              "spill": {
+                "total_m3": 0.0,
+                "sustained_m3": 0.0,
+                "sustained": false,
+                "longest_s": 0.0
+              }
+            }
+          ],
+          "files": [
+            {
+              "path": "$CASE/coupled/sfincs_map.nc",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/coupled/sfincs_his.nc",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/coupled/sfincs.log",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/coupled/network.inp",
+              "size_bytes": 1153,
+              "sha256": "b383dfadddd0a634f7b2df04c994728dd1dec4d9a2f359bc0be9137902a1dfdd",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/coupled/network.rpt",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/coupled/hydraulik_coupling.csv",
+              "content_sha256": "c1915dd8bf6849f6df2665c385275da3799d265c443085263a9659654e72d70c",
+              "status": "written"
+            }
+          ]
+        },
+        "notices": [
+          {
+            "level": "warning",
+            "code": "continuity_error"
+          },
+          {
+            "level": "warning",
+            "code": "numerical_spike"
+          }
+        ]
+      },
+      "sha256": "0c5023dcf0653d66900e85ce0fdec0125f5c613d6c8d64729e12bdee08f098fd"
+    },
+    {
+      "name": "hydrograph-floods",
+      "options": {
+        "model": "model-dry",
+        "network": "network.csv",
+        "output_dir": "coupled",
+        "inflow": "hydrograph.csv",
+        "inflow_node": "J1",
+        "exchange_interval_s": 5
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-couple/1",
+          "engine": {
+            "sfincs": {
+              "library": "$SFINCS/lib/libsfincs.so",
+              "build_revision": "$Rev: v2.4.1 Galibier+",
+              "qext_unit": "ms"
+            },
+            "swmm": {
+              "name": "pyswmm",
+              "version": "2.2.0",
+              "toolkit": "0.17.0"
+            }
+          },
+          "coupling": {
+            "mode": "swmm_flooding",
+            "exchange_interval_s": 5,
+            "relaxation": 1.0,
+            "rim_tolerance_m": 0.1,
+            "inlet": {
+              "area_m2": 1.167,
+              "weir_coefficient": 0.54,
+              "orifice_coefficient": 0.167
+            },
+            "intervals": 900,
+            "overshoot_s": {
+              "mean": 0.6267811982994803,
+              "max": 1.2599565022355819
+            },
+            "capped_steps": 0,
+            "nodes_outside": [],
+            "inflow": {
+              "path": "hydrograph.csv",
+              "node": "J1",
+              "volume_m3": 278.98382953705874,
+              "given_m3": 278.9838295370588,
+              "duration_s": 4200.0
+            }
+          },
+          "balance": {
+            "rain_m3": 0.0,
+            "inflow_m3": 0.0,
+            "surface_m3": 164.62181911200568,
+            "network_m3": 1.6968972483394804,
+            "outfall_net_m3": 110.73436422873964,
+            "outfall_gross_inflow_m3": 0.0,
+            "sink_m3": 0.0,
+            "exchanged_m3": -164.6218183605947,
+            "pending_m3": 2.582998087802979,
+            "total_error_m3": -0.6522491398289816,
+            "surface_side_error_m3": -7.514109938711044e-07,
+            "network_side_error_m3": -0.6522483884179877,
+            "total_error_percent": -0.23379460412143355,
+            "infiltration_m3": 0.0,
+            "lost_flooding_m3": 0.0,
+            "network_inflow_m3": 278.9838295370588,
+            "open_boundary": false,
+            "forcing": [],
+            "expected_rain_m3": 0.0,
+            "flags": []
+          },
+          "surface": {
+            "grid": {
+              "epsg": 2180,
+              "dx_m": 5.0,
+              "x0_m": 0.0,
+              "y0_m": 0.0,
+              "rows": 20,
+              "columns": 20,
+              "active_cells": 400,
+              "area_m2": 10000.0,
+              "huthresh_m": 0.05
+            },
+            "depth": {
+              "max_depth_m": 0.4413595199584961,
+              "max_depth_x_m": 52.5,
+              "max_depth_y_m": 52.5,
+              "max_velocity_ms": 0.17175772786140442,
+              "flooded_area_m2": [
+                {
+                  "threshold_m": 0.1,
+                  "area_m2": 925.0
+                },
+                {
+                  "threshold_m": 0.3,
+                  "area_m2": 125.0
+                }
+              ]
+            },
+            "stations": [
+              {
+                "name": "node",
+                "x_m": 52.5,
+                "y_m": 52.5,
+                "max_depth_m": 0.43822479248046875,
+                "time_of_max_s": 2880.0
+              }
+            ]
+          },
+          "network": {
+            "duration_s": 4500.0,
+            "totals": {
+              "external_inflow_m3": 2369.829895631315,
+              "outflow_m3": 110.73466580377892,
+              "flooding_m3": 2258.0573334520923,
+              "final_storage_m3": 1.6968972483394804,
+              "continuity_error_percent": -0.027805914971157364
+            },
+            "nodes": [
+              {
+                "name": "J1",
+                "kind": "junction",
+                "max_depth_m": 1.9999999999999998,
+                "max_head_m": 9.999999999999998,
+                "peak_inflow_m3s": 0.6987279759428763,
+                "peak_flooding_m3s": 0.6729243380452506,
+                "flooding_volume_m3": 2258.1876944411797,
+                "flooding_hours": 1.1634722222222222
+              },
+              {
+                "name": "OUT",
+                "kind": "outfall",
+                "max_depth_m": 0.13960284666219436,
+                "max_head_m": 7.139602846662194,
+                "peak_inflow_m3s": 0.02580363789762554,
+                "peak_flooding_m3s": 0.0,
+                "flooding_volume_m3": 0.0,
+                "flooding_hours": 0.0
+              }
+            ],
+            "conduits": [
+              {
+                "name": "C_J1",
+                "peak_flow_m3s": 0.02580363789762554,
+                "peak_velocity_ms": 1.476432614095746,
+                "peak_depth_m": 0.14480142333109738,
+                "surcharged_hours": 0.0
+              }
+            ]
+          },
+          "nodes": [
+            {
+              "name": "J1",
+              "cell": 210,
+              "ground_m": 10.0,
+              "exchanged_m3": -164.6218183605947,
+              "flooded_m3": 2258.1876944411797,
+              "returned_m3": 2255.604696353376,
+              "pending_m3": 2.582998087802979,
+              "capped_steps": 0,
+              "peak_exchange_m3s": 0.04181320389231069,
+              "peak_return_m3s": 0.705435266110469,
+              "max_level_m": 10.441359988057911,
+              "max_head_m": 9.999999999999998,
+              "held_max_head_m": 9.999999999999998,
+              "numerical_spike": false,
+              "sign_flips": 31,
+              "spill": {
+                "total_m3": 2255.621850681886,
+                "sustained_m3": 2255.6218759715925,
+                "sustained": true,
+                "longest_s": 4195.0
+              }
+            }
+          ],
+          "files": [
+            {
+              "path": "$CASE/coupled/sfincs_map.nc",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/coupled/sfincs_his.nc",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/coupled/sfincs.log",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/coupled/network.inp",
+              "size_bytes": 1153,
+              "sha256": "3e678e9b9ac9fd67e34c613f6cd91c2eb96469a1a3679e353c3bb26642aa1a25",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/coupled/network.rpt",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/coupled/hydraulik_coupling.csv",
+              "content_sha256": "23101debb9d3eb3d2126b3bb4c610771fce531ba1a19cb23dafdd3e9d15fa776",
+              "status": "written"
+            }
+          ]
+        },
+        "notices": [
+          {
+            "level": "warning",
+            "code": "exchange_oscillation"
+          }
+        ]
+      },
+      "sha256": "a3df8f3e957ce439a78a6d0953a9d395a5f9b4f43f7034cb1a1a899f8852d230"
+    },
+    {
+      "name": "hydrograph-coordinator",
+      "options": {
+        "model": "model-dry",
+        "network": "network.csv",
+        "output_dir": "coupled",
+        "inflow": "hydrograph.csv",
+        "inflow_node": "J1",
+        "mode": "coordinator",
+        "exchange_interval_s": 2
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-couple/1",
+          "engine": {
+            "sfincs": {
+              "library": "$SFINCS/lib/libsfincs.so",
+              "build_revision": "$Rev: v2.4.1 Galibier+",
+              "qext_unit": "ms"
+            },
+            "swmm": {
+              "name": "pyswmm",
+              "version": "2.2.0",
+              "toolkit": "0.17.0"
+            }
+          },
+          "coupling": {
+            "mode": "coordinator",
+            "exchange_interval_s": 2,
+            "relaxation": 0.1,
+            "rim_tolerance_m": 0.1,
+            "inlet": {
+              "area_m2": 1.167,
+              "weir_coefficient": 0.54,
+              "orifice_coefficient": 0.167
+            },
+            "intervals": 2250,
+            "overshoot_s": {
+              "mean": 5.00000072330901e-07,
+              "max": 5.000001692678779e-07
+            },
+            "capped_steps": 0,
+            "nodes_outside": [],
+            "inflow": {
+              "path": "hydrograph.csv",
+              "node": "J1",
+              "volume_m3": 278.98382953705874,
+              "given_m3": 278.9838295370589,
+              "duration_s": 4200.0
+            }
+          },
+          "balance": {
+            "rain_m3": 0.0,
+            "inflow_m3": 0.0,
+            "surface_m3": 151.67516783279322,
+            "network_m3": 1.8748231350822744,
+            "outfall_net_m3": 123.74997131015884,
+            "outfall_gross_inflow_m3": 0.0,
+            "sink_m3": 0.0,
+            "exchanged_m3": -151.67516835184043,
+            "pending_m3": 0.0,
+            "total_error_m3": 1.6838672590245665,
+            "surface_side_error_m3": 5.190472052163386e-07,
+            "network_side_error_m3": 1.6838667399773612,
+            "total_error_percent": 0.6035716341763419,
+            "infiltration_m3": 0.0,
+            "lost_flooding_m3": 0.0,
+            "network_inflow_m3": 278.9838295370589,
+            "open_boundary": false,
+            "forcing": [],
+            "expected_rain_m3": 0.0,
+            "flags": []
+          },
+          "surface": {
+            "grid": {
+              "epsg": 2180,
+              "dx_m": 5.0,
+              "x0_m": 0.0,
+              "y0_m": 0.0,
+              "rows": 20,
+              "columns": 20,
+              "active_cells": 400,
+              "area_m2": 10000.0,
+              "huthresh_m": 0.05
+            },
+            "depth": {
+              "max_depth_m": 0.4294891357421875,
+              "max_depth_x_m": 52.5,
+              "max_depth_y_m": 52.5,
+              "max_velocity_ms": 0.15811754763126373,
+              "flooded_area_m2": [
+                {
+                  "threshold_m": 0.1,
+                  "area_m2": 925.0
+                },
+                {
+                  "threshold_m": 0.3,
+                  "area_m2": 125.0
+                }
+              ]
+            },
+            "stations": [
+              {
+                "name": "node",
+                "x_m": 52.5,
+                "y_m": 52.5,
+                "max_depth_m": 0.42670345306396484,
+                "time_of_max_s": 2700.0
+              }
+            ]
+          },
+          "network": {
+            "duration_s": 4500.0,
+            "totals": {
+              "external_inflow_m3": 127.29933886278445,
+              "outflow_m3": 123.75428902698671,
+              "flooding_m3": 0.0,
+              "final_storage_m3": 1.8748231350822744,
+              "continuity_error_percent": 1.312083833267097
+            },
+            "nodes": [
+              {
+                "name": "J1",
+                "kind": "junction",
+                "max_depth_m": 2.4646612691461174,
+                "max_head_m": 10.464661269146116,
+                "peak_inflow_m3s": 0.058374428555378596,
+                "peak_flooding_m3s": 0.0,
+                "flooding_volume_m3": 0.0,
+                "flooding_hours": 0.0
+              },
+              {
+                "name": "OUT",
+                "kind": "outfall",
+                "max_depth_m": 0.1439329946708608,
+                "max_head_m": 7.14393299467086,
+                "peak_inflow_m3s": 0.02968877204931124,
+                "peak_flooding_m3s": 0.0,
+                "flooding_volume_m3": 0.0,
+                "flooding_hours": 0.0
+              }
+            ],
+            "conduits": [
+              {
+                "name": "C_J1",
+                "peak_flow_m3s": 0.02968877204931124,
+                "peak_velocity_ms": 1.6798537556721576,
+                "peak_depth_m": 0.15,
+                "surcharged_hours": 0.0
+              }
+            ]
+          },
+          "nodes": [
+            {
+              "name": "J1",
+              "cell": 210,
+              "ground_m": 10.0,
+              "exchanged_m3": -151.67516835184043,
+              "flooded_m3": 0.0,
+              "returned_m3": 0.0,
+              "pending_m3": 0.0,
+              "capped_steps": 0,
+              "peak_exchange_m3s": 0.05600510861909052,
+              "peak_return_m3s": 0.14689035536462094,
+              "max_level_m": 10.429489085510227,
+              "max_head_m": 10.464661269146118,
+              "held_max_head_m": 10.421671919289235,
+              "numerical_spike": false,
+              "sign_flips": 103,
+              "spill": {
+                "total_m3": 0.0,
+                "sustained_m3": 0.0,
+                "sustained": false,
+                "longest_s": 0.0
+              }
+            }
+          ],
+          "files": [
+            {
+              "path": "$CASE/coupled/sfincs_map.nc",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/coupled/sfincs_his.nc",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/coupled/sfincs.log",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/coupled/network.inp",
+              "size_bytes": 1153,
+              "sha256": "faccb58ed5baf83e29f1e14d49c4f0ee947575a18599652760a8c2f971cbda2f",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/coupled/network.rpt",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/coupled/hydraulik_coupling.csv",
+              "content_sha256": "7f1c8ae02c90e1bd7848c06fada80dbb28dbfdab0395aeb5b75d74c500e8ee46",
+              "status": "written"
+            }
+          ]
+        },
+        "notices": [
+          {
+            "level": "warning",
+            "code": "exchange_oscillation"
+          }
+        ]
+      },
+      "sha256": "7fd2e77267795302df9fcb0cb6a6e6eb980b6dc159f904d3f7e31c69cab8ff2b"
+    },
+    {
+      "name": "own-inp",
+      "options": {
+        "model": "model",
+        "inp": "sewer.inp",
+        "output_dir": "coupled",
+        "exchange_interval_s": 5
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-couple/1",
+          "engine": {
+            "sfincs": {
+              "library": "$SFINCS/lib/libsfincs.so",
+              "build_revision": "$Rev: v2.4.1 Galibier+",
+              "qext_unit": "ms"
+            },
+            "swmm": {
+              "name": "pyswmm",
+              "version": "2.2.0",
+              "toolkit": "0.17.0"
+            }
+          },
+          "coupling": {
+            "mode": "swmm_flooding",
+            "exchange_interval_s": 5,
+            "relaxation": 1.0,
+            "rim_tolerance_m": 0.1,
+            "inlet": {
+              "area_m2": 1.167,
+              "weir_coefficient": 0.54,
+              "orifice_coefficient": 0.167
+            },
+            "intervals": 360,
+            "overshoot_s": {
+              "mean": 0.6242915653352318,
+              "max": 1.2575981848601714
+            },
+            "capped_steps": 0,
+            "nodes_outside": []
+          },
+          "balance": {
+            "rain_m3": 599.6153503656387,
+            "inflow_m3": 0.0,
+            "surface_m3": 587.5077925885066,
+            "network_m3": 1.6968972483394804,
+            "outfall_net_m3": 8.561935049775556,
+            "outfall_gross_inflow_m3": 0.0,
+            "sink_m3": 0.0,
+            "exchanged_m3": 12.099554176476849,
+            "pending_m3": 2.524913944079982,
+            "total_error_m3": -0.6761884650629035,
+            "surface_side_error_m3": 0.008003600655266396,
+            "network_side_error_m3": -0.6841920657181699,
+            "total_error_percent": -0.11277037264816042,
+            "infiltration_m3": 0.0,
+            "lost_flooding_m3": 0.0,
+            "network_inflow_m3": 0,
+            "open_boundary": false,
+            "forcing": [],
+            "expected_rain_m3": 599.8333333333333,
+            "flags": []
+          },
+          "surface": {
+            "grid": {
+              "epsg": 2180,
+              "dx_m": 5.0,
+              "x0_m": 0.0,
+              "y0_m": 0.0,
+              "rows": 20,
+              "columns": 20,
+              "active_cells": 400,
+              "area_m2": 10000.0,
+              "huthresh_m": 0.05
+            },
+            "depth": {
+              "max_depth_m": 0.3884763717651367,
+              "max_depth_x_m": 52.5,
+              "max_depth_y_m": 52.5,
+              "max_velocity_ms": 0.6581324934959412,
+              "flooded_area_m2": [
+                {
+                  "threshold_m": 0.1,
+                  "area_m2": 625.0
+                },
+                {
+                  "threshold_m": 0.3,
+                  "area_m2": 25.0
+                }
+              ]
+            },
+            "stations": [
+              {
+                "name": "node",
+                "x_m": 52.5,
+                "y_m": 52.5,
+                "max_depth_m": 0.38092708587646484,
+                "time_of_max_s": 1800.0
+              }
+            ]
+          },
+          "network": {
+            "duration_s": 1800.0,
+            "totals": {
+              "external_inflow_m3": 143.83898561029747,
+              "outflow_m3": 8.562097187758928,
+              "flooding_m3": 134.27079628737513,
+              "final_storage_m3": 1.6968972483394804,
+              "continuity_error_percent": -0.4802292688906862
+            },
+            "nodes": [
+              {
+                "name": "J1",
+                "kind": "junction",
+                "max_depth_m": 1.9999999999999998,
+                "max_head_m": 9.999999999999998,
+                "peak_inflow_m3s": 0.542838011697639,
+                "peak_flooding_m3s": 0.5170343738000134,
+                "flooding_volume_m3": 134.39822863165884,
+                "flooding_hours": 0.08069444444444444
+              },
+              {
+                "name": "OUT",
+                "kind": "outfall",
+                "max_depth_m": 0.13960284666219436,
+                "max_head_m": 7.139602846662194,
+                "peak_inflow_m3s": 0.02580363789762554,
+                "peak_flooding_m3s": 0.0,
+                "flooding_volume_m3": 0.0,
+                "flooding_hours": 0.0
+              }
+            ],
+            "conduits": [
+              {
+                "name": "C_J1",
+                "peak_flow_m3s": 0.02580363789762554,
+                "peak_velocity_ms": 1.476432614095746,
+                "peak_depth_m": 0.14480142333109738,
+                "surcharged_hours": 0.0
+              }
+            ]
+          },
+          "nodes": [
+            {
+              "name": "J1",
+              "cell": 210,
+              "ground_m": 10.0,
+              "exchanged_m3": 12.099554176476849,
+              "flooded_m3": 134.39822863165884,
+              "returned_m3": 131.87331468757887,
+              "pending_m3": 2.524913944079982,
+              "capped_steps": 0,
+              "peak_exchange_m3s": 0.34316692674935495,
+              "peak_return_m3s": 0.5120429540684525,
+              "max_level_m": 10.38791436208778,
+              "max_head_m": 9.999999999999998,
+              "held_max_head_m": 9.999999999999998,
+              "numerical_spike": false,
+              "sign_flips": 4,
+              "spill": {
+                "total_m3": 131.7458655742165,
+                "sustained_m3": 131.7458655742165,
+                "sustained": true,
+                "longest_s": 290.0
+              }
+            }
+          ],
+          "files": [
+            {
+              "path": "$CASE/coupled/sfincs_map.nc",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/coupled/sfincs_his.nc",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/coupled/sfincs.log",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/coupled/network.inp",
+              "size_bytes": 1151,
+              "sha256": "2354b9304d5ce6af735cba614baa61a91b2284d350df872f1c5f993e02d5a6fb",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/coupled/network.rpt",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/coupled/hydraulik_coupling.csv",
+              "content_sha256": "5c44a6d05730eb2fee3c0d11f1b228b05eea28a29726929bc221fbfa822df16c",
+              "status": "written"
+            }
+          ]
+        },
+        "notices": [
+          {
+            "level": "info",
+            "code": "inp_patched"
+          }
+        ]
+      },
+      "sha256": "4a46f4926d20b5539c25c4eb0158a744fc0201ed8a4944eae7b37acdd38d33d7"
+    }
+  ]
+}
