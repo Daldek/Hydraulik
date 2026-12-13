@@ -143,6 +143,15 @@ points or polygons) makes the cells it touches on the edge of the domain outflow
 `--observation-points` (CSV `name,x_m,y_m`) makes SFINCS write the water level at
 stations, `--recession-min` sets how long the model runs after the rain (60).
 
+To keep your models together, put them under the models root that `hydraulik config
+show` reports (`HYDRAULIK_ROOT`, default `<data_dir>/models`). Hydraulik writes there
+only when you name it:
+
+```sh
+hydraulik model build --dem ./nmt_1m.tif --dx-m 5 --rain ./rain.csv \
+    -o "$(hydraulik config show --json | jq -r .result.store.root)/kamiennik"
+```
+
 With the land cover and soil of step 2, Manning `n` and the curve number are made for
 you:
 
@@ -162,8 +171,10 @@ hydraulik model build --dem ./data/elevation/nmt.tif --dx-m 5 --rain ./rain.csv 
   that are half or more under roofs. A regular grid has no building footprints, so for an
   urban model raise them (3 m is what the checks of this project used); a notice says
   when the option is 0.
-- `manning.tif` and `curve_number.tif` are written beside the model, and the `landcover`
-  part of the result lists the area of every class: look at both before you run.
+- `hydraulik_manning.tif` and `hydraulik_curve-number.tif` are written beside the model,
+  and the `landcover` part of the result lists the area of every class: look at both
+  before you run. A `manning.tif` or `curve_number.tif` that a version before 0.2.0 left
+  in the directory stays there, and the notice `old_file_name` names it.
 
 With a water level, a tide or river discharges from step 4 (and with a rain, or without
 one):
@@ -285,9 +296,10 @@ How to read the result (`hydraulik-couple/1`):
 - Notices to act on: `exchange_oscillation` (more than 20 sign changes of one node's
   exchange: shorten `--exchange-interval-s`), `numerical_spike`, `nodes_outside_domain`,
   `flooding_lost` and `continuity_error`.
-- `coupling.csv` in the output directory is the exchange of every node and interval, and
-  `sfincs_map.nc` is read with `results read --run ./coupled` as for a run without the
-  network.
+- `hydraulik_coupling.csv` in the output directory is the exchange of every node and
+  interval (a `coupling.csv` of a version before 0.2.0 stays, named by the notice
+  `old_file_name`), and `sfincs_map.nc` is read with `results read --run ./coupled` as
+  for a run without the network.
 
 The coupled run happens in a process of its own, because SFINCS keeps its state in global
 variables. Most options (`--mode`, `--relaxation`, the weir and orifice coefficients of a
@@ -581,16 +593,21 @@ otherwise works the same: name it in `HYDRAULIK_SFINCS_EXE`, with its `libsfincs
 ### Settings
 
 Settings come from, in order: a command-line option, `HYDRAULIK_<KEY>` (the
-shared key `lang` also `NOGAT_LANG`), the `[hydraulik]` table of `nogat.toml` in
-the user configuration folder (or the file in `NOGAT_CONFIG`), the default. The
-key `sfincs.exe` is the variable `HYDRAULIK_SFINCS_EXE`. `hydraulik config show`
-lists every setting with its value and source. Hydraulik needs no credentials and
-keeps no store or cache.
+shared keys `lang` and `data_dir` also `NOGAT_LANG`, `NOGAT_DATA_DIR`), the
+`[hydraulik]` table of `nogat.toml` in the user configuration folder (or the file in
+`NOGAT_CONFIG`; the shared keys also the `[nogat]` table), the default. The key
+`sfincs.exe` is the variable `HYDRAULIK_SFINCS_EXE`. `hydraulik config show` lists
+every setting with its value and source. Hydraulik needs no credentials and keeps no
+store or cache. It reports a models root as `store` of `config show` (`root`,
+`source`, `name`, `exists`, `size_bytes`), and no command writes there unless you name
+it in `--output-dir` ([build the model](#5-build-the-model)).
 
 | Variable | Meaning | Default |
 |---|---|---|
 | `NOGAT_CONFIG` | settings file | `nogat.toml` in the user configuration folder |
 | `HYDRAULIK_LANG`, `NOGAT_LANG` | language of human-readable output, `pl` or `en` | `pl` |
+| `HYDRAULIK_DATA_DIR`, `NOGAT_DATA_DIR` | data folder shared by the Nogat tools (`~` expanded) | the user data folder of `nogat` (`~/.local/share/nogat` on Linux) |
+| `HYDRAULIK_ROOT` | models root that `config show` reports (`~` expanded) | `<data_dir>/models` |
 | `HYDRAULIK_LOG_LEVEL` | `debug`, `info`, `warning`, `error` | `warning` |
 | `HYDRAULIK_SFINCS_EXE` | SFINCS executable that you compiled ([build SFINCS](#build-sfincs)) | `sfincs` on `PATH` |
 | `HYDRAULIK_SFINCS_LIBRARY` | `libsfincs` for the coupling | the library beside the executable (`<prefix>/lib`) |

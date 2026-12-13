@@ -197,8 +197,9 @@ Listed only where a reader could take them for formulas:
 - The rounding of `total_mm` (6 decimals) and `peak_intensity_mm_h` (4) in the document of
   `rainfall build` (`operations/rainfall.py`): output formatting.
 - `data/kartograf.py`, `engines/detect.py`, `catalog/validate.py` (the option ranges of
-  the catalog) and the `operations/` functions not named in the inventory: calls,
-  versions, checks of options and orchestration. The protocols `Surface`, `Network` and
+  the catalog), `settings.py`: `_tree_size` (the bytes under the models root that
+  `config show` reports) and the `operations/` functions not named in the inventory: calls,
+  versions, checks of options, the store and orchestration. The protocols `Surface`, `Network` and
   `Inflow` of `coupling/coupler.py` declare methods without a body.
 - **Defaults of options.** They are inputs, not constants of a formula, and from C2 on the
   corpus guards them (CMP-2.9): `model build` `recession_min` 60 min, Manning n 0.04, the

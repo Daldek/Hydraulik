@@ -50,8 +50,8 @@ ALL_FILES = [
     "sfincs.precip",
     "sfincs.man",
     "sfincs.scs",
-    "manning.tif",
-    "curve_number.tif",
+    "hydraulik_manning.tif",
+    "hydraulik_curve-number.tif",
 ]
 
 
@@ -241,7 +241,7 @@ def test_the_manning_and_curve_number_rasters_are_written_beside_the_model(
 
     assert sorted(Path(f["path"]).name for f in document.files) == sorted(ALL_FILES)
     assert sorted(p.name for p in (tmp_path / "model").iterdir()) == sorted(ALL_FILES)
-    with rasterio.open(tmp_path / "model" / "manning.tif") as manning:
+    with rasterio.open(tmp_path / "model" / "hydraulik_manning.tif") as manning:
         assert manning.crs.to_epsg() == 2180
         assert (manning.bounds.left, manning.bounds.top) == (X0, Y0 + 20.0)
         assert manning.tags()["variable"] == "manning_n"
@@ -250,8 +250,41 @@ def test_the_manning_and_curve_number_rasters_are_written_beside_the_model(
         np.testing.assert_allclose(
             np.flipud(manning.read(1)), expected_n(raised=False), rtol=1e-5
         )
-    with rasterio.open(tmp_path / "model" / "curve_number.tif") as curve:
+    with rasterio.open(tmp_path / "model" / "hydraulik_curve-number.tif") as curve:
         np.testing.assert_allclose(np.flipud(curve.read(1)), expected_cn(), rtol=1e-5)
+
+
+def test_rasters_of_an_earlier_version_stay_and_a_notice_names_each(
+    tmp_path: Path, dem: Path, rain: Path, bdot: Path, hsg: Path
+) -> None:
+    model = tmp_path / "model"
+    model.mkdir()
+    (model / "manning.tif").write_bytes(b"old")
+    (model / "curve_number.tif").write_bytes(b"old")
+
+    document = build(tmp_path, dem, rain, landcover=bdot, hsg=hsg)
+
+    assert (model / "manning.tif").read_bytes() == b"old"
+    assert (model / "curve_number.tif").read_bytes() == b"old"
+    assert sorted(Path(f["path"]).name for f in document.files) == sorted(ALL_FILES)
+    old = [n for n in document.notices if n["code"] == "old_file_name"]
+    assert [n["level"] for n in old] == ["info", "info"]
+    assert "manning.tif in" in old[0]["message"]
+    assert "hydraulik_manning.tif" in old[0]["message"]
+    assert "curve_number.tif in" in old[1]["message"]
+    assert "hydraulik_curve-number.tif" in old[1]["message"]
+
+
+def test_an_old_raster_is_named_only_beside_the_raster_that_succeeds_it(
+    tmp_path: Path, dem: Path, rain: Path, bdot: Path
+) -> None:
+    model = tmp_path / "model"
+    model.mkdir()
+    (model / "curve_number.tif").write_bytes(b"old")
+
+    document = build(tmp_path, dem, rain, landcover=bdot)  # no soil group, no CN raster
+
+    assert "old_file_name" not in codes_of(document)
 
 
 def test_a_class_table_replaces_the_values_it_names(
@@ -339,8 +372,8 @@ def test_the_land_cover_without_a_soil_group_leaves_infiltration_off_and_says_ho
     model = tmp_path / "model"
     assert document.infiltration is None
     assert not (model / "sfincs.scs").exists()
-    assert not (model / "curve_number.tif").exists()
-    assert (model / "manning.tif").is_file()
+    assert not (model / "hydraulik_curve-number.tif").exists()
+    assert (model / "hydraulik_manning.tif").is_file()
     message = next(n for n in document.notices if n["code"] == "no_infiltration")
     assert "--default-hsg" in message["message"]
 
@@ -360,7 +393,7 @@ def test_the_curve_number_may_come_from_a_raster_beside_the_land_cover(
     assert infiltration is not None and "hsg" not in infiltration
     assert infiltration["source"] == "curve_number_raster"
     assert read_model_array(model, "sfincs.scs", "float32") == pytest.approx(2.5)
-    assert not (model / "curve_number.tif").exists()
+    assert not (model / "hydraulik_curve-number.tif").exists()
 
 
 def test_a_soil_raster_that_is_not_one_of_groups_or_misses_the_domain_is_an_error(

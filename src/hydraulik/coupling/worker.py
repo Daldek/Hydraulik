@@ -5,10 +5,10 @@ process, so ``hydraulik model couple`` does not call the library in its own proc
 writes a job file and starts ``python -m hydraulik.coupling.worker JOB`` in the staging
 directory. The worker opens SWMM and the SFINCS library, runs the loop of
 :mod:`hydraulik.coupling.coupler`, finalises both engines (SFINCS writes its map and its
-log, SWMM its report), writes the series of the exchange (``coupling.csv``) and the
-summary the parent needs (``coupling.json``, or the error document of what went wrong),
-and exits with 0 or 1. The parent reads the files; nothing but its exit code and those
-two files crosses the process boundary.
+log, SWMM its report), writes the series of the exchange (``hydraulik_coupling.csv``)
+and the summary the parent needs (``coupling.json``, or the error document of what went
+wrong), and exits with 0 or 1. The parent reads the files; nothing but its exit code and
+those two files crosses the process boundary.
 """
 
 from __future__ import annotations
@@ -47,7 +47,7 @@ __all__ = ["RESULT_NAME", "SERIES_NAME", "CoupleJob", "main", "run_job", "summar
 RESULT_NAME: Final = "coupling.json"
 """The summary (or the error) the worker leaves in the job directory."""
 
-SERIES_NAME: Final = "coupling.csv"
+SERIES_NAME: Final = "hydraulik_coupling.csv"
 """The series of the exchange, one row per interval and node."""
 
 SERIES_COLUMNS: Final = (
@@ -240,7 +240,8 @@ def run_job(job: CoupleJob, *, surface: Any = None) -> dict[str, Any]:
     """Run the coupled simulation of a job and write its files.
 
     SFINCS runs in ``job.directory`` (the process changes into it while the model is
-    open); its map and log, SWMM's report and ``coupling.csv`` are there afterwards.
+    open); its map and log, SWMM's report and ``hydraulik_coupling.csv`` are there
+    afterwards.
 
     Parameters
     ----------

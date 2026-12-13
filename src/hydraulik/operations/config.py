@@ -14,8 +14,9 @@ def show_config() -> ConfigDocument:
     Returns
     -------
     ConfigDocument
-        ``hydraulik-config/1``; ``credentials`` and ``store`` are empty because
-        Hydraulik has neither (ADR-0001).
+        ``hydraulik-config/1``; ``credentials`` is empty because Hydraulik has none,
+        ``store`` is the models root, which no command writes to on its own
+        (ADR-0020).
 
     Raises
     ------

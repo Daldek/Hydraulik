@@ -187,12 +187,13 @@ _CONFIG_SHOW = CommandSpec(
         "Show every setting of Hydraulik with its value and where the value came from."
     ),
     description=(
-        "Lists each setting (language, log level, engine locations, timeouts) with "
-        "its value, its source (option, environment variable, nogat.toml or default) "
-        "and the environment variables that set it, plus the settings file that was "
-        "looked for. Hydraulik has no credentials and no store, so both are empty. "
-        "Use it to see why an engine is not found. Do not use it to check that an "
-        "engine works: use `engines check`."
+        "Lists each setting (language, log level, engine locations, timeouts, "
+        "data_dir, root) with its value, its source (option, environment variable, "
+        "nogat.toml or default) and the environment variables that set it, plus the "
+        "settings file that was looked for. Credentials are empty: Hydraulik has "
+        "none. store is the models root (root, source, name, exists, size_bytes); "
+        "no command writes there on its own. Use it to see why an engine is not "
+        "found. Do not use it to check that an engine works: use `engines check`."
     ),
     options=(),
     result_schema="hydraulik-config/1",
@@ -202,7 +203,11 @@ _CONFIG_SHOW = CommandSpec(
     examples=(
         Example(
             call="hydraulik config show --json",
-            result={"schema": "hydraulik-config/1", "credentials": [], "store": None},
+            result={
+                "schema": "hydraulik-config/1",
+                "credentials": [],
+                "store": {"source": "default", "name": None, "exists": False},
+            },
         ),
     ),
     errors=("validation_error", "not_found", "data_error", "internal_error"),
@@ -212,12 +217,13 @@ _CONFIG_SHOW = CommandSpec(
         ),
         "description": (
             "Wypisuje każde ustawienie (język, poziom logów, lokalizacje silników, "
-            "limity czasu) z wartością, źródłem (opcja, zmienna środowiskowa, "
-            "nogat.toml lub wartość domyślna) i zmiennymi, które je ustawiają, oraz "
-            "szukany plik ustawień. Hydraulik nie ma danych uwierzytelniających ani "
-            "magazynu, więc obie listy są puste. Użyj, aby zobaczyć, czemu silnik nie "
-            "jest znaleziony. Nie służy do sprawdzenia, że silnik działa: użyj "
-            "`engines check`."
+            "limity czasu, data_dir, root) z wartością, źródłem (opcja, zmienna "
+            "środowiskowa, nogat.toml lub wartość domyślna) i zmiennymi, które je "
+            "ustawiają, oraz szukany plik ustawień. Lista danych uwierzytelniających "
+            "jest pusta: Hydraulik ich nie ma. store to katalog modeli (root, source, "
+            "name, exists, size_bytes); żadne polecenie nie pisze tam samo. Użyj, aby "
+            "zobaczyć, czemu silnik nie jest znaleziony. Nie służy do sprawdzenia, że "
+            "silnik działa: użyj `engines check`."
         ),
         "rules": [
             "Wartość ustaw w nogat.toml lub w HYDRAULIK_<KLUCZ>, nie w poleceniu."
@@ -518,34 +524,15 @@ _MODEL_BUILD = CommandSpec(
         "and rasters."
     ),
     description=(
-        "Puts your elevation rasters (GeoTIFF, a metric CRS with an EPSG code) on a "
-        "regular grid of --dx-m cells aligned to --dx-m (the mean of the source "
-        "cells when they are finer than the grid, bilinear otherwise), and writes "
-        "the model files of SFINCS into --output-dir: sfincs.inp, the index, mask and "
-        "elevation files, the rain of --rain (the table of `rainfall build`), the "
-        "boundaries of --boundary (hydraulik-boundary/1 files of `boundary build`: a "
-        "water level becomes sfincs.bnd and sfincs.bzs, a tide also sfincs.bca, a "
-        "discharge sfincs.src and sfincs.dis), and when given Manning n (--manning, "
-        "--manning-raster, or the BDOT10k land cover of --landcover), the SCS curve "
-        "number (--curve-number-raster, the retention S in mm with "
-        "--retention-mm-raster, CN = 25400 / (S + 254), or the land cover with a "
-        "hydrologic soil group: --hsg and --default-hsg), the outflow cells where the "
-        "water leaves (--outlet), the cells that take the water level of the "
-        "boundaries (--water-level-edge) and the stations (--observation-points). The "
-        "land cover is painted on a grid of about 1 m and averaged into every cell "
-        "(class values: docs/LAND_COVER.md; --classes replaces them, "
-        "--building-raise-m raises the cells under roofs); manning.tif and "
-        "curve_number.tif are written beside the model to check it. The domain is "
-        "--geometry (a polygon), --bbox with --crs, or every cell that has elevation. "
-        "The run covers the common span of the time-series boundaries (--start and "
-        "--stop choose a part of it), or without them the rain plus --recession-min "
-        "from 2000-01-01T00:00:00Z or --start; the rain starts with the model. Use it "
-        "to make a model for `model run` or `model couple`; it does not download data "
-        "(`terrain download`) or write subgrid or quadtree models. Nothing is "
-        "guessed: a domain cell without elevation or Manning n is an error, a gap in "
-        "the curve numbers is a warning, a water level on another datum than the "
-        "terrain is refused, and a gap inside a boundary series is bridged in time "
-        "and counted."
+        "Writes a SFINCS model into --output-dir: the elevation rasters on a regular "
+        "grid of --dx-m cells, the rain of `rainfall build`, the boundaries of "
+        "`boundary build`, Manning n and the SCS curve number from rasters or the "
+        "BDOT10k land cover, the outflow and water-level edges and the stations. Use "
+        "it to make the model for `model run` or `model couple`; not to download data "
+        "(`terrain download`). Limits: a regular grid of at most 25 million cells, no "
+        "subgrid or quadtree; nothing is guessed: a domain cell without elevation or "
+        "Manning n is an error, and a water level on another datum than the terrain is "
+        "refused. Inputs: docs/USAGE.md §5; land-cover values: docs/LAND_COVER.md."
     ),
     options=(
         OptionSpec(
@@ -556,9 +543,9 @@ _MODEL_BUILD = CommandSpec(
             path_role="input",
             examples=(["./nmt_1m.tif"],),
             description=(
-                "Elevation rasters (GeoTIFF). The first sets the CRS of the model "
-                "(projected, metres, EPSG code, for Poland EPSG:2180) and wins where "
-                "they overlap; the next ones fill what it leaves without data."
+                "Elevation rasters [m] (GeoTIFF, projected CRS with an EPSG code, for "
+                "Poland EPSG:2180); the first sets the CRS and wins where they "
+                "overlap, the next fill its gaps."
             ),
         ),
         OptionSpec(
@@ -568,10 +555,7 @@ _MODEL_BUILD = CommandSpec(
             unit="m",
             min=0.1,
             examples=(5.0,),
-            description=(
-                "Cell size of the grid. A finer terrain is averaged to it; the "
-                "grid has at most 25 million cells."
-            ),
+            description="Cell size of the grid [m]; a finer terrain is averaged to it.",
         ),
         OptionSpec(
             name="bbox",
@@ -580,9 +564,9 @@ _MODEL_BUILD = CommandSpec(
             one_of="domain",
             examples=([361500.0, 504000.0, 363000.0, 505500.0],),
             description=(
-                "Rectangle of the domain: min_x,min_y,max_x,max_y (x is east or "
-                "longitude) in --crs. Needs --crs. At most one of --bbox and "
-                "--geometry; with neither the domain is every cell with elevation."
+                "Domain rectangle min_x,min_y,max_x,max_y in --crs (x is east or "
+                "longitude); with neither it nor --geometry the domain is every cell "
+                "with elevation."
             ),
         ),
         OptionSpec(
@@ -598,16 +582,15 @@ _MODEL_BUILD = CommandSpec(
             one_of="domain",
             examples=("./catchment.gpkg",),
             description=(
-                "Polygon file of the domain (GeoPackage, GeoJSON, Shapefile); the "
-                "cells whose centre lies inside it form the domain. It must lie "
-                "within the terrain."
+                "Domain polygon within the terrain (GeoPackage, GeoJSON, Shapefile): "
+                "the cells whose centre lies inside it."
             ),
         ),
         OptionSpec(
             name="layer",
             type="string",
             examples=("catchment",),
-            description="Layer of --geometry (the first layer when not given).",
+            description="Layer of --geometry (default: the first).",
         ),
         OptionSpec(
             name="manning",
@@ -618,8 +601,8 @@ _MODEL_BUILD = CommandSpec(
             one_of="roughness",
             examples=(0.05,),
             description=(
-                "Uniform Manning n. At most one of --manning and --manning-raster; "
-                "with neither n is 0.04."
+                "Uniform Manning n [s/m^(1/3)]; 0.04 without a roughness option or "
+                "--landcover."
             ),
         ),
         OptionSpec(
@@ -628,7 +611,7 @@ _MODEL_BUILD = CommandSpec(
             path_role="input",
             one_of="roughness",
             examples=("./manning.tif",),
-            description="Manning n per cell (raster); it must cover the domain.",
+            description="Raster of Manning n [s/m^(1/3)] that covers the domain.",
         ),
         OptionSpec(
             name="curve_number_raster",
@@ -636,11 +619,7 @@ _MODEL_BUILD = CommandSpec(
             path_role="input",
             one_of="infiltration",
             examples=("./cn.tif",),
-            description=(
-                "SCS curve number (30 to 100) per cell. At most one of this and "
-                "--retention-mm-raster; with neither infiltration is off. Needs "
-                "--rain: SFINCS infiltrates only rain."
-            ),
+            description="Raster of the SCS curve number (30 to 100); needs --rain.",
         ),
         OptionSpec(
             name="retention_mm_raster",
@@ -649,8 +628,8 @@ _MODEL_BUILD = CommandSpec(
             one_of="infiltration",
             examples=("./retention.tif",),
             description=(
-                "SCS retention S [mm] per cell, not negative; the curve number is "
-                "25400 / (S + 254). Needs --rain."
+                "Raster of the SCS retention S [mm], not negative, for CN = 25400 / "
+                "(S + 254); needs --rain."
             ),
         ),
         OptionSpec(
@@ -659,8 +638,8 @@ _MODEL_BUILD = CommandSpec(
             path_role="input",
             examples=("./rain.csv",),
             description=(
-                "Rain table (time_min, depth_mm), written by `rainfall build`; it "
-                "starts with the model. A model needs --rain, --boundary or both."
+                "Rain table (time_min, depth_mm) of `rainfall build`; it starts with "
+                "the model."
             ),
         ),
         OptionSpec(
@@ -670,13 +649,9 @@ _MODEL_BUILD = CommandSpec(
             path_role="input",
             examples=(["./sea.nc", "./river.nc"],),
             description=(
-                "Boundary files of hydraulik-boundary/1 (`boundary build`), in any "
-                "CRS they declare; give the option once per file. A water level "
-                "(time series, or a tide whose mean level goes to sfincs.bzs) drives "
-                "the cells of --water-level-edge from its places in file order; a "
-                "discharge [m3/s] enters at its place, which must lie on a regular "
-                "cell of the domain. Water levels are all time series or all tides; "
-                "u, v, salinity and temperature are refused."
+                "A hydraulik-boundary/1 file of `boundary build`, once per file: a "
+                "water level [m] drives --water-level-edge, a discharge [m3/s] enters "
+                "at its place inside the domain, off its edge."
             ),
         ),
         OptionSpec(
@@ -685,25 +660,22 @@ _MODEL_BUILD = CommandSpec(
             path_role="input",
             examples=("./sea_edge.gpkg",),
             description=(
-                "Lines or polygons along the edge of the domain where the water "
-                "level of --boundary applies; the edge cells they touch take it "
-                "(msk = 2), chosen as --outlet chooses its cells. Required with a "
-                "water level, refused without one."
+                "Lines or polygons; the edge cells of the domain they touch take the "
+                "water level of --boundary (required with one, refused without)."
             ),
         ),
         OptionSpec(
             name="water_level_edge_layer",
             type="string",
-            description="Layer of --water-level-edge (the first layer when not given).",
+            description="Layer of --water-level-edge (default: the first).",
         ),
         OptionSpec(
             name="datum_name",
             type="string",
             examples=("PL-EVRF2007-NH",),
             description=(
-                "Vertical datum of the elevation rasters, as the boundaries name "
-                "theirs. Needs --datum-epoch; required with a water level, which "
-                "must be on the same datum and epoch."
+                "Vertical datum of the terrain, with --datum-epoch; required with a "
+                "water level."
             ),
         ),
         OptionSpec(
@@ -717,10 +689,8 @@ _MODEL_BUILD = CommandSpec(
             type="string",
             examples=("2026-01-01T00:00:00Z",),
             description=(
-                "UTC instant (ISO 8601) the model starts (tref and tstart of "
-                "SFINCS); inside the span of the time-series boundaries. Default: "
-                "the start of that span, or 2000-01-01T00:00:00Z without a time "
-                "series."
+                "Start (UTC, ISO 8601) inside the span of the time-series boundaries; "
+                "default: the start of that span, else 2000-01-01T00:00:00Z."
             ),
         ),
         OptionSpec(
@@ -728,10 +698,8 @@ _MODEL_BUILD = CommandSpec(
             type="string",
             examples=("2026-01-02T00:00:00Z",),
             description=(
-                "UTC instant (ISO 8601) the model ends; inside the span of the "
-                "time-series boundaries. Default: the end of that span, or without a "
-                "time series the end of the rain plus --recession-min; a tide "
-                "without rain needs it."
+                "End (UTC, ISO 8601) inside that span; default: its end, else the end "
+                "of the rain plus --recession-min."
             ),
         ),
         OptionSpec(
@@ -740,9 +708,8 @@ _MODEL_BUILD = CommandSpec(
             unit="min",
             min=0.0,
             description=(
-                "Minutes the simulation lasts after the rain, so the water can move "
-                "(default 60). Needs --rain; not with --stop or a time-series "
-                "boundary, which set the end."
+                "Time the model runs after the rain [min], 60 by default; needs "
+                "--rain, not with --stop or a time-series boundary."
             ),
         ),
         OptionSpec(
@@ -751,15 +718,14 @@ _MODEL_BUILD = CommandSpec(
             path_role="input",
             examples=("./outlet.gpkg",),
             description=(
-                "Lines, points or polygons where the water leaves the domain; the "
-                "cells they touch on the edge of the domain become outflow cells. "
-                "Without it and --water-level-edge the boundary is closed."
+                "Lines, points or polygons; the edge cells of the domain they touch "
+                "become outflow cells."
             ),
         ),
         OptionSpec(
             name="outlet_layer",
             type="string",
-            description="Layer of --outlet (the first layer when not given).",
+            description="Layer of --outlet (default: the first).",
         ),
         OptionSpec(
             name="observation_points",
@@ -767,7 +733,7 @@ _MODEL_BUILD = CommandSpec(
             path_role="input",
             examples=("./stations.csv",),
             description=(
-                "Stations (CSV: name, x_m, y_m in the CRS of the model) where SFINCS "
+                "CSV of stations (name, x_m, y_m [m] in the model CRS) where SFINCS "
                 "writes the water level."
             ),
         ),
@@ -777,10 +743,10 @@ _MODEL_BUILD = CommandSpec(
             path_role="input",
             examples=("./data/landcover/1465.gpkg",),
             description=(
-                "BDOT10k GeoPackage (`terrain download` writes it to landcover/). "
-                "Manning n, and with a soil group the curve number, are made from its "
-                "classes (docs/LAND_COVER.md); manning.tif and curve_number.tif go "
-                "beside the model. Not with --manning or --manning-raster."
+                "BDOT10k GeoPackage of `terrain download` whose classes give Manning "
+                "n and, with a soil group, the curve number (checked in "
+                "hydraulik_manning.tif and hydraulik_curve-number.tif); not with "
+                "--manning or --manning-raster."
             ),
         ),
         OptionSpec(
@@ -789,10 +755,9 @@ _MODEL_BUILD = CommandSpec(
             path_role="input",
             examples=("./data/soil/hsg.tif",),
             description=(
-                "Hydrologic soil groups (GeoTIFF, uint8: 1 A to 4 D, 0 no data; the "
-                "nearest cell is taken). Needs --landcover and --rain; not with "
-                "--curve-number-raster or --retention-mm-raster. A cell it does not "
-                "cover has no curve number unless --default-hsg gives it one."
+                "Raster of soil groups (uint8: 1 A to 4 D, 0 no data; nearest cell); "
+                "needs --landcover and --rain, not with --curve-number-raster or "
+                "--retention-mm-raster."
             ),
         ),
         OptionSpec(
@@ -806,8 +771,8 @@ _MODEL_BUILD = CommandSpec(
             ),
             examples=("C",),
             description=(
-                "Soil group of the cells --hsg does not cover, or of every cell when "
-                "there is no --hsg. Needs --landcover and --rain."
+                "Soil group where --hsg has none, or everywhere without it; needs "
+                "--landcover and --rain."
             ),
         ),
         OptionSpec(
@@ -816,10 +781,8 @@ _MODEL_BUILD = CommandSpec(
             path_role="input",
             examples=("./classes.csv",),
             description=(
-                "CSV that replaces values of the shipped class table: a class column "
-                "and any of manning_n, cn_a, cn_b, cn_c, cn_d (comma or semicolon, "
-                "decimal point or comma); a blank cell keeps the shipped value. Needs "
-                "--landcover."
+                "CSV that replaces values of the class table (docs/LAND_COVER.md); "
+                "needs --landcover."
             ),
         ),
         OptionSpec(
@@ -829,10 +792,8 @@ _MODEL_BUILD = CommandSpec(
             min=0.0,
             examples=(3.0,),
             description=(
-                "Height by which the cells that are half or more under roofs are "
-                "raised, so the water runs round the buildings (and the roughness of a "
-                "roof applies); 0 (default) leaves the buildings as ground that the "
-                "water crosses. Needs --landcover."
+                "Height [m] that raises cells half or more under roofs, so water runs "
+                "round buildings (0, the default: roofs are ground); needs --landcover."
             ),
         ),
         OptionSpec(
@@ -842,9 +803,7 @@ _MODEL_BUILD = CommandSpec(
             path_role="output",
             short="-o",
             examples=("./model",),
-            description=(
-                "Directory for the model files (plain files, created if missing)."
-            ),
+            description="Directory for the model files, created if missing.",
         ),
         OptionSpec(
             name="force",
@@ -866,27 +825,17 @@ _MODEL_BUILD = CommandSpec(
     effects=Effects(read_only=False, writes="replace", idempotent=True),
     check="model build",
     rules=(
-        "Give the terrain in a metric CRS with an EPSG code; the first raster sets "
-        "the CRS of the model.",
-        "A polygon or a rectangle must lie within the terrain: a cell without "
-        "elevation is an error.",
-        "Mark where the water leaves with --outlet; without it and a water-level edge "
-        "the boundary is closed and all the rain stays in the model.",
-        "With --landcover Manning n and the curve number come from the classes of "
-        "docs/LAND_COVER.md: literature values that nobody has calibrated. Read "
-        "`landcover` of the result and change values with --classes.",
-        "The curve number of the land cover needs a soil group: give --hsg (the raster "
-        "`terrain download` writes) and, for the cells it does not cover, "
-        "--default-hsg; with neither, infiltration is off.",
-        "Give --rain, --boundary or both. A water level of --boundary needs "
-        "--water-level-edge and the datum of the terrain (--datum-name, "
-        "--datum-epoch), which must equal the datum of the level: a level on another "
-        "datum is refused, never shifted.",
-        "The model runs over the common span of the time-series boundaries; --start "
-        "and --stop choose a part of it. Without a time series it starts at "
-        "2000-01-01T00:00:00Z or --start, and a tide without rain needs --stop.",
-        "Read the notices: the defaults that were applied, the gaps of the curve "
-        "numbers and the values filled in the gaps of the boundaries.",
+        "Without --outlet and --water-level-edge the boundary is closed: all the rain "
+        "stays in the model.",
+        "Land-cover values are literature values that nobody has calibrated: read "
+        "`landcover` of the result and change them with --classes.",
+        "Infiltration is on only with --curve-number-raster, --retention-mm-raster, "
+        "or --landcover with --hsg or --default-hsg.",
+        "Water levels of --boundary are all time series or all tides, on the datum of "
+        "the terrain (never shifted); a tide without rain needs --stop; u, v, salinity "
+        "and temperature are refused.",
+        "Read the notices: the defaults applied, the gaps of the curve numbers and the "
+        "values filled in the gaps of the boundaries.",
     ),
     examples=(
         Example(
@@ -943,56 +892,28 @@ _MODEL_BUILD = CommandSpec(
             "pokrycia terenu i rastrów."
         ),
         "description": (
-            "Układa Twoje rastry wysokości (GeoTIFF, układ metryczny z kodem EPSG) na "
-            "regularnej siatce komórek --dx-m wyrównanej do --dx-m (średnia komórek "
-            "źródłowych, gdy są drobniejsze niż siatka, w przeciwnym razie "
-            "interpolacja dwuliniowa) i zapisuje pliki modelu SFINCS w --output-dir: "
-            "sfincs.inp, pliki indeksu, maski i wysokości, opad z --rain (tabela "
-            "`rainfall build`), warunki brzegowe z --boundary (pliki "
-            "hydraulik-boundary/1 z `boundary build`: poziom wody to sfincs.bnd i "
-            "sfincs.bzs, pływ także sfincs.bca, przepływ sfincs.src i sfincs.dis) "
-            "oraz, gdy podane, współczynnik Manninga n (--manning, --manning-raster "
-            "albo pokrycie terenu BDOT10k z --landcover), liczbę krzywej CN SCS "
-            "(--curve-number-raster, retencję S w mm z --retention-mm-raster, CN = "
-            "25400 / (S + 254), albo pokrycie terenu z hydrologiczną grupą gleby: "
-            "--hsg i --default-hsg), komórki odpływu, którędy woda opuszcza obszar "
-            "(--outlet), komórki przyjmujące poziom wody warunków brzegowych "
-            "(--water-level-edge) i stacje (--observation-points). Pokrycie terenu "
-            "jest malowane na siatce około 1 m i uśredniane w każdej komórce "
-            "(wartości klas: docs/LAND_COVER.md; --classes je zastępuje, "
-            "--building-raise-m podnosi komórki pod dachami); obok modelu powstają "
-            "manning.tif i curve_number.tif do kontroli. Obszarem jest --geometry "
-            "(wielokąt), --bbox z --crs albo każda komórka z wysokością. Przebieg "
-            "obejmuje wspólny okres szeregów czasowych warunków brzegowych (--start i "
-            "--stop wybierają jego część), a bez nich trwa tyle co opad plus "
-            "--recession-min od 2000-01-01T00:00:00Z albo od --start; opad zaczyna "
-            "się wraz z modelem. Użyj, aby przygotować model dla `model run` lub "
-            "`model couple`; nie pobiera danych (`terrain download`) ani nie zapisuje "
-            "modeli subgrid i quadtree. Niczego się nie zgaduje: komórka obszaru bez "
-            "wysokości lub bez n Manninga to błąd, luka w liczbach CN to ostrzeżenie, "
-            "poziom wody w innym układzie wysokościowym niż teren jest odrzucany, a "
-            "luka w szeregu warunku brzegowego jest wypełniana w czasie i liczona."
+            "Zapisuje model SFINCS w --output-dir: rastry wysokości na regularnej "
+            "siatce komórek --dx-m, opad z `rainfall build`, warunki brzegowe z "
+            "`boundary build`, n Manninga i liczbę CN SCS z rastrów albo pokrycia "
+            "terenu BDOT10k, krawędzie odpływu i poziomu wody oraz stacje. Użyj, aby "
+            "przygotować model dla `model run` lub `model couple`; nie do pobierania "
+            "danych (`terrain download`). Ograniczenia: regularna siatka najwyżej 25 "
+            "milionów komórek, bez subgrid i quadtree; niczego się nie zgaduje: "
+            "komórka obszaru bez wysokości lub n Manninga to błąd, a poziom wody w "
+            "innym układzie wysokościowym niż teren jest odrzucany. Dane wejściowe: "
+            "docs/USAGE.md §5; wartości pokrycia terenu: docs/LAND_COVER.md."
         ),
         "rules": [
-            "Podaj teren w układzie metrycznym z kodem EPSG; pierwszy raster ustala "
-            "układ modelu.",
-            "Wielokąt lub prostokąt musi leżeć w obrębie terenu: komórka bez wysokości "
-            "to błąd.",
-            "Miejsce odpływu wskaż przez --outlet; bez niego i bez brzegu poziomu wody "
-            "brzeg jest zamknięty, a cały opad zostaje w modelu.",
-            "Z --landcover n Manninga i liczba CN pochodzą z klas z "
-            "docs/LAND_COVER.md: wartości z literatury, których nikt nie skalibrował. "
-            "Sprawdź `landcover` w wyniku, a wartości zmień przez --classes.",
-            "Liczba CN z pokrycia terenu wymaga grupy gleby: podaj --hsg (raster z "
-            "`terrain download`) i, dla komórek, których nie obejmuje, --default-hsg; "
-            "bez nich infiltracja jest wyłączona.",
-            "Podaj --rain, --boundary albo oba. Poziom wody z --boundary wymaga "
-            "--water-level-edge i układu wysokościowego terenu (--datum-name, "
-            "--datum-epoch), równego układowi poziomu: poziom w innym układzie jest "
-            "odrzucany, nigdy przesuwany.",
-            "Model obejmuje wspólny okres szeregów czasowych warunków brzegowych; "
-            "--start i --stop wybierają jego część. Bez szeregu czasowego zaczyna się "
-            "2000-01-01T00:00:00Z albo od --start, a sam pływ bez opadu wymaga --stop.",
+            "Bez --outlet i --water-level-edge brzeg jest zamknięty: cały opad zostaje "
+            "w modelu.",
+            "Wartości pokrycia terenu pochodzą z literatury i nikt ich nie "
+            "skalibrował: sprawdź `landcover` w wyniku, a wartości zmień przez "
+            "--classes.",
+            "Infiltracja działa tylko z --curve-number-raster, --retention-mm-raster "
+            "albo z --landcover i --hsg lub --default-hsg.",
+            "Poziomy wody z --boundary to same szeregi czasowe albo same pływy, w "
+            "układzie wysokościowym terenu (nigdy nie przesuwane); pływ bez opadu "
+            "wymaga --stop; u, v, zasolenie i temperatura są odrzucane.",
             "Przeczytaj uwagi: zastosowane wartości domyślne, luki w liczbach CN i "
             "wartości wypełnione w lukach warunków brzegowych.",
         ],
@@ -1294,8 +1215,8 @@ _MODEL_COUPLE = CommandSpec(
             examples=("./coupled",),
             description=(
                 "Directory for sfincs_map.nc, sfincs_his.nc (with stations), "
-                "sfincs.log, network.inp, network.rpt and coupling.csv (plain files, "
-                "created if missing)."
+                "sfincs.log, network.inp, network.rpt and hydraulik_coupling.csv "
+                "(plain files, created if missing)."
             ),
         ),
         OptionSpec(
