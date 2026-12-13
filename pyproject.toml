@@ -94,12 +94,16 @@ dev = [
     "mypy>=1.11",
     "jsonschema>=4.18",
     "types-jsonschema",
+    # The reference corpus (tests/contract/test_reference_corpus.py, Nogat CMP-2.9)
+    # runs Szkarpawa's corpus helper; the tag is the one Hydrolog's pin requires.
+    "szkarpawa>=0.4.0,<0.5",
 ]
 
 [tool.uv.sources]
-# The release tags of the producers (REL-5.1), within the ranges of the extra.
+# The release tags of the producers and of Szkarpawa (REL-5.1), within their ranges.
 hydrolog = { git = "https://github.com/Daldek/Hydrolog", tag = "v0.14.0" }
 obserwator = { git = "https://github.com/Daldek/Obserwator", tag = "v3.9.4" }
+szkarpawa = { git = "https://github.com/Daldek/Szkarpawa", tag = "v0.4.0" }
 
 [tool.hatch.version]
 path = "src/hydraulik/__init__.py"
