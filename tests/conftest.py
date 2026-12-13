@@ -7,6 +7,8 @@ from pathlib import Path
 
 import pytest
 
+from hydraulik.nogat_formulas import register_profiles
+
 if sys.platform == "darwin":
     # meshkernel (extra dflowfm) loads Homebrew's libomp; swmm-toolkit (extra swmm)
     # ships an older libomp of its own. When swmm-toolkit's is loaded first, the
@@ -17,6 +19,10 @@ if sys.platform == "darwin":
         from meshkernel import MeshKernel
 
         MeshKernel()
+
+# The Hypothesis profiles of Nogat CMP-6.9: `gate` (50 derandomized examples) unless
+# HYPOTHESIS_PROFILE names `ci` (1,000) or `nightly` (20,000).
+register_profiles()
 
 
 @pytest.fixture(autouse=True)
