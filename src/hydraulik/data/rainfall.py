@@ -26,6 +26,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Final
 
+from hydraulik._formula_versions import record
 from hydraulik._optional import require
 from hydraulik.attribution import Attribution
 from hydraulik.data.tables import RainTable, rain_table_from_series
@@ -93,6 +94,12 @@ def generate_hyetograph(
     depth_duration_mm: Mapping[float, float] | None = None,
 ) -> RainTable:
     """Generate a design hyetograph with Hydrolog.
+
+    The hyetographs are Hydrolog's formulas (Nogat CMP-2.8): the ``formula_version``
+    that each of them reports through Szkarpawa's recording, a dependency of
+    Hydrolog, is recorded again under ``hydrolog.<spec name>`` (for example
+    ``hydrolog.beta_hyetograph``), so the envelope's ``formula_versions`` carries it
+    (:mod:`hydraulik._formula_versions`).
 
     Parameters
     ----------
@@ -171,14 +178,16 @@ def generate_hyetograph(
         )
     hydrolog = require("hydrolog", "rainfall")
     precipitation = require("hydrolog.precipitation", "rainfall")
+    szkarpawa = require("szkarpawa", "rainfall")  # Hydrolog records through it
     shape = getattr(precipitation, _CLASSES[hyetograph_type])
     parameters: dict[str, Any] = {k: v for k, v in given.items() if v is not None}
     if depth_duration_mm is not None:
         parameters["depth_duration_mm"] = dict(depth_duration_mm)
     try:
-        result = shape(**parameters).generate(
-            total_mm=total_mm, duration_min=duration_min, timestep_min=timestep_min
-        )
+        with szkarpawa.recording_formulas() as used:
+            result = shape(**parameters).generate(
+                total_mm=total_mm, duration_min=duration_min, timestep_min=timestep_min
+            )
     except hydrolog.InvalidParameterError as exc:
         raise InvalidInputError(
             str(exc),
@@ -188,6 +197,8 @@ def generate_hyetograph(
         ) from exc
     except hydrolog.HydrologError as exc:
         raise CalculationError(str(exc), reason="hydrolog_failed") from exc
+    for name, version in used.items():
+        record(f"hydrolog.{name}", version)
     return rain_table_from_series(
         [float(t) for t in result.times_min],
         [float(d) for d in result.intensities_mm],
