@@ -4,11 +4,12 @@
 (``tests/fake_kartograf_program``), which writes a real GeoTIFF, a BDOT10k-like
 GeoPackage and a raster of soil groups for a catchment of 100 m x 100 m
 (``tests.synthetic.write_catchment``: grass in the west half, the asphalt of a car
-park in the east half, soil group C, a 2 % fall to the south). Every later step is the
+park in the east half, soil group C, a 2 % fall to the south), each with the
+``ATTRIBUTION.txt`` that Kartograf 0.12 writes beside it. Every later step is the
 real command, called through the command line: ``rainfall build``, ``model build`` with
 the downloaded land cover and soil groups, then ``model run`` and ``results export``.
 
-The first test needs no engine and runs in the gate. The second runs the model on the
+The first two tests need no engine and run in the gate. The third runs the model on the
 real SFINCS (marker ``live``; set ``HYDRAULIK_SFINCS_EXE``): the infiltration of every
 cell must be the SCS equation of the curve number that the land cover and the soil gave
 it, which checks the whole chain from the polygons of BDOT10k to the numbers of SFINCS.
@@ -31,6 +32,7 @@ import rasterio  # noqa: E402
 from hydraulik.cli import main  # noqa: E402
 
 from ..fake_kartograf import install, use  # noqa: E402
+from ..fake_kartograf_program import LINES  # noqa: E402
 from ..synthetic import read_model_array, write_catchment  # noqa: E402
 
 EXE = os.environ.get("HYDRAULIK_SFINCS_EXE")
@@ -61,8 +63,13 @@ def call(
 
 
 def product(files: list[dict[str, Any]], name: str) -> Path:
-    """The path of the file that ``terrain download`` put into the folder ``name``."""
-    (path,) = [Path(f["path"]) for f in files if Path(f["path"]).parent.name == name]
+    """The data file that ``terrain download`` put into the folder ``name``."""
+    (path,) = [
+        Path(f["path"])
+        for f in files
+        if Path(f["path"]).parent.name == name
+        and Path(f["path"]).name != "ATTRIBUTION.txt"
+    ]
     return path
 
 
@@ -166,6 +173,29 @@ def test_the_downloaded_files_build_a_model_whose_cells_follow_the_land_cover(
         values = curve.read(1)  # north-up
         assert values[:, :10] == pytest.approx(79.0)
         assert values[:, 10:] == pytest.approx(98.0)
+
+
+def test_the_model_carries_the_lines_of_gugik_and_soilgrids_that_kartograf_wrote(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    chain = make_model(tmp_path, monkeypatch, capsys)
+
+    g = (
+        "Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, NMT, BDOT10k "
+        "(wytworzono 2025, pozyskano 2026-12-12 – 2026-12-13); dane przetworzone"
+    )
+    (sg,) = LINES["soil hsg"]
+    downloaded = chain.downloaded["result"]
+    assert downloaded["attribution"] == [g, sg]
+    assert [s["attribution"] for s in downloaded["sources"]] == [
+        *LINES["elevation download"],
+        *LINES["landcover download"],
+        sg,
+    ]
+    lines = (chain.model / "ATTRIBUTION.txt").read_text(encoding="utf-8")
+    assert lines.splitlines() == [g, sg]
+    assert chain.built["result"]["attribution"] == [g, sg]
+    assert chain.built["result"]["terms_notice"] == []
 
 
 @pytest.mark.live

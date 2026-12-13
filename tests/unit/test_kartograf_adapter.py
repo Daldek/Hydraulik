@@ -135,7 +135,8 @@ def test_a_run_reports_files_with_their_hash_skipped_units_items_and_notices(
 
     run = _cli(fake).run("elevation download", {**ELEVATION, "output_dir": str(target)})
 
-    (entry,) = run.files
+    entry, attribution = run.files
+    assert Path(attribution["path"]) == target / "ATTRIBUTION.txt"
     written = Path(entry["path"])
     assert written.parent == target and written.read_bytes()
     assert entry["size_bytes"] == written.stat().st_size
@@ -184,9 +185,10 @@ def test_a_plan_lists_every_target_with_its_action_and_writes_nothing(
     assert [(Path(t["path"]).name, t["action"]) for t in plan.targets] == [
         ("1465.gpkg", "write"),
         ("3064.gpkg", "conflict"),
+        ("ATTRIBUTION.txt", "write"),
     ]
     assert plan.targets[1]["reason"] == "output_exists"
-    assert [t["action"] for t in forced.targets] == ["write", "replace"]
+    assert [t["action"] for t in forced.targets] == ["write", "replace", "write"]
     assert plan.files == () and fake.downloads() == []
     assert sorted(p.name for p in (tmp_path / "d").iterdir()) == ["3064.gpkg"]
 
@@ -207,7 +209,11 @@ def test_a_partial_and_a_failed_outcome_are_relayed_with_the_failed_units(
     partial = cli.run("landcover download", land)
     failed = cli.run("soil hsg", soil)
 
-    assert partial.status == "partial" and len(partial.files) == 1
+    assert partial.status == "partial"
+    assert [Path(f["path"]).name for f in partial.files] == [
+        "1465.gpkg",
+        "ATTRIBUTION.txt",
+    ]
     assert [(i["id"], i["status"]) for i in partial.items] == [
         ("1465", "ok"),
         ("3064", "failed"),

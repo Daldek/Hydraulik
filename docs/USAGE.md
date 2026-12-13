@@ -52,11 +52,14 @@ hydraulik terrain download --bbox 361500,504000,363000,505500 --crs EPSG:2180 --
 ```
 
 Without `--check` each product goes to its own sub-directory, `data/elevation`,
-`data/landcover` and `data/soil`. The result lists the files with their `sha256`, the
-sources with their licences and the attribution to print. A product that fails after
-another succeeded gives status `partial`; `--products` selects some of the three. Your
-own rasters work as well, so this step is optional. A Kartograf without plain files is
-refused, and `engines check --require 'terrain download'` says which one you have.
+`data/landcover` and `data/soil`. The result lists the files with their `sha256` and
+the sources with their licences. Kartograf writes the lines that GUGiK and SoilGrids
+require (G and SG of Nogat DEV §20) into `ATTRIBUTION.txt` beside the files of each
+sub-directory; the result has them in `attribution` and `sources`, and `model build`
+carries them into the model. A product that fails after another succeeded gives status
+`partial`; `--products` selects some of the three. Your own rasters work as well, so
+this step is optional. A Kartograf without plain files is refused, and `engines check
+--require 'terrain download'` says which one you have.
 
 ## 3. Make the design rain
 
@@ -191,6 +194,13 @@ hydraulik model build --dem ./bay.tif --dx-m 50 --boundary ./sea.nc --boundary .
   filled.
 - The result has a `boundary` part with the files, the points, the edge cells, the
   period and the constituents.
+
+The model's `ATTRIBUTION.txt` and the `attribution` and `terms_notice` of the result
+hold the lines of Nogat DEV §20 of every input: those of the rain table and the boundary
+files, those of the `ATTRIBUTION.txt` beside each other input file (Kartograf leaves one
+in every directory of step 2: one G names „NMT, BDOT10k”, SG follows it) and the tags
+`attribution` and `terms_notice` of a raster. A raster you derived yourself carries no
+lines unless you copy the `ATTRIBUTION.txt` of its source beside it.
 
 ## 6. Run SFINCS and read the results
 
@@ -690,7 +700,9 @@ Codes come from the shared registry
 
 Hydraulik is MIT. You can use your own terrain and rainfall without IMGW or any
 non-commercial data licence. If you choose NMT and BDOT10k (land cover, roads)
-from GUGiK, they allow free reuse with attribution. Optional PMAXTP data from
+from GUGiK, they allow free reuse with attribution: the line G, and SG for the soil
+groups of SoilGrids, which Kartograf writes beside the files and every model made from
+them carries on. Optional PMAXTP data from
 IMGW-PIB carries its own terms („Regulamin udostępniania danych projektu PMAXTP”,
 <https://klimat.imgw.pl/opady-maksymalne>). Results are written only where you
 point `--output-dir` or `--output`. A boundary file carries the lines of its

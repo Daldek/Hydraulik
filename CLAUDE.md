@@ -125,8 +125,6 @@ libraries, all optional.
 - CMP §1 to §9 (`computes: true`): no formula specs, `docs/FORMULAS.md`, copy of
   `nogat_formulas.py` and `card-1`, `formula_versions` or reference corpus (CMP-2.9);
   every command declares `computation_version` 1 by hand (`docs/PROGRESS.md`).
-- DEV-20.9, DEV-20.10: `model build` drops the lines G and SG of its GUGiK and
-  SoilGrids inputs (`docs/PROGRESS.md`, Next 10).
 - DEV-19.21: files a command names in `--output-dir` keep the engines' and its own
   names (`sfincs.inp`, `network.inp`, `coupling.csv`), not `hydraulik_<content>_…`.
 - DEV-18.2, DEV-18.7: no store, so `config show` reports no root of the `models`
