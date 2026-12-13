@@ -3,7 +3,7 @@
 - Status: accepted (the plan [2026-12-13-hydraulik-0.2.0](../plans/2026-12-13-hydraulik-0.2.0.md),
   approved by the author on 2026-12-13: option A2 with Szkarpawa's corpus helper, the
   answers to Q5 and Q6). Step C1 wrote it; step C2 amends [Corpus mechanics](#corpus-mechanics-c2)
-  and step C3 amends [Specs](#specs-c3).
+  and step C3 amends [Specs](#specs-c3) (C3a on 2026-12-13; C3b follows).
 - Date: 2026-12-13
 - Requirements: CMP-1.1, CMP-1.2, CMP-2.1 to CMP-2.9, CMP-3.6, CMP-4.3, CMP-5.1, CMP-6.6,
   CMP-8.1, CMP-9.3 and ECO-107 of standard 1.9
@@ -309,9 +309,9 @@ Decided by the plan (step C2):
 
 ## Specs (C3)
 
-> C3 amends this section with what it wrote: the copies, `hydraulik._formulas`, the spec
-> names and their status, the `Delegated` entries, `formula_versions`, the profiles and
-> the mutation scores, and the deviations left for C4.
+> C3a (2026-12-13) amended this section with what it wrote; C3b amends it with the
+> Tier B tables, the `unreferenced` specs, the `Delegated` entries, the profiles and the
+> mutation scores.
 
 Decided by the plan (step C3): `nogat_formulas.py` and `card-1.schema.json` of std-1.9
 are copied byte for byte (CMP-8.1); `src/hydraulik/_formulas.py` registers the specs, the
@@ -321,6 +321,134 @@ them fresh, the docstrings and the tolerances; the constants move into the specs
 units table, and the modules lose their equations and their own checks (CMP-2.7,
 CMP-3.5); every envelope, and the tags of the GeoTIFFs Hydraulik writes (Q7), carry
 `formula_versions`; Hypothesis and mutmut join the development dependencies.
+
+### What C3a wrote
+
+- **Copies (CMP-8.1).** `src/hydraulik/nogat_formulas.py` (std-1.9
+  `standards/reference/nogat_formulas.py`) and `schemas/nogat/card-1.schema.json` (std-1.9
+  `schemas/formula/card-1.schema.json`), byte for byte from Nogat `99dbb61`. The reference
+  module imports NumPy, so only `_formulas.py` and the formula modules import it; the
+  catalog, the options of the commands and `import hydraulik` do not.
+- **`hydraulik._formulas`, the registry and the glue.** `FORMULA_MODULES` names the
+  modules that declare formulas (`model.scs`, `coupling.laws`, `coupling.scheme`), each
+  with its `SPECS` and `TIER_B`; `specs()` and `tier_b()` collect them, and `DELEGATED`
+  stays empty until C3b. `ERRORS` (`FormulaErrors`, the reference module's `Errors`) turns
+  a refusal of `validate` into `InvalidInputError`: code `validation_error`,
+  `details.reason` of the standard (`outside_physical_range`, CMP-3.1;
+  `precondition_failed`, CMP-3.2; `invalid_type`, `invalid_shape` or `invalid_choice`,
+  CMP-4.2), `details.variable` or `details.constraint` and `details.formula`; a result
+  that `check_outputs` refuses is `CalculationError` (`calculation_error`, CMP-3.4).
+  `checked_inputs` returns the values and the standard's notices as notices of the
+  envelope (`notice_of`: `level`, `code`, `message` and the standard's `details`: the
+  formula, the variable or constraint, its unit, range, source, value and, for an
+  array, the count and the index of the first); `checked_outputs` checks the outputs and
+  records the spec's `formula_version`. A formula returns its notices with its result,
+  and the caller passes them on to the command's document.
+- **`hydraulik._formula_versions`**, a leaf without NumPy, as Szkarpawa's
+  `_formula_versions`: `recording()` collects in a context variable what ran inside it,
+  `record()` adds a formula, `current()` returns what the blocks around the caller hold,
+  and `as_tag()` writes a record as compact sorted JSON.
+- **The five Tier A formulas of the inventory, in six specs**, each with its equation,
+  constants, ranges, conventions, assumptions, numerical traps and oracle, all at
+  `formula_version` 1; `scs_retention`, `scs_curve_number` and `exchange_law` have the
+  status `referenced`, the three of the loop `oracle only`. The modules' docstrings lost
+  their equations (CMP-2.7) and their own checks (CMP-3.5):
+
+  | Spec | Module, function | Equation and sources |
+  |---|---|---|
+  | `scs_retention` | `model/scs.py`, `retention_in` | S = 1000 / CN − 10 in inches, as `sfincs.scs` holds it ([NEH-10] eq. 10-12, [TR-55] eq. 2-4, [SFINCS-DOC]); constants `s_scale` 1000, `s_offset` 10 and `initial_abstraction_ratio` 0.2 ([NEH-10] eq. 10-10), which `ModelInputs.initial_abstraction` writes as `sfacinf`; CN physical in (0, 100] ([NEH-10] table 10-1), applicable from 40 ([TR-55] p. 2-11), the precondition `finite_retention` (1000 / CN finite in float64, CN above about 5.6e-306); a gap is S = 0, no infiltration (CMP-2.3) |
+  | `scs_curve_number` | `model/scs.py`, `curve_number_from_retention` | CN = 1000 / (10 + S / 25.4) = 25400 / (S + 254), S in mm ([NEH-10] eq. 10-13), built from `s_scale`, `s_offset` and the inch of the units table, so its bits are those of 0.1.0; S physical from 0, applicable up to 381 mm (CN 40, [TR-55] p. 2-11) |
+  | `exchange_law` | `coupling/laws.py`, `exchange_discharge_m3s` | the free weir over the rim ([RUB17] eq. (1)), reduced by Villemonte's factor once the head rises above it ([SWMM-REF2] eq. 6-26, [CASSIOPEE]) and capped by the orifice law, and the spill by the orifice law ([RUB17] eqs. (3), (4)); `g` 9.806 65 ([NIST-811]); the defaults `default_node_area` 1.167 m2 ([SWMM-UM52]), `default_weir_coefficient` 0.54 and `default_orifice_coefficient` 0.167 ([RUB17] table 3); `linear_below` 0.01 m (author-provided); the applicability constraint `free_weir_tested_depth`, a depth over the rim of at most `tested_depth_ratio` 0.062 D where water flows into the node ([RUB17] p. 426); an oracle in decimal arithmetic of 50 digits, branch by branch |
+  | `exchange_relaxation` | `coupling/laws.py`, `relax` | w Q_new + (1 − w) Q_previous, w physical in (0, 1] ([ADR-0005](0005-coupler.md)); an exact rational oracle |
+  | `available_water_limit` | `coupling/laws.py`, `limit_to_available_water` | the inflow of the nodes of one cell limited to the water that stands in it, h A / (Δt_c + dtmax), shared between the nodes in proportion of their inflows; returns the limited discharges and the share ([ADR-0005](0005-coupler.md)); an exact rational oracle |
+  | `coupling_interval` | `coupling/scheme.py`, `interval_volumes` | the volumes of one node in one interval of the explicit scheme: V = Q Δt_s, R = s Δt_s, q = V / Δt_c + q_in ([ADR-0005](0005-coupler.md)); the conservation law `network_gets_the_surface_water`; an exact rational oracle |
+
+- **Decisions of C3a.**
+  - **g = 9.806 65 m/s2**, the standard acceleration of free fall of [NIST-811], not the
+    rounding 9.81: every discharge of the exchange law falls by about 0.017 %, and the
+    results of `model couple` change.
+  - **The curve number.** Refused only outside its physical range (0, 100]
+    (`outside_physical_range`) or below the float64 precondition (`precondition_failed`);
+    below 40 it is computed as given, with the notice `outside_applicability`
+    ([TR-55] p. 2-11: „When the weighted CN is less than 40, use another procedure”).
+    TR-55's 30 (table 2-2c, footnote 4) is not substituted: it is a rule for reading
+    runoff from TR-55's tables, not a change of the curve number given. The refusal of
+    `ModelInputs.validate` below 30 and the clip to 1 to 100 of `write_model` are gone:
+    `ModelInputs.retention_in` replaces `curve_number`, and `write_model` writes the S
+    of the spec. A negative retention of `--retention-mm-raster` is `validation_error`
+    `outside_physical_range` of `scs_curve_number`, no longer `data_error`
+    `invalid_retention`. The class tables keep their own check, 30 to 100
+    (`model/classes.py`, C4).
+  - **The 1 cm branch** of the orifice law is the trap `singular_at_bound` of CMP-6.6:
+    the square root at a level difference of 0 is linear below `linear_below`, so its
+    slope stays bounded. Its source is the feasibility test, `access` `author-provided`;
+    it stays a CMP-2.4 deviation until C4.
+  - **The share of a cell's limit between its nodes** belongs to
+    `available_water_limit`, not to the coupling scheme ([erratum 1](#errata)):
+    `limit_to_available_water` takes the discharges of all the nodes of a cell.
+  - **The coupling scheme is the volume kernel of one interval** (`coupling_interval`).
+    The loop, `couple`, applies the conventions the spec states: what SWMM floods out
+    of a node in one interval comes back to the cell over the next at the rate
+    s = P / Δt_c (`swmm_flooding`), the inflow hydrograph enters at the middle of the
+    interval, the outfall volume is booked by the trapezoid; the loop adds the volumes,
+    the outfall and the inflows with `math.fsum` (CMP-3.6, the trap `many_small_terms`).
+  - **The exchange law's inputs are measured from the rim**: the depth of the cell's
+    water over the rim and the head of the node above it. `Inlet` moved to
+    `coupling/coupler.py`, its defaults read from `_formula_constants`; `perimeter_m` is
+    gone (the law takes the weir length 2√(πA) from A) and `orifice_discharge_m3s` is
+    part of the law. `couple` checks the relaxation and the inlet through the specs
+    before the first step, and gathers the notices of its formulas into one per formula
+    and subject, with the count of the evaluations that gave it and the node and time
+    of the first (`CouplerResult.notices`, the notices of `model couple`).
+- **`formula_versions` (CMP-2.8).** `run_command` and `check_command`
+  (`catalog/dispatch.py`) run each operation inside `recording()` and keep the record in
+  `Document.formula_versions`; the envelope carries it right after
+  `computation_version`, sorted by the spec's name, and leaves it out when no formula
+  ran, as Szkarpawa does. `model couple` records in its worker process and hands the
+  record over in `coupling.json`, and the parent records it. `build_model` records around
+  the whole build, so library calls get the tags too.
+- **The GeoTIFF tag `formula_versions` (Q7).** `terrain/grid.py` `write_grid_raster`,
+  the only GeoTIFF writer, writes the record of the operation so far (`current()`) as
+  compact JSON, and no tag when it is empty. The tag holds the operation's record, as the
+  plan says („carry them”), not only the formulas the raster's values depend on: the
+  check rasters of `model build` (`hydraulik_manning.tif`, `hydraulik_curve-number.tif`)
+  list `scs_retention` whenever the build has infiltration, though neither depends on
+  it, and the rasters of `results export` have no tag, since no spec runs there. The
+  author is asked whether to narrow it
+  ([PROGRESS](../PROGRESS.md#open-questions)).
+- **The generated files (CMP-2.6).** `uv run scripts/generate_formulas.py` writes
+  `docs/FORMULAS.md` (with the mutation score of each module from
+  `tests/fixtures/formulas/mutation-scores.json`, once C3b writes it),
+  `formulas/<name>.toml` (the cards of `card-1`) and `src/hydraulik/_formula_constants.py`
+  (the constants of the specs as plain data, for the catalog and `coupling/coupler.py`,
+  which must not import NumPy); `--check` fails when one is stale, and
+  `tests/contract/test_formulas.py` compares them.
+- **Tests.** Hypothesis and mutmut are in the dev group; the marker `formula`; the
+  Hypothesis profiles `gate` (the default), `ci` and `nightly`, chosen by
+  `HYPOTHESIS_PROFILE` (`tests/conftest.py`). `tests/unit/test_formulas_scs.py` and
+  `tests/unit/test_formulas_coupling.py` run the generated range, type and property
+  cases, the limits and the reference cases of `tests/fixtures/formulas/`:
+  - `scs-cases.json`: [NEH-10] table 10-1, p. 10-6, every row from CN 99 to 5 (CN 100
+    and 0 left out), forward for `scs_retention` and read backwards for
+    `scs_curve_number` (S from inches to mm by the exact 25.4); six rows (CN 81, 70, 68,
+    67, 43, 31) print S cut off instead of rounded, listed as an intermediate rounding.
+    For `scs_curve_number` only, its case in mm: [KZGW17] eq. (6.1), p. 88, and
+    example 6.1, steps 6 and 7, p. 93 (S 57.66 mm, CN 81.5).
+  - `exchange-cases.json`: [USBR-WMM] appendix table A9-2, five cases of the spill and
+    five of the orifice cap of `exchange_law` (a submerged orifice, Δh 0.20 to 0.80 ft,
+    A 0.25 to 2.0 ft2, C 0.61), with g = 32.2 ft/s2 listed as an intermediate rounding.
+
+### What C3b does
+
+- The `TierBSpec` tables of the inventory's Tier B rows, with the sums of CMP-3.6 in
+  `CouplerResult`, `precip_depth_mm`, `Hydrograph.volume_m3` and `RainTable.total_mm`.
+- The specs with status `unreferenced` of the class tables, the per-cell values and the
+  thresholds, whose results carry `unreferenced_formula` (CMP-5.1).
+- The `Delegated` entries with their version ranges and smoke cases (CMP-1.2).
+- Hydrolog's versions of the hyetographs passed on into `formula_versions`.
+- mutmut and the workflow, nightly and on demand, of the `ci` and `nightly` profiles and
+  the mutation run; the mutation scores in `docs/FORMULAS.md` (CMP-6.9, CMP-7.1,
+  CMP-8.3).
 
 ## Consequences
 
@@ -384,7 +512,25 @@ Open copies read on 2026-12-13.
   <https://www.nist.gov/pml/special-publication-811/nist-guide-si-appendix-b-conversion-factors/nist-guide-si-appendix-b9>
 - [CODATA] NIST, CODATA 2022 recommended values: standard acceleration of gravity
   9.806 65 m s-2, exact. <https://physics.nist.gov/cgi-bin/cuu/Value?gn>
+- [USBR-WMM] U.S. Department of the Interior, Bureau of Reclamation (2001). *Water
+  Measurement Manual: A Water Resources Technical Publication*, 3rd ed. (1997), revised
+  reprint 2001: chapter 9, section 5, eq. 9-1b, Q = 0.61 A (2 g Δh)^0.5 in ft units, and
+  appendix table A9-2 (added by C3a for the reference cases of `exchange_law`).
+  <https://www.usbr.gov/tsc/techreferences/mands/wmm/appendix/A9_2.pdf>
+- [KZGW17] KZGW (2017). *Aktualizacja metodyki obliczania przepływów i opadów
+  maksymalnych*, załącznik 2 do OPZ (wersja ujednolicona), Stowarzyszenie Hydrologów
+  Polskich, Warszawa: wzór (6.1), p. 88, S = 25,4 (1000/CN − 10); przykład 6.1
+  (Jasienica), pkt 6–7, p. 93, CN = 81,5, S = 57,66 mm (added by C3a for the reference
+  case of `scs_curve_number`; Hydrolog's `scs-cn-cases.json` cites the same).
+  <https://kzgw.gov.pl/files/zam-pub/20170402-przeglad-i-aktualizacja-map/zal-2-do-OPZ-ujednolicony-1.pdf>
 
 ## Errata
 
-None.
+**Erratum 1 (2026-12-13, plan `2026-12-13-hydraulik-0.2.0`, step C3a):** the share of a
+cell's limit between its nodes is part of `available_water_limit`, not of the coupling
+scheme (the [inventory](#inventory) and its „Coupling scheme” change): the limit h A /
+(Δt_c + dtmax) is the cell's, so the function that applies it takes the discharges of all
+the nodes of the cell and returns them limited with the share. The spec of the scheme,
+`coupling_interval`, is the volume kernel of one node in one interval. The inventory's
+`orifice_discharge_m3s` and `Inlet.perimeter_m` are parts of `exchange_discharge_m3s`
+since C3a, and `Inlet` is in `coupling/coupler.py`.

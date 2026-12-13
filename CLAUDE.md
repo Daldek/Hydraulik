@@ -37,8 +37,10 @@ imports `hydromt_sfincs` or `dfm_tools`.
 - Every error is a registry code (`schemas/nogat/error_registry.json`);
   precision goes to `details.reason` (ERR-1). Never invent a code.
 - Never edit generated files: `src/hydraulik/_errors.py`
-  (`uv run scripts/generate_errors.py`), `AGENTS.md` and `llms.txt`
-  (`hydraulik commands guide`); a contract test compares each with its source.
+  (`uv run scripts/generate_errors.py`), `src/hydraulik/_formula_constants.py`,
+  `docs/FORMULAS.md` and `formulas/*.toml` (`uv run scripts/generate_formulas.py`),
+  `AGENTS.md` and `llms.txt` (`hydraulik commands guide`); a contract test compares
+  each with its source.
 - Unit tests never touch the network or an engine: use `tests/fixtures/` and the
   fake engines of `tests/`. A test that needs an engine or the network carries
   `@pytest.mark.live` (DEV-10.1) and skips itself when the engine is missing.
@@ -53,6 +55,7 @@ scripts/gate.sh                    # before every commit (DEV-7.6)
 uv run pytest                      # tests without live (default)
 uv run pytest -m live              # tests that use the real engines
 uv run scripts/generate_errors.py  # regenerate src/hydraulik/_errors.py
+uv run scripts/generate_formulas.py   # docs/FORMULAS.md, formulas/*.toml, _formula_constants.py
 uv run hydraulik commands guide --format agents > AGENTS.md   # and llms.txt
 ```
 
@@ -66,6 +69,8 @@ for the coupling; default: beside the executable), `HYDRAULIK_DFLOWFM_EXE`,
 ```
 src/hydraulik/
   __init__.py, exceptions.py, _errors.py   public API, errors (generated registry)
+  _formulas.py, nogat_formulas.py          formula registry; Nogat's module (CMP-8.1 copy)
+  _formula_versions.py                     formula_versions of an operation (leaf, no NumPy)
   settings.py                              nogat.toml, HYDRAULIK_*, config show
   output.py                                plain-mode writer (preflight, staging, files[])
   documents.py                             typed result documents (to_dict, to_json)
@@ -80,8 +85,10 @@ src/hydraulik/
   engines/{sfincs,swmm,dflowfm}            write, run and read each engine
   _data/sfincs/, _data/dflowfm/            the recipes that build SFINCS and the D-Flow FM image
   coupling/                                exchange laws, coupler, balance, diagnostics
+  coupling/scheme.py                       the coupling scheme of one interval (spec)
   data/                                    Kartograf CLI, Obserwator PMAXTP, Hydrolog rain
   terrain/, model/                         DEM and land cover to model files
+  model/scs.py                             SCS retention and curve number (specs)
   schemas/                                 JSON Schemas of the result documents
 tests/{unit,integration,contract,fixtures}
 ```
@@ -124,9 +131,12 @@ libraries, all optional.
   (`cli/messages.py`); other messages stay English.
 - AGI-8.2: `commands guide --inject` rewrites the named file in place (temporary
   file and `os.replace` in its directory); it is not a DEV §19 write.
-- CMP §1 to §9 (`computes: true`): no formula specs, `docs/FORMULAS.md`, copy of
-  `nogat_formulas.py` and `card-1`, `formula_versions` or reference corpus (CMP-2.9);
-  every command declares `computation_version` 1 by hand (`docs/PROGRESS.md`).
+- CMP §1 to §9 (`computes: true`), until steps C3b and C4 of
+  `docs/plans/2026-12-13-hydraulik-0.2.0.md`: no Tier B tables (`TierBSpec`), no specs
+  with status `unreferenced` (class tables, per-cell values, thresholds), no `Delegated`
+  entries and no mutation testing (CMP-1.2, CMP-2.2, CMP-5.1, CMP-6.9, CMP-8.3);
+  CMP-2.4 and CMP-2.5 for the class tables, the thresholds and the 1 cm branch of the
+  exchange law until C4; no reference corpus (CMP-2.9) until step C2 merges.
 - DEV-20.9, DEV-20.10: `model build` drops the lines G and SG of its GUGiK and
   SoilGrids inputs (`docs/PROGRESS.md`, Next 10).
 - DEV-19.21: the engine files keep the engines' names (`sfincs.inp` and the files it
