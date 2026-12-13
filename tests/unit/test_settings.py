@@ -210,10 +210,13 @@ def test_data_dir_reads_its_variables_then_its_tables_then_the_default(
         settings = load_settings(environ=environ, config_file=path)
         return settings.value("data_dir"), settings.source("data_dir")
 
-    assert resolved(env, both) == ("/a", "env:HYDRAULIK_DATA_DIR")
-    assert resolved({"NOGAT_DATA_DIR": "/b"}, both) == ("/b", "env:NOGAT_DATA_DIR")
-    assert resolved({}, both) == ("/own", "file:[hydraulik]")
-    assert resolved({}, shared) == ("/shared", "file:[nogat]")
+    assert resolved(env, both) == (str(Path("/a")), "env:HYDRAULIK_DATA_DIR")
+    assert resolved({"NOGAT_DATA_DIR": "/b"}, both) == (
+        str(Path("/b")),
+        "env:NOGAT_DATA_DIR",
+    )
+    assert resolved({}, both) == (str(Path("/own")), "file:[hydraulik]")
+    assert resolved({}, shared) == (str(Path("/shared")), "file:[nogat]")
     assert resolved({}, tmp_path / "absent.toml") == (
         str(platformdirs.user_data_path("nogat")),
         "default",
@@ -231,9 +234,12 @@ def test_root_reads_its_variable_then_its_table_then_data_dir_models(
         settings = load_settings(environ=environ, config_file=path)
         return settings.value("root"), settings.source("root")
 
-    assert resolved({"HYDRAULIK_ROOT": "/env"}, path) == ("/env", "env:HYDRAULIK_ROOT")
+    assert resolved({"HYDRAULIK_ROOT": "/env"}, path) == (
+        str(Path("/env")),
+        "env:HYDRAULIK_ROOT",
+    )
     assert resolved({"NOGAT_ROOT": "/ignored"}, path) == (
-        "/file/models",
+        str(Path("/file/models")),
         "file:[hydraulik]",
     )
     assert resolved({"NOGAT_DATA_DIR": "/data"}, shared) == (
