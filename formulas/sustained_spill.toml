@@ -38,7 +38,7 @@ name = "spells"
 text = "a spill of 12 s is sustained, a false spill of 2 s is not, a long trickle below V_0 is not, a spill at the floor is none"
 
 [[sources]]
-citation = "Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes)"
+citation = "Hydraulik's feasibility test of the coupling of SFINCS and SWMM (unpublished notes)"
 access = "author-provided"
 locator = "README 7.1: false spills are 0.01 to 0.10 m3 in 1 to 2 s, the real one of the test 532 m3 in 17 min; the volume threshold is still to be fixed"
 
@@ -124,9 +124,9 @@ unit = "m3/s"
 symbol = "q_0"
 
 [constants.source]
-citation = "Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes)"
+citation = "Hydraulik's feasibility test of the coupling of SFINCS and SWMM (unpublished notes)"
 access = "author-provided"
-locator = "README 7.1: the diagnostics of a coupled run and their thresholds, provisional until the author sets it (ADR-0021, C4)"
+locator = "README 7.1: the diagnostics of a coupled run and their thresholds, provisional until it is set (ADR-0021, C4)"
 
 [[constants]]
 name = "min_spell"
@@ -135,9 +135,9 @@ unit = "s"
 symbol = "T"
 
 [constants.source]
-citation = "Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes)"
+citation = "Hydraulik's feasibility test of the coupling of SFINCS and SWMM (unpublished notes)"
 access = "author-provided"
-locator = "README 7.1: the hold time of the head, a spike lasts 5 to 10 s; provisional until the author sets it (ADR-0021, C4)"
+locator = "README 7.1: the hold time of the head, a spike lasts 5 to 10 s; provisional until it is set (ADR-0021, C4)"
 
 [[constants]]
 name = "min_volume"
@@ -146,7 +146,7 @@ unit = "m3"
 symbol = "V_0"
 
 [constants.source]
-citation = "Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes)"
+citation = "Hydraulik's feasibility test of the coupling of SFINCS and SWMM (unpublished notes)"
 access = "author-provided"
 locator = "README 7.1: false spills of 0.01 to 0.10 m3; the volume threshold is provisional, still to be fixed"
 

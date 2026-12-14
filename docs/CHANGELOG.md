@@ -128,9 +128,11 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The working documents (progress note, plans) are kept outside the repository and the
+  documentation is neutral (Nogat ECO-116, DOC-1.9).
 - `develop` carries the development version `0.2.0.dev0` (Nogat REL-1.1).
 - The class tables, the values of the cells and the thresholds are Tier A specs with
-  the status `unreferenced` until the author sets their values
+  the status `unreferenced` until their values are set
   ([ADR-0021](decisions/0021-formulas-and-reference-corpus.md), Nogat CMP-5.1): the
   result of `model build` with `--landcover`, of `model run`, `results read` and
   `model couple` (the flags of the balance, the diagnostics of the nodes) and of `swmm
@@ -164,7 +166,7 @@ follows [Semantic Versioning](https://semver.org/).
   registry's wider meanings, with the same codes (ERR-3, AGI-4.1).
 - CI runs the gate on Windows as reported, not blocking (DEV-7.7, ECO-097).
 - **Breaking:** Hydraulik runs only a SFINCS that you compiled from the GPL source
-  ([ADR-0019](decisions/0019-sfincs-only-own-build.md), the author's decision of 2026-12-13): `sfincs.exe` (`HYDRAULIK_SFINCS_EXE`)
+  ([ADR-0019](decisions/0019-sfincs-only-own-build.md), decided 2026-12-13): `sfincs.exe` (`HYDRAULIK_SFINCS_EXE`)
   or `sfincs` on `PATH`, never a ready-made image or binary of Deltares or anyone else.
   A missing SFINCS has one hint, the recipe; the download address and `docker pull` are
   gone. `model run` starts the executable itself and the `engine.kind` of
@@ -261,7 +263,6 @@ to [ADR-0018](decisions/0018-dflowfm-models-after-the-lagoon-trials.md)). A tool
 
 - The uv project, the Nogat quality gate, CI and Dependabot workflows, and the
   repository files of standard 2.1.
-- The extraction note and the plan of the SFINCS and SWMM integration.
 - The shared Nogat error registry: vendored copies in `schemas/nogat/`, the
   generated `hydraulik._errors`, `HydraulikError` with its subclasses and the
   `hydraulik-error/1` document (ERR-3, ERR-4, DEV-11.1).
@@ -384,7 +385,7 @@ to [ADR-0018](decisions/0018-dflowfm-models-after-the-lagoon-trials.md)). A tool
   their width, buildings as a mask) and averages `n` and the curve number into every
   cell. `terrain.grid` gains `resample_codes` (nearest cell, for the soil groups) and
   `write_grid_raster`, which `export_geotiff` uses now. The values are literature values
-  that the author has not reviewed.
+  that have not been reviewed.
 - `model build` makes Manning `n` and the SCS curve number from the BDOT10k land cover
   ([ADR-0008](decisions/0008-land-cover-options-of-model-build.md)): `--landcover FILE` paints the classes into `sfincs.man`, `--hsg FILE` (the
   raster of hydrologic soil groups, the nearest cell) and `--default-hsg A|B|C|D` (the
@@ -433,8 +434,8 @@ to [ADR-0018](decisions/0018-dflowfm-models-after-the-lagoon-trials.md)). A tool
   own lines on.
   A later write of `ATTRIBUTION.txt` merges into the file already there (Nogat DEV-20.5),
   each line once and in the order of the standard, without `--force`.
-- The contract `hydraulik-boundary/1` (Nogat plan `2026-12-09-koga`, step H0;
-  [ADR-0013](decisions/0013-hydraulik-boundary-contract.md), [`docs/BOUNDARY.md`](BOUNDARY.md)): the boundaries of a model as a CF NetCDF file, places
+- The contract `hydraulik-boundary/1`
+  ([ADR-0013](decisions/0013-hydraulik-boundary-contract.md), [`docs/BOUNDARY.md`](BOUNDARY.md)): the boundaries of a model as a CF NetCDF file, places
   (points, or the points of a line) with their CRS, the closed vocabulary
   `water_level`, `discharge`, `u`, `v`, `salinity`, `temperature`, UTC, the datum and
   its epoch on every water level, the providers' lines and the provenance. The kinds

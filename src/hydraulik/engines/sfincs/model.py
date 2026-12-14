@@ -13,8 +13,8 @@ The writer produces the files of SFINCS v2.4.1 in binary input mode, the default
   cell in that same order;
 * ``sfincs.precip``: ``time [s]`` and ``intensity [mm/h]`` in text. SFINCS extrapolates
   the last segment linearly, so a series that ends falling goes negative and removes
-  water without a warning (extraction note 4): every series ends with a flat segment
-  that reaches ``tstop``;
+  water without a warning (checked on SFINCS v2.4.1): every series ends with a flat
+  segment that reaches ``tstop``;
 * ``sfincs.obs``: ``x y "name"`` of the observation points (SFINCS keeps a name only
   when it is quoted and calls the others ``station_001``, ``station_002``, ...);
 * ``sfincs.bnd``, ``.bzs``, ``.bca``, ``.src`` and ``.dis``: the boundaries
@@ -81,7 +81,7 @@ _BOUNDARY_KEYS: Final = {
 _EXTRACTION = Source(
     citation="Hydraulik, the extraction of SFINCS and SWMM (plan 2026-10-24), "
     "checked on SFINCS v2.4.1",
-    locator="docs/plans/2026-10-24-sfincs-swmm-extraction.md, section 4, precipfile: "
+    locator="section 4, precipfile: "
     "time [s] and intensity [mm/h], linearly interpolated, the last segment extended "
     "linearly past the last record",
 )
@@ -211,7 +211,7 @@ def precip_breakpoints(
 
     Each step is written at its start and :data:`STEP_HOLD_S` before its end; the rain
     stops with a zero at the end of the last step and a zero at ``tstop_s``, so the
-    series ends flat (extraction note 4).
+    series ends flat.
 
     Parameters
     ----------

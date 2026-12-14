@@ -3,7 +3,7 @@
 :data:`LAW` (``exchange_law``) declares the discharge between a cell and a node: the
 free weir of Rubinato et al. (2017) over the rim, reduced by Villemonte's factor once
 the head rises above it and capped by the orifice law, and the spill of a node by the
-orifice law (extraction note 3, the feasibility test, README 3.6);
+orifice law (the feasibility test, README 3.6);
 :func:`exchange_discharge_m3s` computes it. :data:`RELAXATION`
 (``exchange_relaxation``) declares the under-relaxation of the exchange (:func:`relax`)
 and :data:`AVAILABLE_WATER` (``available_water_limit``) the limit of the water a cell
@@ -105,8 +105,8 @@ _NIST = Source(
     "nist-guide-si-appendix-b-conversion-factors/nist-guide-si-appendix-b9",
 )
 _FEASIBILITY = (
-    "Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's "
-    "notes, extraction note 3 and README)"
+    "Hydraulik's feasibility test of the coupling of SFINCS and SWMM (unpublished "
+    "notes, README)"
 )
 _ADR_0005 = Source(
     citation="Hydraulik ADR-0005: couple SFINCS and SWMM by exchanging volumes "
@@ -548,8 +548,8 @@ LAW: Final = FormulaSpec(
             source=Source(
                 citation=_FEASIBILITY,
                 locator="README 3.6: the orifice law is linear below 1 cm so that its "
-                "slope stays bounded at a level difference of 0; the author's value, "
-                "no open source (CMP-2.4 deviation until the author's values)",
+                "slope stays bounded at a level difference of 0; the project's own "
+                "value, no open source (CMP-2.4 deviation until the values are set)",
                 access="author-provided",
             ),
         ),
@@ -1220,7 +1220,7 @@ AVAILABLE_WATER: Final = FormulaSpec(
     assumptions=(
         (
             "SFINCS clips the level at the bed and creates the water it could not "
-            "remove (extraction note 7), so the coupler never asks a cell for more "
+            "remove, so the coupler never asks a cell for more "
             "than it holds over W; Hydraulik's construction"
         ),
     ),

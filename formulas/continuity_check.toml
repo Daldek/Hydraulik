@@ -7,7 +7,7 @@ formula_version = 1
 status = "unreferenced"
 equation = "continuity_error where |e| > e_max"
 latex = "|e| > e_{max}"
-validation = "none: SWMM reports the error of its own routing; the threshold is the author's"
+validation = "none: SWMM reports the error of its own routing; the threshold is the project's own"
 conventions = ["the error of the flow routing, the last continuity error of SWMM's report", "the error must exceed e_max, either sign, not equal it"]
 assumptions = []
 notices = ["unreferenced_formula"]
@@ -45,9 +45,9 @@ locator = "Consequences: a continuity error above 5 % is a notice"
 url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0005-coupler.md"
 
 [[sources]]
-citation = "Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes)"
+citation = "Hydraulik's feasibility test of the coupling of SFINCS and SWMM (unpublished notes)"
 access = "author-provided"
-locator = "README 7.1: the checks of a run and their thresholds, provisional until the author sets it (ADR-0021, C4)"
+locator = "README 7.1: the checks of a run and their thresholds, provisional until it is set (ADR-0021, C4)"
 
 [[variables]]
 name = "continuity_error_percent"
@@ -83,7 +83,7 @@ symbol = "e_{max}"
 [constants.source]
 citation = "Hydraulik ADR-0005: couple SFINCS and SWMM by exchanging volumes through the BMI, in a process of its own (2026-10-25)"
 access = "open"
-locator = "Consequences: above 5 %; provisional until the author sets it (ADR-0021, C4)"
+locator = "Consequences: above 5 %; provisional until it is set (ADR-0021, C4)"
 url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0005-coupler.md"
 
 [[outputs]]

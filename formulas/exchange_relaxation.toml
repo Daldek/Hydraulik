@@ -54,7 +54,7 @@ locator = "Decision, the loop"
 url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0005-coupler.md"
 
 [[sources]]
-citation = "Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes, extraction note 3 and README)"
+citation = "Hydraulik's feasibility test of the coupling of SFINCS and SWMM (unpublished notes, README)"
 access = "author-provided"
 locator = "README 2.5 and 3.9: the relaxation of the coordinator, 0.1"
 

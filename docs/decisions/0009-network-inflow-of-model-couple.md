@@ -1,6 +1,6 @@
 # ADR-0009: A hydrograph enters one node of the coupled network, and the balance has a term for it
 
-- Status: accepted (delegated approval of the plan, 2026-10-24; the coupling stays an
+- Status: accepted (2026-10-24; the coupling stays an
   optional feature, never a requirement of `model build` or `model run`)
 - Date: 2026-10-25
 - Requirements: [ADR-0002](0002-swmm-network-input.md), [ADR-0005](0005-coupler.md), AGI-1.2 (the option names of `swmm run`)
@@ -13,7 +13,7 @@ hand-off to Hydraulik and a reader in Hydraulik a `request` issue. `swmm run` re
 table already (`--inflow`, `--inflow-node`) and a fixture made by the real command now
 proves it (`tests/fixtures/hydrolog`). `model couple` could not take it: the water that
 comes from a catchment outside the grid and enters the sewer had no place in the coupled
-run. The plan (steps 12 and 13) did not call for it; the coordinator asked for it.
+run.
 
 ## Options considered
 
@@ -21,7 +21,7 @@ run. The plan (steps 12 and 13) did not call for it; the coordinator asked for i
 |---|---|
 | A. `--inflow` and `--inflow-node` for `model couple`, as in `swmm run`; the loop takes a mapping from node to a series and adds its discharge to the exchange of that node | Chosen |
 | B. Put the hydrograph into the generated SWMM input (`[INFLOWS]` with a time series) | Rejected: the input is dated and a user's own input has its own clock; the loop sets the lateral inflow of every node each interval anyway and has to know the volume it gave |
-| C. A discharge point of SFINCS (`srcfile`, `disfile`): the water enters the surface | Not built: another flow path (a river entering the 2D domain) with another term in the balance (`inflow_m3` exists and is 0 today); a question for the author |
+| C. A discharge point of SFINCS (`srcfile`, `disfile`): the water enters the surface | Not built: another flow path (a river entering the 2D domain) with another term in the balance (`inflow_m3` exists and is 0 today); an open question |
 | D. Several inflows by repeating the option | Not built: the library takes a mapping (`couple(..., inflows)`), the command takes one as `swmm run` does; repeating the option can be added without changing anything else |
 
 ## Decision

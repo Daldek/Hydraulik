@@ -91,7 +91,7 @@ symbol = "w_0"
 [constants.source]
 citation = "Hydraulik ADR-0007: paint BDOT10k classes on a fine grid and average them into each cell (2026-10-25)"
 access = "open"
-locator = "Decision: 5 m where the width is missing; the author's own choice, provisional until he sets it (ADR-0021, C4)"
+locator = "Decision: 5 m where the width is missing; the project's own choice, provisional until it is set (ADR-0021, C4)"
 url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0007-land-cover-classes.md"
 
 [[outputs]]

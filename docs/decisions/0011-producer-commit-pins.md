@@ -1,6 +1,6 @@
 # ADR-0011: The `rainfall` extra pins the producers' development heads by commit and declares their development range
 
-- Status: accepted (delegated approval of the plan, 2026-10-24)
+- Status: accepted (2026-10-24)
 - Date: 2026-10-25
 - Requirements: REL-5.3, REL-5.6, DEV-10.6, ECO-051, ECO-053, [ADR-0010](0010-producer-testing-modules.md)
 
@@ -36,7 +36,7 @@ commits are not pushed.
 ## Consequences
 
 - `uv lock` and `uv sync --locked` resolve the two commits only on a machine whose uv git cache
-  holds them ([PROGRESS](../PROGRESS.md), "Resolving the pins"); CI and the Docker build fail until the producers
+  holds them; CI and the Docker build fail until the producers
   push the commits.
 - The gate shows no skipped contract module.
 
@@ -62,14 +62,14 @@ nothing in Hydraulik changes.
 extra requires `obserwator>=3.0.0.dev0,<4` and `[tool.uv.sources]` pins
 `obserwator = { git = "https://github.com/Daldek/IMGWTools", rev =
 "651d4d73dc6e6a2a2a75ec8476a35ee050ed787d" }` (branch `feature/obserwator`, 3.0.0; the repository
-URL stays until the author renames it). Hydraulik calls `obserwator.fetch_pmaxtp` and catches
+URL stays until the repository is renamed). Hydraulik calls `obserwator.fetch_pmaxtp` and catches
 `ObserwatorError` and its subclasses; the PMAXTP document is the `obserwator-result/1` envelope
 that `obserwator pmaxtp fetch` prints, and the store marker it refuses to write into is
 `obserwator-store.json`. The release pull request narrows the range to `>=3.0.0,<4` as above.
 
-**Erratum 4 (2026-12-10, Nogat plan `2026-12-09-koga`, step H0):** both producers are
+**Erratum 4 (2026-12-10):** both producers are
 released, Hydrolog as `0.y` (the 1.0.0 that this ADR expected became 0.8.0 by the
-author's decision of 2026-11-14), so the extra pins their release tags (REL-5.1) with the
+decision of 2026-11-14), so the extra pins their release tags (REL-5.1) with the
 compatible ranges of REL-5.2: `hydrolog>=0.14.0,<0.15` at `tag = "v0.14.0"` and
 `obserwator>=3.9.4,<4` at `tag = "v3.9.4"`. Hydrolog 0.12.0 removed the names Hydraulik
 called (Nogat ECO-101):

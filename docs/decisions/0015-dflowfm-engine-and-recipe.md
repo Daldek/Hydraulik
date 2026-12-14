@@ -1,19 +1,16 @@
 # ADR-0015: D-Flow FM is found as SFINCS is, built by a recipe Hydraulik ships and the user runs, pinned to DIMRset_2027.01
 
-- Status: accepted (Nogat plan `2026-12-09-koga`, step H0 and Decision 2, approved by the
-  author on 2026-12-10); the comparison with SFINCS amended by [ADR-0019](0019-sfincs-only-own-build.md) on 2026-12-13:
+- Status: accepted (2026-12-10); the comparison with SFINCS amended by [ADR-0019](0019-sfincs-only-own-build.md) on 2026-12-13:
   SFINCS has no image any more, the D-Flow FM image that the user compiles with the
   recipe stays
 - Date: 2026-12-10
-- Requirements: [ADR-0003](0003-engines-are-found-not-bundled.md), ECO-041, DEV-13.5; Nogat plan `2026-12-09-koga` Decisions 2,
-  3 and 12
+- Requirements: [ADR-0003](0003-engines-are-found-not-bundled.md), ECO-041, DEV-13.5
 
 ## Context
 
 Koga runs on D-Flow FM, Deltares' unstructured hydrodynamic engine (part of Delft3D FM;
 AGPL-3.0-only, `net_main.F90` says version 3 without „or later”; DIMR and most other
-engines are GPL-3.0-only, the utilities LGPL-2.1). Hydraulik holds the engines (plan
-Decision 12), so it must find D-Flow FM, say what is missing, and run it. Unlike SFINCS
+engines are GPL-3.0-only, the utilities LGPL-2.1). Hydraulik holds the engines, so it must find D-Flow FM, say what is missing, and run it. Unlike SFINCS
 there is no free image to use: Deltares' run image (`containers.deltares.nl`), its build
 images and its Conan binaries all answer 401 to an anonymous user (checked 2026-12-10).
 The latest public release is the tag `DIMRset_2027.01` of `github.com/Deltares/Delft3D`
@@ -27,7 +24,7 @@ assets). The kernel version that `dflowfm --version` prints, 1.2.184, is the sam
 | Option | Verdict |
 |---|---|
 | A. Find D-Flow FM as SFINCS is (a setting, `PATH`, an image the user already has), and ship a build recipe (a Dockerfile and a script, Hydraulik's own MIT code, no binaries) that the user runs; compare what is found with the pinned release | Chosen |
-| B. Ask Deltares for an image or binaries | Rejected by the author (plan Decision 2) |
+| B. Ask Deltares for an image or binaries | Rejected |
 | C. Build the engine from Hydraulik (on install or on first use) | Rejected: [ADR-0003](0003-engines-are-found-not-bundled.md); 25-35 GB and hours of a build the user did not start |
 | D. Ship a built image or binaries | Rejected: AGPL and GPL engines with Intel runtimes and Triangle's terms; Hydraulik never bundles an engine (ECO-041) |
 

@@ -215,11 +215,6 @@ def render_llms() -> str:
         ),
         ("CHANGELOG", "docs/CHANGELOG.md", "what changed between versions"),
         ("Decisions", "docs/DECISIONS.md", "why the tool is built the way it is"),
-        (
-            "Extraction note",
-            "docs/plans/2026-10-24-sfincs-swmm-extraction.md",
-            "what earlier SFINCS and SWMM work found",
-        ),
     )
     links = "\n".join(
         f"- [{title}]({RAW}/{path}): {note}" for title, path, note in entries

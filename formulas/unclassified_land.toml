@@ -7,7 +7,7 @@ formula_version = 1
 status = "unreferenced"
 equation = "landcover_unclassified where p >= p_u, else none"
 latex = "p \\ge p_u"
-validation = "none: a threshold of the author's for a warning"
+validation = "none: a threshold of the project's own for a warning"
 conventions = ["the unclassified land gets the values of grass (land_class_values)"]
 assumptions = []
 notices = ["unreferenced_formula"]
@@ -79,7 +79,7 @@ symbol = "p_u"
 [constants.source]
 citation = "Hydraulik, docs/LAND_COVER.md: land cover to Manning n and curve number"
 access = "open"
-locator = "Method, 1: 1 % of the domain or more; the author's own choice, provisional until he sets it (ADR-0021, C4)"
+locator = "Method, 1: 1 % of the domain or more; the project's own choice, provisional until it is set (ADR-0021, C4)"
 url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/LAND_COVER.md"
 
 [[outputs]]

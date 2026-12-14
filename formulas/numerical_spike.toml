@@ -7,7 +7,7 @@ formula_version = 1
 status = "unreferenced"
 equation = "H_T = max_t min_{t - T <= s <= t} H(s); numerical_spike where max H - H_T > dH"
 latex = "H_T = \\max_t \\min_{t - T \\le s \\le t} H(s), \\quad \\max H - H_T > \\Delta H"
-validation = "none: README 7.1 of the feasibility test chose the hold against one measured peak (2 to 4 % lower at 10 s); the tolerance is the author's"
+validation = "none: README 7.1 of the feasibility test chose the hold against one measured peak (2 to 4 % lower at 10 s); the tolerance is the project's own"
 conventions = ["the hold window is closed: [t - T, t]", "a record shorter than T holds its minimum, the value held for all of it", "the excess of the raw maximum over the held one must exceed dH, not equal it"]
 assumptions = []
 notices = ["unreferenced_formula"]
@@ -40,9 +40,9 @@ name = "spikes_and_plateaus"
 text = "a one-second spike does not raise the held head and is flagged; a plateau as long as T is held; a record shorter than T holds its minimum"
 
 [[sources]]
-citation = "Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes)"
+citation = "Hydraulik's feasibility test of the coupling of SFINCS and SWMM (unpublished notes)"
 access = "author-provided"
-locator = "README 7.1: the diagnostics of a coupled run and their thresholds, provisional until the author sets it (ADR-0021, C4)"
+locator = "README 7.1: the diagnostics of a coupled run and their thresholds, provisional until it is set (ADR-0021, C4)"
 
 [[sources]]
 citation = "Hydraulik ADR-0005: couple SFINCS and SWMM by exchanging volumes through the BMI, in a process of its own (2026-10-25)"
@@ -132,9 +132,9 @@ unit = "s"
 symbol = "T"
 
 [constants.source]
-citation = "Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes)"
+citation = "Hydraulik's feasibility test of the coupling of SFINCS and SWMM (unpublished notes)"
 access = "author-provided"
-locator = "README 7.1: 5 s is too short (a spike lasts 5 to 10 s), 30 s cuts real short peaks by about 20 %, 10 s by 2 to 4 %; provisional until the author sets it (ADR-0021, C4)"
+locator = "README 7.1: 5 s is too short (a spike lasts 5 to 10 s), 30 s cuts real short peaks by about 20 %, 10 s by 2 to 4 %; provisional until it is set (ADR-0021, C4)"
 
 [[constants]]
 name = "spike_tolerance"
@@ -143,9 +143,9 @@ unit = "m"
 symbol = "\\Delta H"
 
 [constants.source]
-citation = "Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes)"
+citation = "Hydraulik's feasibility test of the coupling of SFINCS and SWMM (unpublished notes)"
 access = "author-provided"
-locator = "README 7.1: the diagnostics of a coupled run and their thresholds, provisional until the author sets it (ADR-0021, C4)"
+locator = "README 7.1: the diagnostics of a coupled run and their thresholds, provisional until it is set (ADR-0021, C4)"
 
 [[outputs]]
 name = "held_max_head_m"

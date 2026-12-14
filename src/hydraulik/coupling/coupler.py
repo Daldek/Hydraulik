@@ -1,6 +1,6 @@
 """The coupling loop: a SFINCS surface and a SWMM network exchange volumes (ADR-0005).
 
-The loop is the explicit scheme of the feasibility test (extraction note 3), one
+The loop is the explicit scheme of the feasibility test, one
 exchange interval ``dt_c`` at a time, declared by the spec ``coupling_interval``
 (:mod:`hydraulik.coupling.scheme`):
 

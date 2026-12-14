@@ -423,8 +423,7 @@ TIER_B: Final = (
         "so the setting sfincs.qext_unit says which; a negative value takes water out",
         source=Source(
             citation="Hydraulik ADR-0005: the coupler",
-            locator="docs/decisions/0005-coupler.md, qext has two units; "
-            "docs/plans/2026-10-24-sfincs-swmm-extraction.md, section 4",
+            locator="docs/decisions/0005-coupler.md, qext has two units",
         ),
     ),
 )

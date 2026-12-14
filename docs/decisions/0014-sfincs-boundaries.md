@@ -1,9 +1,8 @@
 # ADR-0014: SFINCS takes its water level and discharges from `hydraulik-boundary/1`, written by Hydraulik
 
-- Status: accepted (Nogat plan `2026-12-09-koga`, step H0, approved by the author on 2026-12-10)
+- Status: accepted (2026-12-10)
 - Date: 2026-12-10
-- Requirements: [ADR-0003](0003-engines-are-found-not-bundled.md), [ADR-0004](0004-own-regular-grid-writer.md), [ADR-0012](0012-provider-attribution.md), [ADR-0013](0013-hydraulik-boundary-contract.md); Nogat plan `2026-12-09-koga`
-  Decisions 4 and 5
+- Requirements: [ADR-0003](0003-engines-are-found-not-bundled.md), [ADR-0004](0004-own-regular-grid-writer.md), [ADR-0012](0012-provider-attribution.md), [ADR-0013](0013-hydraulik-boundary-contract.md)
 
 ## Context
 
@@ -76,7 +75,7 @@ Option A, in `hydraulik.engines.sfincs.boundary` and `model build --boundary` (r
 ## Consequences
 
 - A SFINCS model and a D-Flow FM model can be written from the same boundary file; their
-  files are not interchangeable, their inputs are (plan Decision 5).
+  files are not interchangeable, their inputs are.
 - `ModelInputs` takes a `tref`; the constant `TREF` is gone.
 - `hydraulik-model/1` gains `boundary` and `elevation.datum`, and its `rain` may be null;
   `hydraulik-results/1` and `hydraulik-couple/1` gain `balance.forcing`. The versions

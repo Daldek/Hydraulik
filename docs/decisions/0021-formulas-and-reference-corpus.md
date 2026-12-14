@@ -1,8 +1,7 @@
-# ADR-0021: Formulas and their reference corpus: the corpus first, specs for the settled formulas, the class tables and thresholds unreferenced until the author's values
+# ADR-0021: Formulas and their reference corpus: the corpus first, specs for the settled formulas, the class tables and thresholds unreferenced until their values are set
 
-- Status: accepted (the plan [2026-12-13-hydraulik-0.2.0](../plans/2026-12-13-hydraulik-0.2.0.md),
-  approved by the author on 2026-12-13: option A2 with Szkarpawa's corpus helper, the
-  answers to Q5 and Q6). Step C1 wrote it; step C2 amends [Corpus mechanics](#corpus-mechanics-c2)
+- Status: accepted (2026-12-13: option A2 with Szkarpawa's corpus helper; Q5 and Q6
+  below). Step C1 wrote it; step C2 amends [Corpus mechanics](#corpus-mechanics-c2)
   and step C3 amends [Specs](#specs-c3) (C3a on 2026-12-13; C3b follows).
 - Date: 2026-12-13
 - Requirements: CMP-1.1, CMP-1.2, CMP-2.1 to CMP-2.9, CMP-3.6, CMP-4.3, CMP-5.1, CMP-6.6,
@@ -18,11 +17,10 @@ Hydraulik had none of it: every command declared `computation_version` 1 by hand
 there was no `FormulaSpec`, no `docs/FORMULAS.md`, no copy of `nogat_formulas.py` or
 `card-1`, no `formula_versions` and no reference corpus (`CLAUDE.md`, Deviations).
 
-The plan chose option A2, which the author approved on 2026-12-13 („Wszystko wg
-rekomendacji”): the corpus first (step C2); then specs, generated tests and
+Option A2 was chosen on 2026-12-13: the corpus first (step C2); then specs, generated tests and
 `formula_versions` for the own formulas whose sources are settled (C3); the land-class
 tables and the provisional thresholds get specs with status `unreferenced` and the notice
-`unreferenced_formula` until the author sets their values (C4). The corpus runs
+`unreferenced_formula` until their values are set (C4). The corpus runs
 Szkarpawa's `szkarpawa.testing.corpus` through an adapter of Hydraulik's catalog, and
 Szkarpawa is a development dependency pinned by tag (Q6). The engine-bound runs of
 `model couple` and one `model run` form a live corpus, run by hand before each release
@@ -43,8 +41,8 @@ against open sources (CMP-2.4). C1 changed no code.
 
 | Option | Verdict |
 |---|---|
-| A1. All of CMP for every Tier A formula before 0.2.0, the land-class tables included | Rejected: the class values wait for the author ([PROGRESS](../PROGRESS.md#open-questions)), and one of their sources was not available when the values were set (Kalyanapu et al. 2009, [ADR-0007](0007-land-cover-classes.md)) |
-| A2. The corpus first, then specs for the settled formulas; the class tables and the provisional thresholds `unreferenced` with their notice until the author's values | Chosen |
+| A1. All of CMP for every Tier A formula before 0.2.0, the land-class tables included | Rejected: the class values are not yet set, and one of their sources was not available when the values were set (Kalyanapu et al. 2009, [ADR-0007](0007-land-cover-classes.md)) |
+| A2. The corpus first, then specs for the settled formulas; the class tables and the provisional thresholds `unreferenced` with their notice until their values are set | Chosen |
 | A3. The corpus and the inventory only, and a Nogat issue for a phase-in | Rejected: standard 1.9 grants `research` no deferral, and CMP-9.3 binds every release |
 | A4. `computes: false` in the registry | Rejected: Hydraulik computes (the exchange law, the SCS retention, the balances) |
 | Corpus by Szkarpawa's `testing.corpus` through an adapter of the catalog | Chosen: one canonical form and one comparison in the ecosystem (ECO-107) |
@@ -55,7 +53,7 @@ against open sources (CMP-2.4). C1 changed no code.
 
 1. **A2, in the order of the plan.** C2 builds the reference corpus; C3 writes the specs,
    `docs/FORMULAS.md`, the cards and `formula_versions`; C4 sets the class values and the
-   thresholds after the author's answers.
+   thresholds once they are decided.
 2. **One class per computation.** Every function that returns a quantity is in the
    [inventory](#inventory) with its class; a private helper is covered by the formula that
    calls it (CMP-1.1). A function with parts in two classes is listed with each part, and
@@ -64,10 +62,10 @@ against open sources (CMP-2.4). C1 changed no code.
    could take for one.
 3. **Constants.** A constant of an own Tier A formula enters a spec with the open
    confirmation the [constants table](#constants-of-the-own-tier-a-formulas-cmp-24) gives.
-   A constant that no open source confirms is the author's value: it joins the list of C4,
+   A constant that no open source confirms is the project's own value: it joins the list of C4,
    and the CMP-2.4 deviation names it until then. A formula keeps its spec in C3 when only
    such a value lacks a source (the 1 cm branch of the exchange law); a formula whose
-   values are all the author's is a C4 item as a whole (the class tables, the per-cell
+   values are all the project's own is a C4 item as a whole (the class tables, the per-cell
    values, the thresholds).
 4. **`unreferenced` until C4.** The class tables, the per-cell values and the thresholds
    get specs with status `unreferenced`, and their results carry `unreferenced_formula`
@@ -78,7 +76,7 @@ against open sources (CMP-2.4). C1 changed no code.
 
 Paths are under `src/hydraulik/`. „C3” means a `FormulaSpec`, a `TierBSpec` table or a
 `Delegated` entry written in C3; „C4” means a spec with status `unreferenced` in C3 whose
-values wait for the author.
+values are not yet set.
 
 | Class | Computation | Functions | In 0.2.0 |
 |---|---|---|---|
@@ -156,8 +154,8 @@ Changes to the plan's table:
   reference module has `in`). The node area 1.167 m2 is SWMM's own SI default, not a
   conversion the code makes (the reference module's units table has no ft2 either).
 - **Maxima over frames.** Only D-Flow FM's reader takes them; SFINCS's `read_map` takes the
-  last `timemax` frame ([PROGRESS](../PROGRESS.md) Next 9.3). The spec states what the code
-  does until Next 9.3 is fixed, and that fix is then a corpus event.
+  last `timemax` frame. The spec states what the code does until that is fixed, and
+  that fix is then a corpus event.
 - **Tier B, added.** The cell rules of the grid, the D-Flow FM conventions (`DtUser`,
   `WaterLevIni`, `AngLat`, the refinement levels, the mesh checks), the conventions of the
   data read, `describe_boundary`, and `Inlet.scaled`; `window_statistics` (also used by
@@ -210,7 +208,7 @@ Listed only where a reader could take them for formulas:
   `exchange_interval_s` 1, `relaxation` 1 or 0.1, `rim_tolerance_m` 0.1 and
   `routing_step_s` 0.5 (its node area and coefficients are the law's, in the constants
   table); D-Flow FM's maximum time step of at most 30 s and `DtUser` of at most 300 s.
-  Several are open questions of [PROGRESS](../PROGRESS.md#open-questions); `--building-raise-m` (0)
+  Several are open questions; `--building-raise-m` (0)
   is a C4 item.
 
 ### Constants of the own Tier A formulas (CMP-2.4)
@@ -239,12 +237,12 @@ secondary sources, read on 2026-12-13.
 | Exchange law | Villemonte's n = 1.5 | `exchange_discharge_m3s` | Confirmed: the exponent of the free weir; Rossman (2017, p. 120) gives 3/2 for transverse rectangular weirs, Cassiopée 1.5 for a rectangular weir | [SWMM-REF2], [CASSIOPEE] |
 | Exchange law | g = 9.81 m/s2 | `GRAVITY_M_S2` | Confirmed as a rounding: the conventional standard gravity is 9.806 65 m/s2, exact; 9.81 is 0.034 % above it and raises every discharge by 0.017 %. Rubinato et al. print no value. C3 takes 9.806 65 with its source or keeps 9.81 as a stated rounding (CMP-2.1); the former changes the results of `model couple` | [CODATA], [NIST-811] |
 | Exchange law | A = 1.167 m2 | `DEFAULT_NODE_AREA_M2` (the default of `--node-area-m2`, SWMM's `MIN_SURFAREA`) | Confirmed: the SWMM 5.2 user's manual (p. 151, p. 334) gives the default 12.566 ft2 (1.167 m2), the area of a 4 ft manhole (Rossman 2017, p. 50: 12.56 sq ft). 4π ft2 is 1.16745 m2, so 1.167 is SWMM's own rounding (−0.039 %) | [SWMM-UM52], [SWMM-REF2], [NIST-811] |
-| Exchange law | 0.01 m, the linear branch | `ORIFICE_LINEAR_BELOW_M` | Not confirmed by an open source: Hydraulik's own regularisation from the feasibility test (README 3.6), which keeps the slope of the orifice law bounded at Δh = 0 (the trap of √ at a bound, CMP-6.6); at Δh = 5 mm it gives 71 % of the √ law. The author's value: C4 | – |
+| Exchange law | 0.01 m, the linear branch | `ORIFICE_LINEAR_BELOW_M` | Not confirmed by an open source: Hydraulik's own regularisation from the feasibility test (README 3.6), which keeps the slope of the orifice law bounded at Δh = 0 (the trap of √ at a bound, CMP-6.6); at Δh = 5 mm it gives 71 % of the √ law. The project's own value: C4 | – |
 | Relaxation | w and 1 − w | `relax` | No constant: w is the option `--relaxation`. Its defaults, 1 (`swmm_flooding`) and 0.1 (`coordinator`, README 3.9, [ADR-0005](0005-coupler.md)), are defaults of an option | – |
-| Limit to the water a cell holds | the window Δt_c + dtmax | `limit_to_available_water`, `couple` | No constant: Hydraulik's construction (SFINCS clips the level at the bed and creates water, extraction note 7), an assumption of the spec | – |
+| Limit to the water a cell holds | the window Δt_c + dtmax | `limit_to_available_water`, `couple` | No constant: Hydraulik's construction (SFINCS clips the level at the bed and creates water), an assumption of the spec | – |
 | Coupling scheme | 0.5: the inflow at the middle of an interval, the trapezoid of the outfall flow | `couple` | Exact rules of quadrature (midpoint, trapezoid); no source needed | – |
 | Coupling scheme | 1e-9 s, 1e-6 s | `couple` | Numerical tolerances (the end of the loop, SWMM's time against the interval), not constants of the formula | – |
-| Class tables | every Manning n and curve number of `classes.csv`, every row of `mapping.csv` | `_data/landcover/` | Not checked in C1: the author sets the values, and C4 transcribes each table twice from its source and compares (CMP-2.5); the curve numbers are compared with Hydrolog's TR-55 table (CMP-6.3) | – |
+| Class tables | every Manning n and curve number of `classes.csv`, every row of `mapping.csv` | `_data/landcover/` | Not checked in C1: the values are not yet set, and C4 transcribes each table twice from its source and compares (CMP-2.5); the curve numbers are compared with Hydrolog's TR-55 table (CMP-6.3) | – |
 | Per-cell values | the area-weighted CN | `build_landcover` | For a class of 98 among pervious classes it is the composite CN of TR-55 figure 2-3 (p. 2-10, connected impervious area); C4 | [TR-55] |
 | Per-cell values | the area-weighted Manning n; the share 0.5 under roofs; 5 m road width; a painting cell of about 1 m, at most ten to a side | `build_landcover`, `subdivision`, `BUILDING_SHARE`, `DEFAULT_ROAD_WIDTH_M` | Not confirmed by an open source: own choices ([ADR-0007](0007-land-cover-classes.md), [ADR-0008](0008-land-cover-options-of-model-build.md)); C4 | – |
 | Thresholds | 20 sign changes, 1e-6 m3/s, 10 s, 0.05 m, 1 m3, 1e-9 m3/s, 1 %, 1 s, 5 %, 1 % unclassified | the thresholds row of the inventory | Not confirmed by an open source: provisional (README 7.1 of the feasibility test, [ADR-0005](0005-coupler.md)); C4 | – |
@@ -300,7 +298,7 @@ What C2 built (2026-12-13):
   `HYDRAULIK_*` or `NOGAT_*` variable and an empty settings file, the fake programs of the
   tests as SFINCS and Kartograf (written `$FAKES`), the recorded PMAXTP answer, a fixed
   clock and version, in a copy of its inputs written `$CASE`.
-- Four additions beyond the plan, accepted by the coordinator, without which the corpus
+- Four additions beyond the plan, without which the corpus
   would be neither repeatable nor independent of the machine:
   - the texts of a plan (`hydraulik-plan/1`) meant for a person, its `steps` and each
     blocker's `message` and `hint`, are dropped and the blocker's `reason` stays: a hint
@@ -463,9 +461,8 @@ CMP-3.5); every envelope, and the tags of the GeoTIFFs Hydraulik writes (Q7), ca
   plan says („carry them”), not only the formulas the raster's values depend on: the
   check rasters of `model build` (`hydraulik_manning.tif`, `hydraulik_curve-number.tif`)
   list `scs_retention` whenever the build has infiltration, though neither depends on
-  it, and the rasters of `results export` have no tag, since no spec runs there. The
-  author is asked whether to narrow it
-  ([PROGRESS](../PROGRESS.md#open-questions)).
+  it, and the rasters of `results export` have no tag, since no spec runs there. Whether to
+  narrow it is open.
 - **The generated files (CMP-2.6).** `uv run scripts/generate_formulas.py` writes
   `docs/FORMULAS.md` (with the mutation score of each module from
   `tests/fixtures/formulas/mutation-scores.json`, once C3b writes it),
@@ -825,7 +822,7 @@ Open copies read on 2026-12-13.
 
 ## Errata
 
-**Erratum 1 (2026-12-13, plan `2026-12-13-hydraulik-0.2.0`, step C3a):** the share of a
+**Erratum 1 (2026-12-13, step C3a):** the share of a
 cell's limit between its nodes is part of `available_water_limit`, not of the coupling
 scheme (the [inventory](#inventory) and its „Coupling scheme” change): the limit h A /
 (Δt_c + dtmax) is the cell's, so the function that applies it takes the discharges of all

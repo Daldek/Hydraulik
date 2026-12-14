@@ -1,6 +1,6 @@
 # ADR-0010: Test against the testing modules of the producers where they build what Hydraulik reads
 
-- Status: accepted (delegated approval of the plan, 2026-10-24)
+- Status: accepted (2026-10-24)
 - Date: 2026-10-25
 - Requirements: DEV-10.6, [ADR-0006](0006-kartograf-adapter.md), [ADR-0009](0009-network-inflow-of-model-couple.md)
 

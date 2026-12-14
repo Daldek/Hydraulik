@@ -1,14 +1,11 @@
 # ADR-0016: D-Flow FM 2D models are written with HYDROLIB-core and MeshKernel from `hydraulik-boundary/1`, run with three checks and read per face
 
-- Status: accepted (Nogat plan `2026-12-09-koga`, step H0 and Decision 3, approved by the
-  author on 2026-12-10); the mesh is amended by [ADR-0017](0017-dflowfm-mesh-holes-and-zones.md) (holes, refinement zones, the
+- Status: accepted (2026-12-10); the mesh is amended by [ADR-0017](0017-dflowfm-mesh-holes-and-zones.md) (holes, refinement zones, the
   faces whose centre lies in the domain), the laterals, the discharge lines and the
-  attribution of the inputs by [ADR-0018](0018-dflowfm-models-after-the-lagoon-trials.md) on 2026-12-11; on 2026-12-12 (approved by the
-  author before v0.1.0) the wave-Courant refinement became optional: it runs only with
+  attribution of the inputs by [ADR-0018](0018-dflowfm-models-after-the-lagoon-trials.md) on 2026-12-11; on 2026-12-12 (before v0.1.0) the wave-Courant refinement became optional: it runs only with
   `courant_time_s`, whose default is `None`
 - Date: 2026-12-10
-- Requirements: [ADR-0003](0003-engines-are-found-not-bundled.md), [ADR-0012](0012-provider-attribution.md), [ADR-0013](0013-hydraulik-boundary-contract.md), [ADR-0015](0015-dflowfm-engine-and-recipe.md), ECO-041, DEV-19.1; Nogat plan
-  `2026-12-09-koga` Decisions 3, 5 and 13
+- Requirements: [ADR-0003](0003-engines-are-found-not-bundled.md), [ADR-0012](0012-provider-attribution.md), [ADR-0013](0013-hydraulik-boundary-contract.md), [ADR-0015](0015-dflowfm-engine-and-recipe.md), ECO-041, DEV-19.1
 
 ## Context
 
@@ -16,7 +13,7 @@ Koga and Hydraulik's child models need D-Flow FM 2D models of DIMRset_2027.01 ([
 a mesh made from bathymetry samples, the model definition (`.mdu`), the external forcing
 (`.ext`), the boundaries (`.pli`, `.bc`), wind and pressure fields, and the reading of the
 map and history files. Deltares' `dfm_tools` does this, but it is GPL, and a GPL import
-would make Hydraulik GPL (plan Decision 3). The MIT libraries are HYDROLIB-core 1.6.1
+would make Hydraulik GPL. The MIT libraries are HYDROLIB-core 1.6.1
 (the model files), MeshKernel 8.4.1 (MIT bindings; its wheel bundles the LGPL-2.1
 MeshKernel library and GCC's `libgomp`, loaded dynamically) and xugrid 0.15.3. The facts
 below were read in the sources of DIMRset_2027.01 (`src/engines_gpl/dflowfm/...` and
@@ -27,9 +24,9 @@ below were read in the sources of DIMRset_2027.01 (`src/engines_gpl/dflowfm/...`
 | Option | Verdict |
 |---|---|
 | A. Hydraulik's own writer on HYDROLIB-core and MeshKernel, in the extra `dflowfm`, as a library (`hydraulik.engines.dflowfm`) | Chosen |
-| B. `dfm_tools` | Rejected: GPL (plan Decision 3) |
+| B. `dfm_tools` | Rejected: GPL |
 | C. Write every file by hand | Rejected: HYDROLIB-core is Deltares' own MIT reader and writer of these formats and keeps them in step with the engine |
-| D. A command (`model build --engine d-flow-fm`) now | Deferred: Koga calls Hydraulik as a library (plan F0); a command comes when a person needs one |
+| D. A command (`model build --engine d-flow-fm`) now | Deferred: Koga calls Hydraulik as a library; a command comes when a person needs one |
 
 ## Decision
 
@@ -87,7 +84,7 @@ xugrid, numpy, netCDF4, pyproj); `import hydraulik` loads none of it:
 - HYDROLIB-core 1.6.1 always writes three MDU keys that 2027.01 marks deprecated
   (`sigmaGrowthFactor`, `vertAdvTypSal`, `vertAdvTypTem`); D-Flow FM logs warnings for
   them. Obsolete keys are never written, and a test guards it.
-- xugrid is in the extra, as the plan names it, but Hydraulik's code does not import it
+- xugrid is in the extra, as planned, but Hydraulik's code does not import it
   yet: the reader takes the map with netCDF4 one frame at a time, which keeps the memory
   of a long run bounded. Use it for UGRID products of the results, or drop it.
 - The bed level is reachable only through a private attribute of HYDROLIB-core 1.6.1

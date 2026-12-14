@@ -1,8 +1,8 @@
 """The unreferenced formulas against their specs (Nogat CMP §6): generated and limits.
 
-The class tables, the values of the cells and the thresholds are the author's values,
-so their specs have the status ``unreferenced`` until he sets them (ADR-0021, step C4):
-no reference case and no oracle, and every result carries the notice
+The class tables, the values of the cells and the thresholds are the project's own
+values, so their specs have the status ``unreferenced`` until they are set (ADR-0021,
+step C4): no reference case and no oracle, and every result carries the notice
 ``unreferenced_formula`` (CMP-5.1), which the generated cases check. The range, type and
 property tests are generated from the specs (CMP-6.5); the limits hold the class
 limits and conventions of each, and each spec and its function keep the standard

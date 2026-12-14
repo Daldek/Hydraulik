@@ -1,7 +1,6 @@
 # ADR-0020: Hydraulik reports a models root that no command writes to on its own
 
-- Status: accepted (the plan `2026-12-13-hydraulik-0.2.0`, approved by the author on
-  2026-12-13 with the answers B1 and „keep `hydraulik-config/1`”); amends the consequence of
+- Status: accepted (2026-12-13: option B1, and `hydraulik-config/1` is kept); amends the consequence of
   [ADR-0001](0001-plain-output-only.md) that `config show` reports no store
 - Date: 2026-12-13
 - Requirements: [ADR-0001](0001-plain-output-only.md), DEV-18.2, DEV-18.6, DEV-18.7,

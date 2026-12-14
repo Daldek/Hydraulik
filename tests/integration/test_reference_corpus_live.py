@@ -11,8 +11,7 @@ beside them, checked by ``szkarpawa.testing.corpus`` through the same adapter
 the SFINCS version and the build revision of its map, so a case run on another build
 fails and names them.
 
-It runs by hand before each release (the author's answer to question 5 of the plan of
-0.2.0), until the live workflow builds SFINCS (PROGRESS Next 6)::
+It runs by hand before each release, until the live workflow builds SFINCS::
 
     HYDRAULIK_SFINCS_EXE=DIR/bin/sfincs uv run pytest -m live \\
         tests/integration/test_reference_corpus_live.py

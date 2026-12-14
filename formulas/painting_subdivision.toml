@@ -41,7 +41,7 @@ text = "dx of 2.5 and 3.5 m round half to even (2 and 4), at least one and at mo
 [[sources]]
 citation = "Hydraulik ADR-0007: paint BDOT10k classes on a fine grid and average them into each cell (2026-10-25)"
 access = "open"
-locator = "Options, A: the classes painted on a grid of about 1 m, the accuracy of BDOT10k (1 to 3 m), and averaged over the area of each cell; the author's own choice, provisional until he sets it (ADR-0021, C4)"
+locator = "Options, A: the classes painted on a grid of about 1 m, the accuracy of BDOT10k (1 to 3 m), and averaged over the area of each cell; the project's own choice, provisional until it is set (ADR-0021, C4)"
 url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0007-land-cover-classes.md"
 
 [[sources]]
@@ -85,7 +85,7 @@ symbol = "c"
 [constants.source]
 citation = "Hydraulik ADR-0007: paint BDOT10k classes on a fine grid and average them into each cell (2026-10-25)"
 access = "open"
-locator = "Options, A: the classes painted on a grid of about 1 m, the accuracy of BDOT10k (1 to 3 m), and averaged over the area of each cell; the author's own choice, provisional until he sets it (ADR-0021, C4)"
+locator = "Options, A: the classes painted on a grid of about 1 m, the accuracy of BDOT10k (1 to 3 m), and averaged over the area of each cell; the project's own choice, provisional until it is set (ADR-0021, C4)"
 url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0007-land-cover-classes.md"
 
 [[constants]]
@@ -97,7 +97,7 @@ symbol = "k_{max}"
 [constants.source]
 citation = "Hydraulik, docs/LAND_COVER.md: land cover to Manning n and curve number"
 access = "open"
-locator = "Method, 1: at most ten painting cells to a side of a cell; the author's own choice, provisional until he sets it (ADR-0021, C4)"
+locator = "Method, 1: at most ten painting cells to a side of a cell; the project's own choice, provisional until it is set (ADR-0021, C4)"
 url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/LAND_COVER.md"
 
 [[outputs]]

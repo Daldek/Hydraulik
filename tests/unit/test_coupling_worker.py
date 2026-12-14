@@ -104,7 +104,7 @@ def test_a_pipe_that_is_too_small_floods_and_the_water_is_booked_on_both_sides(
         spec.name: spec.formula_version
         for spec in (LAW, RELAXATION, AVAILABLE_WATER, INTERVAL, *diagnostics)
     }
-    # the thresholds of the diagnostics are the author's: one notice each (CMP-5.1)
+    # the thresholds of the diagnostics are provisional: one notice each (CMP-5.1)
     unreferenced = [
         n["details"]["formula"]
         for n in summary["notices"]

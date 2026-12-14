@@ -4,7 +4,7 @@ The water balance of a SFINCS run (``results read``, ``model run``, ``model coup
 is flagged by :func:`balance_flag` (spec ``balance_residual``), :func:`rain_flag`
 (``rain_check``) and :func:`time_flag` (``time_check``); SWMM's flow-routing continuity
 error (``swmm run``, ``model couple``) by :func:`continuity_flag`
-(``continuity_check``). Their thresholds are provisional, the author's values
+(``continuity_check``). Their thresholds are provisional, the project's own values
 (ADR-0021, step C4), so the specs have the status ``unreferenced`` and every result
 they flag carries the notice ``unreferenced_formula`` (CMP-5.1). ``docs/FORMULAS.md``
 shows their equations, constants, ranges and sources.
@@ -51,10 +51,10 @@ __all__ = [
 # --- sources -------------------------------------------------------------------------
 
 _FEASIBILITY = (
-    "Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's "
+    "Hydraulik's feasibility test of the coupling of SFINCS and SWMM (unpublished "
     "notes)"
 )
-_PROVISIONAL = "provisional until the author sets it (ADR-0021, C4)"
+_PROVISIONAL = "provisional until it is set (ADR-0021, C4)"
 _ADR_0005 = (
     "Hydraulik ADR-0005: couple SFINCS and SWMM by exchanging volumes through the BMI, "
     "in a process of its own (2026-10-25)"
@@ -251,7 +251,7 @@ BALANCE: Final = FormulaSpec(
         ),
     ),
     validation="none: a right coupled run closes within 0.3 % (ADR-0005, Evidence); "
-    "the threshold is the author's",
+    "the threshold is the project's own",
     formula_version=1,
     status="unreferenced",
     conventions=(
@@ -433,7 +433,7 @@ RAIN: Final = FormulaSpec(
         ),
     ),
     validation="none: SFINCS applies the rain of its file (cumprcp); a difference "
-    "points at a wrong file or unit; the threshold is the author's",
+    "points at a wrong file or unit; the threshold is the project's own",
     formula_version=1,
     status="unreferenced",
     conventions=(
@@ -610,7 +610,7 @@ TIME: Final = FormulaSpec(
         ),
     ),
     validation="none: a run that ends between two output times keeps its last map "
-    "earlier; the threshold is the author's",
+    "earlier; the threshold is the project's own",
     formula_version=1,
     status="unreferenced",
     conventions=(
@@ -749,7 +749,7 @@ CONTINUITY: Final = FormulaSpec(
         ),
     ),
     validation="none: SWMM reports the error of its own routing; the threshold is the "
-    "author's",
+    "project's own",
     formula_version=1,
     status="unreferenced",
     conventions=(

@@ -272,9 +272,9 @@ unit = "m"
 symbol = "\\delta"
 
 [constants.source]
-citation = "Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes, extraction note 3 and README)"
+citation = "Hydraulik's feasibility test of the coupling of SFINCS and SWMM (unpublished notes, README)"
 access = "author-provided"
-locator = "README 3.6: the orifice law is linear below 1 cm so that its slope stays bounded at a level difference of 0; the author's value, no open source (CMP-2.4 deviation until the author's values)"
+locator = "README 3.6: the orifice law is linear below 1 cm so that its slope stays bounded at a level difference of 0; the project's own value, no open source (CMP-2.4 deviation until the values are set)"
 
 [[constants]]
 name = "tested_depth_ratio"

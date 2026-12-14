@@ -1,7 +1,7 @@
 # ADR-0018: A D-Flow FM mesh never merges faces, and a model takes an initial level, a discharge across a line and the attribution of its inputs
 
 - Status: accepted (the gaps that the D-Flow FM models of the Szczecin Lagoon trials
-  found on 2026-12-11; the night work and its merge into `develop` approved by the author
+  found on 2026-12-11; the work and its merge into `develop`
   on 2026-12-11); amends [ADR-0016](0016-dflowfm-model-files.md) (laterals, the attribution) and [ADR-0017](0017-dflowfm-mesh-holes-and-zones.md) (closed loops)
 - Date: 2026-12-11
 - Requirements: [ADR-0012](0012-provider-attribution.md), [ADR-0013](0013-hydraulik-boundary-contract.md), [ADR-0016](0016-dflowfm-model-files.md), [ADR-0017](0017-dflowfm-mesh-holes-and-zones.md), DEV §20
@@ -49,7 +49,7 @@ workarounds in their build scripts:
   `mesh_not_orthogonal`, the number of such links and the place of the worst one.
   `MeshSummary.max_cos_phi` is the largest cos phi of the mesh.
 - `DflowfmInputs.initial_water_level_m` is `[geometry] WaterLevIni`, above the datum of
-  the bathymetry. Amended on 2026-12-12 (approved by the author before v0.1.0): its
+  the bathymetry. Amended on 2026-12-12 (before v0.1.0): its
   default is `None`, the mean over the water-level places of the boundaries of each
   place's level at the model start (a series interpolated linearly to the start, a
   harmonic place its `A0`), and 0 (D-Flow FM's default) only without a water-level

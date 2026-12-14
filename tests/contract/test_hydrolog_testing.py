@@ -8,8 +8,8 @@ Hydraulik's readers and compare it with the recorded real output of ``tests/fixt
 Hydrolog breaks these tests when the pin of the ``rainfall`` extra moves to it, not at
 a user.
 
-The ``rainfall`` extra pins a Hydrolog release that has ``hydrolog.testing``
-(``docs/PROGRESS.md``), so the module imports it and never skips: a pin without it
+The ``rainfall`` extra pins a Hydrolog release that has ``hydrolog.testing``,
+so the module imports it and never skips: a pin without it
 fails the gate.
 """
 

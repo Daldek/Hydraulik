@@ -7,7 +7,7 @@ formula_version = 1
 status = "unreferenced"
 equation = "o = |t_map - t_end|; time_mismatch where o > o_max"
 latex = "|t_{map} - t_{end}| > o_{max}"
-validation = "none: a run that ends between two output times keeps its last map earlier; the threshold is the author's"
+validation = "none: a run that ends between two output times keeps its last map earlier; the threshold is the project's own"
 conventions = ["checked only when the map gives the end of the run", "the distance must exceed o_max, not equal it"]
 assumptions = []
 notices = ["unreferenced_formula"]
@@ -47,9 +47,9 @@ access = "open"
 locator = "surface_balance: the depth map stored at the end gives the water left on the surface; one taken earlier does not"
 
 [[sources]]
-citation = "Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes)"
+citation = "Hydraulik's feasibility test of the coupling of SFINCS and SWMM (unpublished notes)"
 access = "author-provided"
-locator = "README 7.1: the checks of a run and their thresholds, provisional until the author sets it (ADR-0021, C4)"
+locator = "README 7.1: the checks of a run and their thresholds, provisional until it is set (ADR-0021, C4)"
 
 [[variables]]
 name = "map_time_s"
@@ -110,7 +110,7 @@ symbol = "o_{max}"
 [constants.source]
 citation = "Hydraulik's reader of SFINCS results, hydraulik.engines.sfincs.results (ADR-0004)"
 access = "open"
-locator = "surface_balance: 1 s; provisional until the author sets it (ADR-0021, C4)"
+locator = "surface_balance: 1 s; provisional until it is set (ADR-0021, C4)"
 
 [[outputs]]
 name = "time_offset_s"

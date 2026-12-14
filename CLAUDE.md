@@ -18,13 +18,12 @@ imports `hydromt_sfincs` or `dfm_tools`.
 
 ## Critical rules
 
-- Without the author's approval in this session: no merges, tags, releases,
+- Without the maintainer's approval in the session: no merges, tags, releases,
   force-pushes or history rewrites (DEV-3.3). Work on a topic branch from
   `develop`; do not push.
 - Change only this repository; a need in another project is a GitHub issue
-  labelled `request` in that project (DEV-17.5). Do not edit the author's
-  uncommitted files in the main checkout (`CLAUDE.md`, `docs/PRD.md`,
-  `docs/SCOPE.md`, `docs/research/`, `docs/superpowers/`, the PoC worktree).
+  labelled `request` in that project (DEV-17.5). Do not edit
+  uncommitted files of the main checkout.
 - Never bundle, download or `pip install` an engine from the code. Detect it
   (`hydraulik engines check`), and raise `missing_dependency` with the install
   hint when it is absent. SFINCS is only the user's own build (the setting or
@@ -113,8 +112,6 @@ tests/reference_tool.py                   the catalog as the tool of szkarpawa.t
 
 | Task | Read |
 |---|---|
-| Start a session | `docs/PROGRESS.md`, `docs/plans/` |
-| What earlier work found about SFINCS and SWMM | `docs/plans/2026-10-24-sfincs-swmm-extraction.md` |
 | How the commands are used, task by task | `docs/USAGE.md` (its `bash` blocks are run by `tests/contract/test_docs_examples.py`; keep reference tables out, they come from the catalog) |
 | Why a decision was taken | `docs/DECISIONS.md` and `docs/decisions/` |
 | Change the boundary contract or an engine's boundary files | `docs/BOUNDARY.md`, ADR-0013 to ADR-0016, `hydraulik.boundary.forcing` (the rules both engines share) |
@@ -123,10 +120,13 @@ tests/reference_tool.py                   the catalog as the tool of szkarpawa.t
 
 ## Session workflow
 
-Start: this file, `docs/PROGRESS.md`, `git status`, `git log --oneline -10`,
-the open `request` issues of the repository (DEV-17.1). Plan first for a change
-of a public interface or of more than one module (DEV-17.4). End: update
-`docs/PROGRESS.md` and `docs/CHANGELOG.md` (DEV-17.3, DOC-7.2), run the gate.
+Start: this file, the progress note, `git status`, `git log --oneline -10`,
+the open `request` issues of the repository (DEV-17.1). The progress note and the
+plans are kept outside the repository (ECO-116); the host's local agent
+configuration says where. Work on a topic branch from `develop` (DEV-3.1). Plan
+first for a change of a public interface or of more than one module (DEV-17.4).
+End: update the progress note (DEV-17.3) and `docs/CHANGELOG.md` (DOC-7.2), run
+the gate.
 
 ## Cross-project context
 
@@ -136,10 +136,10 @@ libraries, all optional.
 
 ## Deviations
 
-- DEV-3.1: `main` is not yet the default branch on GitHub (author's setting).
+- DEV-3.1: `main` is not yet the default branch on GitHub (a repository setting).
 - DEV-3.6, DEV-13.6, DEV-13.7: no ruleset protects `main` and `develop`, and
   Dependabot security updates and private vulnerability reporting are off; GitHub
-  settings for the author (`SECURITY.md` exists).
+  settings still to be changed (`SECURITY.md` exists).
 - AGI §5, §6: not applicable, the registry declares no MCP server and no REST API.
 - DOC-4.2: the command index of AGENTS.md points to `commands schema` for each
   command, not to a page of a generated reference.
@@ -148,14 +148,13 @@ libraries, all optional.
 - AGI-8.2: `commands guide --inject` rewrites the named file in place (temporary
   file and `os.replace` in its directory); it is not a DEV §19 write.
 - CMP §1 to §9 (`computes: true`): until step C4 of
-  `docs/plans/2026-12-13-hydraulik-0.2.0.md`, CMP-2.4 and CMP-2.5 do not hold for the
+  ADR-0021, CMP-2.4 and CMP-2.5 do not hold for the
   class tables, the per-cell values, the thresholds and the 1 cm branch of the exchange
-  law, whose specs are `unreferenced` until the author sets their values.
+  law, whose specs are `unreferenced` until their values are set.
 - DEV-19.21: the engine files keep the engines' names (`sfincs.inp` and the files it
   names, `sfincs_map.nc`, `sfincs_his.nc`, `sfincs.log`, `network.inp`, `network.rpt`),
   not `hydraulik_<content>_…`; the exception is asked for in
   [Nogat issue #4](https://github.com/Daldek/Nogat/issues/4).
-- DOC-1.7: `docs/PROGRESS.md` is over 300 lines.
 - REL-2.1, REL-2.3, REL-3.1: no release workflow (`v0.1.0` has no GitHub Release) and
   no CI job that installs the built wheel and runs the contract tests; the
   distribution is `hydraulik`, not `nogat-hydraulik`, until it is on PyPI.

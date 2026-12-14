@@ -1,7 +1,7 @@
 # ADR-0019: SFINCS is only the user's own build from the GPL source, made with a recipe Hydraulik ships; no image, no downloaded binary
 
-- Status: accepted (the author's decision of 2026-12-13: „Hydraulik całkowicie odchodzi od
-  gotowych obrazów, będziemy pracować tylko na skompilowanych wersjach SFINCS”); amends
+- Status: accepted (decided 2026-12-13: Hydraulik works only with SFINCS compiled from the
+  source, never with a ready-made image); amends
   [ADR-0003](0003-engines-are-found-not-bundled.md) (the SFINCS image, its default and the download in the hint) and the
   comparison with SFINCS in [ADR-0015](0015-dflowfm-engine-and-recipe.md)
 - Date: 2026-12-13
@@ -14,7 +14,7 @@ Docker image `sfincs.image` (default `deltares/sfincs-cpu:sfincs-v2.4.1`), and i
 the user to download Deltares' executable (`download.deltares.nl/sfincs`) or to `docker
 pull` the image. Those executables and images are Deltares Freeware (no distribution, no
 modification), while the source is GPL-3.0, and the image has no shared library, so the
-coupling ([ADR-0005](0005-coupler.md)) always needed a build of the user's own. On 2026-12-13 the author
+coupling ([ADR-0005](0005-coupler.md)) always needed a build of the user's own. On 2026-12-13 it was
 decided that Hydraulik works only with SFINCS compiled from the source, never with a
 ready-made image or binary of Deltares or anyone else.
 
@@ -30,7 +30,7 @@ not a ready-made one.
 | Option | Verdict |
 |---|---|
 | A. Find only an executable (the setting, then `PATH`) and the library beside it; ship a native build recipe (Hydraulik's MIT script, no binaries) that the user runs; no image and no download in any hint | Chosen |
-| B. Keep an image, but only one the user built (`sfincs.image` without a default) | Rejected: the author drops images; an image does not say who built it, and it still has no library |
+| B. Keep an image, but only one the user built (`sfincs.image` without a default) | Rejected: images are dropped; an image does not say who built it, and it still has no library |
 | C. Recognise and refuse Deltares' binaries by their banner or checksum | Rejected: a binary does not say who built it; the documentation and the hint lead to the recipe instead |
 | D. Build SFINCS from Hydraulik, on install or on first use | Rejected: [ADR-0003](0003-engines-are-found-not-bundled.md); a compiler toolchain and minutes of a build the user did not start |
 
