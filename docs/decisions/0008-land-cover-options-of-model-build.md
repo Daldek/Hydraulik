@@ -1,7 +1,7 @@
 # ADR-0008: The land cover enters `model build` through five options, and roofs are raised only on request
 
-- Status: accepted for the wiring (delegated approval of the plan, 2026-10-24); the class
-  values stay provisional ([ADR-0007](0007-land-cover-classes.md), [PROGRESS](../PROGRESS.md#open-questions) open questions)
+- Status: accepted for the wiring (2026-10-24); the class
+  values stay provisional ([ADR-0007](0007-land-cover-classes.md))
 - Date: 2026-10-25
 - Requirements: [ADR-0001](0001-plain-output-only.md), [ADR-0004](0004-own-regular-grid-writer.md), [ADR-0007](0007-land-cover-classes.md), AGI-1.2, AGI-3.1, DEV-19.1
 
@@ -67,16 +67,16 @@ Option A (`hydraulik.model.options`, `hydraulik.model.build`, `hydraulik.operati
   says how to switch it on.
 - With the default raise of 0 buildings do not obstruct the flow; the notice says so. A
   model of an urban area needs `--building-raise-m` to let the water run round the
-  houses: the author may want a default ([PROGRESS](../PROGRESS.md#open-questions), open questions).
+  houses; whether it gets a default is open.
 - The tiles of the painter keep the memory flat, so the size of the model is limited by
   the 25 million cells of the grid and not by the land cover.
 - Checked on the real data of the proof of concept (BDOT10k of Poznań, a square
   kilometre at 10 m): the model is built in under 2 s and runs on SFINCS v2.4.1 with a
-  balance that closes ([PROGRESS](../PROGRESS.md)).
+  balance that closes.
 
 ## Errata
 
-**Erratum 1 (2026-12-13, plan `2026-12-13-hydraulik-0.2.0`, step S2):** the check rasters
+**Erratum 1 (2026-12-13):** the check rasters
 are `hydraulik_manning.tif` and `hydraulik_curve-number.tif` (Nogat DEV-19.21: Hydraulik's
 own files carry its name), not `manning.tif` and `curve_number.tif`. Nothing reads them
 back. The writer deletes nothing, so a raster of an earlier version stays in a reused

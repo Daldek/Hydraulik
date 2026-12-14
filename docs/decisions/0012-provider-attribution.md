@@ -1,6 +1,6 @@
 # ADR-0012: The attribution of provider data travels with the data, from the rain table to every export
 
-- Status: accepted (the author's order of 2026-11-13: every product with IMGW-PIB data
+- Status: accepted (decided 2026-11-13: every product with IMGW-PIB data
   carries the attribution its terms require); amended 2026-11-13 by Nogat ECO-065 and
   2026-12-13 by Nogat ECO-068 and standard 1.9 (see the amendments)
 - Date: 2026-11-13

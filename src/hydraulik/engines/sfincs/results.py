@@ -761,9 +761,10 @@ _SFINCS_OUTPUT: Final = Source(
     url="https://sfincs.readthedocs.io/en/latest/output.html",
 )
 _EXTRACTION: Final = Source(
-    citation="Hydraulik, docs/plans/2026-10-24-sfincs-swmm-extraction.md",
+    citation="Hydraulik, the extraction of SFINCS and SWMM (unpublished notes, "
+    "2026-10-24)",
     locator="note 3: the water balance of a run",
-    url="https://github.com/Daldek/Hydraulik/blob/main/docs/plans/2026-10-24-sfincs-swmm-extraction.md",
+    access="author-provided",
 )
 _PERCENT: Final = Constant(
     name="percent",
@@ -790,7 +791,7 @@ TIER_B: Final[tuple[TierBSpec, ...]] = (
         "or later.",
         convention="Fill values and cells outside the domain as NaN (_filled); hmax "
         "is NaN where the depth stayed under huthresh; the last timemax frame, not "
-        "the maximum over the frames (PROGRESS Next 9.3); up to v2.4.1 the map's "
+        "the maximum over the frames; up to v2.4.1 the map's "
         "average_dt is the sum of the steps, so the log's mean is taken.",
         source=_SFINCS_OUTPUT,
     ),

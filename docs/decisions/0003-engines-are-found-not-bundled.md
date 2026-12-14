@@ -1,11 +1,11 @@
 # ADR-0003: Engines are found on the user's machine, never bundled, installed or pulled
 
-- Status: accepted (the plan of 2026-10-24 was approved by delegation on that day);
+- Status: accepted;
   amended by [ADR-0019](0019-sfincs-only-own-build.md) on 2026-12-13: SFINCS is only an executable that the user built from
   the GPL source, found by the setting or on `PATH`, with its library beside it; the image
   `sfincs.image`, its default and the download in the hint are gone
 - Date: 2026-10-24
-- Requirements: ECO-041, DEV-13.5, DEV-6.5, ERR-5; extraction note 5
+- Requirements: ECO-041, DEV-13.5, DEV-6.5, ERR-5
 
 ## Context
 
@@ -29,7 +29,7 @@ which the experiment built from source. SWMM comes with the `pyswmm` wheel.
 Option A (`hydraulik.engines.detect`). The order for SFINCS is `sfincs.exe`
 (`HYDRAULIK_SFINCS_EXE`, never replaced by another when it names a missing file),
 `sfincs` on `PATH`, then the image `sfincs.image` (default
-`deltares/sfincs-cpu:sfincs-v2.4.1`, the release the author pinned) when `docker`
+`deltares/sfincs-cpu:sfincs-v2.4.1`, the pinned release) when `docker`
 reports it. The version is the banner a program prints when started in an empty
 directory; an image is only inspected. The library of the coupling is
 `sfincs.library`, and `sfincs.qext_unit` says whether its `qext` is `m3s` (SFINCS
@@ -44,7 +44,7 @@ the install command in the hint; `engines check` reports all of them.
   does not.
 - CI runners have no SFINCS: tests that use it are `live` and skip without
   `HYDRAULIK_SFINCS_EXE`.
-- Only Linux builds of the library were exercised (extraction note 7).
+- Only Linux builds of the library were exercised.
 
 ## Errata
 

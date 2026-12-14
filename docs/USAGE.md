@@ -24,7 +24,7 @@ Rules that hold for every command:
   its tag `formula_versions`. An input outside the
   range a formula's source covers is used, with the notice `outside_applicability`
   naming the formula, the input, the range and the source. A result that depends on a
-  value the author has not yet confirmed (the land classes, the values of the cells,
+  value not yet confirmed (the land classes, the values of the cells,
   the thresholds of the balance, the diagnostics and SWMM's continuity error) carries
   the `info` notice `unreferenced_formula`, once per formula.
 - Human-readable text is Polish unless `--lang en` or `HYDRAULIK_LANG=en`; JSON is
@@ -767,9 +767,6 @@ Keep them with whatever you publish from these files.
   formula with its equation, constants, ranges and sources (generated from the specs)
 - [BOUNDARY](https://github.com/Daldek/Hydraulik/blob/main/docs/BOUNDARY.md): the
   contract `hydraulik-boundary/1`, its kinds, quantities, datums and producers
-- [Extraction note](https://github.com/Daldek/Hydraulik/blob/main/docs/plans/2026-10-24-sfincs-swmm-extraction.md):
-  what the earlier SFINCS and SWMM work decided, built and found
-- [Plan](https://github.com/Daldek/Hydraulik/blob/main/docs/plans/2026-10-24-sfincs-swmm-integration.md)
 
 ## Development
 

@@ -220,7 +220,7 @@ Plain text: `with the surface depth h1 and the head h2 over the rim of the node,
 | `weir_exponent` | $\tfrac{3}{2}$ | 3/2 | - | Rubinato, M., Martins, R., Kesserwani, G., Leandro, J., Djordjevic, S. and Shucksmith, J. (2017). Experimental calibration and validation of sewer/surface flow exchange equations in steady and unsteady flow conditions. Journal of Hydrology 552, 421-432, doi:10.1016/j.jhydrol.2017.06.024, eq. (1), p. 422 |
 | `villemonte_n` | $n$ | 3/2 | - | Rossman, L. A. (2017). Storm Water Management Model Reference Manual, Volume II - Hydraulics, EPA/600/R-17/111, U.S. EPA, eq. 6-26, p. 120: n = 3/2 for transverse weirs (Cassiopee: 1.5 for a rectangular weir) |
 | `villemonte_exponent` | $0.385$ | 0.385 | - | Rossman, L. A. (2017). Storm Water Management Model Reference Manual, Volume II - Hydraulics, EPA/600/R-17/111, U.S. EPA, eq. 6-26, p. 120, after Villemonte (1947), Engineering News-Record, p. 866, whose scan could not be reached; Cassiopee gives the same exponent |
-| `linear_below` | $\delta$ | 0.01 | m | Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes, extraction note 3 and README), README 3.6: the orifice law is linear below 1 cm so that its slope stays bounded at a level difference of 0; the author's value, no open source (CMP-2.4 deviation until the author's values) |
+| `linear_below` | $\delta$ | 0.01 | m | Hydraulik's feasibility test of the coupling of SFINCS and SWMM (unpublished notes, README), README 3.6: the orifice law is linear below 1 cm so that its slope stays bounded at a level difference of 0; the project's own value, no open source (CMP-2.4 deviation until the values are set) |
 | `tested_depth_ratio` | $0.062$ | 0.062 | - | Rubinato, M., Martins, R., Kesserwani, G., Leandro, J., Djordjevic, S. and Shucksmith, J. (2017). Experimental calibration and validation of sewer/surface flow exchange equations in steady and unsteady flow conditions. Journal of Hydrology 552, 421-432, doi:10.1016/j.jhydrol.2017.06.024, section 4.1.1, p. 426: the deepest free weir tested, 0.062 of the diameter of the manhole |
 | `default_node_area` | $A$ | 1.167 | m2 | Rossman, L. A. and Simon, M. A. (2022). Storm Water Management Model User's Manual Version 5.2, EPA/600/R-22/030, U.S. EPA, p. 151 and p. 334: MIN_SURFAREA, 12.566 ft2 (1.167 m2) by default |
 | `default_weir_coefficient` | $C_w$ | 0.54 | - | Rubinato, M., Martins, R., Kesserwani, G., Leandro, J., Djordjevic, S. and Shucksmith, J. (2017). Experimental calibration and validation of sewer/surface flow exchange equations in steady and unsteady flow conditions. Journal of Hydrology 552, 421-432, doi:10.1016/j.jhydrol.2017.06.024, table 3, p. 429: S1, free weir, 0.540 (also Itzi's free_weir_coeff) |
@@ -286,7 +286,7 @@ Plain text: `Q = w Q_new + (1 - w) Q_previous`
 **Sources**
 
 - Hydraulik ADR-0005: couple SFINCS and SWMM by exchanging volumes through the BMI, in a process of its own (2026-10-25), Decision, the loop (open) <https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0005-coupler.md>
-- Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes, extraction note 3 and README), README 2.5 and 3.9: the relaxation of the coordinator, 0.1 (author-provided)
+- Hydraulik's feasibility test of the coupling of SFINCS and SWMM (unpublished notes, README), README 2.5 and 3.9: the relaxation of the coordinator, 0.1 (author-provided)
 
 **Variables**
 
@@ -383,7 +383,7 @@ Plain text: `Q_i' = s Q_i for Q_i > 0, Q_i' = Q_i otherwise; s = min(1, h A / (W
 
 **Assumptions**
 
-- SFINCS clips the level at the bed and creates the water it could not remove (extraction note 7), so the coupler never asks a cell for more than it holds over W; Hydraulik's construction
+- SFINCS clips the level at the bed and creates the water it could not remove, so the coupler never asks a cell for more than it holds over W; Hydraulik's construction
 
 **Validation:** none
 
@@ -428,7 +428,7 @@ Plain text: `V = Q dt_s; R = s dt_s; q = Q dt_s / dt_c + q_in; the surface loses
 **Sources**
 
 - Hydraulik ADR-0005: couple SFINCS and SWMM by exchanging volumes through the BMI, in a process of its own (2026-10-25), Decision, the loop: V = Q (t_new - t_old), SWMM gets V / dt_c; two ways to spill (open) <https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0005-coupler.md>
-- Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes), extraction note 3: the explicit scheme that exchanges volumes (author-provided)
+- Hydraulik's feasibility test of the coupling of SFINCS and SWMM (unpublished notes), the explicit scheme that exchanges volumes (author-provided)
 
 **Variables**
 
@@ -506,7 +506,7 @@ Plain text: `(n, CN) = T(class, soil group), T the land-class table classes.csv`
 
 **Sources**
 
-- Hydraulik's land-class table, src/hydraulik/_data/landcover/classes.csv (ADR-0007), the columns manning_n and cn_a to cn_d, each value with its basis (manning_basis, cn_basis: TR-55 tables 2-2a to 2-2c and 3-1, Kalyanapu et al. 2009, NEH 630 chapter 9); the author's own choice, provisional until he sets it (ADR-0021, C4) (open) <https://github.com/Daldek/Hydraulik/blob/develop/src/hydraulik/_data/landcover/classes.csv>
+- Hydraulik's land-class table, src/hydraulik/_data/landcover/classes.csv (ADR-0007), the columns manning_n and cn_a to cn_d, each value with its basis (manning_basis, cn_basis: TR-55 tables 2-2a to 2-2c and 3-1, Kalyanapu et al. 2009, NEH 630 chapter 9); the project's own choice, provisional until it is set (ADR-0021, C4) (open) <https://github.com/Daldek/Hydraulik/blob/develop/src/hydraulik/_data/landcover/classes.csv>
 - Hydraulik ADR-0007: paint BDOT10k classes on a fine grid and average them into each cell (2026-10-25), Decision: the tables ship with the package; a --classes file replaces values and never adds classes (open) <https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0007-land-cover-classes.md>
 - Hydraulik, docs/LAND_COVER.md: land cover to Manning n and curve number, The classes, Sources (open) <https://github.com/Daldek/Hydraulik/blob/develop/docs/LAND_COVER.md>
 
@@ -521,8 +521,8 @@ Plain text: `(n, CN) = T(class, soil group), T the land-class table classes.csv`
 
 | Constant | Symbol | Value | Unit | Source |
 |---|---|---|---|---|
-| `manning_n_min` |  | 0.001 | s/m^(1/3) | Hydraulik ADR-0021: formulas and their reference corpus, the class tables and thresholds unreferenced until the author's values (2026-12-13), Inventory, own Tier A (tables): the checks of a table, n 0.001 to 1 s/m^(1/3); the author's own choice, provisional until he sets it (ADR-0021, C4) |
-| `manning_n_max` |  | 1.0 | s/m^(1/3) | Hydraulik ADR-0021: formulas and their reference corpus, the class tables and thresholds unreferenced until the author's values (2026-12-13), Inventory, own Tier A (tables): the checks of a table, n 0.001 to 1 s/m^(1/3); the author's own choice, provisional until he sets it (ADR-0021, C4) |
+| `manning_n_min` |  | 0.001 | s/m^(1/3) | Hydraulik ADR-0021: formulas and their reference corpus, the class tables and thresholds unreferenced until their values are set (2026-12-13), Inventory, own Tier A (tables): the checks of a table, n 0.001 to 1 s/m^(1/3); the project's own choice, provisional until it is set (ADR-0021, C4) |
+| `manning_n_max` |  | 1.0 | s/m^(1/3) | Hydraulik ADR-0021: formulas and their reference corpus, the class tables and thresholds unreferenced until their values are set (2026-12-13), Inventory, own Tier A (tables): the checks of a table, n 0.001 to 1 s/m^(1/3); the project's own choice, provisional until it is set (ADR-0021, C4) |
 | `curve_number_min` |  | 30.0 | - | USDA-SCS (1986). Urban Hydrology for Small Watersheds, Technical Release 55, 2nd ed. (210-VI-TR-55, June 1986), table 2-2c, footnote 4, p. 2-7: actual curve number is less than 30; use CN = 30 for runoff computations |
 | `curve_number_max` |  | 100.0 | - | USDA-NRCS (2004). National Engineering Handbook, Part 630 Hydrology, Chapter 10: Estimation of Direct Runoff from Storm Rainfall (210-VI-NEH, July 2004), table 10-1, p. 10-6: CN 100 is S = 0 |
 
@@ -530,7 +530,7 @@ Plain text: `(n, CN) = T(class, soil group), T the land-class table classes.csv`
 
 | Output | Unit | Kind | Physical range | Boundary tolerance |
 |---|---|---|---|---|
-| `manning_n` | s/m^(1/3) | real | [0.001, 1.0]: Hydraulik ADR-0021: formulas and their reference corpus, the class tables and thresholds unreferenced until the author's values (2026-12-13), Inventory, own Tier A (tables): the checks of a table, n 0.001 to 1 s/m^(1/3); the author's own choice, provisional until he sets it (ADR-0021, C4) | 4 ulp of the bound |
+| `manning_n` | s/m^(1/3) | real | [0.001, 1.0]: Hydraulik ADR-0021: formulas and their reference corpus, the class tables and thresholds unreferenced until their values are set (2026-12-13), Inventory, own Tier A (tables): the checks of a table, n 0.001 to 1 s/m^(1/3); the project's own choice, provisional until it is set (ADR-0021, C4) | 4 ulp of the bound |
 | `curve_number` | - | real | [30.0, 100.0] | 4 ulp of the bound |
 
 **Conventions (CMP-2.3)**
@@ -582,7 +582,7 @@ Plain text: `class = M(layer, value), M the mapping table mapping.csv`
 
 **Sources**
 
-- Hydraulik's mapping of BDOT10k to the land classes, src/hydraulik/_data/landcover/mapping.csv (ADR-0007), a row per layer, attribute value and class, painted in the order of the file; the author's own choice, provisional until he sets it (ADR-0021, C4) (open) <https://github.com/Daldek/Hydraulik/blob/develop/src/hydraulik/_data/landcover/mapping.csv>
+- Hydraulik's mapping of BDOT10k to the land classes, src/hydraulik/_data/landcover/mapping.csv (ADR-0007), a row per layer, attribute value and class, painted in the order of the file; the project's own choice, provisional until it is set (ADR-0021, C4) (open) <https://github.com/Daldek/Hydraulik/blob/develop/src/hydraulik/_data/landcover/mapping.csv>
 - Hydraulik ADR-0007: paint BDOT10k classes on a fine grid and average them into each cell (2026-10-25), Context: the classification list of GUGiK is the reference; Decision: the rows are painted in order (open) <https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0007-land-cover-classes.md>
 - Hydraulik, docs/LAND_COVER.md: land cover to Manning n and curve number, The mapping (open) <https://github.com/Daldek/Hydraulik/blob/develop/docs/LAND_COVER.md>
 
@@ -597,7 +597,7 @@ Plain text: `class = M(layer, value), M the mapping table mapping.csv`
 
 | Constraint | Class | Condition | Source |
 |---|---|---|---|
-| `row_in_mapping` | precondition | the mapping has a row of the layer and the value | Hydraulik's mapping of BDOT10k to the land classes, src/hydraulik/_data/landcover/mapping.csv (ADR-0007), a row per layer, attribute value and class, painted in the order of the file; the author's own choice, provisional until he sets it (ADR-0021, C4) |
+| `row_in_mapping` | precondition | the mapping has a row of the layer and the value | Hydraulik's mapping of BDOT10k to the land classes, src/hydraulik/_data/landcover/mapping.csv (ADR-0007), a row per layer, attribute value and class, painted in the order of the file; the project's own choice, provisional until it is set (ADR-0021, C4) |
 
 **Outputs**
 
@@ -653,7 +653,7 @@ Plain text: `k = min(k_max, max(1, round(dx / c))), half to even`
 
 **Sources**
 
-- Hydraulik ADR-0007: paint BDOT10k classes on a fine grid and average them into each cell (2026-10-25), Options, A: the classes painted on a grid of about 1 m, the accuracy of BDOT10k (1 to 3 m), and averaged over the area of each cell; the author's own choice, provisional until he sets it (ADR-0021, C4) (open) <https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0007-land-cover-classes.md>
+- Hydraulik ADR-0007: paint BDOT10k classes on a fine grid and average them into each cell (2026-10-25), Options, A: the classes painted on a grid of about 1 m, the accuracy of BDOT10k (1 to 3 m), and averaged over the area of each cell; the project's own choice, provisional until it is set (ADR-0021, C4) (open) <https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0007-land-cover-classes.md>
 - Hydraulik, docs/LAND_COVER.md: land cover to Manning n and curve number, Method, 1 (open) <https://github.com/Daldek/Hydraulik/blob/develop/docs/LAND_COVER.md>
 
 **Variables**
@@ -666,8 +666,8 @@ Plain text: `k = min(k_max, max(1, round(dx / c))), half to even`
 
 | Constant | Symbol | Value | Unit | Source |
 |---|---|---|---|---|
-| `painting_cell` | $c$ | 1.0 | m | Hydraulik ADR-0007: paint BDOT10k classes on a fine grid and average them into each cell (2026-10-25), Options, A: the classes painted on a grid of about 1 m, the accuracy of BDOT10k (1 to 3 m), and averaged over the area of each cell; the author's own choice, provisional until he sets it (ADR-0021, C4) |
-| `max_subdivision` | $k_{max}$ | 10.0 | - | Hydraulik, docs/LAND_COVER.md: land cover to Manning n and curve number, Method, 1: at most ten painting cells to a side of a cell; the author's own choice, provisional until he sets it (ADR-0021, C4) |
+| `painting_cell` | $c$ | 1.0 | m | Hydraulik ADR-0007: paint BDOT10k classes on a fine grid and average them into each cell (2026-10-25), Options, A: the classes painted on a grid of about 1 m, the accuracy of BDOT10k (1 to 3 m), and averaged over the area of each cell; the project's own choice, provisional until it is set (ADR-0021, C4) |
+| `max_subdivision` | $k_{max}$ | 10.0 | - | Hydraulik, docs/LAND_COVER.md: land cover to Manning n and curve number, Method, 1: at most ten painting cells to a side of a cell; the project's own choice, provisional until it is set (ADR-0021, C4) |
 
 **Outputs**
 
@@ -734,7 +734,7 @@ Plain text: `b = w / 2, w = w_0 where BDOT10k gives no width`
 
 | Constant | Symbol | Value | Unit | Source |
 |---|---|---|---|---|
-| `default_width` | $w_0$ | 5.0 | m | Hydraulik ADR-0007: paint BDOT10k classes on a fine grid and average them into each cell (2026-10-25), Decision: 5 m where the width is missing; the author's own choice, provisional until he sets it (ADR-0021, C4) |
+| `default_width` | $w_0$ | 5.0 | m | Hydraulik ADR-0007: paint BDOT10k classes on a fine grid and average them into each cell (2026-10-25), Decision: 5 m where the width is missing; the project's own choice, provisional until it is set (ADR-0021, C4) |
 
 **Outputs**
 
@@ -789,7 +789,7 @@ Plain text: `n = sum_c s_c n_c + r n_roof`
 
 **Sources**
 
-- Hydraulik ADR-0007: paint BDOT10k classes on a fine grid and average them into each cell (2026-10-25), Decision: Manning n is the area-weighted mean; buildings change n only where they are raised; the author's own choice, provisional until he sets it (ADR-0021, C4) (open) <https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0007-land-cover-classes.md>
+- Hydraulik ADR-0007: paint BDOT10k classes on a fine grid and average them into each cell (2026-10-25), Decision: Manning n is the area-weighted mean; buildings change n only where they are raised; the project's own choice, provisional until it is set (ADR-0021, C4) (open) <https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0007-land-cover-classes.md>
 - Hydraulik, docs/LAND_COVER.md: land cover to Manning n and curve number, Method, 3 and 4 (open) <https://github.com/Daldek/Hydraulik/blob/develop/docs/LAND_COVER.md>
 
 **Variables**
@@ -863,7 +863,7 @@ Plain text: `CN = sum_c s_c CN_c(g), g the soil group of the cell`
 **Sources**
 
 - USDA-SCS (1986). Urban Hydrology for Small Watersheds, Technical Release 55, 2nd ed. (210-VI-TR-55, June 1986), figure 2-3, p. 2-10: the composite CN of pervious and connected impervious area, the impervious part at CN 98 (open) <http://caee.webhost.utexas.edu/prof/maidment/CE365KSpr15/Docs/TR55Manual.pdf>
-- Hydraulik ADR-0007: paint BDOT10k classes on a fine grid and average them into each cell (2026-10-25), Decision: the curve number is the area-weighted mean for the soil group of the cell (TR-55 composite curve number); the author's own choice, provisional until he sets it (ADR-0021, C4) (open) <https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0007-land-cover-classes.md>
+- Hydraulik ADR-0007: paint BDOT10k classes on a fine grid and average them into each cell (2026-10-25), Decision: the curve number is the area-weighted mean for the soil group of the cell (TR-55 composite curve number); the project's own choice, provisional until it is set (ADR-0021, C4) (open) <https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0007-land-cover-classes.md>
 - Hydraulik, docs/LAND_COVER.md: land cover to Manning n and curve number, Method, 4 (open) <https://github.com/Daldek/Hydraulik/blob/develop/docs/LAND_COVER.md>
 
 **Variables**
@@ -959,7 +959,7 @@ Plain text: `z' = z + h where r >= r_b, else z' = z`
 
 | Constant | Symbol | Value | Unit | Source |
 |---|---|---|---|---|
-| `building_share` | $r_b$ | 0.5 | - | Hydraulik ADR-0008: the land cover enters model build through five options, and roofs are raised only on request, Decision: half or more of its area under roofs; the author's own choice, provisional until he sets it (ADR-0021, C4) |
+| `building_share` | $r_b$ | 0.5 | - | Hydraulik ADR-0008: the land cover enters model build through five options, and roofs are raised only on request, Decision: half or more of its area under roofs; the project's own choice, provisional until it is set (ADR-0021, C4) |
 
 **Outputs**
 
@@ -977,7 +977,7 @@ Plain text: `z' = z + h where r >= r_b, else z' = z`
 
 None stated.
 
-**Validation:** none: raising the footprints makes the water run round the buildings, a common choice for regular grids; the share and the height are the author's (ADR-0008), compared with no observed flood
+**Validation:** none: raising the footprints makes the water run round the buildings, a common choice for regular grids; the share and the height are the project's own (ADR-0008), compared with no observed flood
 
 **Notices:** `unreferenced_formula`
 
@@ -1026,7 +1026,7 @@ Plain text: `landcover_unclassified where p >= p_u, else none`
 
 | Constant | Symbol | Value | Unit | Source |
 |---|---|---|---|---|
-| `unclassified_limit` | $p_u$ | 1.0 | % | Hydraulik, docs/LAND_COVER.md: land cover to Manning n and curve number, Method, 1: 1 % of the domain or more; the author's own choice, provisional until he sets it (ADR-0021, C4) |
+| `unclassified_limit` | $p_u$ | 1.0 | % | Hydraulik, docs/LAND_COVER.md: land cover to Manning n and curve number, Method, 1: 1 % of the domain or more; the project's own choice, provisional until it is set (ADR-0021, C4) |
 
 **Outputs**
 
@@ -1042,7 +1042,7 @@ Plain text: `landcover_unclassified where p >= p_u, else none`
 
 None stated.
 
-**Validation:** none: a threshold of the author's for a warning
+**Validation:** none: a threshold of the project's own for a warning
 
 **Notices:** `unreferenced_formula`
 
@@ -1080,7 +1080,7 @@ Plain text: `k = changes of sign of Q among |Q| > q_0; exchange_oscillation wher
 **Sources**
 
 - Hydraulik ADR-0005: couple SFINCS and SWMM by exchanging volumes through the BMI, in a process of its own (2026-10-25), Consequences: a continuity error above 5 %, an oscillation (more than 20 sign changes of the exchange of a node) and a head spike above the head held for 10 s are notices (open) <https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0005-coupler.md>
-- Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes), README 7.1: the diagnostics of a coupled run and their thresholds, provisional until the author sets it (ADR-0021, C4) (author-provided)
+- Hydraulik's feasibility test of the coupling of SFINCS and SWMM (unpublished notes), README 7.1: the diagnostics of a coupled run and their thresholds, provisional until it is set (ADR-0021, C4) (author-provided)
 
 **Variables**
 
@@ -1092,7 +1092,7 @@ Plain text: `k = changes of sign of Q among |Q| > q_0; exchange_oscillation wher
 
 | Constant | Symbol | Value | Unit | Source |
 |---|---|---|---|---|
-| `noise_floor` | $q_0$ | 1e-06 | m3/s | Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes), README 7.1: the diagnostics of a coupled run and their thresholds, provisional until the author sets it (ADR-0021, C4) |
+| `noise_floor` | $q_0$ | 1e-06 | m3/s | Hydraulik's feasibility test of the coupling of SFINCS and SWMM (unpublished notes), README 7.1: the diagnostics of a coupled run and their thresholds, provisional until it is set (ADR-0021, C4) |
 | `sign_change_limit` | $k_{max}$ | 20.0 | - | Hydraulik ADR-0005: couple SFINCS and SWMM by exchanging volumes through the BMI, in a process of its own (2026-10-25), Consequences: a continuity error above 5 %, an oscillation (more than 20 sign changes of the exchange of a node) and a head spike above the head held for 10 s are notices |
 
 **Outputs**
@@ -1111,7 +1111,7 @@ Plain text: `k = changes of sign of Q among |Q| > q_0; exchange_oscillation wher
 
 None stated.
 
-**Validation:** none: the feasibility test saw limit cycles above the limit (README 3.9, 7.1); the limit is the author's, provisional
+**Validation:** none: the feasibility test saw limit cycles above the limit (README 3.9, 7.1); the limit is the project's own, provisional
 
 **Notices:** `unreferenced_formula`
 
@@ -1149,7 +1149,7 @@ Plain text: `H_T = max_t min_{t - T <= s <= t} H(s); numerical_spike where max H
 
 **Sources**
 
-- Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes), README 7.1: the diagnostics of a coupled run and their thresholds, provisional until the author sets it (ADR-0021, C4) (author-provided)
+- Hydraulik's feasibility test of the coupling of SFINCS and SWMM (unpublished notes), README 7.1: the diagnostics of a coupled run and their thresholds, provisional until it is set (ADR-0021, C4) (author-provided)
 - Hydraulik ADR-0005: couple SFINCS and SWMM by exchanging volumes through the BMI, in a process of its own (2026-10-25), Consequences: a continuity error above 5 %, an oscillation (more than 20 sign changes of the exchange of a node) and a head spike above the head held for 10 s are notices (open) <https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0005-coupler.md>
 
 **Variables**
@@ -1170,8 +1170,8 @@ Plain text: `H_T = max_t min_{t - T <= s <= t} H(s); numerical_spike where max H
 
 | Constant | Symbol | Value | Unit | Source |
 |---|---|---|---|---|
-| `hold` | $T$ | 10.0 | s | Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes), README 7.1: 5 s is too short (a spike lasts 5 to 10 s), 30 s cuts real short peaks by about 20 %, 10 s by 2 to 4 %; provisional until the author sets it (ADR-0021, C4) |
-| `spike_tolerance` | $\Delta H$ | 0.05 | m | Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes), README 7.1: the diagnostics of a coupled run and their thresholds, provisional until the author sets it (ADR-0021, C4) |
+| `hold` | $T$ | 10.0 | s | Hydraulik's feasibility test of the coupling of SFINCS and SWMM (unpublished notes), README 7.1: 5 s is too short (a spike lasts 5 to 10 s), 30 s cuts real short peaks by about 20 %, 10 s by 2 to 4 %; provisional until it is set (ADR-0021, C4) |
+| `spike_tolerance` | $\Delta H$ | 0.05 | m | Hydraulik's feasibility test of the coupling of SFINCS and SWMM (unpublished notes), README 7.1: the diagnostics of a coupled run and their thresholds, provisional until it is set (ADR-0021, C4) |
 
 **Outputs**
 
@@ -1190,7 +1190,7 @@ Plain text: `H_T = max_t min_{t - T <= s <= t} H(s); numerical_spike where max H
 
 None stated.
 
-**Validation:** none: README 7.1 of the feasibility test chose the hold against one measured peak (2 to 4 % lower at 10 s); the tolerance is the author's
+**Validation:** none: README 7.1 of the feasibility test chose the hold against one measured peak (2 to 4 % lower at 10 s); the tolerance is the project's own
 
 **Notices:** `unreferenced_formula`
 
@@ -1228,7 +1228,7 @@ Plain text: `spells: runs of intervals with q > q_0; sustained where a spell las
 
 **Sources**
 
-- Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes), README 7.1: false spills are 0.01 to 0.10 m3 in 1 to 2 s, the real one of the test 532 m3 in 17 min; the volume threshold is still to be fixed (author-provided)
+- Hydraulik's feasibility test of the coupling of SFINCS and SWMM (unpublished notes), README 7.1: false spills are 0.01 to 0.10 m3 in 1 to 2 s, the real one of the test 532 m3 in 17 min; the volume threshold is still to be fixed (author-provided)
 
 **Variables**
 
@@ -1248,9 +1248,9 @@ Plain text: `spells: runs of intervals with q > q_0; sustained where a spell las
 
 | Constant | Symbol | Value | Unit | Source |
 |---|---|---|---|---|
-| `spill_floor` | $q_0$ | 1e-09 | m3/s | Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes), README 7.1: the diagnostics of a coupled run and their thresholds, provisional until the author sets it (ADR-0021, C4) |
-| `min_spell` | $T$ | 10.0 | s | Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes), README 7.1: the hold time of the head, a spike lasts 5 to 10 s; provisional until the author sets it (ADR-0021, C4) |
-| `min_volume` | $V_0$ | 1.0 | m3 | Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes), README 7.1: false spills of 0.01 to 0.10 m3; the volume threshold is provisional, still to be fixed |
+| `spill_floor` | $q_0$ | 1e-09 | m3/s | Hydraulik's feasibility test of the coupling of SFINCS and SWMM (unpublished notes), README 7.1: the diagnostics of a coupled run and their thresholds, provisional until it is set (ADR-0021, C4) |
+| `min_spell` | $T$ | 10.0 | s | Hydraulik's feasibility test of the coupling of SFINCS and SWMM (unpublished notes), README 7.1: the hold time of the head, a spike lasts 5 to 10 s; provisional until it is set (ADR-0021, C4) |
+| `min_volume` | $V_0$ | 1.0 | m3 | Hydraulik's feasibility test of the coupling of SFINCS and SWMM (unpublished notes), README 7.1: false spills of 0.01 to 0.10 m3; the volume threshold is provisional, still to be fixed |
 | `lone_interval` | $\Delta t_1$ | 1.0 | s | Hydraulik's coupler, hydraulik.coupling.coupler, the shortest exchange interval, 1 s (--exchange-interval-s): the length given to the interval of a record of one value |
 
 **Outputs**
@@ -1311,7 +1311,7 @@ Plain text: `balance_residual where closed and |r| > r_max; balance_gain where o
 **Sources**
 
 - Hydraulik ADR-0005: couple SFINCS and SWMM by exchanging volumes through the BMI, in a process of its own (2026-10-25), Decision, the worker: the parent books the water and flags a residual above 1 %; with outflow cells only a gain is an error (open) <https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0005-coupler.md>
-- Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes), README 7.1: the checks of a run and their thresholds, provisional until the author sets it (ADR-0021, C4) (author-provided)
+- Hydraulik's feasibility test of the coupling of SFINCS and SWMM (unpublished notes), README 7.1: the checks of a run and their thresholds, provisional until it is set (ADR-0021, C4) (author-provided)
 
 **Variables**
 
@@ -1324,7 +1324,7 @@ Plain text: `balance_residual where closed and |r| > r_max; balance_gain where o
 
 | Constant | Symbol | Value | Unit | Source |
 |---|---|---|---|---|
-| `residual_limit` | $r_{max}$ | 1.0 | % | Hydraulik ADR-0005: couple SFINCS and SWMM by exchanging volumes through the BMI, in a process of its own (2026-10-25), Decision, the worker: a residual above 1 %; provisional until the author sets it (ADR-0021, C4) |
+| `residual_limit` | $r_{max}$ | 1.0 | % | Hydraulik ADR-0005: couple SFINCS and SWMM by exchanging volumes through the BMI, in a process of its own (2026-10-25), Decision, the worker: a residual above 1 %; provisional until it is set (ADR-0021, C4) |
 
 **Outputs**
 
@@ -1342,7 +1342,7 @@ Plain text: `balance_residual where closed and |r| > r_max; balance_gain where o
 
 None stated.
 
-**Validation:** none: a right coupled run closes within 0.3 % (ADR-0005, Evidence); the threshold is the author's
+**Validation:** none: a right coupled run closes within 0.3 % (ADR-0005, Evidence); the threshold is the project's own
 
 **Notices:** `unreferenced_formula`
 
@@ -1380,7 +1380,7 @@ Plain text: `d = |P - P_f| / P_f; rain_mismatch where d > d_max`
 **Sources**
 
 - Hydraulik's reader of SFINCS results, hydraulik.engines.sfincs.results (ADR-0004), surface_balance: the rain of the map against the precipitation file, with the threshold of the balance (open)
-- Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes), README 7.1: the checks of a run and their thresholds, provisional until the author sets it (ADR-0021, C4) (author-provided)
+- Hydraulik's feasibility test of the coupling of SFINCS and SWMM (unpublished notes), README 7.1: the checks of a run and their thresholds, provisional until it is set (ADR-0021, C4) (author-provided)
 
 **Variables**
 
@@ -1399,7 +1399,7 @@ Plain text: `d = |P - P_f| / P_f; rain_mismatch where d > d_max`
 
 | Constant | Symbol | Value | Unit | Source |
 |---|---|---|---|---|
-| `rain_tolerance` | $d_{max}$ | 0.01 | - | Hydraulik's reader of SFINCS results, hydraulik.engines.sfincs.results (ADR-0004), surface_balance: 1 % of the file's rain, the threshold of the balance; provisional until the author sets it (ADR-0021, C4) |
+| `rain_tolerance` | $d_{max}$ | 0.01 | - | Hydraulik's reader of SFINCS results, hydraulik.engines.sfincs.results (ADR-0004), surface_balance: 1 % of the file's rain, the threshold of the balance; provisional until it is set (ADR-0021, C4) |
 
 **Outputs**
 
@@ -1417,7 +1417,7 @@ Plain text: `d = |P - P_f| / P_f; rain_mismatch where d > d_max`
 
 None stated.
 
-**Validation:** none: SFINCS applies the rain of its file (cumprcp); a difference points at a wrong file or unit; the threshold is the author's
+**Validation:** none: SFINCS applies the rain of its file (cumprcp); a difference points at a wrong file or unit; the threshold is the project's own
 
 **Notices:** `unreferenced_formula`
 
@@ -1455,7 +1455,7 @@ Plain text: `o = |t_map - t_end|; time_mismatch where o > o_max`
 **Sources**
 
 - Hydraulik's reader of SFINCS results, hydraulik.engines.sfincs.results (ADR-0004), surface_balance: the depth map stored at the end gives the water left on the surface; one taken earlier does not (open)
-- Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes), README 7.1: the checks of a run and their thresholds, provisional until the author sets it (ADR-0021, C4) (author-provided)
+- Hydraulik's feasibility test of the coupling of SFINCS and SWMM (unpublished notes), README 7.1: the checks of a run and their thresholds, provisional until it is set (ADR-0021, C4) (author-provided)
 
 **Variables**
 
@@ -1468,7 +1468,7 @@ Plain text: `o = |t_map - t_end|; time_mismatch where o > o_max`
 
 | Constant | Symbol | Value | Unit | Source |
 |---|---|---|---|---|
-| `time_tolerance` | $o_{max}$ | 1.0 | s | Hydraulik's reader of SFINCS results, hydraulik.engines.sfincs.results (ADR-0004), surface_balance: 1 s; provisional until the author sets it (ADR-0021, C4) |
+| `time_tolerance` | $o_{max}$ | 1.0 | s | Hydraulik's reader of SFINCS results, hydraulik.engines.sfincs.results (ADR-0004), surface_balance: 1 s; provisional until it is set (ADR-0021, C4) |
 
 **Outputs**
 
@@ -1486,7 +1486,7 @@ Plain text: `o = |t_map - t_end|; time_mismatch where o > o_max`
 
 None stated.
 
-**Validation:** none: a run that ends between two output times keeps its last map earlier; the threshold is the author's
+**Validation:** none: a run that ends between two output times keeps its last map earlier; the threshold is the project's own
 
 **Notices:** `unreferenced_formula`
 
@@ -1524,7 +1524,7 @@ Plain text: `continuity_error where |e| > e_max`
 **Sources**
 
 - Hydraulik ADR-0005: couple SFINCS and SWMM by exchanging volumes through the BMI, in a process of its own (2026-10-25), Consequences: a continuity error above 5 % is a notice (open) <https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0005-coupler.md>
-- Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes), README 7.1: the checks of a run and their thresholds, provisional until the author sets it (ADR-0021, C4) (author-provided)
+- Hydraulik's feasibility test of the coupling of SFINCS and SWMM (unpublished notes), README 7.1: the checks of a run and their thresholds, provisional until it is set (ADR-0021, C4) (author-provided)
 
 **Variables**
 
@@ -1536,7 +1536,7 @@ Plain text: `continuity_error where |e| > e_max`
 
 | Constant | Symbol | Value | Unit | Source |
 |---|---|---|---|---|
-| `continuity_limit` | $e_{max}$ | 5.0 | % | Hydraulik ADR-0005: couple SFINCS and SWMM by exchanging volumes through the BMI, in a process of its own (2026-10-25), Consequences: above 5 %; provisional until the author sets it (ADR-0021, C4) |
+| `continuity_limit` | $e_{max}$ | 5.0 | % | Hydraulik ADR-0005: couple SFINCS and SWMM by exchanging volumes through the BMI, in a process of its own (2026-10-25), Consequences: above 5 %; provisional until it is set (ADR-0021, C4) |
 
 **Outputs**
 
@@ -1553,7 +1553,7 @@ Plain text: `continuity_error where |e| > e_max`
 
 None stated.
 
-**Validation:** none: SWMM reports the error of its own routing; the threshold is the author's
+**Validation:** none: SWMM reports the error of its own routing; the threshold is the project's own
 
 **Notices:** `unreferenced_formula`
 
@@ -1597,11 +1597,11 @@ None.
 | `pmaxtp_quantile` | `hydraulik.data.rainfall.pmaxtp_depth` | the depth of a duration and a probability: the quantile ks of PMAXTP, with its upper bound sg and its error rb where the result has them, in mm | – | the probability is of exceedance, in percent; the duration a whole number of minutes that PMAXTP gives; no interpolation between durations or probabilities (a missing pair is pmaxtp_no_data) | IMGW-PIB, PMAXTP: maximum precipitation of a given duration and probability of exceedance, as obserwator pmaxtp fetch returns it, the quantiles ks, the upper bound sg and the error rb, by duration in minutes and probability of exceedance in percent |
 | `pmaxtp_curve` | `hydraulik.data.rainfall.pmaxtp_curve` | the depth-duration curve of one probability: the quantile ks of every duration that has it, shortest first, the input of Euler II | – | the durations PMAXTP gives, none added or interpolated; Hydrolog's EulerIIHyetograph refuses a curve that does not reach from the time step to the duration | IMGW-PIB, PMAXTP: maximum precipitation of a given duration and probability of exceedance, as obserwator pmaxtp fetch returns it, the quantiles ks, the upper bound sg and the error rb, by duration in minutes and probability of exceedance in percent |
 | `pmaxtp_keys` | `hydraulik.data.rainfall._quantiles` | the nested tables of PMAXTP by duration and probability, from their text keys: a duration is the digits of its key (t15 is 15 min), a probability the first number in its key (p50 is 50 %, 0.5 is 0.5 %) | – | a whole probability is an integer key, so 50 and 50.0 are one key; a value that is not a number, or a key without digits, is left out | IMGW-PIB, PMAXTP: maximum precipitation of a given duration and probability of exceedance, as obserwator pmaxtp fetch returns it, the quantiles ks, the upper bound sg and the error rb, by duration in minutes and probability of exceedance in percent |
-| `precip_breakpoints` | `hydraulik.engines.sfincs.model.precip_breakpoints` | the depth of each step of a rain table as the intensity breakpoints of sfincs.precip: the depth times 3600 over the step in seconds, in mm/h, written at the start of the step and step_hold (at most half the step) before its end; a zero at the end of the rain, and a zero at tstop (or step_hold after the rain when it lasts to tstop) | step_hold = 1 s (Hydraulik's SFINCS writer, a convention of its own (ADR-0021, Inventory, the Tier B row of precipitation), a block written from its start to this time before its end keeps the volume within half of it times the jump of intensity per change of step); seconds_per_hour = 3600 s/h (BIPM (2019), The International System of Units (SI), 9th edition, version 4.01, Table 8, non-SI units accepted for use with the SI) | SFINCS interpolates the records linearly and extends the last segment, so every series ends flat; the volume of a block is kept within step_hold / 2 times the jump of intensity per change of step; seconds per hour by the units table (CMP-4.3) | Hydraulik, the extraction of SFINCS and SWMM (plan 2026-10-24), checked on SFINCS v2.4.1, docs/plans/2026-10-24-sfincs-swmm-extraction.md, section 4, precipfile: time [s] and intensity [mm/h], linearly interpolated, the last segment extended linearly past the last record |
-| `precip_series_depth` | `hydraulik.engines.sfincs.model.PrecipSeries.depth_mm` | the depth SFINCS integrates from the breakpoints: the trapezoids (i0 + i1) / 2 (t1 - t0) over 3600, in mm | seconds_per_hour = 3600 s/h (BIPM (2019), The International System of Units (SI), 9th edition, version 4.01, Table 8, non-SI units accepted for use with the SI) | linear between the breakpoints, as SFINCS reads them; NumPy's pairwise sum (CMP-3.6) | Hydraulik, the extraction of SFINCS and SWMM (plan 2026-10-24), checked on SFINCS v2.4.1, docs/plans/2026-10-24-sfincs-swmm-extraction.md, section 4, precipfile: time [s] and intensity [mm/h], linearly interpolated, the last segment extended linearly past the last record |
-| `precip_file_depth` | `hydraulik.engines.sfincs.inp.precip_depth_mm` | the depth a sfincs.precip file gives: the trapezoids of its records, time in s and intensity in mm/h, over 3600, in mm | seconds_per_hour = 3600 s/h (BIPM (2019), The International System of Units (SI), 9th edition, version 4.01, Table 8, non-SI units accepted for use with the SI) | linear between the records; nothing past the last one, since the writer ends every series flat; summed by math.fsum, correctly rounded (CMP-3.6); seconds per hour by the units table (CMP-4.3) | Hydraulik, the extraction of SFINCS and SWMM (plan 2026-10-24), checked on SFINCS v2.4.1, docs/plans/2026-10-24-sfincs-swmm-extraction.md, section 4, precipfile: time [s] and intensity [mm/h], linearly interpolated, the last segment extended linearly past the last record |
+| `precip_breakpoints` | `hydraulik.engines.sfincs.model.precip_breakpoints` | the depth of each step of a rain table as the intensity breakpoints of sfincs.precip: the depth times 3600 over the step in seconds, in mm/h, written at the start of the step and step_hold (at most half the step) before its end; a zero at the end of the rain, and a zero at tstop (or step_hold after the rain when it lasts to tstop) | step_hold = 1 s (Hydraulik's SFINCS writer, a convention of its own (ADR-0021, Inventory, the Tier B row of precipitation), a block written from its start to this time before its end keeps the volume within half of it times the jump of intensity per change of step); seconds_per_hour = 3600 s/h (BIPM (2019), The International System of Units (SI), 9th edition, version 4.01, Table 8, non-SI units accepted for use with the SI) | SFINCS interpolates the records linearly and extends the last segment, so every series ends flat; the volume of a block is kept within step_hold / 2 times the jump of intensity per change of step; seconds per hour by the units table (CMP-4.3) | Hydraulik, the extraction of SFINCS and SWMM (plan 2026-10-24), checked on SFINCS v2.4.1, section 4, precipfile: time [s] and intensity [mm/h], linearly interpolated, the last segment extended linearly past the last record |
+| `precip_series_depth` | `hydraulik.engines.sfincs.model.PrecipSeries.depth_mm` | the depth SFINCS integrates from the breakpoints: the trapezoids (i0 + i1) / 2 (t1 - t0) over 3600, in mm | seconds_per_hour = 3600 s/h (BIPM (2019), The International System of Units (SI), 9th edition, version 4.01, Table 8, non-SI units accepted for use with the SI) | linear between the breakpoints, as SFINCS reads them; NumPy's pairwise sum (CMP-3.6) | Hydraulik, the extraction of SFINCS and SWMM (plan 2026-10-24), checked on SFINCS v2.4.1, section 4, precipfile: time [s] and intensity [mm/h], linearly interpolated, the last segment extended linearly past the last record |
+| `precip_file_depth` | `hydraulik.engines.sfincs.inp.precip_depth_mm` | the depth a sfincs.precip file gives: the trapezoids of its records, time in s and intensity in mm/h, over 3600, in mm | seconds_per_hour = 3600 s/h (BIPM (2019), The International System of Units (SI), 9th edition, version 4.01, Table 8, non-SI units accepted for use with the SI) | linear between the records; nothing past the last one, since the writer ends every series flat; summed by math.fsum, correctly rounded (CMP-3.6); seconds per hour by the units table (CMP-4.3) | Hydraulik, the extraction of SFINCS and SWMM (plan 2026-10-24), checked on SFINCS v2.4.1, section 4, precipfile: time [s] and intensity [mm/h], linearly interpolated, the last segment extended linearly past the last record |
 | `run_length` | `hydraulik.engines.sfincs.inp.tstop_s` | the length of a SFINCS run: tstop minus tstart of sfincs.inp, in seconds | – | both are yyyymmdd HHMMSS on one clock, with no time zone, so the difference has no daylight-saving shift | Deltares, SFINCS documentation at the tag v2.4.1, docs/input.rst, tref, tstart and tstop as yyyymmdd HHMMSS; the precipitation file in mm/h against seconds from tref |
-| `qext_unit` | `hydraulik.engines.sfincs.bmi.SfincsSurface.set_source_m3s` | the water that enters a cell from outside as SFINCS's qext: the discharge in m3/s per cell (qext_unit m3s), or the discharge over the area of the cell, a rate of depth in m/s (qext_unit ms) | – | SFINCS v2.4.1 adds qext times the time step to the level, so its unit is m/s; main since PR 355 takes m3/s per cell; the library cannot tell, so the setting sfincs.qext_unit says which; a negative value takes water out | Hydraulik ADR-0005: the coupler, docs/decisions/0005-coupler.md, qext has two units; docs/plans/2026-10-24-sfincs-swmm-extraction.md, section 4 |
+| `qext_unit` | `hydraulik.engines.sfincs.bmi.SfincsSurface.set_source_m3s` | the water that enters a cell from outside as SFINCS's qext: the discharge in m3/s per cell (qext_unit m3s), or the discharge over the area of the cell, a rate of depth in m/s (qext_unit ms) | – | SFINCS v2.4.1 adds qext times the time step to the level, so its unit is m/s; main since PR 355 takes m3/s per cell; the library cannot tell, so the setting sfincs.qext_unit says which; a negative value takes water out | Hydraulik ADR-0005: the coupler, docs/decisions/0005-coupler.md, qext has two units |
 | `cf_time_units` | `hydraulik.engines.dflowfm.layout.seconds_since` | CF time units <unit> since <date>[ <time>][ <zone>] as the seconds of a unit and the reference instant in UTC seconds since 1970-01-01: a value v is the instant reference + v times the factor | seconds_per_minute = 60 s/min (BIPM (2019), The International System of Units (SI), 9th edition, version 4.01, Table 8, non-SI units accepted for use with the SI); seconds_per_hour = 3600 s/h (BIPM (2019), The International System of Units (SI), 9th edition, version 4.01, Table 8, non-SI units accepted for use with the SI); seconds_per_day = 86400 s/d (BIPM (2019), The International System of Units (SI), 9th edition, version 4.01, Table 8, non-SI units accepted for use with the SI) | seconds, minutes, hours or days; a zone of +hh:mm is subtracted from the reference, none (or Z, UTC, GMT) is UTC; seconds per unit by the units table (CMP-4.3) | CF Conventions 1.11, section 4.4 Time Coordinate, units of the form <unit> since <reference date and time>, the reference in UTC when it names no time zone; the standard (gregorian) calendar |
 | `boundary_time_units` | `hydraulik.boundary.netcdf._seconds` | the time of a hydraulik-boundary/1 file as UTC seconds since 1970-01-01: the reference of its CF units plus each value times the seconds of the unit | seconds_per_minute = 60 s/min (BIPM (2019), The International System of Units (SI), 9th edition, version 4.01, Table 8, non-SI units accepted for use with the SI); seconds_per_hour = 3600 s/h (BIPM (2019), The International System of Units (SI), 9th edition, version 4.01, Table 8, non-SI units accepted for use with the SI); seconds_per_day = 86400 s/d (BIPM (2019), The International System of Units (SI), 9th edition, version 4.01, Table 8, non-SI units accepted for use with the SI) | the reference without a time zone or in UTC and the standard, gregorian or proleptic_gregorian calendar, others refused; a masked value is a gap (NaN); seconds per unit by the units table (CMP-4.3) | Hydraulik, the boundary contract hydraulik-boundary/1, docs/BOUNDARY.md, the time coordinate; CF Conventions 1.11, section 4.4 |
 | `mdu_times` | `hydraulik.engines.dflowfm.layout.read_layout` | the times of an MDU as UTC seconds: RefDate (yyyymmdd) at midnight of the zone Tzone hours east of UTC; TStart and TStop as seconds from it, their values times the seconds of Tunit (S, M, H or D) | seconds_per_minute = 60 s/min (BIPM (2019), The International System of Units (SI), 9th edition, version 4.01, Table 8, non-SI units accepted for use with the SI); seconds_per_hour = 3600 s/h (BIPM (2019), The International System of Units (SI), 9th edition, version 4.01, Table 8, non-SI units accepted for use with the SI); seconds_per_day = 86400 s/d (BIPM (2019), The International System of Units (SI), 9th edition, version 4.01, Table 8, non-SI units accepted for use with the SI) | Tunit S and Tzone 0 when absent, as D-Flow FM takes them; the result files count seconds from the same RefDate; seconds per unit by the units table (CMP-4.3) | Deltares, D-Flow Flexible Mesh User Manual (DIMRset_2027.01), the MDU file, [time] RefDate, Tzone, Tunit, TStart, TStop; Hydraulik ADR-0016 (RefDate the UTC day of the start, Tzone = 0) |
@@ -1630,13 +1630,13 @@ None.
 | `grid_cell_of` | `hydraulik.engines.sfincs.model.RegularGrid.cell_of` | The cell (row, column) of a point: floor((y - y0) / dx) and floor((x - x0) / dx), none outside the grid. | – | Row 0 at the south and column 0 at the west edge; a point on a shared edge belongs to the cell to its north or east. | Deltares. SFINCS documentation, Input: grid and mask (msk), a regular grid of x0, y0, dx, mmax, nmax; cells exchange water across their four sides |
 | `grid_centre_of` | `hydraulik.engines.sfincs.model.RegularGrid.centre_of` | The centre of a cell: (x0 + (column + 1/2) dx, y0 + (row + 1/2) dx). | – | Row 0 at the south and column 0 at the west edge. | Deltares. SFINCS documentation, Input: grid and mask (msk), a regular grid of x0, y0, dx, mmax, nmax; cells exchange water across their four sides |
 | `grid_next_to` | `hydraulik.engines.sfincs.model.next_to` | The cells with at least one of the given cells among their four neighbours. | – | Neighbours by sides, as SFINCS exchanges water between cells that share a side. | Deltares. SFINCS documentation, Input: grid and mask (msk), a regular grid of x0, y0, dx, mmax, nmax; cells exchange water across their four sides |
-| `sfincs_map_read` | `hydraulik.engines.sfincs.results.read_map` | The arrays of a SFINCS map: the masks (msk > 0 active, 2 water level, 3 outflow), the bed, the depth of the last output frame, and hmax, vmax, cumprcp and cuminf of the last timemax frame; average_dt from the Average time step line of sfincs.log, else from the map of SFINCS v2.5.0 or later. | – | Fill values and cells outside the domain as NaN (_filled); hmax is NaN where the depth stayed under huthresh; the last timemax frame, not the maximum over the frames (PROGRESS Next 9.3); up to v2.4.1 the map's average_dt is the sum of the steps, so the log's mean is taken. | Deltares. SFINCS documentation, Output: sfincs_map.nc and sfincs_his.nc, zs, h, zb, hmax, vmax, cumprcp, cuminf, timemax, point_zs, point_zb; depths under huthresh are not written |
-| `sfincs_surface_balance` | `hydraulik.engines.sfincs.results.surface_balance` | Part, the volumes: rain, infiltration and the water stored at the last frame, each the sum over the active cells of its depth times the cell area; residual = rain - infiltration - stored; in percent of the rain; the rain of the precipitation file, mm converted to m by the units table, times the area of the domain. | percent = 100.0 % per 1 (BIPM (2019). The International System of Units (SI), 9th edition, version 4.01, section 5.4.7: the symbol % (percent) is the number 0.01) | Gaps count as no water (numpy.nansum, a pairwise sum, CMP-3.6); the residual by math.fsum; a run without rain books none and its percent is 0. | Hydraulik, docs/plans/2026-10-24-sfincs-swmm-extraction.md, note 3: the water balance of a run |
+| `sfincs_map_read` | `hydraulik.engines.sfincs.results.read_map` | The arrays of a SFINCS map: the masks (msk > 0 active, 2 water level, 3 outflow), the bed, the depth of the last output frame, and hmax, vmax, cumprcp and cuminf of the last timemax frame; average_dt from the Average time step line of sfincs.log, else from the map of SFINCS v2.5.0 or later. | – | Fill values and cells outside the domain as NaN (_filled); hmax is NaN where the depth stayed under huthresh; the last timemax frame, not the maximum over the frames; up to v2.4.1 the map's average_dt is the sum of the steps, so the log's mean is taken. | Deltares. SFINCS documentation, Output: sfincs_map.nc and sfincs_his.nc, zs, h, zb, hmax, vmax, cumprcp, cuminf, timemax, point_zs, point_zb; depths under huthresh are not written |
+| `sfincs_surface_balance` | `hydraulik.engines.sfincs.results.surface_balance` | Part, the volumes: rain, infiltration and the water stored at the last frame, each the sum over the active cells of its depth times the cell area; residual = rain - infiltration - stored; in percent of the rain; the rain of the precipitation file, mm converted to m by the units table, times the area of the domain. | percent = 100.0 % per 1 (BIPM (2019). The International System of Units (SI), 9th edition, version 4.01, section 5.4.7: the symbol % (percent) is the number 0.01) | Gaps count as no water (numpy.nansum, a pairwise sum, CMP-3.6); the residual by math.fsum; a run without rain books none and its percent is 0. | Hydraulik, the extraction of SFINCS and SWMM (unpublished notes, 2026-10-24), note 3: the water balance of a run |
 | `sfincs_depth_statistics` | `hydraulik.engines.sfincs.results.depth_statistics` | The largest maximum depth and the centre of its cell, the largest maximum velocity, the area where the maximum depth reached each threshold (0.1 and 0.3 m by default) and the area of the domain, cells counted times the cell area. | – | A cell under huthresh counts as dry (depth 0); the first cell of the largest depth in row order; a threshold below huthresh is refused. | Deltares. SFINCS documentation, Output: sfincs_map.nc and sfincs_his.nc, zs, h, zb, hmax, vmax, cumprcp, cuminf, timemax, point_zs, point_zb; depths under huthresh are not written |
 | `sfincs_cell_area` | `hydraulik.engines.sfincs.results.MapRun.cell_area_m2` | The area of a cell, dx squared. | – | Square cells of a regular grid without rotation. | Deltares. SFINCS documentation, Output: sfincs_map.nc and sfincs_his.nc, zs, h, zb, hmax, vmax, cumprcp, cuminf, timemax, point_zs, point_zb; depths under huthresh are not written |
 | `sfincs_station_series` | `hydraulik.engines.sfincs.results.read_stations` | The series of each observation point: its level point_zs and its depth max(zs - zb, 0) with the bed point_zb of its cell. | – | Fill values as NaN; a nameless station takes its 1-based number. | Deltares. SFINCS documentation, Output: sfincs_map.nc and sfincs_his.nc, zs, h, zb, hmax, vmax, cumprcp, cuminf, timemax, point_zs, point_zb; depths under huthresh are not written |
 | `sfincs_station_maximum` | `hydraulik.engines.sfincs.results.Station.max_depth_m` | The largest depth of a station's series (max_depth_m) and the first time it occurs (time_of_max_s). | – | Gaps left out (numpy.nanmax, numpy.nanargmax); 0 for an empty series. | Deltares. SFINCS documentation, Output: sfincs_map.nc and sfincs_his.nc, zs, h, zb, hmax, vmax, cumprcp, cuminf, timemax, point_zs, point_zb; depths under huthresh are not written |
-| `sfincs_stored_volume` | `hydraulik.engines.sfincs.bmi.SfincsSurface.stored_volume_m3` | The water on the surface of a coupled run now: the sum over the cells of max(zs - zb, 0) times the cell area (SfincsSurface.area_m2, one area for every cell of a regular grid). | – | The levels as the BMI gives them, unmasked; NumPy's pairwise sum (CMP-3.6). | Hydraulik, docs/plans/2026-10-24-sfincs-swmm-extraction.md, note 3: the water balance of a run |
+| `sfincs_stored_volume` | `hydraulik.engines.sfincs.bmi.SfincsSurface.stored_volume_m3` | The water on the surface of a coupled run now: the sum over the cells of max(zs - zb, 0) times the cell area (SfincsSurface.area_m2, one area for every cell of a regular grid). | – | The levels as the BMI gives them, unmasked; NumPy's pairwise sum (CMP-3.6). | Hydraulik, the extraction of SFINCS and SWMM (unpublished notes, 2026-10-24), note 3: the water balance of a run |
 | `coupled_balance` | `hydraulik.coupling.balance.coupled_balance` | The residuals of a coupled run: total = rain + inflow + network_inflow - infiltration - surface - network - outfall_net - sink - pending - lost_flooding; surface side = rain + inflow - infiltration - surface - exchanged - sink; network side = exchanged + network_inflow - pending - network - outfall_net - lost_flooding; the total in percent of the water that entered (rain + inflow + network_inflow + outfall_gross_inflow). | percent = 100.0 % per 1 (BIPM (2019). The International System of Units (SI), 9th edition, version 4.01, section 5.4.7: the symbol % (percent) is the number 0.01) | Volumes in m3; each residual by math.fsum of its terms (CMP-3.6); the percent is 0 when no water entered. | Hydraulik, ADR-0009: A hydrograph enters one node of the coupled network, and the balance has a term for it, Decision: the balance, total = rain + inflow + network_inflow - infiltration - surface - network - outfall - sink - pending - lost, in percent of the water that entered |
 | `coupler_totals` | `hydraulik.coupling.coupler.CouplerResult.exchanged_m3` | The totals of a coupled run over its nodes: exchanged_m3, pending_m3 and flooded_m3 the sums of the nodes' volumes, network_inflow_m3 the sum of the volumes given by the inflow hydrographs. | – | math.fsum over the nodes (CMP-3.6). | Hydraulik, ADR-0005: Couple SFINCS and SWMM by exchanging volumes through the BMI, in a process of its own, Decision: the volumes the coupler books |
 | `coupler_intervals` | `hydraulik.coupling.coupler.CouplerResult.overshoot_s` | The number of exchange intervals that ran (intervals) and how far SFINCS went beyond the end of each (overshoot_s = reached - end). | – | Seconds from the start of the run. | Hydraulik, ADR-0005: Couple SFINCS and SWMM by exchanging volumes through the BMI, in a process of its own, Decision: the volumes the coupler books |

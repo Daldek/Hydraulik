@@ -1,14 +1,14 @@
 # ADR-0004: Write the regular-grid SFINCS model ourselves, without hydromt_sfincs
 
-- Status: accepted (the plan of 2026-10-24 was approved by delegation on that day)
+- Status: accepted
 - Date: 2026-10-24
-- Requirements: ECO-041, DEV-13.5, DEV-6.4, DEV-6.5; extraction note 2, 4 and 5
+- Requirements: ECO-041, DEV-13.5, DEV-6.4, DEV-6.5
 
 ## Context
 
 The proof of concept builds models with `hydromt_sfincs` 2.0.0rc3 (GPL-3.0, about
 90 more packages, a release candidate whose API changes, and a defect that smears
-walls and Manning classes, upstream issue 425). The author's decisions say
+walls and Manning classes, upstream issue 425). The project's decisions say
 `hydromt_sfincs` stays behind one adapter and is an optional extra, and that code is
 written from the algorithms, never copied from GPL code. The input formats of SFINCS
 are small and were read in the sources of v2.4.1.
@@ -19,7 +19,7 @@ are small and were read in the sources of v2.4.1.
 |---|---|
 | A. An own writer for the regular-grid model; formats checked against the SFINCS sources and a real run | Chosen |
 | B. `hydromt_sfincs` as a hard dependency, as in the proof of concept | Rejected: GPL-3.0 in every install, a heavy and unstable stack |
-| C. `hydromt_sfincs` as an optional extra with one adapter, later, for subgrid tables | Kept open: no author decision yet ([PROGRESS](../PROGRESS.md)) |
+| C. `hydromt_sfincs` as an optional extra with one adapter, later, for subgrid tables | Kept open: not decided yet |
 | D. Call `hydromt build sfincs` as a program | Rejected: the same licence question and no control of the files |
 
 ## Decision
@@ -41,7 +41,7 @@ closed basin infiltrates and stores what the SCS equation says to within 0.05 mm
 - SFINCS masks water shallower than `huthresh` in the map output, so the stored
   volume of a run that is not coupled is not fully visible; the result reader reports
   the balance with that caveat (the coupler reads the unmasked arrays through the BMI).
-- If the author chooses option C, an ADR amends this one and the adapter becomes the
+- If option C is chosen, an ADR amends this one and the adapter becomes the
   only importer of `hydromt_sfincs`.
 
 ## Errata

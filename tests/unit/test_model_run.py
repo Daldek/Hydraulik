@@ -86,7 +86,7 @@ def test_a_run_writes_the_results_and_nothing_else_and_reports_the_balance(
     assert results["balance"]["residual_percent"] == pytest.approx(0.0, abs=0.01)
     assert results["balance"]["expected_rain_m3"] == pytest.approx(30.0e-3 * 20 * 100.0)
     assert [s["name"] for s in results["stations"]] == ["outlet"]
-    # the thresholds of the balance are the author's: their notice (Nogat CMP-5.1)
+    # the thresholds of the balance are provisional: their notice (Nogat CMP-5.1)
     formulas = [
         n["details"]["formula"]
         for n in document.notices

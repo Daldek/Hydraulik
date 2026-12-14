@@ -1,4 +1,4 @@
-"""Mass balance of a coupled run (extraction note 3, README 3.1).
+"""Mass balance of a coupled run (README 3.1).
 
 The coupler exchanges volumes, so the interface adds no error: the surface side closes
 to the error of SFINCS alone and the network side to SWMM's own continuity error.

@@ -564,7 +564,7 @@ def test_the_command_line_takes_the_five_options_and_the_catalog_refuses_a_bad_g
     assert result["roughness"]["source"] == "landcover"
     assert result["landcover"]["buildings"]["raise_m"] == 3.0
     assert result["infiltration"]["hsg"]["cells"]["B"] == 16
-    # the author's values are unreferenced: one notice per formula (Nogat CMP-5.1)
+    # the provisional values are unreferenced: one notice per formula (Nogat CMP-5.1)
     unreferenced = [
         n for n in envelope["notices"] if n["code"] == "unreferenced_formula"
     ]

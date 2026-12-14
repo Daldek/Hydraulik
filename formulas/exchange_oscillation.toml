@@ -7,7 +7,7 @@ formula_version = 1
 status = "unreferenced"
 equation = "k = changes of sign of Q among |Q| > q_0; exchange_oscillation where k > k_max"
 latex = "k = \\#\\{\\operatorname{sign} Q_{i+1} \\ne \\operatorname{sign} Q_i : |Q| > q_0\\} > k_{max}"
-validation = "none: the feasibility test saw limit cycles above the limit (README 3.9, 7.1); the limit is the author's, provisional"
+validation = "none: the feasibility test saw limit cycles above the limit (README 3.9, 7.1); the limit is the project's own, provisional"
 conventions = ["a value whose magnitude is q_0 or less has no sign and is skipped", "the count compares consecutive values above the floor, whatever lies between"]
 assumptions = []
 notices = ["unreferenced_formula"]
@@ -45,9 +45,9 @@ locator = "Consequences: a continuity error above 5 %, an oscillation (more than
 url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0005-coupler.md"
 
 [[sources]]
-citation = "Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes)"
+citation = "Hydraulik's feasibility test of the coupling of SFINCS and SWMM (unpublished notes)"
 access = "author-provided"
-locator = "README 7.1: the diagnostics of a coupled run and their thresholds, provisional until the author sets it (ADR-0021, C4)"
+locator = "README 7.1: the diagnostics of a coupled run and their thresholds, provisional until it is set (ADR-0021, C4)"
 
 [[variables]]
 name = "exchange_m3s"
@@ -83,9 +83,9 @@ unit = "m3/s"
 symbol = "q_0"
 
 [constants.source]
-citation = "Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes)"
+citation = "Hydraulik's feasibility test of the coupling of SFINCS and SWMM (unpublished notes)"
 access = "author-provided"
-locator = "README 7.1: the diagnostics of a coupled run and their thresholds, provisional until the author sets it (ADR-0021, C4)"
+locator = "README 7.1: the diagnostics of a coupled run and their thresholds, provisional until it is set (ADR-0021, C4)"
 
 [[constants]]
 name = "sign_change_limit"

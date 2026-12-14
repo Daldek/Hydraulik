@@ -23,8 +23,8 @@ their surface (``SZEROKOSCNAWIERZCHNI``); bridges, tunnels and the conventional 
 that join roads across a crossing are not painted.
 
 The specs of this module are Nogat CMP §2 specs with the status ``unreferenced``: their
-values are the author's, provisional until he sets them (ADR-0021, step C4), so every
-result that depends on one carries the notice ``unreferenced_formula`` (CMP-5.1).
+values are the project's own, provisional until they are set (ADR-0021, step C4), so
+every result that depends on one carries the notice ``unreferenced_formula`` (CMP-5.1).
 ``docs/FORMULAS.md`` shows their equations, constants, ranges and sources.
 """
 
@@ -118,7 +118,7 @@ _CONVENTIONAL: Final = "linia umowna"
 # --- sources -------------------------------------------------------------------------
 
 _REPOSITORY = "https://github.com/Daldek/Hydraulik/blob/develop/"
-_PROVISIONAL = "the author's own choice, provisional until he sets it (ADR-0021, C4)"
+_PROVISIONAL = "the project's own choice, provisional until it is set (ADR-0021, C4)"
 _ADR_0007 = (
     "Hydraulik ADR-0007: paint BDOT10k classes on a fine grid and average them into "
     "each cell (2026-10-25)"
@@ -131,7 +131,7 @@ _ADR_0008 = (
 _ADR_0008_URL = _REPOSITORY + "docs/decisions/0008-land-cover-options-of-model-build.md"
 _ADR_0021 = (
     "Hydraulik ADR-0021: formulas and their reference corpus, the class tables and "
-    "thresholds unreferenced until the author's values (2026-12-13)"
+    "thresholds unreferenced until their values are set (2026-12-13)"
 )
 _ADR_0021_URL = _REPOSITORY + "docs/decisions/0021-formulas-and-reference-corpus.md"
 _LAND_COVER = "Hydraulik, docs/LAND_COVER.md: land cover to Manning n and curve number"
@@ -1653,7 +1653,7 @@ RAISE: Final = FormulaSpec(
     ),
     validation="none: raising the footprints makes the water run round the "
     "buildings, a common choice for regular grids; the share and the height are the "
-    "author's (ADR-0008), compared with no observed flood",
+    "project's own (ADR-0008), compared with no observed flood",
     formula_version=1,
     status="unreferenced",
     conventions=(
@@ -1816,7 +1816,7 @@ UNCLASSIFIED_LAND: Final = FormulaSpec(
             ),
         ),
     ),
-    validation="none: a threshold of the author's for a warning",
+    validation="none: a threshold of the project's own for a warning",
     formula_version=1,
     status="unreferenced",
     conventions=("the unclassified land gets the values of grass (land_class_values)",),

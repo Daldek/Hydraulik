@@ -9,7 +9,7 @@ equation = "Q_i' = s Q_i for Q_i > 0, Q_i' = Q_i otherwise; s = min(1, h A / (W 
 latex = "Q_i' = \\begin{cases} s\\,Q_i & Q_i > 0 \\\\ Q_i & \\text{otherwise} \\end{cases},\\quad s = \\begin{cases} \\min\\left(1, \\frac{h A}{W \\sum_j \\max(Q_j, 0)}\\right) & h > 0 \\\\ 0 & h = 0 \\end{cases}"
 validation = "none"
 conventions = ["only water from the surface into the network is limited; a spill is never limited", "the nodes of one cell share one limit in proportion of their inflows (ADR-0005)", "the window W is the exchange interval plus dtmax of SFINCS, the longest interval SFINCS may take before the exchange is set again"]
-assumptions = ["SFINCS clips the level at the bed and creates the water it could not remove (extraction note 7), so the coupler never asks a cell for more than it holds over W; Hydraulik's construction"]
+assumptions = ["SFINCS clips the level at the bed and creates the water it could not remove, so the coupler never asks a cell for more than it holds over W; Hydraulik's construction"]
 notices = []
 reference_cases = []
 constants = []

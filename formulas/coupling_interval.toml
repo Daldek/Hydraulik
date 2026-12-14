@@ -81,9 +81,9 @@ locator = "Decision, the loop: V = Q (t_new - t_old), SWMM gets V / dt_c; two wa
 url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0005-coupler.md"
 
 [[sources]]
-citation = "Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes)"
+citation = "Hydraulik's feasibility test of the coupling of SFINCS and SWMM (unpublished notes)"
 access = "author-provided"
-locator = "extraction note 3: the explicit scheme that exchanges volumes"
+locator = "the explicit scheme that exchanges volumes"
 
 [[variables]]
 name = "discharge_m3s"

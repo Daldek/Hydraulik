@@ -7,7 +7,7 @@ formula_version = 1
 status = "unreferenced"
 equation = "balance_residual where closed and |r| > r_max; balance_gain where open and r < -r_max; else none"
 latex = "|r| > r_{max}\\ \\text{(closed)}, \\quad r < -r_{max}\\ \\text{(open)}"
-validation = "none: a right coupled run closes within 0.3 % (ADR-0005, Evidence); the threshold is the author's"
+validation = "none: a right coupled run closes within 0.3 % (ADR-0005, Evidence); the threshold is the project's own"
 conventions = ["a run forced at its boundary (water-level cells, discharge points) exchanges water the map does not hold: its residual is no check and is not flagged", "a SFINCS run without rain books no balance and is not flagged", "the residual must exceed r_max, not equal it"]
 assumptions = []
 notices = ["unreferenced_formula"]
@@ -45,9 +45,9 @@ locator = "Decision, the worker: the parent books the water and flags a residual
 url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0005-coupler.md"
 
 [[sources]]
-citation = "Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's notes)"
+citation = "Hydraulik's feasibility test of the coupling of SFINCS and SWMM (unpublished notes)"
 access = "author-provided"
-locator = "README 7.1: the checks of a run and their thresholds, provisional until the author sets it (ADR-0021, C4)"
+locator = "README 7.1: the checks of a run and their thresholds, provisional until it is set (ADR-0021, C4)"
 
 [[variables]]
 name = "residual_percent"
@@ -91,7 +91,7 @@ symbol = "r_{max}"
 [constants.source]
 citation = "Hydraulik ADR-0005: couple SFINCS and SWMM by exchanging volumes through the BMI, in a process of its own (2026-10-25)"
 access = "open"
-locator = "Decision, the worker: a residual above 1 %; provisional until the author sets it (ADR-0021, C4)"
+locator = "Decision, the worker: a residual above 1 %; provisional until it is set (ADR-0021, C4)"
 url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0005-coupler.md"
 
 [[outputs]]

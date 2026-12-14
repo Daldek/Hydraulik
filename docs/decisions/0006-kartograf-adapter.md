@@ -1,7 +1,6 @@
 # ADR-0006: Fetch the data through the Kartograf program and the data-output convention
 
-- Status: accepted (delegated approval of the plan, 2026-10-24; the author reviews the
-  open questions in [PROGRESS](../PROGRESS.md#open-questions)); the terms amended by
+- Status: accepted (2026-10-24); the terms amended by
   [ADR-0012](0012-provider-attribution.md) on 2026-12-13: Kartograf writes the lines of
   DEV §20 (G, SG) into `ATTRIBUTION.txt` beside the plain files, the result reports them
   in `attribution`, `terms_notice` and `sources[].attribution`, and the notice is gone

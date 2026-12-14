@@ -72,7 +72,7 @@ def test_a_continuity_error_above_five_percent_is_a_warning_with_the_value(
         assert f"{error_percent:.2f} %" in found[0]["message"]
         assert "network.rpt" in found[0]["message"]
     assert document.to_dict()["totals"]["continuity_error_percent"] == error_percent
-    # the threshold is the author's: its notice on every run (Nogat CMP-5.1)
+    # the threshold is the project's own: its notice on every run (Nogat CMP-5.1)
     (unreferenced,) = (
         n for n in document.notices if n["code"] == "unreferenced_formula"
     )

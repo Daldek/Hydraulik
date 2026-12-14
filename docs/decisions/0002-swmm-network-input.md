@@ -1,8 +1,8 @@
 # ADR-0002: SWMM network from a table or from the user's own input file
 
-- Status: accepted (the plan of 2026-10-24 was approved by delegation on that day)
+- Status: accepted
 - Date: 2026-10-24
-- Requirements: DEV-11.3, DEV-13.3; extraction note 3, 4 and 7
+- Requirements: DEV-11.3, DEV-13.3
 
 ## Context
 

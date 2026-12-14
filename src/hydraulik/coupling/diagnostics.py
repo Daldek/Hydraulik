@@ -2,7 +2,7 @@
 
 The feasibility test showed that the settings that damp the exchange are not
 universal (README 3.9) and that SWMM's ``EXTRAN`` solver makes head spikes within a
-second when a node becomes pressurised (README 7.1, extraction note 7). These functions
+second when a node becomes pressurised (README 7.1). These functions
 measure both, so a result can say how far to trust it:
 
 * :func:`exchange_oscillation` (spec ``exchange_oscillation``) counts the changes of
@@ -16,10 +16,10 @@ measure both, so a result can say how far to trust it:
 * :func:`window_statistics` gives the spread of a series over a window, for steady
   states (the tests).
 
-Their thresholds are provisional, the author's values (README 7.1, ADR-0021 step C4), so
-the specs have the status ``unreferenced`` and the result of ``model couple`` carries
-the notice ``unreferenced_formula`` of each (Nogat CMP-5.1). ``docs/FORMULAS.md`` shows
-their equations, constants, ranges and sources.
+Their thresholds are provisional, the project's own values (README 7.1, ADR-0021 step
+C4), so the specs have the status ``unreferenced`` and the result of ``model couple``
+carries the notice ``unreferenced_formula`` of each (Nogat CMP-5.1).
+``docs/FORMULAS.md`` shows their equations, constants, ranges and sources.
 """
 
 from __future__ import annotations
@@ -69,10 +69,10 @@ Float = NDArray[np.float64]
 # --- sources -------------------------------------------------------------------------
 
 _FEASIBILITY = (
-    "Hydraulik's feasibility test of the coupling of SFINCS and SWMM (the author's "
+    "Hydraulik's feasibility test of the coupling of SFINCS and SWMM (unpublished "
     "notes)"
 )
-_PROVISIONAL = "provisional until the author sets it (ADR-0021, C4)"
+_PROVISIONAL = "provisional until it is set (ADR-0021, C4)"
 _ADR_0005 = (
     "Hydraulik ADR-0005: couple SFINCS and SWMM by exchanging volumes through the BMI, "
     "in a process of its own (2026-10-25)"
@@ -302,7 +302,7 @@ OSCILLATION: Final = FormulaSpec(
         ),
     ),
     validation="none: the feasibility test saw limit cycles above the limit "
-    "(README 3.9, 7.1); the limit is the author's, provisional",
+    "(README 3.9, 7.1); the limit is the project's own, provisional",
     formula_version=1,
     status="unreferenced",
     conventions=(
@@ -582,7 +582,7 @@ SPIKE: Final = FormulaSpec(
         ),
     ),
     validation="none: README 7.1 of the feasibility test chose the hold against one "
-    "measured peak (2 to 4 % lower at 10 s); the tolerance is the author's",
+    "measured peak (2 to 4 % lower at 10 s); the tolerance is the project's own",
     formula_version=1,
     status="unreferenced",
     conventions=(

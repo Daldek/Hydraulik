@@ -1,9 +1,9 @@
 # ADR-0007: Paint BDOT10k classes on a fine grid and average them into each cell
 
-- Status: accepted for the method; the class values are provisional until the author
-  reviews them ([PROGRESS](../PROGRESS.md#open-questions), open questions)
+- Status: accepted for the method; the class values are provisional until they are
+  reviewed ([ADR-0021](0021-formulas-and-reference-corpus.md), step C4)
 - Date: 2026-10-25
-- Requirements: [ADR-0004](0004-own-regular-grid-writer.md), ECO-041; extraction note decisions 6 and 9
+- Requirements: [ADR-0004](0004-own-regular-grid-writer.md), ECO-041
 
 ## Context
 
@@ -12,7 +12,7 @@ BDOT10k (GUGiK), the soil is a raster of hydrologic soil groups (HSG, 250 m, fro
 Kartograf), and the cells are 5 to 25 m. In BDOT10k roads are lines (a street is narrower
 than a cell), buildings are 80 000 small polygons per county and the land-cover polygons
 carry the kind of cover in an attribute (`PTTR` is grass and arable land, `PTZB` has five
-kinds of built-up land). The curve numbers of the author's Hydrograf table map BDOT10k
+kinds of built-up land). The curve numbers of Hydrograf's table map BDOT10k
 codes that do not mean what the table says (PTZB, the built-up land, as meadow; PTRK, the
 shrubs, as arable land), so the classification list of GUGiK is the reference here.
 

@@ -1,7 +1,7 @@
 """One ``hydraulik-boundary/1`` file drives a SFINCS and a D-Flow FM model alike.
 
-The files of the two engines are not interchangeable, their inputs are (Nogat plan
-``2026-12-09-koga``, Decision 5). The toy bay of ``hydraulik.testing`` is written once
+The files of the two engines are not interchangeable, their inputs are
+(ADR-0014). The toy bay of ``hydraulik.testing`` is written once
 and built into both models without an engine; both must take the same places, the same
 UTC instants and the same water levels and discharges from it.
 """

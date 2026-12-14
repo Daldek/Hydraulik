@@ -298,8 +298,8 @@ INTERVAL: Final = FormulaSpec(
         ),
         Source(
             citation="Hydraulik's feasibility test of the coupling of SFINCS and SWMM "
-            "(the author's notes)",
-            locator="extraction note 3: the explicit scheme that exchanges volumes",
+            "(unpublished notes)",
+            locator="the explicit scheme that exchanges volumes",
             access="author-provided",
         ),
     ),

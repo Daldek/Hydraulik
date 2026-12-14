@@ -18,4 +18,3 @@ or `--output`.
 - [AGENTS.md](https://raw.githubusercontent.com/Daldek/Hydraulik/main/AGENTS.md): how an agent calls the tool, result and error documents
 - [CHANGELOG](https://raw.githubusercontent.com/Daldek/Hydraulik/main/docs/CHANGELOG.md): what changed between versions
 - [Decisions](https://raw.githubusercontent.com/Daldek/Hydraulik/main/docs/DECISIONS.md): why the tool is built the way it is
-- [Extraction note](https://raw.githubusercontent.com/Daldek/Hydraulik/main/docs/plans/2026-10-24-sfincs-swmm-extraction.md): what earlier SFINCS and SWMM work found
