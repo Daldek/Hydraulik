@@ -6,6 +6,13 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- [ADR-0019](decisions/0019-sfincs-only-own-build.md) now permits a SFINCS
+  image built by a recipe from the GPL sources at the first rented computation,
+  not before; anyone given the image must be offered the corresponding GPL
+  sources. Container execution is not yet implemented.
+
 ### Added
 
 - Every command declares its `computation_version`, 1 for all of them but `model build`

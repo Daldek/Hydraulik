@@ -88,4 +88,9 @@ Option A (`hydraulik.engines.detect`: `detect_sfincs`, `detect_sfincs_library`,
 
 ## Errata
 
-None.
+Amended 2026-12-22: a SFINCS container image may be built by a recipe from the
+GPL sources. Build the image at the first rented computation, not in advance.
+When an image is given to others, offer the corresponding GPL sources with it.
+This replaces the no-image decision above; it does not permit a downloaded
+ready-made binary or image. The executable and library detection described above
+remain the current implementation until container execution is implemented.
