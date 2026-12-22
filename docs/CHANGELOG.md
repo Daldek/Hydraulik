@@ -128,6 +128,11 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- [ADR-0019](decisions/0019-sfincs-only-own-build.md) now permits a SFINCS
+  image built by a recipe from the GPL sources at the first rented computation,
+  not before; anyone given the image must be offered the corresponding GPL
+  sources. Container execution is not yet implemented.
+
 - The working documents (progress note, plans) are kept outside the repository and the
   documentation is neutral (Nogat ECO-116, DOC-1.9).
 - `develop` carries the development version `0.2.0.dev0` (Nogat REL-1.1).
