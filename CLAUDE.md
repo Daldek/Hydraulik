@@ -38,8 +38,9 @@ imports `hydromt_sfincs` or `dfm_tools`.
 - Never edit generated files: `src/hydraulik/_errors.py`
   (`uv run scripts/generate_errors.py`), `src/hydraulik/_formula_constants.py`,
   `docs/FORMULAS.md` and `formulas/*.toml` (`uv run scripts/generate_formulas.py`),
-  `AGENTS.md` and `llms.txt` (`hydraulik commands guide`); a contract test compares
-  each with its source.
+  `AGENTS.md` and `llms.txt` (`hydraulik commands guide`), `interface/`
+  (`uv run scripts/generate_interface.py`); a contract test compares each with its
+  source.
 - Unit tests never touch the network or an engine: use `tests/fixtures/` and the
   fake engines of `tests/`. A test that needs an engine or the network carries
   `@pytest.mark.live` (DEV-10.1) and skips itself when the engine is missing.
@@ -63,6 +64,7 @@ uv run pytest                      # tests without live (default)
 uv run pytest -m live              # tests that use the real engines
 uv run scripts/generate_errors.py  # regenerate src/hydraulik/_errors.py
 uv run scripts/generate_formulas.py   # docs/FORMULAS.md, formulas/*.toml, _formula_constants.py
+uv run scripts/generate_interface.py  # interface/ (Nogat AGI-4.5); --check fails when stale
 uv run mutmut run                  # mutation testing of the Tier A formulas (CMP-7.1), not in the gate
 uv run scripts/mutation_scores.py --write   # its summary, exit 1 on a survivor; the scores for FORMULAS.md
 uv run hydraulik commands guide --format agents > AGENTS.md   # and llms.txt
