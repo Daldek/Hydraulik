@@ -1,7 +1,10 @@
 # ADR-0019: SFINCS is only the user's own build from the GPL source, made with a recipe Hydraulik ships; no image, no downloaded binary
 
 - Status: accepted (decided 2026-12-13: Hydraulik works only with SFINCS compiled from the
-  source, never with a ready-made image); amends
+  source, never with a ready-made image); amended 2026-12-22 (Erratum 1): a
+  container image built by a recipe from the GPL sources is allowed, built at the
+  first rented computation and never before, with the GPL sources offered with
+  any image given to others; amends
   [ADR-0003](0003-engines-are-found-not-bundled.md) (the SFINCS image, its default and the download in the hint) and the
   comparison with SFINCS in [ADR-0015](0015-dflowfm-engine-and-recipe.md)
 - Date: 2026-12-13
@@ -88,7 +91,7 @@ Option A (`hydraulik.engines.detect`: `detect_sfincs`, `detect_sfincs_library`,
 
 ## Errata
 
-Amended 2026-12-22: a SFINCS container image may be built by a recipe from the
+**Erratum 1 (2026-12-22):** A SFINCS container image may be built by a recipe from the
 GPL sources. Build the image at the first rented computation, not in advance.
 When an image is given to others, offer the corresponding GPL sources with it.
 This replaces the no-image decision above; it does not permit a downloaded
