@@ -1,0 +1,50 @@
+{
+  "commands": [
+    {
+      "line": "hydrolog precip hyetograph --json",
+      "producer": "hydrolog"
+    },
+    {
+      "line": "hydrolog route network --output-dir",
+      "producer": "hydrolog"
+    },
+    {
+      "line": "kartograf commands schema --command 'elevation download' --json",
+      "producer": "kartograf"
+    },
+    {
+      "line": "kartograf commands schema --command 'landcover download' --json",
+      "producer": "kartograf"
+    },
+    {
+      "line": "kartograf commands schema --command 'soil hsg' --json",
+      "producer": "kartograf"
+    },
+    {
+      "line": "kartograf elevation download --product --country --cutout --horizontal-crs --vertical-crs --bbox --bbox-crs --output-dir --force --check --json",
+      "producer": "kartograf"
+    },
+    {
+      "line": "kartograf elevation download --product --country --cutout --horizontal-crs --vertical-crs --geometry --layer --output-dir --force --check --json",
+      "producer": "kartograf"
+    },
+    {
+      "line": "kartograf landcover download --product --bbox --bbox-crs --output-dir --force --check --json",
+      "producer": "kartograf"
+    },
+    {
+      "line": "kartograf landcover download --product --geometry --layer --output-dir --force --check --json",
+      "producer": "kartograf"
+    },
+    {
+      "line": "kartograf soil hsg --depth --bbox --bbox-crs --output-dir --force --check --json",
+      "producer": "kartograf"
+    },
+    {
+      "line": "kartograf soil hsg --depth --geometry --layer --output-dir --force --check --json",
+      "producer": "kartograf"
+    }
+  ],
+  "rest": [],
+  "schema": "hydraulik-calls/1"
+}
