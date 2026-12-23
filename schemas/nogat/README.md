@@ -20,7 +20,7 @@ Nogat `v0.9.0`, commit `99dbb61`):
 
 `scripts/nogat_interface.py` is the verbatim copy of the reference module
 `standards/reference/nogat_interface.py` of Nogat's stage-3 plan branch (commit
-`91251e6`, SHA-256 `bbef9d7fe5f9bcb358674259f849e40760e2490de10b61c3772135f052471ca7`):
+`cbc2ece`, SHA-256 `50920a499d5222287a52d93374ecdfe31eb56e7466320b01046c1890ac23121a`):
 the readers and the writer of `interface/` (AGI-4.5) that
 `scripts/generate_interface.py` uses.
 
