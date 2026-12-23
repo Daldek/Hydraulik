@@ -8,6 +8,16 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The interface snapshot `interface/` (Nogat AGI-4.5): the catalog `catalog.json`, the
+  command line `cli.json`, the library `library.json` (`hydraulik.__all__`), the
+  settings at their defaults `config.json`, the error codes `errors.json` and
+  `calls.json`, the calls of Kartograf's and Hydrolog's programs Hydraulik depends on
+  (the `kartograf` commands of `terrain download` with the options it passes, and the
+  `hydrolog precip hyetograph` and `route network` whose results it reads);
+  `mcp.json`, `openapi.json` and `routes.json` are absent (no MCP or HTTP server).
+  `uv run scripts/generate_interface.py` writes it with a copy of Nogat's
+  `nogat_interface.py`, and `tests/contract/test_interface_snapshot.py` fails while it
+  is stale.
 - Every command declares its `computation_version`, 1 for all of them but `model build`
   and `model couple` (3) and `model run`, `results read` and `swmm run` (2), see Changed;
   `commands list`, `commands schema` and every result envelope publish it (Nogat
@@ -127,6 +137,11 @@ follows [Semantic Versioning](https://semver.org/).
   the profiles `ci` and `nightly` (CMP-6.9) and the mutation run.
 
 ### Changed
+
+- [ADR-0019](decisions/0019-sfincs-only-own-build.md) now permits a SFINCS
+  image built by a recipe from the GPL sources at the first rented computation,
+  not before; anyone given the image must be offered the corresponding GPL
+  sources. Container execution is not yet implemented.
 
 - The working documents (progress note, plans) are kept outside the repository and the
   documentation is neutral (Nogat ECO-116, DOC-1.9).

@@ -18,6 +18,12 @@ Nogat `v0.9.0`, commit `99dbb61`):
 (Nogat `standards/reference/nogat_formulas.py`, CMP-8.1) at the same tag; the specs of
 `docs/FORMULAS.md` are written with it.
 
+`scripts/nogat_interface.py` is the verbatim copy of the reference module
+`standards/reference/nogat_interface.py` of Nogat's stage-3 plan branch (commit
+`cbc2ece`, SHA-256 `50920a499d5222287a52d93374ecdfe31eb56e7466320b01046c1890ac23121a`):
+the readers and the writer of `interface/` (AGI-4.5) that
+`scripts/generate_interface.py` uses.
+
 Do not edit these files; copy them again from the tag of the next standard, then
 regenerate `_errors.py` and the formula files (`uv run scripts/generate_formulas.py`)
 and run the gate.

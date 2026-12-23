@@ -1,0 +1,69 @@
+{
+  "keys": {
+    "data_dir": {
+      "default": "<data_dir>",
+      "secret": false
+    },
+    "dflowfm.exe": {
+      "default": null,
+      "secret": false
+    },
+    "dflowfm.image": {
+      "default": "hydraulik/dflowfm:dimrset_2027.01",
+      "secret": false
+    },
+    "dflowfm.threads": {
+      "default": null,
+      "secret": false
+    },
+    "dflowfm.timeout_s": {
+      "default": 7200.0,
+      "secret": false
+    },
+    "docker.exe": {
+      "default": "docker",
+      "secret": false
+    },
+    "kartograf.exe": {
+      "default": null,
+      "secret": false
+    },
+    "kartograf.timeout_s": {
+      "default": 3600.0,
+      "secret": false
+    },
+    "lang": {
+      "default": "pl",
+      "secret": false
+    },
+    "log_level": {
+      "default": "warning",
+      "secret": false
+    },
+    "root": {
+      "default": "<data_dir>/models",
+      "secret": false
+    },
+    "sfincs.exe": {
+      "default": null,
+      "secret": false
+    },
+    "sfincs.library": {
+      "default": null,
+      "secret": false
+    },
+    "sfincs.qext_unit": {
+      "default": "m3s",
+      "secret": false
+    },
+    "sfincs.threads": {
+      "default": null,
+      "secret": false
+    },
+    "sfincs.timeout_s": {
+      "default": 7200.0,
+      "secret": false
+    }
+  },
+  "schema": "hydraulik-config/1"
+}
