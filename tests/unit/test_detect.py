@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from hydraulik._install import install_command
 from hydraulik.engines import detect
 from hydraulik.settings import Settings, load_settings
 
@@ -202,7 +203,7 @@ def test_swmm_missing_names_the_extra(monkeypatch: pytest.MonkeyPatch) -> None:
     status = detect.detect_swmm()
 
     assert not status.found
-    assert status.hint is not None and "hydraulik[swmm]" in status.hint
+    assert status.hint == f"Install it: {install_command('swmm')}"
 
 
 def _fake_kartograf(folder: Path) -> str:

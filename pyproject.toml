@@ -52,12 +52,12 @@ model = [
 sfincs = ["numpy>=1.26", "netcdf4>=1.7"]
 # Run SWMM through pyswmm (the SWMM engine comes with its wheel).
 swmm = ["pyswmm>=2.0"]
-# Design rainfall: Hydrolog hyetographs and Obserwator PMAXTP depths. Both producers
-# are Git tags, not on PyPI, so `[tool.uv.sources]` pins each tag (REL-5.1) and the
-# range is the compatible one of REL-5.2 (ADR-0011, erratum 4).
+# Design rainfall: Hydrolog hyetographs and Obserwator PMAXTP depths, both at their
+# release tags (REL-5.1) by address: neither is on PyPI, and pip does not read
+# `[tool.uv.sources]` (ADR-0011, erratum 5).
 rainfall = [
-    "hydrolog>=0.14.0,<0.15",
-    "obserwator>=3.9.4,<4",
+    "hydrolog @ git+https://github.com/Daldek/Hydrolog@v0.14.0",
+    "obserwator @ git+https://github.com/Daldek/Obserwator@v3.9.4",
 ]
 # Write, run and read D-Flow FM 2D models: the mesh (MeshKernel; shapely cuts it to the
 # domain and its holes), the model files (HYDROLIB-core) and xugrid, which the plan
@@ -105,13 +105,14 @@ dev = [
 ]
 
 [tool.uv.sources]
-# The release tags of the producers and of Szkarpawa (REL-5.1), within their ranges.
-hydrolog = { git = "https://github.com/Daldek/Hydrolog", tag = "v0.14.0" }
-obserwator = { git = "https://github.com/Daldek/Obserwator", tag = "v3.9.4" }
+# The release tag of Szkarpawa (REL-5.1), within the range of the `dev` group.
 szkarpawa = { git = "https://github.com/Daldek/Szkarpawa", tag = "v0.4.0" }
 
 [tool.hatch.version]
 path = "src/hydraulik/__init__.py"
+
+[tool.hatch.metadata]
+allow-direct-references = true
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/hydraulik"]

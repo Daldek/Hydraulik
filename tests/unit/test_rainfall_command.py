@@ -8,6 +8,7 @@ from typing import Any
 import pytest
 
 from hydraulik import build_rainfall, check_command, run_command
+from hydraulik._install import install_command
 from hydraulik.attribution import read_csv_attribution
 from hydraulik.cli import main
 from hydraulik.data.tables import read_rain_table
@@ -584,7 +585,7 @@ def test_missing_packages_are_blockers_of_the_plan_and_refusals_of_the_run(
 
     blockers = plan.to_dict()["blockers"]
     assert [b["reason"] for b in blockers] == ["extra_missing"] * 2
-    assert all("hydraulik[rainfall]" in b["hint"] for b in blockers)
+    assert all(install_command("rainfall") in b["hint"] for b in blockers)
     assert caught.value.details["extras"] == ["rainfall"]
     assert caught.value.details["modules"] == ["hydrolog", "obserwator"]
 

@@ -84,3 +84,10 @@ of `route network --output-dir` `hydrolog_node-hydrograph_<id>.csv`. The fixture
 recorded again from v0.14.0: `tests/fixtures/hydrolog` (the same bytes under the new
 names) and `tests/fixtures/rain/hyetograph_beta.json`, the default envelope of
 `hydrolog.testing`, which replaces `hietogram_euler_ii.json`.
+
+**Erratum 5 (2026-12-23):** the extra requires both producers by address,
+`hydrolog @ git+https://github.com/Daldek/Hydrolog@v0.14.0` and
+`obserwator @ git+https://github.com/Daldek/Obserwator@v3.9.4`, the same tags, and their
+`[tool.uv.sources]` entries are gone. Only uv reads that table: for pip the published
+metadata held a bare name that is not on PyPI. The ranges leave the metadata with it;
+nothing read them, as the decision above says.

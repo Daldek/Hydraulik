@@ -10,6 +10,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Final
 
+from hydraulik._install import install_command
 from hydraulik.attribution import (
     ATTRIBUTION_NAME,
     Attribution,
@@ -109,7 +110,7 @@ def extra_blocker(module: str) -> dict[str, str]:
     return blocker(
         "extra_missing",
         f"{module} is not installed (extra [{extra}] of Hydraulik)",
-        f"Install it: uv add 'hydraulik[{extra}]'",
+        f"Install it: {install_command(extra)}",
     )
 
 
@@ -120,7 +121,7 @@ def require_extras(*modules: str) -> None:
     ------
     MissingDependencyError
         If any package cannot be imported; ``details.extras`` lists the extras and the
-        hint gives one ``uv add`` command.
+        hint gives one command that installs them.
     """
     missing = missing_extras(modules)
     if not missing:
@@ -129,8 +130,7 @@ def require_extras(*modules: str) -> None:
     raise MissingDependencyError(
         f"not installed: {', '.join(missing)}",
         details={"modules": missing, "extras": extras},
-        hint="Install them: uv add "
-        + " ".join(f"'hydraulik[{extra}]'" for extra in extras),
+        hint=f"Install them: {install_command(*extras)}",
         reason="extra_missing",
     )
 

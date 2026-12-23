@@ -138,6 +138,13 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Install commands are exact (Nogat REL-5.1): the hint for a missing extra gives the Git
+  address with the release tag of the running version, or with the installed commit of a
+  development version (`uv sync --all-extras` in a checkout), and `AGENTS.md` names the
+  tag. The extra `rainfall` requires Hydrolog and Obserwator by address at the same tags
+  as before, so pip installs it too
+  ([ADR-0011](decisions/0011-producer-commit-pins.md#errata) erratum 5).
+  `tests/contract/test_install_commands.py` reads every install command.
 - [ADR-0019](decisions/0019-sfincs-only-own-build.md) now permits a SFINCS
   image built by a recipe from the GPL sources at the first rented computation,
   not before; anyone given the image must be offered the corresponding GPL

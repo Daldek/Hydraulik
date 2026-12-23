@@ -9,10 +9,10 @@ resolution-markers = [
     "python_full_version == '3.14.*' and sys_platform == 'emscripten'",
     "python_full_version == '3.14.*' and sys_platform != 'emscripten' and sys_platform != 'win32'",
     "python_full_version == '3.13.*' and sys_platform == 'win32'",
-    "python_full_version < '3.13' and sys_platform == 'win32'",
     "python_full_version == '3.13.*' and sys_platform == 'emscripten'",
-    "python_full_version < '3.13' and sys_platform == 'emscripten'",
     "python_full_version == '3.13.*' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version < '3.13' and sys_platform == 'win32'",
+    "python_full_version < '3.13' and sys_platform == 'emscripten'",
     "python_full_version < '3.13' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 
@@ -705,8 +705,8 @@ requires-dist = [
     { name = "geopandas", marker = "extra == 'model'", specifier = ">=1.0" },
     { name = "hydrolib-core", marker = "extra == 'all'", specifier = ">=1.6.1,<2" },
     { name = "hydrolib-core", marker = "extra == 'dflowfm'", specifier = ">=1.6.1,<2" },
-    { name = "hydrolog", marker = "extra == 'all'", git = "https://github.com/Daldek/Hydrolog?tag=v0.14.0" },
-    { name = "hydrolog", marker = "extra == 'rainfall'", git = "https://github.com/Daldek/Hydrolog?tag=v0.14.0" },
+    { name = "hydrolog", marker = "extra == 'all'", git = "https://github.com/Daldek/Hydrolog?rev=v0.14.0" },
+    { name = "hydrolog", marker = "extra == 'rainfall'", git = "https://github.com/Daldek/Hydrolog?rev=v0.14.0" },
     { name = "meshkernel", marker = "extra == 'all'", specifier = ">=8.4.1,<9" },
     { name = "meshkernel", marker = "extra == 'dflowfm'", specifier = ">=8.4.1,<9" },
     { name = "netcdf4", marker = "extra == 'all'", specifier = ">=1.7" },
@@ -716,8 +716,8 @@ requires-dist = [
     { name = "numpy", marker = "extra == 'dflowfm'", specifier = ">=1.26" },
     { name = "numpy", marker = "extra == 'model'", specifier = ">=1.26" },
     { name = "numpy", marker = "extra == 'sfincs'", specifier = ">=1.26" },
-    { name = "obserwator", marker = "extra == 'all'", git = "https://github.com/Daldek/Obserwator?tag=v3.9.4" },
-    { name = "obserwator", marker = "extra == 'rainfall'", git = "https://github.com/Daldek/Obserwator?tag=v3.9.4" },
+    { name = "obserwator", marker = "extra == 'all'", git = "https://github.com/Daldek/Obserwator?rev=v3.9.4" },
+    { name = "obserwator", marker = "extra == 'rainfall'", git = "https://github.com/Daldek/Obserwator?rev=v3.9.4" },
     { name = "platformdirs", specifier = ">=4" },
     { name = "pyproj", marker = "extra == 'all'", specifier = ">=3.6" },
     { name = "pyproj", marker = "extra == 'dflowfm'", specifier = ">=3.6" },
@@ -772,7 +772,7 @@ wheels = [
 [[package]]
 name = "hydrolog"
 version = "0.14.0"
-source = { git = "https://github.com/Daldek/Hydrolog?tag=v0.14.0#26c0579a344d91cf69241b9a8d5ee914994637bf" }
+source = { git = "https://github.com/Daldek/Hydrolog?rev=v0.14.0#26c0579a344d91cf69241b9a8d5ee914994637bf" }
 dependencies = [
     { name = "meteorolog" },
     { name = "numpy" },
@@ -1618,7 +1618,7 @@ wheels = [
 [[package]]
 name = "obserwator"
 version = "3.9.4"
-source = { git = "https://github.com/Daldek/Obserwator?tag=v3.9.4#46d74b0ebca9ff093e918c128f96783d5845ee81" }
+source = { git = "https://github.com/Daldek/Obserwator?rev=v3.9.4#46d74b0ebca9ff093e918c128f96783d5845ee81" }
 dependencies = [
     { name = "httpx" },
     { name = "platformdirs" },
