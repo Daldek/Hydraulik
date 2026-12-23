@@ -156,7 +156,7 @@ def _config(reference: ModuleType) -> dict[str, Any]:
     snapshot: dict[str, Any] = reference.read_config(
         {"keys": keys},
         "hydraulik",
-        placeholders={str(platformdirs.user_data_path("nogat")): "<data_dir>"},
+        placeholders={"<data_dir>": str(platformdirs.user_data_path("nogat"))},
     )
     return snapshot
 
