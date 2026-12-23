@@ -2,23 +2,23 @@
   "exports": [
     {
       "name": "BoundaryDocument",
-      "signature": "class (kind: str, title: str, source: str, crs: str, datum: dict[str, str] | None, quantities: list[str], places: list[dict[str, typing.Any]], boundaries: list[dict[str, typing.Any]], time: dict[str, Any] | None, series: dict[str, typing.Any], constituents: list[dict[str, Any]] | None, mean_level_m: list[float] | None, history: list[str], provenance: dict[str, typing.Any], files: list[dict[str, typing.Any]], *, attribution: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, terms_notice: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>)"
+      "signature": "class (kind: str, title: str, source: str, crs: str, datum: dict[str, str] | None, quantities: list[str], places: list[dict[str, Any]], boundaries: list[dict[str, Any]], time: dict[str, Any] | None, series: dict[str, Any], constituents: list[dict[str, Any]] | None, mean_level_m: list[float] | None, history: list[str], provenance: dict[str, Any], files: list[dict[str, Any]], *, attribution: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, terms_notice: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>)"
     },
     {
       "name": "CommandListDocument",
-      "signature": "class (tool: str, version: str, commands: list[dict[str, typing.Any]])"
+      "signature": "class (tool: str, version: str, commands: list[dict[str, Any]])"
     },
     {
       "name": "CommandsDocument",
-      "signature": "class (tool: str, version: str, commands: list[dict[str, typing.Any]])"
+      "signature": "class (tool: str, version: str, commands: list[dict[str, Any]])"
     },
     {
       "name": "ConfigDocument",
-      "signature": "class (config_file: dict[str, typing.Any], settings: list[dict[str, typing.Any]], credentials: list[dict[str, typing.Any]] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, store: dict[str, Any] | None = None)"
+      "signature": "class (config_file: dict[str, Any], settings: list[dict[str, Any]], credentials: list[dict[str, Any]] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, store: dict[str, Any] | None = None)"
     },
     {
       "name": "CoupleDocument",
-      "signature": "class (engine: dict[str, typing.Any], coupling: dict[str, typing.Any], balance: dict[str, typing.Any], surface: dict[str, typing.Any], network: dict[str, typing.Any], nodes: list[dict[str, typing.Any]], elapsed_s: float, files: list[dict[str, typing.Any]], *, attribution: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, terms_notice: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>)"
+      "signature": "class (engine: dict[str, Any], coupling: dict[str, Any], balance: dict[str, Any], surface: dict[str, Any], network: dict[str, Any], nodes: list[dict[str, Any]], elapsed_s: float, files: list[dict[str, Any]], *, attribution: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, terms_notice: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>)"
     },
     {
       "name": "Document",
@@ -26,11 +26,11 @@
     },
     {
       "name": "EnginesDocument",
-      "signature": "class (engines: list[dict[str, typing.Any]], extras: list[dict[str, typing.Any]], features: list[dict[str, typing.Any]])"
+      "signature": "class (engines: list[dict[str, Any]], extras: list[dict[str, Any]], features: list[dict[str, Any]])"
     },
     {
       "name": "ExportDocument",
-      "signature": "class (variable: str, format: str, source: str, files: list[dict[str, typing.Any]], *, attribution: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, terms_notice: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>)"
+      "signature": "class (variable: str, format: str, source: str, files: list[dict[str, Any]], *, attribution: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, terms_notice: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>)"
     },
     {
       "name": "GuideDocument",
@@ -42,31 +42,31 @@
     },
     {
       "name": "ModelDocument",
-      "signature": "class (grid: dict[str, typing.Any], domain: dict[str, typing.Any], elevation: dict[str, typing.Any], roughness: dict[str, typing.Any], infiltration: dict[str, Any] | None, rain: dict[str, Any] | None, outlet: dict[str, Any] | None, observation_points: list[dict[str, typing.Any]], files: list[dict[str, typing.Any]], landcover: dict[str, Any] | None = None, boundary: dict[str, Any] | None = None, *, attribution: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, terms_notice: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>)"
+      "signature": "class (grid: dict[str, Any], domain: dict[str, Any], elevation: dict[str, Any], roughness: dict[str, Any], infiltration: dict[str, Any] | None, rain: dict[str, Any] | None, outlet: dict[str, Any] | None, observation_points: list[dict[str, Any]], files: list[dict[str, Any]], landcover: dict[str, Any] | None = None, boundary: dict[str, Any] | None = None, *, attribution: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, terms_notice: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>)"
     },
     {
       "name": "PlanDocument",
-      "signature": "class (output_dir: str, force: bool, targets: list[dict[str, typing.Any]], conflicts: list[str], steps: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, blockers: list[dict[str, str]] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>)"
+      "signature": "class (output_dir: str, force: bool, targets: list[dict[str, Any]], conflicts: list[str], steps: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, blockers: list[dict[str, str]] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>)"
     },
     {
       "name": "RainDocument",
-      "signature": "class (source: str, hyetograph_type: str | None, parameters: dict[str, typing.Any], total_mm: float, duration_min: float, timestep_min: float, n_steps: int, peak_intensity_mm_h: float, depth: dict[str, Any] | None, files: list[dict[str, typing.Any]], *, attribution: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, terms_notice: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>)"
+      "signature": "class (source: str, hyetograph_type: str | None, parameters: dict[str, Any], total_mm: float, duration_min: float, timestep_min: float, n_steps: int, peak_intensity_mm_h: float, depth: dict[str, Any] | None, files: list[dict[str, Any]], *, attribution: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, terms_notice: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>)"
     },
     {
       "name": "ResultsDocument",
-      "signature": "class (source: str, engine: dict[str, typing.Any], grid: dict[str, typing.Any], depth: dict[str, typing.Any], balance: dict[str, typing.Any], stations: list[dict[str, typing.Any]] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, *, attribution: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, terms_notice: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>)"
+      "signature": "class (source: str, engine: dict[str, Any], grid: dict[str, Any], depth: dict[str, Any], balance: dict[str, Any], stations: list[dict[str, Any]] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, *, attribution: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, terms_notice: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>)"
     },
     {
       "name": "RunDocument",
-      "signature": "class (engine: dict[str, typing.Any], elapsed_s: float, results: dict[str, typing.Any], files: list[dict[str, typing.Any]], *, attribution: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, terms_notice: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>)"
+      "signature": "class (engine: dict[str, Any], elapsed_s: float, results: dict[str, Any], files: list[dict[str, Any]], *, attribution: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, terms_notice: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>)"
     },
     {
       "name": "SwmmDocument",
-      "signature": "class (engine: dict[str, typing.Any], source: dict[str, typing.Any], duration_s: float, totals: dict[str, float], nodes: list[dict[str, typing.Any]], conduits: list[dict[str, typing.Any]], files: list[dict[str, typing.Any]], *, attribution: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, terms_notice: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>)"
+      "signature": "class (engine: dict[str, Any], source: dict[str, Any], duration_s: float, totals: dict[str, float], nodes: list[dict[str, Any]], conduits: list[dict[str, Any]], files: list[dict[str, Any]], *, attribution: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, terms_notice: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>)"
     },
     {
       "name": "TerrainDocument",
-      "signature": "class (engine: dict[str, typing.Any], area: dict[str, typing.Any], products: list[dict[str, typing.Any]], files: list[dict[str, typing.Any]], skipped: list[dict[str, typing.Any]], sources: list[dict[str, typing.Any]], *, attribution: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, terms_notice: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>)"
+      "signature": "class (engine: dict[str, Any], area: dict[str, Any], products: list[dict[str, Any]], files: list[dict[str, Any]], skipped: list[dict[str, Any]], sources: list[dict[str, Any]], *, attribution: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, terms_notice: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>)"
     },
     {
       "name": "__version__",
@@ -142,7 +142,7 @@
     },
     {
       "name": "validate_command",
-      "signature": "(command: str, /, **options: Any) -> dict[str, typing.Any]"
+      "signature": "(command: str, /, **options: Any) -> dict[str, Any]"
     }
   ],
   "schema": "hydraulik-library/1"
