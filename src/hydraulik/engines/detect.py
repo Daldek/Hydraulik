@@ -29,6 +29,7 @@ from importlib import resources
 from pathlib import Path
 from typing import Final, Literal
 
+from hydraulik._install import install_command
 from hydraulik.data.kartograf import KartografCli, plain_output_problem
 from hydraulik.exceptions import HydraulikError
 from hydraulik.settings import DEFAULT_DFLOWFM_IMAGE, Settings
@@ -627,7 +628,7 @@ def detect_swmm() -> EngineStatus:
             None,
             None,
             "the Python package pyswmm is not installed",
-            "Install it: uv add 'hydraulik[swmm]'",
+            f"Install it: {install_command('swmm')}",
         )
     version = importlib.metadata.version("pyswmm")
     try:

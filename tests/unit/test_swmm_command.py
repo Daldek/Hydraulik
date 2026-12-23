@@ -7,6 +7,7 @@ import pytest
 
 from hydraulik import check_command, run_command, run_network
 from hydraulik._formula_versions import recording
+from hydraulik._install import install_command
 from hydraulik.cli import main
 from hydraulik.engines.swmm.network import SwmmSettings, read_network_table, write_inp
 from hydraulik.engines.swmm.run import SwmmSummary
@@ -272,7 +273,7 @@ def test_check_names_a_missing_pyswmm_as_a_blocker_and_the_run_refuses(
         run_network(inp=inp, output_dir=tmp_path / "o")
 
     assert plan.to_dict()["blockers"][0]["reason"] == "extra_missing"
-    assert "hydraulik[swmm]" in plan.to_dict()["blockers"][0]["hint"]
+    assert install_command("swmm") in plan.to_dict()["blockers"][0]["hint"]
     assert caught.value.details["reason"] == "extra_missing"
     assert not (tmp_path / "o").exists()
 

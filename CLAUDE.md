@@ -84,6 +84,7 @@ src/hydraulik/
   _formulas.py, nogat_formulas.py          formula registry; Nogat's module (CMP-8.1 copy)
   _formula_versions.py                     formula_versions of an operation (leaf, no NumPy)
   settings.py                              nogat.toml, HYDRAULIK_*, config show
+  _install.py                              the exact install command of an extra (hints)
   output.py                                plain-mode writer (preflight, staging, files[])
   documents.py                             typed result documents (to_dict, to_json)
   attribution.py                           provider attribution texts and forms (ADR-0012)
