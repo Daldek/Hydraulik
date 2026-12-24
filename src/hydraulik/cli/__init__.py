@@ -10,7 +10,7 @@ from typing import Any, Literal
 
 from hydraulik.catalog.dispatch import find_command, run_command
 from hydraulik.catalog.envelope import build_envelope, exit_code_of
-from hydraulik.cli.parser import build_parser, options_from
+from hydraulik.cli.parser import options_from, parse_arguments
 from hydraulik.cli.render import render_envelope, render_error
 from hydraulik.exceptions import InvalidInputError, error_document
 from hydraulik.settings import load_settings
@@ -78,7 +78,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     lang: Literal["pl", "en"] = "en"
     command: str | None = None
     try:
-        namespace = build_parser().parse_args(args)
+        namespace = parse_arguments(args)
         group, verb = (
             getattr(namespace, "group", None),
             getattr(namespace, "verb", None),

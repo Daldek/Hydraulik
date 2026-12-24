@@ -19,8 +19,8 @@ follows [Semantic Versioning](https://semver.org/).
   `nogat_interface.py`, and `tests/contract/test_interface_snapshot.py` fails while it
   is stale.
 - Every command declares its `computation_version`, 1 for all of them but `model build`
-  and `model couple` (4), `model run` and `results read` (3) and `terrain download` and
-  `swmm run` (2), see Changed;
+  and `model couple` (4), `model run` and `results read` (3) and `terrain download`,
+  `rainfall build` and `swmm run` (2), see Changed;
   `commands list`, `commands schema` and every result envelope publish it (Nogat
   AGI-2.2, AGI-4.2, CMP-2.9).
 - The recipe that builds SFINCS from its GPL source, `hydraulik/_data/sfincs/build-sfincs.sh`
@@ -63,15 +63,15 @@ follows [Semantic Versioning](https://semver.org/).
 - `hydraulik-terrain/1` has the optional fields `attribution` and `terms_notice`: the
   lines that Kartograf wrote into the `ATTRIBUTION.txt` of each product directory, merged
   (AGI-4.1; the version stays `/1`).
-- The reference corpus (Nogat CMP-2.9, ECO-107): `tests/reference/` holds 94 recorded
-  cases of the ten commands that compute (`terrain download` 7, `rainfall build` 15,
+- The reference corpus (Nogat CMP-2.9, ECO-107): `tests/reference/` holds 95 recorded
+  cases of the ten commands that compute (`terrain download` 7, `rainfall build` 16,
   `boundary build` 14, `boundary read` 6, `model build` 17, `model run` 7, `model
   couple` 6, `results read` 5, `results export` 8, `swmm run` 9), each with its inputs
   and its canonical result or error, and the gate checks them with Szkarpawa's
   `testing.corpus` through an adapter of the catalog (`tests/reference_tool.py`,
   `tests/contract/test_reference_corpus.py`). The canonical form leaves out the lines of
-  DEV §20, the texts of a plan and the wall time; the cases run on the fake engines, the
-  recorded PMAXTP answer and a fixed clock. From now on a change of a result raises the
+  DEV §20, the texts of a plan and the wall time; the cases run on the fake engines and a
+  fixed clock. From now on a change of a result raises the
   command's `computation_version` and records it again in the same commit. The coupled
   runs of `model couple` and a `model run` on SFINCS v2.4.1 form a live corpus,
   `tests/reference_live/`, run by hand with `pytest -m live`.
@@ -139,6 +139,14 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **`rainfall build` names the atlas of a PMAXTP depth.** The result has
+  `depth.edition` (`1996-2025`, the years of the atlas's series) and `depth.fetched_at`,
+  as Obserwator 3.12.1 writes them into the document of `pmaxtp fetch --json`; the plan
+  of `--check` names the edition too. IMGW-PIB replaced the atlas in 2026 and its depths
+  differ from those of 1986-2015. A document without an edition is read as before, with
+  both fields `null` and the warning `pmaxtp_edition_unknown`. The depths, the rain
+  tables and the models of a document do not change. `computation_version` of
+  `rainfall build` is 2.
 - **The curve numbers are those of Hydrograf** ([ADR-0022](decisions/0022-one-rule-of-soil-group-and-curve-number.md)): `model build --landcover` takes
   Hydrolog's table of the land cover classes of BDOT10k, a copy with its version
   (`landcover.table.cover_cn_version`). On soil group B arable land goes from 81 to 75,
@@ -162,8 +170,8 @@ follows [Semantic Versioning](https://semver.org/).
 - Install commands are exact (Nogat REL-5.1): the hint for a missing extra gives the Git
   address with the release tag of the running version, or with the installed commit of a
   development version (`uv sync --all-extras` in a checkout), and `AGENTS.md` names the
-  tag. The extra `rainfall` requires Hydrolog and Obserwator by address at the same tags
-  as before, so pip installs it too
+  tag. The extra `rainfall` requires Hydrolog by address at the same tag as before, so
+  pip installs it too
   ([ADR-0011](decisions/0011-producer-commit-pins.md#errata) erratum 5).
   `tests/contract/test_install_commands.py` reads every install command.
 - [ADR-0019](decisions/0019-sfincs-only-own-build.md) now permits a SFINCS
@@ -288,6 +296,29 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Removed
 
+- **Breaking: Hydraulik no longer fetches a PMAXTP depth**
+  ([ADR-0024](decisions/0024-pmaxtp-from-a-document-the-user-brings.md)). `rainfall build`
+  has no `--latitude`, `--longitude` and `--method`; each is refused (`validation_error`,
+  `details.reason` `removed_option`) with the command that replaces it. The extra
+  `rainfall` no longer installs Obserwator, and the command uses no network.
+  **Migration:** instead of
+
+  ```sh
+  hydraulik rainfall build --latitude 52.23 --longitude 21.01 --probability-percent 10 …
+  ```
+
+  run Obserwator 3.12.1 or newer, installed on its own, and pass its document on:
+
+  ```sh
+  obserwator pmaxtp fetch --latitude 52.23 --longitude 21.01 --json > pmaxtp.json
+  hydraulik rainfall build --pmaxtp pmaxtp.json --probability-percent 10 …
+  ```
+
+  The depths can change: the former call gave those of 1986-2015. In Python,
+  `build_rainfall` has no `latitude`, `longitude` and `method`, and
+  `hydraulik.data.rainfall` no `fetch_pmaxtp`, `PMAXTP_METHODS`, `PMAXTP_DURATIONS_MIN`
+  and `PMAXTP_PROBABILITIES_PERCENT`: the document says what it has. `depth.via` is
+  always `document`.
 - The setting `sfincs.image` (`HYDRAULIK_SFINCS_IMAGE`) with its default
   `deltares/sfincs-cpu:sfincs-v2.4.1`, the Docker run of SFINCS and the Docker kind of
   `SfincsInstall` with its `image` and `rootless`. `docker.exe` serves the D-Flow FM image

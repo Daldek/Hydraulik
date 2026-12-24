@@ -10,9 +10,8 @@ and its refusals. :func:`test_reference_corpus` runs them all with
 adapter of Hydraulik's catalog, and fails, naming the command, when a result changed
 while the command's ``computation_version`` stayed: a value that is not a float
 differs, or a float differs by more than 1e-12 times ``max(1, |a|, |b|)``. The
-canonical form and the conditions every case runs under (the fake engines, the
-recorded PMAXTP answer, the fixed clock and version) are described in
-:mod:`tests.reference_tool`.
+canonical form and the conditions every case runs under (the fake engines, the fixed
+clock and version) are described in :mod:`tests.reference_tool`.
 
 No corpus (:data:`EXCLUDED`): the framework's commands of Szkarpawa's default list,
 which describe the catalog and the settings, and ``engines check``, which reports what

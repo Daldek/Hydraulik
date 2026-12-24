@@ -52,12 +52,10 @@ model = [
 sfincs = ["numpy>=1.26", "netcdf4>=1.7"]
 # Run SWMM through pyswmm (the SWMM engine comes with its wheel).
 swmm = ["pyswmm>=2.0"]
-# Design rainfall: Hydrolog hyetographs and Obserwator PMAXTP depths, both at their
-# release tags (REL-5.1) by address: neither is on PyPI, and pip does not read
-# `[tool.uv.sources]` (ADR-0011, erratum 5).
+# Design rainfall: Hydrolog hyetographs, at its release tag (REL-5.1) by address: it is
+# not on PyPI, and pip does not read `[tool.uv.sources]` (ADR-0011, erratum 5).
 rainfall = [
     "hydrolog @ git+https://github.com/Daldek/Hydrolog@v0.14.0",
-    "obserwator @ git+https://github.com/Daldek/Obserwator@v3.9.4",
 ]
 # Write, run and read D-Flow FM 2D models: the mesh (MeshKernel; shapely cuts it to the
 # domain and its holes), the model files (HYDROLIB-core) and xugrid, which the plan
@@ -153,8 +151,6 @@ module = [
     "pyswmm.*",
     "hydrolog",
     "hydrolog.*",
-    "obserwator",
-    "obserwator.*",
     "jsonschema",
     "jsonschema.*",
     "hydrolib",

@@ -1,6 +1,6 @@
 {
   "command": "rainfall build",
-  "computation_version": 1,
+  "computation_version": 2,
   "cases": [
     {
       "name": "block-total",
@@ -199,6 +199,8 @@
             "longitude": 21.01,
             "upper_bound_mm": 65.9,
             "error_mm": 4.7,
+            "edition": null,
+            "fetched_at": null,
             "path": "pmaxtp.json"
           },
           "files": [
@@ -209,9 +211,14 @@
             }
           ]
         },
-        "notices": []
+        "notices": [
+          {
+            "level": "warning",
+            "code": "pmaxtp_edition_unknown"
+          }
+        ]
       },
-      "sha256": "205b09437aca2b8bd1ba232188363b56a6d8f1a6af58d52fac54a9438c7bf3ac"
+      "sha256": "44e7f864b3d6194e5ee9267cc1726075369d91c06f80a0b32336a1af84a40bc7"
     },
     {
       "name": "block-depth-pmaxtp",
@@ -245,6 +252,8 @@
             "longitude": 21.01,
             "upper_bound_mm": 30.4,
             "error_mm": 2.2,
+            "edition": null,
+            "fetched_at": null,
             "path": "pmaxtp.json"
           },
           "files": [
@@ -255,16 +264,20 @@
             }
           ]
         },
-        "notices": []
+        "notices": [
+          {
+            "level": "warning",
+            "code": "pmaxtp_edition_unknown"
+          }
+        ]
       },
-      "sha256": "61d779e735ce84f259fe23c65aeef54c85c5e5f04199d7ffbca0f349eb6066ac"
+      "sha256": "700a2c4badfa2f1cfed5478b2b44122553bf1245c46b7efa5a6731ae5db04d79"
     },
     {
-      "name": "beta-depth-point",
+      "name": "beta-depth-edition",
       "options": {
         "hyetograph_type": "beta",
-        "latitude": 52.23,
-        "longitude": 21.01,
+        "pmaxtp": "pmaxtp_1996-2025.json",
         "probability_percent": 10,
         "duration_min": 60.0,
         "output": "rain.csv"
@@ -283,7 +296,7 @@
           "peak_intensity_mm_h": 94.4423,
           "depth": {
             "source": "pmaxtp",
-            "via": "library",
+            "via": "document",
             "value_mm": 38.8,
             "duration_min": 60,
             "probability_percent": 10,
@@ -291,7 +304,10 @@
             "latitude": 52.23,
             "longitude": 21.01,
             "upper_bound_mm": 43.5,
-            "error_mm": 3.1
+            "error_mm": 3.1,
+            "edition": "1996-2025",
+            "fetched_at": "2026-12-24T09:58:50Z",
+            "path": "pmaxtp_1996-2025.json"
           },
           "files": [
             {
@@ -303,15 +319,13 @@
         },
         "notices": []
       },
-      "sha256": "8254fc86b7364d35f2a638fd506e64be8c50483eb034d24e8f4ab210b94b39ec"
+      "sha256": "a11a2956007fb78ac93c55b999baf1c5e4a19497a2b31a10fe2e69003a4cc111"
     },
     {
-      "name": "triangular-depth-point-amp",
+      "name": "triangular-depth-edition",
       "options": {
         "hyetograph_type": "triangular",
-        "latitude": 52.23,
-        "longitude": 21.01,
-        "method": "AMP",
+        "pmaxtp": "pmaxtp_1996-2025.json",
         "probability_percent": 2,
         "duration_min": 120.0,
         "output": "rain.csv"
@@ -330,15 +344,18 @@
           "peak_intensity_mm_h": 72.7375,
           "depth": {
             "source": "pmaxtp",
-            "via": "library",
+            "via": "document",
             "value_mm": 75.9,
             "duration_min": 120,
             "probability_percent": 2,
-            "method": "AMP",
+            "method": "POT",
             "latitude": 52.23,
             "longitude": 21.01,
             "upper_bound_mm": 85.0,
-            "error_mm": 6.1
+            "error_mm": 6.1,
+            "edition": "1996-2025",
+            "fetched_at": "2026-12-24T09:58:50Z",
+            "path": "pmaxtp_1996-2025.json"
           },
           "files": [
             {
@@ -350,7 +367,7 @@
         },
         "notices": []
       },
-      "sha256": "928854c03f7b0686c066fe1fda2b0bc4d3014781ce46768c2fc3855e0eaa7a86"
+      "sha256": "d4ce3309370ecf5a70ecf8979064666712bcaf1085a5ae9f56722af8d2d55fe1"
     },
     {
       "name": "hyetograph-document",
@@ -412,9 +429,14 @@
           "conflicts": [],
           "blockers": []
         },
-        "notices": []
+        "notices": [
+          {
+            "level": "warning",
+            "code": "pmaxtp_edition_unknown"
+          }
+        ]
       },
-      "sha256": "cee81e1951b7870733e139b63d1b45c34e23fe2d88915aeb92d6d8a5f91032b3"
+      "sha256": "5782ccc973a06b78f8968c58f9270b3f016518013e326c2a868ef2ccf945c9c3"
     },
     {
       "name": "refusal-two-depths",
@@ -533,6 +555,27 @@
         }
       },
       "sha256": "0358206497101715f6dc884de408dedb262c1335df0b758906116952cff347c3"
+    },
+    {
+      "name": "refusal-removed-point",
+      "options": {
+        "hyetograph_type": "beta",
+        "latitude": 52.23,
+        "longitude": 21.01,
+        "probability_percent": 10,
+        "duration_min": 60.0,
+        "output": "rain.csv"
+      },
+      "canonical": {
+        "error": {
+          "code": "validation_error",
+          "details": {
+            "option": "latitude",
+            "reason": "removed_option"
+          }
+        }
+      },
+      "sha256": "69e8aa6f67969b377b2a435e5adcb08aaf71eeccd8590f808c86349b9f8cff4b"
     }
   ]
 }

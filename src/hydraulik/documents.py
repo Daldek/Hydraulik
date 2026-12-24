@@ -497,9 +497,11 @@ class RainDocument(_Carrier, _Attributed, Document):
         Intensity of the heaviest step [mm/h].
     depth : dict or None
         How the depth was found: ``source`` (``given`` or ``pmaxtp``), ``value_mm``
-        and, for PMAXTP, ``via`` (``library`` or ``document``), ``duration_min``,
-        ``probability_percent``, ``method``, the point and the confidence bound
-        and error of the quantile. ``None`` for a document, which carries its depth.
+        and, for PMAXTP, ``via`` (``document``) with its ``path``, ``duration_min``,
+        ``probability_percent``, ``method``, the point, the confidence bound and
+        error of the quantile, the ``edition`` of the atlas (``1996-2025``) and
+        ``fetched_at``, both ``None`` when the document does not name them. ``None``
+        for a document, which carries its depth.
     files : list of dict
         The file written: ``path``, ``size_bytes``, ``sha256``, ``status``.
     """

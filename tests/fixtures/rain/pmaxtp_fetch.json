@@ -1,9 +1,12 @@
 {
  "schema": "obserwator-result/1",
+ "tool": "obserwator",
+ "version": "3.12.1",
  "command": "pmaxtp fetch",
  "check": false,
  "status": "ok",
  "result": {
+  "schema": "obserwator-pmaxtp-result/1",
   "method": "POT",
   "latitude": 52.23,
   "longitude": 21.01,
@@ -182,7 +185,17 @@
      "50": 3.5
     }
    }
-  }
+  },
+  "edition": "1996-2025",
+  "fetched_at": "2026-12-24T09:58:50Z"
  },
+ "attribution": [
+  "Źródłem pochodzenia danych jest Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy, dane pochodzą ze strony https://klimat.imgw.pl/opady-maksymalne",
+  "Dane Instytutu Meteorologii i Gospodarki Wodnej – Państwowego Instytutu Badawczego pochodzące ze strony https://klimat.imgw.pl/opady-maksymalne zostały przetworzone",
+  "„Modele probabilistyczne opadów maksymalnych o określonym czasie trwania i prawdopodobieństwie przewyższenia – Projekt PMAXTP”, red. Bogdan Ozga-Zieliński, Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy, Warszawa 2022"
+ ],
+ "terms_notice": [
+  "Regulamin danych PMAXTP: https://klimat.imgw.pl/opady-maksymalne"
+ ],
  "notices": []
 }

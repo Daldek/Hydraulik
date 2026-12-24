@@ -35,7 +35,7 @@
       "properties": {
         "source": {"enum": ["given", "pmaxtp"]},
         "value_mm": {"type": "number", "exclusiveMinimum": 0},
-        "via": {"enum": ["library", "document"]},
+        "via": {"enum": ["library", "document"], "description": "How the PMAXTP depth came: always `document` now; `library` in results written before 0.2.0."},
         "path": {"type": "string"},
         "duration_min": {"type": "integer"},
         "probability_percent": {"type": "integer"},
@@ -43,7 +43,9 @@
         "latitude": {"type": ["number", "null"]},
         "longitude": {"type": ["number", "null"]},
         "upper_bound_mm": {"type": ["number", "null"]},
-        "error_mm": {"type": ["number", "null"]}
+        "error_mm": {"type": ["number", "null"]},
+        "edition": {"type": ["string", "null"], "description": "The edition of the PMAXTP atlas the depth is of, the years of its series (1996-2025), as the document names it; null when it names none (Obserwator up to 3.12.0, whose depths are of 1986-2015)."},
+        "fetched_at": {"type": ["string", "null"], "description": "When IMGW-PIB gave the depths (UTC, ISO 8601), as the document says."}
       }
     },
     "files": {

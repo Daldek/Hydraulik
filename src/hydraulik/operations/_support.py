@@ -46,7 +46,6 @@ EXTRAS: Final[dict[str, tuple[str, str]]] = {
     "pyproj": ("pyproj", "model"),
     "pyswmm": ("pyswmm", "swmm"),
     "hydrolog": ("hydrolog", "rainfall"),
-    "obserwator": ("obserwator", "rainfall"),
     "hydrolib.core": ("hydrolib-core", "dflowfm"),
     "meshkernel": ("meshkernel", "dflowfm"),
     "xugrid": ("xugrid", "dflowfm"),
