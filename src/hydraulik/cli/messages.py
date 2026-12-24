@@ -122,6 +122,9 @@ PL: Final[dict[str, str]] = {
 REASONS_PL: Final[dict[str, str]] = {
     "output_exists": "Plik wynikowy już istnieje; użyj --force, aby go zastąpić.",
     "duplicate_output_name": "Dwa pliki wynikowe miałyby tę samą nazwę.",
+    "store_file_broken": (
+        "Pliku magazynu nie da się odczytać albo nie zgadza się jego suma SHA-256."
+    ),
     "output_in_store": "Katalog należy do magazynu innego narzędzia Nogat.",
     "missing_option": "Brakuje wymaganej opcji.",
     "unknown_option": "Nieznana opcja.",

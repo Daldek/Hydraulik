@@ -244,6 +244,7 @@ def _store_warning(why: str) -> dict[str, str]:
         "warning",
         "store_unreadable",
         f"the store of Kartograf cannot be used, so the files are downloaded: {why}",
+        f"magazynu Kartografa nie da się użyć, więc pliki są pobierane: {why}",
     )
 
 
@@ -285,6 +286,7 @@ def _copy(
                 "info",
                 "from_store",
                 f"{name} is the version {file.label} of the store, not downloaded",
+                f"{name} to wersja {file.label} z magazynu, nie pobrana",
             )
             for name, file in stored.items()
         ),
