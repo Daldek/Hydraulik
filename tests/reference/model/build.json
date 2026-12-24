@@ -1,6 +1,6 @@
 {
   "command": "model build",
-  "computation_version": 3,
+  "computation_version": 4,
   "cases": [
     {
       "name": "own-rasters-curve-number",
@@ -30,6 +30,9 @@
             "cells": 32,
             "active_cells": 32,
             "area_m2": 800.0,
+            "area_basis": "projection",
+            "area_scale_min": 0.999068,
+            "area_scale_max": 0.999068,
             "outflow_cells": 4
           },
           "domain": {
@@ -141,7 +144,7 @@
         },
         "notices": []
       },
-      "sha256": "cdd8e953de3a6a75343d9d66ca7bb208d13715d6a57927212313ce814c0ccbaf"
+      "sha256": "b84277c0f01ff631e69f4a0a43e94faf2744ed09593453bdfdf6075105f7f650"
     },
     {
       "name": "own-rasters-retention",
@@ -169,6 +172,9 @@
             "cells": 32,
             "active_cells": 32,
             "area_m2": 800.0,
+            "area_basis": "projection",
+            "area_scale_min": 0.999068,
+            "area_scale_max": 0.999068,
             "outflow_cells": 0
           },
           "domain": {
@@ -274,7 +280,7 @@
           }
         ]
       },
-      "sha256": "82757d8ce161a0347f6dc1499e43de123c68caed893154a187226237bcb23a69"
+      "sha256": "caa093aab0f2ea84dba563abae304db90d9d5720e6bd05f3f78a4ce213ee0680"
     },
     {
       "name": "defaults-bbox",
@@ -308,6 +314,9 @@
             "cells": 24,
             "active_cells": 24,
             "area_m2": 600.0,
+            "area_basis": "projection",
+            "area_scale_min": 0.999068,
+            "area_scale_max": 0.999068,
             "outflow_cells": 0
           },
           "domain": {
@@ -401,7 +410,7 @@
           }
         ]
       },
-      "sha256": "2aca4129c009ad1612aca9f3a07d6330fea526dfe7daf3be42d49a01283e1185"
+      "sha256": "6addf17c15be86874c7f6779423ca449938959b13aeceac74e713a45cc103fef"
     },
     {
       "name": "two-dems-geometry",
@@ -429,6 +438,9 @@
             "cells": 32,
             "active_cells": 12,
             "area_m2": 300.0,
+            "area_basis": "projection",
+            "area_scale_min": 0.999068,
+            "area_scale_max": 0.999068,
             "outflow_cells": 0
           },
           "domain": {
@@ -523,7 +535,7 @@
           }
         ]
       },
-      "sha256": "82b51059c0615767be95631aadb66ebb8b4c2ed1e35e80faaf3ddf2d32bba8c7"
+      "sha256": "d94b59ed4ef2494259d95c8d3fcaeb4a7654c94b4550a576ed7221d0d67d6fb4"
     },
     {
       "name": "landcover-hsg-default-hsg",
@@ -552,6 +564,9 @@
             "cells": 32,
             "active_cells": 32,
             "area_m2": 800.0,
+            "area_basis": "projection",
+            "area_scale_min": 0.999068,
+            "area_scale_max": 0.999068,
             "outflow_cells": 0
           },
           "domain": {
@@ -583,14 +598,15 @@
             "gap_cells": 0,
             "initial_abstraction": 0.2,
             "curve_number": {
-              "min": 69.0,
-              "mean": 77.7125,
+              "min": 58.0,
+              "mean": 74.0,
               "max": 98.0
             },
             "hsg": {
               "path": "hsg.tif",
               "default": "C",
               "default_cells": 16,
+              "wetland_cells": null,
               "cells": {
                 "A": 0,
                 "B": 16,
@@ -651,17 +667,17 @@
             {
               "path": "$CASE/model/sfincs.scs",
               "size_bytes": 128,
-              "sha256": "7609ee76a8d1ace2df581b180de8a970add0b194c11b9de48a879ec6c39da80f",
+              "sha256": "eb66e72ff9aca4d00a444f0b71855b6b654414916bb8bb84697e2b16900121af",
               "status": "written"
             },
             {
               "path": "$CASE/model/hydraulik_manning.tif",
-              "content_sha256": "755f990eb75a827f12b50d4a693f9efe735f14227050af04eb077f77f3a55c58",
+              "content_sha256": "72301b0ea01ea25ed90ac79920a8144d569a6b4806097010b68b22ed1752aa34",
               "status": "written"
             },
             {
               "path": "$CASE/model/hydraulik_curve-number.tif",
-              "content_sha256": "31491ea14c31137f378db076fb2b9620f05ee04034beb3879fd1a6f7b5319ebd",
+              "content_sha256": "1aa96e90a3374c4022827344a8a4e5343fa31c8560f8675a86010e63755e75b5",
               "status": "written"
             }
           ],
@@ -669,7 +685,8 @@
             "path": "bdot10k.gpkg",
             "table": {
               "source": "shipped",
-              "overridden": []
+              "overridden": [],
+              "cover_cn_version": 1
             },
             "layers": {
               "missing": [
@@ -750,7 +767,7 @@
             "code": "unreferenced_formula",
             "details": {
               "formula": "bdot10k_land_class",
-              "formula_version": 1
+              "formula_version": 2
             }
           },
           {
@@ -766,7 +783,7 @@
             "code": "unreferenced_formula",
             "details": {
               "formula": "land_class_values",
-              "formula_version": 1
+              "formula_version": 2
             }
           },
           {
@@ -811,7 +828,7 @@
           }
         ]
       },
-      "sha256": "77adb0560322d1b256beabf184bce8c5fc9bc91a4e13bc05bc52edd60f7f1b15"
+      "sha256": "a2240dcf8d2d51755919e5183e16c0d648852fd7fd93aab7507caff02e29e97a"
     },
     {
       "name": "landcover-classes-building-raise",
@@ -841,6 +858,9 @@
             "cells": 32,
             "active_cells": 32,
             "area_m2": 800.0,
+            "area_basis": "projection",
+            "area_scale_min": 0.999068,
+            "area_scale_max": 0.999068,
             "outflow_cells": 0
           },
           "domain": {
@@ -879,6 +899,7 @@
               "path": null,
               "default": "B",
               "default_cells": 32,
+              "wetland_cells": null,
               "cells": {
                 "A": 0,
                 "B": 32,
@@ -944,12 +965,12 @@
             },
             {
               "path": "$CASE/model/hydraulik_manning.tif",
-              "content_sha256": "dd5b44882d99996ad08b495f3d1d2017102eb7a071d77122681f3f7f6e785628",
+              "content_sha256": "ae1e71959aa03a3a6ad04212ea1b6c6ea62be6b50ca27079c18ee2cb9d8cdf94",
               "status": "written"
             },
             {
               "path": "$CASE/model/hydraulik_curve-number.tif",
-              "content_sha256": "bce82b3d72decad97672324c68c0b5622c4c1232ffb44dc9ec0ab9b7ae981c57",
+              "content_sha256": "598d10c439c5df8149528bc3699a9977087f7be50742088a93580ef7b68ab475",
               "status": "written"
             }
           ],
@@ -959,7 +980,8 @@
               "source": "classes.csv",
               "overridden": [
                 "grass"
-              ]
+              ],
+              "cover_cn_version": 1
             },
             "layers": {
               "missing": [
@@ -1040,7 +1062,7 @@
             "code": "unreferenced_formula",
             "details": {
               "formula": "bdot10k_land_class",
-              "formula_version": 1
+              "formula_version": 2
             }
           },
           {
@@ -1056,7 +1078,7 @@
             "code": "unreferenced_formula",
             "details": {
               "formula": "land_class_values",
-              "formula_version": 1
+              "formula_version": 2
             }
           },
           {
@@ -1101,7 +1123,7 @@
           }
         ]
       },
-      "sha256": "1197e28dbf73dddd8ef9aa79d88b73fb0ad26f1dee41381fe90db77de9e32a54"
+      "sha256": "f407a1ec5517c6fc95527468a34b8f1204e9e074bdc623300f58aeb1a9045d03"
     },
     {
       "name": "landcover-without-soil",
@@ -1128,6 +1150,9 @@
             "cells": 32,
             "active_cells": 32,
             "area_m2": 800.0,
+            "area_basis": "projection",
+            "area_scale_min": 0.999068,
+            "area_scale_max": 0.999068,
             "outflow_cells": 0
           },
           "domain": {
@@ -1205,7 +1230,7 @@
             },
             {
               "path": "$CASE/model/hydraulik_manning.tif",
-              "content_sha256": "c229f20978eb6612a96f61a17963432cbcfe7ad5cbe7a1d33cbe9426acb202dc",
+              "content_sha256": "29e773f53ba8cebe4502289963f021d92e228755facf741a3b1f82674f93b138",
               "status": "written"
             }
           ],
@@ -1213,7 +1238,8 @@
             "path": "bdot10k.gpkg",
             "table": {
               "source": "shipped",
-              "overridden": []
+              "overridden": [],
+              "cover_cn_version": 1
             },
             "layers": {
               "missing": [
@@ -1290,7 +1316,7 @@
             "code": "unreferenced_formula",
             "details": {
               "formula": "bdot10k_land_class",
-              "formula_version": 1
+              "formula_version": 2
             }
           },
           {
@@ -1306,7 +1332,7 @@
             "code": "unreferenced_formula",
             "details": {
               "formula": "land_class_values",
-              "formula_version": 1
+              "formula_version": 2
             }
           },
           {
@@ -1347,7 +1373,7 @@
           }
         ]
       },
-      "sha256": "2b5bb8142024f0ae239369f95082be3e00fe9ea5a21642caff2ac12a98285faf"
+      "sha256": "fc33c17071d31815b8eeb32cd5d7e47d763430b352aca42030d1ec2c9fab1af3"
     },
     {
       "name": "rain-with-attribution",
@@ -1373,6 +1399,9 @@
             "cells": 32,
             "active_cells": 32,
             "area_m2": 800.0,
+            "area_basis": "projection",
+            "area_scale_min": 0.999068,
+            "area_scale_max": 0.999068,
             "outflow_cells": 0
           },
           "domain": {
@@ -1459,7 +1488,7 @@
           }
         ]
       },
-      "sha256": "e8c37fecbb85ee8c91e4be030a93ae0a39257fc35883ff5486292787bfc4be76"
+      "sha256": "6612ead77863c6bf18bf3e4d3b7f34c290e369e25460198ac67e4070034c1373"
     },
     {
       "name": "boundary-series",
@@ -1490,6 +1519,9 @@
             "cells": 200,
             "active_cells": 200,
             "area_m2": 2000000.0,
+            "area_basis": "projection",
+            "area_scale_min": 0.9986,
+            "area_scale_max": 0.998601,
             "outflow_cells": 0
           },
           "domain": {
@@ -1664,7 +1696,7 @@
           }
         ]
       },
-      "sha256": "c56e7231de6be74a471395a70eb4d0d2b7c89e2ff78307b987ea9b465105aba8"
+      "sha256": "46a18b463e0c6bd12dfe26f6d69b05feda666c2ff7ad4fe118e74702ccca416c"
     },
     {
       "name": "boundary-tide",
@@ -1697,6 +1729,9 @@
             "cells": 200,
             "active_cells": 200,
             "area_m2": 2000000.0,
+            "area_basis": "projection",
+            "area_scale_min": 0.9986,
+            "area_scale_max": 0.998601,
             "outflow_cells": 0
           },
           "domain": {
@@ -1855,7 +1890,7 @@
           }
         ]
       },
-      "sha256": "341c4525c4e550d1f26567811eec3769ee90e08b4eec3147916ed1635b9caab6"
+      "sha256": "168e0b9efc1291a5a6c5f37a016af5f51c107de30514707d7c62ab6555121a48"
     },
     {
       "name": "check-bbox",

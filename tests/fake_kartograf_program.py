@@ -124,7 +124,8 @@ def _own(command: str) -> list[dict[str, Any]]:
         ]
     if command == "soil hsg":
         return [
-            _option("depth", "string", required=True, enum=_enum("0-5cm", "5-15cm")),
+            _option("depth", "string", enum=_enum("0-5cm", "5-15cm")),
+            _option("depth_rule", "string", enum=_enum("least-permeable")),
             *_area(),
         ]
     return []

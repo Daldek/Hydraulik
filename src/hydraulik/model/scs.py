@@ -80,8 +80,8 @@ _TR55_LIMIT = Source(
 _CLASS_TABLE = Source(
     citation="Hydraulik's land-class table, src/hydraulik/_data/landcover/classes.csv "
     "(ADR-0007), the curve numbers model build gives the cells",
-    locator="columns cn_a to cn_d: 30 (forest on soil group A) to 98 (water, roofs "
-    "and paved roads)",
+    locator="the curve numbers of cover_cn.csv the classes take: 30 (forest on soil "
+    "group A) to 98 (water, roofs and paved roads)",
     url="https://github.com/Daldek/Hydraulik/blob/develop/src/hydraulik/_data/"
     "landcover/classes.csv",
 )

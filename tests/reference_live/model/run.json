@@ -1,6 +1,6 @@
 {
   "command": "model run",
-  "computation_version": 2,
+  "computation_version": 3,
   "cases": [
     {
       "name": "bowl",
@@ -35,6 +35,7 @@
               "columns": 20,
               "active_cells": 400,
               "area_m2": 10000.0,
+              "area_basis": "projection",
               "huthresh_m": 0.05
             },
             "depth": {
@@ -116,7 +117,7 @@
           }
         ]
       },
-      "sha256": "72acae8b527bed85b1d039d04c53b8b070d23c8d3ad45e6514c8486944639b78"
+      "sha256": "29ae469d165b8c06e33684b7c0db36ee38009e0c1e11496525eeb329af9b4de3"
     }
   ]
 }

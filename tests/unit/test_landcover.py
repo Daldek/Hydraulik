@@ -1,5 +1,7 @@
 """The land-cover tables, the painter of BDOT10k classes and the raster helpers."""
 
+import hashlib
+import json
 import re
 from pathlib import Path
 from typing import Any
@@ -18,11 +20,14 @@ from shapely.geometry import LineString, box  # noqa: E402
 from hydraulik.engines.sfincs.model import RegularGrid  # noqa: E402
 from hydraulik.exceptions import InputDataError, NotFoundError  # noqa: E402
 from hydraulik.model.classes import (  # noqa: E402
+    COVER_SHA256,
+    COVER_VERSION,
     UNCLASSIFIED,
     load_classes,
     load_mapping,
+    shipped_rows,
 )
-from hydraulik.model.landcover import build_landcover  # noqa: E402
+from hydraulik.model.landcover import build_landcover, wetland_cells  # noqa: E402
 from hydraulik.terrain.grid import (  # noqa: E402
     NODATA,
     resample_codes,
@@ -32,23 +37,6 @@ from hydraulik.terrain.grid import (  # noqa: E402
 ROOT = Path(__file__).resolve().parents[2]
 GRID = RegularGrid(1000.0, 2000.0, 10.0, 2, 2, 2180)
 """Two by two cells of 10 m: row 0 is the south, column 0 the west."""
-
-# class -> the TR-55 row of Hydrolog's cn_lookup that has the same values
-TR55 = {
-    "water": ("water", None),
-    "forest": ("forest", "good"),
-    "shrub": ("brush", "fair"),
-    "grass": ("pasture", "fair"),
-    "arable": ("row_crops", "poor"),
-    "barren": ("fallow", None),
-    "built_up_dense": ("residential_high", None),
-    "commercial": ("commercial", None),
-    "industrial": ("industrial", None),
-    "road_paved": ("paved", None),
-    "road_gravel": ("gravel", None),
-    "road_dirt": ("dirt", None),
-    "building": ("paved", None),
-}
 
 
 def test_every_class_of_the_shipped_table_is_valid_and_documented() -> None:
@@ -93,16 +81,61 @@ def test_the_mapping_names_known_classes_and_covers_every_land_cover_layer() -> 
             assert len(stars) <= 1
 
 
-def test_curve_numbers_are_those_of_hydrologs_tr55_table_where_it_has_the_row() -> None:
-    cn_lookup = pytest.importorskip("hydrolog.runoff.cn_lookup")
-    table = load_classes()
-
-    for name, (cover, condition) in TR55.items():
-        item = table.classes[table.index(name)]
-        expected = tuple(
-            float(cn_lookup.get_cn(group, cover, condition)) for group in "ABCD"
+def _covers() -> dict[tuple[str, str], tuple[float, ...]]:
+    return {
+        (row["layer"], row["value"]): tuple(
+            float(row[name]) for name in ("cn_a", "cn_b", "cn_c", "cn_d")
         )
-        assert item.curve_numbers == expected, name
+        for row in shipped_rows("cover_cn.csv")
+    }
+
+
+def test_the_cover_table_is_the_version_of_hydrologs_it_names() -> None:
+    """The digest Hydrolog records for the values of that version (ADR-0022)."""
+    values = [
+        [
+            row["layer"],
+            row["attribute"] or None,
+            row["value"] or None,
+            row["land_cover"],
+            row["condition"] or None,
+            *(int(row[name]) for name in ("cn_a", "cn_b", "cn_c", "cn_d")),
+        ]
+        for row in shipped_rows("cover_cn.csv")
+    ]
+    text = json.dumps(sorted(values, key=str), ensure_ascii=False)
+
+    assert hashlib.sha256(text.encode()).hexdigest() == COVER_SHA256
+
+
+def test_the_cover_table_is_that_of_the_installed_hydrolog() -> None:
+    cover_cn = pytest.importorskip("hydrolog.runoff.cover_cn")
+
+    assert cover_cn.COVER_CN.formula_version == COVER_VERSION
+    assert _covers() == {
+        (row.layer, row.value or ""): tuple(row.curve_numbers.values())
+        for row in cover_cn.COVER_ROWS
+    }
+
+
+def test_every_land_cover_feature_gets_the_curve_numbers_of_the_cover_table() -> None:
+    """One place, one curve number: the mapping leads each class to its own cover."""
+    table = load_classes()
+    covers = _covers()
+    checked = set()
+
+    for row in load_mapping(table):
+        if not row.layer.startswith("OT_PT"):
+            continue
+        layer = row.layer[3:7]
+        value = "" if row.value in (None, "*") else str(row.value)
+        found = table.classes[table.index(row.class_name)].curve_numbers
+        assert found == covers[(layer, value)], (row.layer, row.value)
+        checked.add((layer, value))
+
+    lacking = {key for key in covers if key[0].startswith("PT")} - checked
+    assert {key[0] for key in lacking} == {"PTPL"}  # its paved surfaces, by "*"
+    assert {covers[key] for key in lacking} == {covers[("PTPL", "")]}
 
 
 def test_the_document_lists_the_values_of_the_shipped_table() -> None:
@@ -124,7 +157,7 @@ def test_an_override_replaces_the_values_it_gives_and_keeps_the_others(
 ) -> None:
     path = tmp_path / "classes.csv"
     path.write_text(
-        "class,manning_n,cn_b,cn_c\nforest,0.12,50,\ngrass,,,80\n", encoding="utf-8"
+        "class,manning_n,cn_b,cn_c\nforest,0.12,50,\ngrass,,,75\n", encoding="utf-8"
     )
 
     table = load_classes(path)
@@ -135,7 +168,7 @@ def test_an_override_replaces_the_values_it_gives_and_keeps_the_others(
     assert forest.manning_n == 0.12
     assert forest.curve_numbers == (30.0, 50.0, 70.0, 77.0)
     assert grass.manning_n == shipped.classes[shipped.index("grass")].manning_n
-    assert grass.curve_numbers == (49.0, 69.0, 80.0, 84.0)
+    assert grass.curve_numbers == (30.0, 58.0, 75.0, 78.0)
     assert table.source == str(path) and table.overridden == ("forest", "grass")
 
 
@@ -249,7 +282,7 @@ def test_each_cell_gets_the_n_and_the_curve_number_of_the_classes_under_it(
     )
     np.testing.assert_allclose(
         result.curve_number,
-        [[0.8 * 69 + 0.2 * 98, 98.0], [0.5 * 55 + 0.5 * 98, 98.0]],
+        [[0.8 * 58 + 0.2 * 98, 98.0], [0.5 * 55 + 0.5 * 98, 98.0]],
     )
     assert result.building_fraction.tolist() == [[0.0, 0.0], [0.5, 0.0]]
     areas = {item["class"]: item["area_m2"] for item in result.report["classes"]}
@@ -309,7 +342,7 @@ def test_an_unknown_soil_group_leaves_the_curve_number_of_that_cell_open(
     assert cn is not None
     assert np.isnan(cn[0, 1]) and np.isfinite(result.manning[0, 1])
     assert cn[1, 0] == pytest.approx(0.5 * 77 + 0.5 * 98)  # forest D and roof
-    assert cn[1, 1] == 98.0 and cn[0, 0] == pytest.approx(0.8 * 69 + 0.2 * 98)
+    assert cn[1, 1] == 98.0 and cn[0, 0] == pytest.approx(0.8 * 58 + 0.2 * 98)
     assert _paint(bdot, soil=None).curve_number is None
     assert "landcover_curve_number" not in _formulas(_paint(bdot, soil=None))
 
@@ -333,7 +366,7 @@ def test_a_road_without_a_width_gets_five_metres(tmp_path: Path) -> None:
     result = _paint(path)
 
     assert result.manning[0, 0] == pytest.approx(0.5 * 0.15 + 0.5 * 0.011)
-    assert result.curve_number[0, 0] == pytest.approx(0.5 * 69 + 0.5 * 85)  # gravel B
+    assert result.curve_number[0, 0] == pytest.approx(0.5 * 58 + 0.5 * 82)  # unpaved B
     assert result.report["roads"]["default_width"] == 1
 
 
@@ -355,6 +388,33 @@ def test_land_that_no_polygon_covers_and_values_the_mapping_lacks_are_reported(
     assert codes["landcover_unmapped"] == "warning"
     assert codes["landcover_layers_missing"] == "info"
     assert "road_buffer" not in _formulas(result)  # no road, no width
+
+
+def test_a_feature_without_its_kind_takes_the_row_of_the_layer(tmp_path: Path) -> None:
+    path = tmp_path / "b.gpkg"
+    _layer(path, "OT_PTTR_A", [box(1000, 2000, 1010, 2020)], RODZAJ=[None])
+    _layer(path, "OT_PTNZ_A", [box(1010, 2000, 1020, 2020)])  # no attribute at all
+
+    result = _paint(path)
+
+    np.testing.assert_allclose(result.curve_number, [[75, 69], [75, 69]])
+    assert result.report["unmapped"] == []
+
+
+def test_the_cells_whose_centre_lies_in_a_wetland_are_marked(tmp_path: Path) -> None:
+    path = tmp_path / "b.gpkg"
+    _layer(path, "OT_PTLZ_A", [box(1000, 2000, 1020, 2020)])
+
+    assert wetland_cells(path, GRID) is None  # the package has no such layer
+
+    _layer(
+        path,
+        "OT_OIMK_A",
+        [box(1000, 2000, 1006, 2010), box(1000, 2010, 1004, 2020)],
+        RODZAJ=["bagno", "teren podmokły"],
+    )
+    marked = wetland_cells(path, GRID)
+    assert marked is not None and marked.tolist() == [[True, False], [False, False]]
 
 
 def test_a_file_without_land_cover_layers_is_refused(tmp_path: Path) -> None:

@@ -45,12 +45,14 @@ from hydraulik.engines.sfincs.model import (
     precip_breakpoints,
 )
 from hydraulik.exceptions import InputDataError, InvalidInputError
-from hydraulik.model.classes import HSG_LETTERS, load_classes
+from hydraulik.model.classes import COVER_VERSION, HSG_LETTERS, load_classes
 from hydraulik.model.landcover import (
     RAISE,
+    WETLAND_LAYER,
     LandCoverResult,
     build_landcover,
     raised_elevation,
+    wetland_cells,
 )
 from hydraulik.model.options import (
     CURVE_NUMBER_RASTER,
@@ -73,6 +75,7 @@ from hydraulik.terrain.grid import (
     resample_codes,
     resample_raster,
 )
+from hydraulik.terrain.projection import AreaScale, require_true_areas
 
 __all__ = [
     "TIER_B",
@@ -270,8 +273,10 @@ def _bbox_shape(bbox: tuple[float, float, float, float], crs: str, epsg: int) ->
     return series.to_crs(epsg=epsg).iloc[0]
 
 
-def plan_grid(options: BuildOptions) -> tuple[RegularGrid, Any, dict[str, Any]]:
-    """Return the grid, the shape of the domain and its description.
+def plan_grid(
+    options: BuildOptions,
+) -> tuple[RegularGrid, Any, dict[str, Any], AreaScale]:
+    """Return the grid, the shape of the domain, its description and its area scale.
 
     Parameters
     ----------
@@ -282,14 +287,15 @@ def plan_grid(options: BuildOptions) -> tuple[RegularGrid, Any, dict[str, Any]]:
     -------
     tuple
         The grid, the shape of the domain in the model CRS (``None`` when the domain is
-        the terrain itself) and the ``domain`` entry of the document.
+        the terrain itself), the ``domain`` entry of the document and the areas of the
+        grid over the true ones.
 
     Raises
     ------
     NotFoundError, InputDataError, UnsupportedError, InvalidInputError
         If a raster or a vector file is missing or unusable, the CRS of the first
-        elevation raster is not a metric EPSG CRS, ``--bbox`` is malformed, or the grid
-        is empty or too large.
+        elevation raster is not a metric EPSG CRS or distorts the areas of the grid,
+        ``--bbox`` is malformed, or the grid is empty or too large.
     """
     epsg = model_epsg(options.dem[0])
     shape: Any = None
@@ -325,7 +331,17 @@ def plan_grid(options: BuildOptions) -> tuple[RegularGrid, Any, dict[str, Any]]:
             max(e[2] for e in extents),
             max(e[3] for e in extents),
         )
-    return grid_for_extent(extent, options.dx_m, epsg), shape, domain
+    grid = grid_for_extent(extent, options.dx_m, epsg)
+    scale = require_true_areas(
+        epsg,
+        (
+            grid.x0_m,
+            grid.y0_m,
+            grid.x0_m + grid.columns * grid.dx_m,
+            grid.y0_m + grid.rows * grid.dx_m,
+        ),
+    )
+    return grid, shape, domain, scale
 
 
 def _statistics(values: Float, where: Bool) -> dict[str, float]:
@@ -374,7 +390,8 @@ def _soil_groups(
 
     The groups are 0 (A) to 3 (D) and -1 where none is known: the cells that the soil
     raster does not cover, or every cell when there is no raster. ``default_hsg`` fills
-    the cells without a group.
+    the cells without a group. Every cell under a wetland of the land cover is D, also
+    over the raster and the default (ADR-0022).
     """
     if options.hsg is not None:
         codes = resample_codes(options.hsg, grid)
@@ -416,10 +433,21 @@ def _soil_groups(
                 "(--default-hsg)"
             )
             notices.append(notice("info", "hsg_default", message))
+    assert options.landcover is not None  # the operation refuses a soil group alone
+    wetlands = wetland_cells(options.landcover, grid)
+    wet = None if wetlands is None else active & wetlands
+    if wet is not None and wet.any():
+        groups = np.where(wet, HSG_LETTERS.index("D"), groups).astype(np.int8)
+        message = (
+            f"{int(wet.sum())} cells of the domain lie under a wetland of BDOT10k "
+            f"({WETLAND_LAYER}): they get soil group D"
+        )
+        notices.append(notice("info", "hsg_wetlands", message))
     report: dict[str, Any] = {
         "path": None if options.hsg is None else str(options.hsg),
         "default": options.default_hsg,
         "default_cells": filled,
+        "wetland_cells": None if wet is None else int(wet.sum()),
         "cells": {
             letter: int((active & (groups == index)).sum())
             for index, letter in enumerate(HSG_LETTERS)
@@ -657,8 +685,9 @@ def build_inputs(
         table cannot be used (``landcover_layers_missing``,
         ``invalid_classes_table``).
     UnsupportedError
-        If the CRS of the first elevation raster is not a metric EPSG CRS, or a
-        boundary cannot be written for SFINCS (reasons
+        If the CRS of the first elevation raster is not a metric EPSG CRS or distorts
+        areas by more than 1 % (reason ``area_distorted``), or a boundary cannot be
+        written for SFINCS (reasons
         ``boundary_quantity_unsupported``, ``constituent_unsupported``,
         ``constituents_differ``).
     InvalidInputError
@@ -672,7 +701,7 @@ def build_inputs(
     rain = read_rain_table(options.rain) if options.rain is not None else None
     datum = terrain_datum(options)
     period = model_period(options, files, rain)
-    grid, shape, domain = plan_grid(options)
+    grid, shape, domain, scale = plan_grid(options)
     elevation, sources = _elevation(options.dem, grid)
     valid = np.isfinite(elevation)
     notices: list[dict[str, str]] = []
@@ -937,6 +966,9 @@ def build_inputs(
             "cells": grid.rows * grid.columns,
             "active_cells": int(active.sum()),
             "area_m2": float(active.sum()) * grid.dx_m * grid.dx_m,
+            "area_basis": "projection",
+            "area_scale_min": round(scale.min, 6),
+            "area_scale_max": round(scale.max, 6),
             "outflow_cells": 0 if outflow is None else int(outflow.sum()),
         },
         "domain": domain,
@@ -990,6 +1022,7 @@ def build_inputs(
                     "variable": "curve_number",
                     "description": "SCS curve number of the land cover and the soil",
                     "source": options.landcover.name,
+                    "cover_cn_version": str(COVER_VERSION),
                 },
             )
     return BuiltModel(inputs, report, notices, rasters)

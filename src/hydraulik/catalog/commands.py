@@ -344,8 +344,9 @@ _TERRAIN_DOWNLOAD = CommandSpec(
         "product and lets it write plain files with its --output-dir into one "
         "sub-directory of --output-dir: elevation (the 1 m terrain model NMT of GUGiK "
         "as one GeoTIFF in EPSG:2180), landcover (the BDOT10k GeoPackage of the county "
-        "or counties of the area) and soil (the hydrologic soil groups of SoilGrids as "
-        "a GeoTIFF: 1 A, 2 B, 3 C, 4 D, 0 no data). The area is --bbox with --crs, or "
+        "or counties of the area) and soil (the hydrologic soil groups of the least "
+        "permeable SoilGrids layer of 0 to 100 cm as a GeoTIFF: 1 A, 2 B, 3 C, 4 D, 0 "
+        "no data). The area is --bbox with --crs, or "
         "--geometry (a vector file). Before the first byte is fetched Kartograf is "
         "asked for its plan of every product, and a conflict in any of them (a file "
         "that exists, a directory inside a store) fails the whole call; --force "
@@ -440,6 +441,7 @@ _TERRAIN_DOWNLOAD = CommandSpec(
     result_schema="hydraulik-terrain/1",
     effects=Effects(read_only=False, writes="replace", idempotent=True, network=True),
     check="terrain download",
+    computation_version=2,
     rules=(
         "Give --bbox with --crs, or --geometry; the elevation is cut to that area and "
         "the BDOT10k counties that it touches are fetched whole (about 100 MB each).",
@@ -495,7 +497,8 @@ _TERRAIN_DOWNLOAD = CommandSpec(
             "osobnego podkatalogu --output-dir: elevation (numeryczny model terenu NMT "
             "GUGiK 1 m jako jeden GeoTIFF w EPSG:2180), landcover (GeoPackage BDOT10k "
             "powiatu lub powiatów obszaru) i soil (grupy hydrologiczne gleby z "
-            "SoilGrids jako GeoTIFF: 1 A, 2 B, 3 C, 4 D, 0 brak danych). Obszarem jest "
+            "najsłabiej przepuszczalnej warstwy SoilGrids do 100 cm jako GeoTIFF: 1 A, "
+            "2 B, 3 C, 4 D, 0 brak danych). Obszarem jest "
             "--bbox z --crs albo --geometry (plik wektorowy). Przed pobraniem "
             "pierwszego bajtu Kartograf podaje swój plan dla każdego produktu, a "
             "konflikt w którymkolwiek (plik istnieje, katalog w magazynie) przerywa "
@@ -763,7 +766,8 @@ _MODEL_BUILD = CommandSpec(
             path_role="input",
             examples=("./data/soil/hsg.tif",),
             description=(
-                "Raster of soil groups (uint8: 1 A to 4 D, 0 no data; nearest cell); "
+                "Raster of soil groups (uint8: 1 A to 4 D, 0 no data; nearest cell; a "
+                "wetland of --landcover is D); "
                 "needs --landcover and --rain, not with --curve-number-raster or "
                 "--retention-mm-raster."
             ),
@@ -832,12 +836,14 @@ _MODEL_BUILD = CommandSpec(
     result_schema="hydraulik-model/1",
     effects=Effects(read_only=False, writes="replace", idempotent=True),
     check="model build",
-    computation_version=3,
+    computation_version=4,
     rules=(
         "Without --outlet and --water-level-edge the boundary is closed: all the rain "
         "stays in the model.",
         "Land-cover values are literature values that nobody has calibrated: read "
         "`landcover` of the result and change them with --classes.",
+        "Give the terrain in a CRS that keeps areas (Poland: EPSG:2180); one more than "
+        "1 % off, such as EPSG:3857, is refused. Every area is the projection's.",
         "Infiltration is on only with --curve-number-raster, --retention-mm-raster, "
         "or --landcover with --hsg or --default-hsg.",
         "Water levels of --boundary are all time series or all tides, on the datum of "
@@ -918,6 +924,9 @@ _MODEL_BUILD = CommandSpec(
             "Wartości pokrycia terenu pochodzą z literatury i nikt ich nie "
             "skalibrował: sprawdź `landcover` w wyniku, a wartości zmień przez "
             "--classes.",
+            "Podaj teren w układzie, który zachowuje powierzchnie (Polska: EPSG:2180); "
+            "układ z błędem ponad 1 %, np. EPSG:3857, jest odrzucany. Każda "
+            "powierzchnia jest liczona w odwzorowaniu.",
             "Infiltracja działa tylko z --curve-number-raster, --retention-mm-raster "
             "albo z --landcover i --hsg lub --default-hsg.",
             "Poziomy wody z --boundary to same szeregi czasowe albo same pływy, w "
@@ -986,7 +995,7 @@ _MODEL_RUN = CommandSpec(
     result_schema="hydraulik-run/1",
     effects=Effects(read_only=False, writes="replace", idempotent=True),
     check="model run",
-    computation_version=2,
+    computation_version=3,
     rules=(
         "Read the notices: a flagged balance means the result is not to be trusted.",
         "The output may be the model directory itself; the inputs are copied.",
@@ -1254,7 +1263,7 @@ _MODEL_COUPLE = CommandSpec(
     result_schema="hydraulik-couple/1",
     effects=Effects(read_only=False, writes="replace", idempotent=True),
     check="model couple",
-    computation_version=3,
+    computation_version=4,
     rules=(
         "Run `engines check --require 'model couple'` first: it needs libsfincs and "
         "pyswmm.",
@@ -1397,7 +1406,7 @@ _RESULTS_READ = CommandSpec(
     result_schema="hydraulik-results/1",
     effects=Effects(),
     check=None,
-    computation_version=2,
+    computation_version=3,
     rules=("A flag of the balance is a warning, not an error: read the notices.",),
     examples=(
         Example(

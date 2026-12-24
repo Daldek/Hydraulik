@@ -138,7 +138,10 @@ provenance.
 
 ## 5. Build the model
 
-The terrain must be a GeoTIFF in a metric CRS (for Poland EPSG:2180). The grid is
+The terrain must be a GeoTIFF in a metric CRS (for Poland EPSG:2180). A CRS that distorts
+areas by more than 1 %, such as EPSG:3857 of web maps, is refused, because the model would
+get the wrong amount of water; reproject the terrain first (`gdalwarp -t_srs EPSG:2180 -r
+bilinear in.tif out.tif`). Every area in a result is that of the grid, in its projection. The grid is
 aligned to `--dx-m`; a finer terrain is averaged to it, and the grid has at most 25
 million cells. The domain is every cell with elevation, or `--geometry` (a polygon), or
 `--bbox` with `--crs`. A cell of the domain without elevation or Manning `n` is an error.
@@ -183,7 +186,8 @@ hydraulik model build --dem ./data/elevation/nmt.tif --dx-m 5 --rain ./rain.csv 
   literature values that nobody has calibrated for Polish catchments, and `--classes`
   replaces any of them from a CSV.
 - The soil group is the nearest cell of `--hsg`; `--default-hsg` fills the cells it does
-  not cover. Without a soil group infiltration is off. On group A, forest (30) and
+  not cover, and the soil under a wetland of BDOT10k is group D. Without a soil group
+  infiltration is off. On group A, forest (30) and
   shrubs (35) are below the curve number 40 of TR-55, so a cell mostly under them brings
   the notice `outside_applicability`.
 - A roof is ground that the water crosses unless `--building-raise-m` raises the cells

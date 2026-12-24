@@ -3,7 +3,7 @@ name = "bdot10k_land_class"
 title = "Land class of a BDOT10k feature from its layer and attribute value"
 function = "hydraulik.model.landcover.land_class_of"
 family = "classification"
-formula_version = 1
+formula_version = 2
 status = "unreferenced"
 equation = "class = M(layer, value), M the mapping table mapping.csv"
 latex = "\\text{class} = M(\\text{layer}, \\text{value})"
@@ -71,8 +71,8 @@ name = "value"
 symbol = "\\text{value}"
 unit = "-"
 kind = "choice"
-description = "The value of the layer's attribute in the mapping: any for a layer whose features are all one class, * for every value the other rows of the layer do not name."
-choices = ["any", "roślinność trawiasta", "uprawa na gruntach ornych", "pozostała zabudowa", "jednorodzinna", "wielorodzinna", "handlowo-usługowa", "przemysłowo-składowa", "grunt naturalny", "żwir", "tłuczeń", "*"]
+description = "The value of the layer's attribute in the mapping: any for a layer whose features are all one class, * for every value the other rows of the layer do not name, none for a feature without the attribute."
+choices = ["any", "roślinność trawiasta", "uprawa na gruntach ornych", "none", "pozostała zabudowa", "jednorodzinna", "wielorodzinna", "handlowo-usługowa", "przemysłowo-składowa", "teren przemysłowo-składowy", "teren pod urządzeniami technicznymi lub budowlami", "grunt naturalny", "żwir", "tłuczeń", "*"]
 
 [[constraints]]
 name = "row_in_mapping"
@@ -90,4 +90,4 @@ name = "land_class"
 unit = "-"
 kind = "choice"
 description = "The class of the table."
-choices = ["water", "forest", "shrub", "grass", "arable", "permanent_crops", "barren", "built_up_low", "built_up_dense", "commercial", "industrial", "road_paved", "road_gravel", "road_dirt", "building", "unclassified"]
+choices = ["water", "forest", "shrub", "grass", "arable", "permanent_crops", "barren", "wasteland", "technical", "built_up_low", "built_up_dense", "commercial", "industrial", "road_strip", "road_paved", "road_gravel", "road_dirt", "building", "unclassified"]

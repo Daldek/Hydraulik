@@ -3,7 +3,7 @@
 - Status: accepted (2026-12-10); the mesh is amended by [ADR-0017](0017-dflowfm-mesh-holes-and-zones.md) (holes, refinement zones, the
   faces whose centre lies in the domain), the laterals, the discharge lines and the
   attribution of the inputs by [ADR-0018](0018-dflowfm-models-after-the-lagoon-trials.md) on 2026-12-11; on 2026-12-12 (before v0.1.0) the wave-Courant refinement became optional: it runs only with
-  `courant_time_s`, whose default is `None`
+  `courant_time_s`, whose default is `None`; on 2026-12-24 [ADR-0023](0023-refuse-a-projection-that-distorts-areas.md) refuses a projection that distorts areas
 - Date: 2026-12-10
 - Requirements: [ADR-0003](0003-engines-are-found-not-bundled.md), [ADR-0012](0012-provider-attribution.md), [ADR-0013](0013-hydraulik-boundary-contract.md), [ADR-0015](0015-dflowfm-engine-and-recipe.md), ECO-041, DEV-19.1
 

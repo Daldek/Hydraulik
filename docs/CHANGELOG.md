@@ -19,7 +19,8 @@ follows [Semantic Versioning](https://semver.org/).
   `nogat_interface.py`, and `tests/contract/test_interface_snapshot.py` fails while it
   is stale.
 - Every command declares its `computation_version`, 1 for all of them but `model build`
-  and `model couple` (3) and `model run`, `results read` and `swmm run` (2), see Changed;
+  and `model couple` (4), `model run` and `results read` (3) and `terrain download` and
+  `swmm run` (2), see Changed;
   `commands list`, `commands schema` and every result envelope publish it (Nogat
   AGI-2.2, AGI-4.2, CMP-2.9).
 - The recipe that builds SFINCS from its GPL source, `hydraulik/_data/sfincs/build-sfincs.sh`
@@ -138,6 +139,26 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **The curve numbers are those of Hydrograf** ([ADR-0022](decisions/0022-one-rule-of-soil-group-and-curve-number.md)): `model build --landcover` takes
+  Hydrolog's table of the land cover classes of BDOT10k, a copy with its version
+  (`landcover.table.cover_cn_version`). On soil group B arable land goes from 81 to 75,
+  grass 69 to 58, shrubs 56 to 58, orchards 65 to 58, single-family housing 75 to 72, the
+  strips of roads and railways (PTKM) 98 to 89, gravel surfaces 85 to 82, unused land and
+  dumps 86 to 69 and land under technical devices 88 to 69. The classes `wasteland`,
+  `technical` and `road_strip` are new, and `barren` holds pits and spoil heaps only: a
+  `--classes` file that gave them values is to be checked. Manning `n` does not change. A
+  feature without its kind takes the row of its layer; it was not painted before.
+- **The soil under a mapped wetland is group D** (`OT_OIMK_A`), over `--hsg` and
+  `--default-hsg`; `infiltration.hsg.wetland_cells` and the notice `hsg_wetlands` say how
+  many cells.
+- **`terrain download` fetches the soil groups of the least permeable layer of 0 to 100 cm**,
+  not of the topsoil (0 to 5 cm). Fetch the soil raster again for a new model.
+- **BREAKING: a terrain in a projection that distorts areas by more than 1 %, such as
+  EPSG:3857, is refused** (`unsupported`, reason `area_distorted`; [ADR-0023](decisions/0023-refuse-a-projection-that-distorts-areas.md)), in `model build`
+  and in D-Flow FM models: in Poland such a model had 2.5 times the rain. **Migration:**
+  `gdalwarp -t_srs EPSG:2180 -r bilinear in.tif out.tif`. `grid.area_basis` of `model build`
+  and of the results says that every area is the projection's; `model build` gives
+  `area_scale_min` and `area_scale_max`, the areas of the grid over the true ones.
 - Install commands are exact (Nogat REL-5.1): the hint for a missing extra gives the Git
   address with the release tag of the running version, or with the installed commit of a
   development version (`uv sync --all-extras` in a checkout), and `AGENTS.md` names the

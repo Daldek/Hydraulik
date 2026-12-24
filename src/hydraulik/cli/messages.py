@@ -106,6 +106,11 @@ REASONS_PL: Final[dict[str, str]] = {
     "crs_not_supported": (
         "Model wymaga układu rzutowanego w metrach z kodem EPSG (dla Polski EPSG:2180)."
     ),
+    "area_distorted": (
+        "Układ współrzędnych zniekształca tu powierzchnie o ponad 1 %, więc model "
+        "miałby złą ilość wody; przelicz teren do EPSG:2180: "
+        "gdalwarp -t_srs EPSG:2180 -r bilinear wejscie.tif wyjscie.tif."
+    ),
     "raster_unreadable": (
         "GDAL nie odczytał rastra; podaj GeoTIFF z układem współrzędnych."
     ),

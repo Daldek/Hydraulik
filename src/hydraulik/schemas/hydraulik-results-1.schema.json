@@ -31,6 +31,7 @@
         "columns": {"type": "integer", "minimum": 1},
         "active_cells": {"type": "integer", "minimum": 0},
         "area_m2": {"type": "number", "minimum": 0},
+        "area_basis": {"const": "projection", "description": "Every area is that of the grid, in the projection of its CRS, not the true area on the ground."},
         "huthresh_m": {"type": ["number", "null"]}
       }
     },

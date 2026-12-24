@@ -148,9 +148,9 @@ RECIPES: Final[dict[str, Recipe]] = {
     "soil": Recipe(
         "soil",
         "soil hsg",
-        {"depth": "0-5cm"},
-        "the hydrologic soil groups of SoilGrids (uint8: 1 A to 4 D, 0 no data) "
-        "as one GeoTIFF",
+        {"depth_rule": "least-permeable"},
+        "the hydrologic soil groups of the least permeable SoilGrids layer of 0 to "
+        "100 cm (uint8: 1 A to 4 D, 0 no data) as one GeoTIFF",
         _ISRIC,
     ),
 }

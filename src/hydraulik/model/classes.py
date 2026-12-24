@@ -1,17 +1,23 @@
 """The land-cover tables of ``model build``: class values and the BDOT10k mapping.
 
-Two tables ship in ``hydraulik/_data/landcover`` and are documented with their sources
-in ``docs/LAND_COVER.md`` (ADR-0007):
+Three tables ship in ``hydraulik/_data/landcover`` and are documented with their sources
+in ``docs/LAND_COVER.md`` (ADR-0007, ADR-0022):
 
+``cover_cn.csv``
+    The SCS curve numbers of the land cover classes of BDOT10k for the hydrologic soil
+    groups A to D: a copy of Hydrolog's table ``cover_cn``, the one table every tool of
+    Nogat takes, at :data:`COVER_VERSION`. Never edit it: change it in Hydrolog and
+    copy it again.
 ``classes.csv``
     The classes of the model, each with a Manning ``n`` for shallow overland flow and
-    the SCS curve number for the hydrologic soil groups A to D.
+    the row of ``cover_cn.csv`` whose curve numbers it has.
 ``mapping.csv``
     Which BDOT10k feature becomes which class: the layer, optionally an attribute and
-    one of its values (``*`` stands for every other value), and the class. The rows are
-    painted in the order of the file, so a later row lies over an earlier one.
+    one of its values (``*`` stands for every other value, a blank for a feature without
+    the attribute), and the class. The rows are painted in the order of the file, so a
+    later row lies over an earlier one.
 
-``--classes FILE`` replaces values of the first table (:func:`load_classes`). The
+``--classes FILE`` replaces values of the classes (:func:`load_classes`). The
 tables and the bounds every table keeps are those of the specs ``land_class_values``
 and ``bdot10k_land_class`` (:mod:`hydraulik.model.landcover`), whose constants this
 module reads from :mod:`hydraulik._formula_constants`. This module reads text files and
@@ -32,6 +38,8 @@ from hydraulik.exceptions import InputDataError, NotFoundError
 
 __all__ = [
     "BUILDING",
+    "COVER_SHA256",
+    "COVER_VERSION",
     "HSG_LETTERS",
     "OTHER_VALUES",
     "UNCLASSIFIED",
@@ -55,6 +63,13 @@ BUILDING: Final = "building"
 
 OTHER_VALUES: Final = "*"
 """The value of a mapping row that stands for every value the other rows do not name."""
+
+COVER_VERSION: Final = 1
+"""The version of Hydrolog's table ``cover_cn`` that ``cover_cn.csv`` copies."""
+
+COVER_SHA256: Final = "f2543cfefa47ae54a523829a33183b5b172daa055cea1b547292032ce486ff36"
+"""The SHA-256 Hydrolog records for the values of that version (its
+``tests/contract/shared_tables.json``)."""
 
 _CN_COLUMNS: Final = ("cn_a", "cn_b", "cn_c", "cn_d")
 _VALUE_COLUMNS: Final = ("manning_n", *_CN_COLUMNS)
@@ -158,8 +173,8 @@ class MappingRow:
         The attribute that decides, or ``None`` when every feature of the layer belongs
         to the class.
     value : str or None
-        The value of the attribute as it is written (``None`` without a field, ``*`` for
-        every other value).
+        The value of the attribute as it is written; ``*`` for every other value,
+        ``None`` for a feature without the attribute (and in a row without a field).
     class_name : str
         The class.
     """
@@ -252,7 +267,7 @@ def shipped_rows(name: str) -> tuple[dict[str, str], ...]:
 
     Parameters
     ----------
-    name : {"classes.csv", "mapping.csv"}
+    name : {"classes.csv", "cover_cn.csv", "mapping.csv"}
         The table.
 
     Returns
@@ -265,20 +280,21 @@ def shipped_rows(name: str) -> tuple[dict[str, str], ...]:
 
 
 def _shipped_classes() -> ClassTable:
-    rows, _ = _rows(_shipped("classes.csv"), "shipped")
+    covers = {(row["layer"], row["value"]): row for row in shipped_rows("cover_cn.csv")}
     classes = []
-    for row in rows:
-        values = {
-            column: _number(row[column], column, row["class"], "shipped", False)
-            for column in _VALUE_COLUMNS
-        }
+    for row in shipped_rows("classes.csv"):
+        cover = covers[(row["cover_layer"], row["cover_value"])]
+        cn_a, cn_b, cn_c, cn_d = (float(cover[column]) for column in _CN_COLUMNS)
         item = LandClass(
             row["class"],
             row["description"],
-            values["manning_n"],
-            (values["cn_a"], values["cn_b"], values["cn_c"], values["cn_d"]),
+            float(row["manning_n"]),
+            (cn_a, cn_b, cn_c, cn_d),
             row["manning_basis"],
-            row["cn_basis"],
+            f"Hydrolog's cover_cn, version {COVER_VERSION}: "
+            + " ".join(filter(None, (cover["layer"], cover["value"])))
+            + f" is {' '.join(filter(None, (cover['land_cover'], cover['condition'])))}"
+            " of the TR-55 table",
         )
         _check(item, "shipped")
         classes.append(item)
