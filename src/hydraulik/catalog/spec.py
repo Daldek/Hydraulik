@@ -225,11 +225,14 @@ class RemovedOption:
         One English clause after „<flag> was removed: ”.
     hint : str
         The command or the option that replaces it.
+    hint_pl : str
+        The same in Polish.
     """
 
     name: str
     why: str
     hint: str
+    hint_pl: str
 
 
 @dataclass(frozen=True)

@@ -38,6 +38,7 @@ PROGRAM = CLI.Program(
     single=("--command", "config show"),
     missing_file=("swmm", "run", "--inp-file", "none.inp", "--output-dir", "out"),
     write=(*RAIN, "--total-mm", "40", "--output", "rain.csv"),
+    box=("terrain", "download", "--bbox", "1,2,3,4", "--output-dir", "out"),
 )
 
 
