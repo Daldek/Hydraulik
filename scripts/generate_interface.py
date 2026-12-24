@@ -106,8 +106,8 @@ def calls() -> Mapping[str, Any]:
 
     ``terrain download`` runs ``kartograf <command>`` of each product of
     :data:`hydraulik.data.kartograf.RECIPES` with the options the recipe fixes, the
-    area (``--bbox`` with ``--bbox-crs``, which it calls ``--crs`` where the schema
-    of Kartograf does, or ``--geometry`` with ``--layer``),
+    area (``--bbox`` with ``--crs``, or ``--bbox-crs`` where the schema of an older
+    Kartograf has no ``crs``, or ``--geometry`` with ``--layer``),
     ``--output-dir``, ``--force``, ``--check`` and ``--json``, after reading the
     command's schema with ``kartograf commands schema --command``. Hydrolog is not
     run: Hydraulik reads the results of the commands of :data:`HYDROLOG_CALLS`, which
@@ -119,7 +119,7 @@ def calls() -> Mapping[str, Any]:
     for recipe in RECIPES.values():
         fixed = [_flag(name) for name in recipe.options]
         run = ["--output-dir", "--force", "--check", "--json"]
-        for area in (["--bbox", "--bbox-crs"], ["--geometry", "--layer"]):
+        for area in (["--bbox", "--crs"], ["--geometry", "--layer"]):
             line = ["kartograf", recipe.command, *fixed, *area, *run]
             commands.append({"producer": "kartograf", "line": " ".join(line)})
         schema = f"kartograf commands schema --command '{recipe.command}' --json"
