@@ -11,12 +11,10 @@ from typing import Any
 from hydraulik import __version__
 from hydraulik.catalog.dispatch import run_command
 from hydraulik.catalog.envelope import build_envelope, exit_code_of
-from hydraulik.catalog.spec import REMOVED_IN, TOOL
-from hydraulik.cli.messages import text
+from hydraulik.catalog.spec import TOOL
 from hydraulik.cli.parser import (
     find_words,
     group_help,
-    old_names_used,
     options_from,
     parse_options,
     root_help,
@@ -51,13 +49,6 @@ def _configure_logging(level_name: str, verbose: bool, quiet: bool) -> None:
     logging.basicConfig(
         stream=sys.stderr, level=level, format="%(levelname)s %(name)s: %(message)s"
     )
-
-
-def _warn_old_names(names: list[tuple[str, str]], lang: Lang) -> None:
-    """Name the old names of a failed run on stderr (AGI-3.20)."""
-    for old, new in names:
-        line = text("old_name.line", lang).format(old=old, new=new, version=REMOVED_IN)
-        sys.stderr.write(f"{text('level.warning', lang)} (deprecated): {line}\n")
 
 
 def _fail(exc: BaseException, command: str | None, lang: Lang, as_json: bool) -> int:
@@ -138,7 +129,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     as_json = "--json" in args
     lang = _peek_lang(args)
     command: str | None = None
-    old_names: list[tuple[str, str]] = []
     typed: dict[str, str] = {}
     try:
         flags, words, rest = split_arguments(args)
@@ -151,7 +141,6 @@ def main(argv: Sequence[str] | None = None) -> int:
             sys.stdout.write(group_help(words[0], lang) if words else root_help(lang))
             return 0
         command = spec.name
-        old_names = old_names_used(spec, words, rest)
         namespace = parse_options(spec, ["--help"] if flags.help else rest, lang)
         chosen = _check_langs([*flags.langs, *getattr(namespace, "lang", ())])
         verbose = flags.verbose or hasattr(namespace, "verbose")
@@ -165,12 +154,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
         settings = load_settings({"lang": chosen})
         _configure_logging(settings.value("log_level"), verbose, quiet)
-        typed = {
-            option.name: namespace.typed[name]
-            for option in spec.options
-            for name in (option.name, *option.old_names)
-            if name in namespace.typed
-        }
+        typed = namespace.typed
         options = options_from(namespace, spec)
         document = run_command(" ".join(words), **options)
         envelope: dict[str, Any] = build_envelope(
@@ -181,7 +165,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     except BaseException as exc:  # noqa: BLE001 - every error becomes a document
         if isinstance(exc, HydraulikError) and exc.details.get("option") in typed:
             exc.details.setdefault("flag", typed[str(exc.details["option"])])
-        _warn_old_names(old_names, "en" if as_json else lang)
         return _fail(exc, command, lang, as_json)
     if as_json:
         sys.stdout.write(_compact(envelope))

@@ -36,6 +36,7 @@ DATUM_YEARS = FIXTURES / "oceanolog_sealevel_datum.json"
 DATUM_SHIFT = FIXTURES / "oceanolog_sealevel_datum_shift.json"
 
 BSCD = {"name": "BSCD2000(DHHN2016)", "epoch": "2000.0"}
+"""The datum of the gauge, by the name its producers use; its key is ``BSCD2000``."""
 PLACE: dict[str, Any] = {"name": "sea", "x": 501000.0, "y": 601000.0, "crs": TOY_CRS}
 RIVER: dict[str, Any] = {
     "name": "river",
@@ -44,6 +45,10 @@ RIVER: dict[str, Any] = {
     "crs": TOY_CRS,
 }
 IMGW_TERMS = "Regulamin danych IMGW-PIB: https://danepubliczne.imgw.pl/regulations"
+
+
+def _heights(body: dict[str, Any]) -> tuple[str | None, str | None]:
+    return body["vertical_crs"], body["vertical_epoch"]
 
 
 def _built(document: BoundaryDocument | PlanDocument) -> dict[str, Any]:
@@ -65,7 +70,7 @@ def test_a_hydrograph_is_a_discharge_from_its_start_with_its_terms(
         )
     )
 
-    assert body["kind"] == "timeSeries" and body["datum"] is None
+    assert body["kind"] == "timeSeries" and _heights(body) == (None, None)
     assert body["quantities"] == ["discharge"]
     assert body["boundaries"] == [{"name": "river", "places": ["river"]}]
     assert body["time"] == {
@@ -101,7 +106,9 @@ def test_an_obserwator_sea_level_is_a_water_level_on_the_named_datum(
         )
     )
 
-    assert body["datum"] == BSCD and body["quantities"] == ["water_level"]
+    assert _heights(body) == ("BSCD2000", "2000.0") and body["quantities"] == [
+        "water_level"
+    ]
     assert body["series"]["water_level"]["missing"] == 1
     assert body["series"]["water_level"]["min"] == pytest.approx(0.061)
     assert body["time"]["steps"] == 6
@@ -112,7 +119,7 @@ def test_an_obserwator_discharge_in_its_envelope_takes_no_datum(tmp_path: Path) 
         build_boundary(series_file=DISCHARGE, output=tmp_path / "q.nc", **RIVER)
     )
 
-    assert body["quantities"] == ["discharge"] and body["datum"] is None
+    assert body["quantities"] == ["discharge"] and _heights(body) == (None, None)
     assert body["time"]["start"] == "2023-06-01T12:00:00Z"  # a daily mean at noon
     assert body["terms_notice"] == [IMGW_TERMS]
 
@@ -130,7 +137,7 @@ def test_oceanolog_harmonics_keep_the_significant_constituents_on_their_datum(
     )
 
     assert body["kind"] == "harmonic" and body["time"] is None
-    assert body["datum"] == BSCD
+    assert _heights(body) == ("BSCD2000", "2000.0")
     assert [c["name"] for c in body["constituents"]] == ["M2", "2MK5"]
     assert body["mean_level_m"] == [pytest.approx(0.16275215295304382)]
 
@@ -152,7 +159,7 @@ def test_a_constituent_selection_and_a_datum_shift_reach_the_file(
     )
 
     assert [c["name"] for c in body["constituents"]] == ["O1", "M2"]
-    assert body["datum"] == {"name": "mean sea level 2023", "epoch": "2023"}
+    assert _heights(body) == ("mean sea level 2023", "2023")
     assert body["mean_level_m"] == [
         pytest.approx(0.2644641090169036 - 0.14678767123287673)
     ]
@@ -177,10 +184,7 @@ def test_a_sea_level_shifted_by_a_plain_shift_keeps_its_epoch(tmp_path: Path) ->
         )
     )
 
-    assert body["datum"] == {
-        "name": "PNP Warnemünde (NHN - 4.979 m)",
-        "epoch": "2000.0",
-    }
+    assert _heights(body) == ("PNP Warnemünde (NHN - 4.979 m)", "2000.0")
     assert body["series"]["water_level"]["min"] == pytest.approx(0.061 + 4.979)
 
 
@@ -489,7 +493,7 @@ def test_the_cli_names_a_refused_option_in_its_error(
 def test_boundary_read_describes_every_place_of_the_toy_bay(tmp_path: Path) -> None:
     body = read_boundary(boundary_file=write_boundary(tmp_path / "bay.nc")).to_dict()
 
-    assert body["datum"] == {"name": TOY_DATUM.name, "epoch": TOY_DATUM.epoch}
+    assert _heights(body) == (TOY_DATUM.name, TOY_DATUM.epoch)
     assert body["boundaries"] == [
         {"name": "sea", "places": ["sea_1", "sea_2", "sea_3"]},
         {"name": "river", "places": ["river"]},

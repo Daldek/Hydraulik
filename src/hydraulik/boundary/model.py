@@ -287,8 +287,9 @@ class BoundarySet:
         What the reader of a producer's file found worth saying
         (:func:`hydraulik.documents.notice`); not part of the file.
     provenance : mapping
-        The producer and its inputs (``producer``, ``version``, ``inputs``: each a
-        ``format``, ``name`` and ``sha256``), JSON-compatible.
+        Who made the file and from what (Nogat DAT-7.1), JSON-compatible:
+        ``producer`` (``tool``, ``version``), the ``computation`` of a command and
+        ``inputs``, each a ``format``, ``name`` and ``sha256``.
     """
 
     crs: str

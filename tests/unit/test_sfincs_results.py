@@ -69,7 +69,7 @@ def test_statistics_find_the_deepest_cell_and_count_the_area_above_each_limit(
     assert (stats.max_depth_x_m, stats.max_depth_y_m) == (1015.0, 2005.0)
     assert stats.flooded_area_m2 == {0.1: 200.0, 0.3: 100.0, 0.5: 0.0}
     assert stats.active_area_m2 == ROWS * COLUMNS * 100.0
-    assert stats.max_velocity_ms == pytest.approx(0.5)
+    assert stats.max_velocity_m_per_s == pytest.approx(0.5)
 
 
 def test_a_threshold_below_the_wet_dry_limit_is_refused_because_the_file_lacks_it(

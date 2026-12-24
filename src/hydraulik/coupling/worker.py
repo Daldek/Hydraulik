@@ -56,8 +56,8 @@ SERIES_COLUMNS: Final = (
     "node",
     "zs_m",
     "head_m",
-    "exchange_m3s",
-    "spill_m3s",
+    "exchange_m3_per_s",
+    "spill_m3_per_s",
 )
 
 
@@ -154,8 +154,8 @@ def _node_summary(
         "returned_m3": node.returned_m3,
         "pending_m3": node.pending_m3,
         "capped_steps": node.capped_steps,
-        "peak_exchange_m3s": float(np.max(node.exchange_m3s)),
-        "peak_return_m3s": max(
+        "peak_exchange_m3_per_s": float(np.max(node.exchange_m3s)),
+        "peak_return_m3_per_s": max(
             float(np.max(node.spill_m3s)), float(-np.min(node.exchange_m3s)), 0.0
         ),
         "max_level_m": float(np.max(node.zs_m)),

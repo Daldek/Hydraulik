@@ -2,14 +2,12 @@
 
 import csv
 import json
-from importlib import resources
 from pathlib import Path
 from typing import Any
 
 import netCDF4
 import numpy as np
 import pytest
-from jsonschema import Draft202012Validator
 
 from hydraulik.boundary.adapters import from_series, shift_to_datum
 from hydraulik.boundary.model import Datum, Place, same_datum
@@ -133,43 +131,24 @@ def test_a_boundary_file_names_its_system_in_either_form(tmp_path: Path) -> None
     write_boundary_file(path, toy)
     with netCDF4.Dataset(path, "a") as dataset:
         level = dataset.variables["water_level"]
-        level.delncattr("datum_name")
-        level.delncattr("datum_epoch")
-        level.setncatts({"vertical_crs": "EPSG:9651", "vertical_epoch": "2000.0"})
+        level.delncattr("vertical_crs")
+        level.delncattr("vertical_epoch")
+        level.setncatts({"datum_name": "PL-EVRF2007-NH", "datum_epoch": "2000.0"})
+        dataset.setncattr(
+            "provenance",
+            '{"producer": "hydraulik", "version": "0.2.0", "inputs": []}',
+        )
 
     read = read_boundary_file(path)
 
-    assert read.datum == Datum("EPSG:9651", "2000.0")
+    assert read.datum == Datum("PL-EVRF2007-NH", "2000.0")
+    assert read.provenance == {
+        "producer": {"tool": "hydraulik", "version": "0.2.0"},
+        "inputs": [],
+    }
     same_datum(read.datum, toy.datum, what="the two files")
     np.testing.assert_array_equal(read.series["water_level"], toy.series["water_level"])
 
 
 def test_a_name_outside_the_table_of_heights_stays_as_it_is() -> None:
     assert height_system("MSL 1986-2005") == "MSL 1986-2005"
-
-
-@pytest.mark.parametrize("document", ["swmm", "couple", "rain", "results", "boundary"])
-def test_a_published_schema_takes_the_present_names(document: str) -> None:
-    schema = json.loads(
-        resources.files("hydraulik")
-        .joinpath("schemas", f"hydraulik-{document}-1.schema.json")
-        .read_text(encoding="utf-8")
-    )
-    Draft202012Validator.check_schema(schema)
-
-    def objects(node: Any) -> Any:
-        if isinstance(node, dict):
-            yield node
-            for value in node.values():
-                yield from objects(value)
-        elif isinstance(node, list):
-            for value in node:
-                yield from objects(value)
-
-    deprecated = 0
-    for node in objects(schema):
-        for name, form in (node.get("properties") or {}).items():
-            if isinstance(form, dict) and form.get("deprecated"):
-                deprecated += 1
-                assert name not in node.get("required", [])
-    assert deprecated

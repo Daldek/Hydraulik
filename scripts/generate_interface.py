@@ -134,15 +134,11 @@ def calls() -> Mapping[str, Any]:
 
 def _cli(reference: ModuleType) -> dict[str, Any]:
     """Read the tree of ``hydraulik``."""
-    from hydraulik.catalog.commands import COMMANDS
     from hydraulik.cli.parser import build_parser
 
     snapshot: dict[str, Any] = reference.read_cli(
         "hydraulik",
         argparse_programs={"hydraulik": build_parser()},
-        old_commands={
-            "hydraulik": {old: spec.name for spec in COMMANDS for old in spec.old_names}
-        },
     )
     return snapshot
 

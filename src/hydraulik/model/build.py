@@ -147,6 +147,13 @@ class Period:
         return datetime.fromtimestamp(self.start_s, UTC)
 
 
+def _heights(datum: Datum | None) -> dict[str, str | None]:
+    """Return ``vertical_crs`` and ``vertical_epoch`` of a document (DAT-5.2)."""
+    if datum is None:
+        return {"vertical_crs": None, "vertical_epoch": None}
+    return {"vertical_crs": height_system(datum.name), "vertical_epoch": datum.epoch}
+
+
 def terrain_datum(options: BuildOptions) -> Datum | None:
     """Return the datum of the terrain, ``None`` when it was not stated.
 
@@ -662,12 +669,7 @@ def _boundary_report(
                 "path": item.path,
                 "kind": item.boundary.kind,
                 "crs": item.boundary.crs,
-                "datum": None
-                if item.boundary.datum is None
-                else {
-                    "name": item.boundary.datum.name,
-                    "epoch": item.boundary.datum.epoch,
-                },
+                **_heights(item.boundary.datum),
                 "places": [
                     {
                         "name": place.name,
@@ -1009,9 +1011,7 @@ def build_inputs(
         "elevation": {
             **{f"{k}_m": v for k, v in _statistics(elevation, active).items()},
             "sources": sources,
-            "datum": None
-            if datum is None
-            else {"name": datum.name, "epoch": datum.epoch},
+            **_heights(datum),
         },
         "roughness": roughness,
         "infiltration": infiltration,
@@ -1023,7 +1023,7 @@ def build_inputs(
             "total_mm": rain.total_mm,
             "duration_min": rain.duration_min,
             "timestep_min": rain.step_min,
-            "peak_intensity_mm_h": rain.peak_intensity_mm_h,
+            "peak_intensity_mm_per_h": rain.peak_intensity_mm_per_h,
             "recession_min": convert(
                 tstop_s - convert(rain.duration_min, "min", "s"), "s", "min"
             ),

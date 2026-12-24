@@ -1,6 +1,6 @@
 {
   "command": "results export",
-  "computation_version": 1,
+  "computation_version": 2,
   "cases": [
     {
       "name": "max-depth",

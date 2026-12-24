@@ -242,8 +242,8 @@ OSCILLATION: Final = FormulaSpec(
                 high=0.6,
                 source=Source(
                     citation=_LIVE,
-                    locator="peak_exchange_m3s up to 0.34, peak_return_m3s up to 0.71 "
-                    "m3/s",
+                    locator="peak_exchange_m3_per_s up to 0.34, "
+                    "peak_return_m3_per_s up to 0.71 m3/s",
                 ),
             ),
         ),

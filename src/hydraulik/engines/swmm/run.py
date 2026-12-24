@@ -56,9 +56,9 @@ class SwmmNodeStats:
         Type of the node.
     max_depth_m, max_head_m : float
         Largest depth above the invert and largest head [m].
-    peak_inflow_m3s : float
+    peak_inflow_m3_per_s : float
         Largest total inflow [m3/s].
-    peak_flooding_m3s, flooding_volume_m3, flooding_hours : float
+    peak_flooding_m3_per_s, flooding_volume_m3, flooding_h : float
         Largest flooding rate [m3/s], flooded volume [m3] and duration [h]; SWMM
         floods a node whose water rises above its rim plus ``SurDepth``.
     """
@@ -67,10 +67,10 @@ class SwmmNodeStats:
     kind: str
     max_depth_m: float
     max_head_m: float
-    peak_inflow_m3s: float
-    peak_flooding_m3s: float
+    peak_inflow_m3_per_s: float
+    peak_flooding_m3_per_s: float
     flooding_volume_m3: float
-    flooding_hours: float
+    flooding_h: float
 
     @property
     def flooded(self) -> bool:
@@ -86,21 +86,21 @@ class SwmmLinkStats:
     ----------
     name : str
         Link name.
-    peak_flow_m3s : float
+    peak_flow_m3_per_s : float
         Largest flow [m3/s].
-    peak_velocity_ms : float
+    peak_velocity_m_per_s : float
         Largest velocity [m/s].
     peak_depth_m : float
         Largest depth [m].
-    surcharged_hours : float
+    surcharged_h : float
         Time the conduit was surcharged [h].
     """
 
     name: str
-    peak_flow_m3s: float
-    peak_velocity_ms: float
+    peak_flow_m3_per_s: float
+    peak_velocity_m_per_s: float
     peak_depth_m: float
-    surcharged_hours: float
+    surcharged_h: float
 
 
 @dataclass(frozen=True)
@@ -368,10 +368,10 @@ class SwmmStepper:
             kind=kind,
             max_depth_m=float(stats["max_depth"]),
             max_head_m=float(node.invert_elevation + stats["max_depth"]),
-            peak_inflow_m3s=float(stats["peak_total_inflow"]),
-            peak_flooding_m3s=float(stats["peak_flooding_rate"]),
+            peak_inflow_m3_per_s=float(stats["peak_total_inflow"]),
+            peak_flooding_m3_per_s=float(stats["peak_flooding_rate"]),
             flooding_volume_m3=float(stats["flooding_volume"]),
-            flooding_hours=float(stats["flooding_duration"]),
+            flooding_h=float(stats["flooding_duration"]),
         )
 
     @staticmethod
@@ -379,10 +379,10 @@ class SwmmStepper:
         stats = link.conduit_statistics
         return SwmmLinkStats(
             name=link.linkid,
-            peak_flow_m3s=float(stats["peak_flow"]),
-            peak_velocity_ms=float(stats["peak_velocity"]),
+            peak_flow_m3_per_s=float(stats["peak_flow"]),
+            peak_velocity_m_per_s=float(stats["peak_velocity"]),
             peak_depth_m=float(stats["peak_depth"]),
-            surcharged_hours=float(stats["time_surcharged"]),
+            surcharged_h=float(stats["time_surcharged"]),
         )
 
 

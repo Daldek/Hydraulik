@@ -34,7 +34,7 @@ from hydraulik.boundary.adapters import (
     from_series,
     shift_to_datum,
 )
-from hydraulik.boundary.model import BoundarySet, Datum, Place
+from hydraulik.boundary.model import BoundarySet, Datum, Place, same_datum
 from hydraulik.boundary.netcdf import read_boundary_file, write_boundary_file
 from hydraulik.exceptions import InputDataError, InvalidInputError, NotFoundError
 
@@ -119,8 +119,7 @@ def test_a_hydrolog_hydrograph_is_a_discharge_from_its_start() -> None:
     )
     assert "2026-01-01T00:00:00Z" in boundary.history[0]
     assert dict(boundary.provenance) == {
-        "producer": "hydraulik",
-        "version": __version__,
+        "producer": {"tool": "hydraulik", "version": __version__},
         "inputs": [
             {
                 "format": "hydrolog-hydrograph-csv",
@@ -642,7 +641,8 @@ def test_an_adapted_boundary_survives_the_netcdf_file(tmp_path: Path) -> None:
     write_boundary_file(path, boundary)
     back = read_boundary_file(path)
 
-    assert back.places == boundary.places and back.datum == boundary.datum
+    assert back.places == boundary.places
+    same_datum(back.datum, boundary.datum, what="the file and its source")
     assert np.array_equal(back.times_s, boundary.times_s)
     assert np.allclose(
         back.series["water_level"],

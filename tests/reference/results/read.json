@@ -1,6 +1,6 @@
 {
   "command": "results read",
-  "computation_version": 3,
+  "computation_version": 4,
   "cases": [
     {
       "name": "one-frame-stations",
@@ -34,7 +34,7 @@
             "max_depth_m": 0.4000000059604645,
             "max_depth_x_m": 1015.0,
             "max_depth_y_m": 2005.0,
-            "max_velocity_ms": 0.5,
+            "max_velocity_m_per_s": 0.5,
             "flooded_area_m2": [
               {
                 "threshold_m": 0.1,
@@ -86,7 +86,7 @@
           }
         ]
       },
-      "sha256": "368e56ddb4d5852b0cc3f819b9556c0bc83402b1625807adff573f89d0b4a0f2"
+      "sha256": "cabdcb92410a7638c617cf41d7a59a4eacd8f769fd10cd78fd1285ce5d1789b9"
     },
     {
       "name": "one-frame-thresholds-expected-rain",
@@ -125,7 +125,7 @@
             "max_depth_m": 0.4000000059604645,
             "max_depth_x_m": 1015.0,
             "max_depth_y_m": 2005.0,
-            "max_velocity_ms": 0.5,
+            "max_velocity_m_per_s": 0.5,
             "flooded_area_m2": [
               {
                 "threshold_m": 0.05,
@@ -185,7 +185,7 @@
           }
         ]
       },
-      "sha256": "1925e6b44c6be8b82663e2b38beb31ec99561551c4ad6579de2854950a65f58b"
+      "sha256": "df8399cd319f2cad10ae86ba5950194d58240d9fe8aa2ab16c56b4d40071696f"
     },
     {
       "name": "frames-without-stations",
@@ -219,7 +219,7 @@
             "max_depth_m": 0.30000001192092896,
             "max_depth_x_m": 1045.0,
             "max_depth_y_m": 2035.0,
-            "max_velocity_ms": 0.30000001192092896,
+            "max_velocity_m_per_s": 0.30000001192092896,
             "flooded_area_m2": [
               {
                 "threshold_m": 0.1,
@@ -263,7 +263,7 @@
           }
         ]
       },
-      "sha256": "580ca7622175db0537c2532231285266577961ac2bcb3823c4b3bd0162ad3c48"
+      "sha256": "1a4f537eb93a57eb4c4d99776aefd13e6657060cab1536e8622f695e1aa7aba5"
     },
     {
       "name": "coupled-run",
@@ -297,7 +297,7 @@
             "max_depth_m": 0.0,
             "max_depth_x_m": null,
             "max_depth_y_m": null,
-            "max_velocity_ms": 0.5,
+            "max_velocity_m_per_s": 0.5,
             "flooded_area_m2": [
               {
                 "threshold_m": 0.1,
@@ -359,7 +359,7 @@
           }
         ]
       },
-      "sha256": "1eaed27f03dae2c24a96bff141b47071d12f60e8b2685fba0309582cbca19667"
+      "sha256": "8648daf048c6ef86954d0842a6af1a01d23f189ed9e455006c72514d734cbd79"
     },
     {
       "name": "missing-run",
