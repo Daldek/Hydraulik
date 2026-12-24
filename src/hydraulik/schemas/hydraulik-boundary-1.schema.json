@@ -10,7 +10,6 @@
     "title",
     "source",
     "crs",
-    "datum",
     "quantities",
     "places",
     "boundaries",
@@ -22,6 +21,7 @@
     "provenance",
     "files"
   ],
+  "anyOf": [{"required": ["vertical_crs", "vertical_epoch"]}, {"required": ["datum"]}],
   "properties": {
     "schema": {"const": "hydraulik-boundary/1"},
     "attribution": {"type": "array", "items": {"type": "string", "minLength": 1}, "description": "What the data providers' terms require with the boundary and with what is made from it (Polish, verbatim; Nogat DEV-20). Empty when no such data went in."},
@@ -30,9 +30,20 @@
     "title": {"type": "string"},
     "source": {"type": "string"},
     "crs": {"type": "string", "pattern": "^EPSG:[1-9][0-9]*$"},
+    "vertical_crs": {
+      "type": ["string", "null"],
+      "minLength": 1,
+      "description": "The system of heights of the water level: a key of Nogat DAT-5.2 (`EPSG:9651`, `BSCD2000`); null without a water level."
+    },
+    "vertical_epoch": {
+      "type": ["string", "null"],
+      "minLength": 1,
+      "description": "The epoch or the years that define `vertical_crs`."
+    },
     "datum": {
       "type": ["object", "null"],
-      "description": "The datum of the water level and its epoch; null when the file holds no water level.",
+      "deprecated": true,
+      "description": "The old form of `vertical_crs` and `vertical_epoch`: the datum of the water level and its epoch; null when the file holds no water level.",
       "required": ["name", "epoch"],
       "properties": {
         "name": {"type": "string", "minLength": 1},

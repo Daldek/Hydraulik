@@ -167,6 +167,7 @@ def _document(boundary: BoundarySet, files: list[dict[str, Any]]) -> BoundaryDoc
 
     document = BoundaryDocument(**describe_boundary(boundary), files=files)
     document.attribute(boundary.attribution)
+    document.notices.extend(boundary.notices)
     return document
 
 
@@ -319,20 +320,22 @@ def build_boundary(
         )
 
     if check:
-        steps = (
-            list(read().history)
-            if not missing_extras(["numpy"])
-            else [f"read the {source} {Path(path).name}"]
-        )
+        steps = [f"read the {source} {Path(path).name}"]
+        notices: tuple[dict[str, str], ...] = ()
+        if not missing_extras(["numpy"]):
+            planned_set = read()
+            steps, notices = list(planned_set.history), planned_set.notices
         steps.append(
             f"write the boundary file {file_name} (hydraulik-boundary/1) to "
             f"{plan.directory}"
         )
-        return PlanDocument.from_write_plan(
+        planned = PlanDocument.from_write_plan(
             plan,
             steps=steps,
             blockers=[extra_blocker(item) for item in missing_extras(_PACKAGES)],
         )
+        planned.notices.extend(notices)
+        return planned
     require_extras(*_PACKAGES)
     boundary = read()
     from hydraulik.boundary.netcdf import write_boundary_file

@@ -1,6 +1,6 @@
 {
   "command": "model couple",
-  "computation_version": 5,
+  "computation_version": 6,
   "cases": [
     {
       "name": "bowl-floods",

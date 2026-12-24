@@ -25,6 +25,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from hydraulik.attribution import Attribution
+from hydraulik.data.names import height_system
 from hydraulik.exceptions import InvalidInputError
 from hydraulik.nogat_formulas import Constant, Source, TierBSpec
 
@@ -133,8 +134,9 @@ class Datum:
     Attributes
     ----------
     name : str
-        The datum, as its source names it, for example ``PL-EVRF2007-NH`` or
-        ``BSCD2000(PL-EVRF2007-NH)`` or ``MSL 1986-2005``.
+        The datum, as its source names it: a key of Nogat DAT-5.2 (``EPSG:9651``,
+        ``BSCD2000``) or an older name (``PL-EVRF2007-NH``,
+        ``BSCD2000(PL-EVRF2007-NH)``, ``MSL 1986-2005``).
     epoch : str
         The epoch of the datum, for example ``2000.0``, ``1986-2005`` or ``2023``.
 
@@ -164,6 +166,16 @@ class Datum:
         """str: the datum in words, for messages."""
         return f"{self.name} (epoch {self.epoch})"
 
+    def agrees(self, other: Datum) -> bool:
+        """Whether both are one system of heights at one epoch (Nogat DAT-5.2).
+
+        A system has one key under each of its names, so ``PL-EVRF2007-NH`` agrees
+        with ``EPSG:9651``.
+        """
+        return self.epoch == other.epoch and height_system(self.name) == height_system(
+            other.name
+        )
+
 
 def same_datum(first: Datum | None, second: Datum | None, *, what: str) -> None:
     """Refuse two water levels on different datums.
@@ -178,9 +190,9 @@ def same_datum(first: Datum | None, second: Datum | None, *, what: str) -> None:
     Raises
     ------
     InvalidInputError
-        If both are given and differ in name or epoch (reason ``datum_mismatch``).
+        If both are given and differ in system or epoch (reason ``datum_mismatch``).
     """
-    if first is None or second is None or first == second:
+    if first is None or second is None or first.agrees(second):
         return
     raise InvalidInputError(
         f"{what}: the water levels are on {first.label} and {second.label}",
@@ -271,6 +283,9 @@ class BoundarySet:
         What was done to the data, oldest first (CF ``history``), datum shifts too.
     attribution : Attribution
         The lines the providers of the data require.
+    notices : tuple of dict
+        What the reader of a producer's file found worth saying
+        (:func:`hydraulik.documents.notice`); not part of the file.
     provenance : mapping
         The producer and its inputs (``producer``, ``version``, ``inputs``: each a
         ``format``, ``name`` and ``sha256``), JSON-compatible.
@@ -287,6 +302,7 @@ class BoundarySet:
     history: tuple[str, ...] = ()
     attribution: Attribution = field(default_factory=Attribution)
     provenance: Mapping[str, Any] = field(default_factory=dict)
+    notices: tuple[dict[str, str], ...] = ()
 
     @property
     def kind(self) -> str:
@@ -498,8 +514,8 @@ def utc_seconds(text: str, *, option: str = "time") -> float:
     Raises
     ------
     InvalidInputError
-        If the text is not an ISO 8601 date or instant with a time zone (reason
-        ``invalid_time``).
+        If the text is not an ISO 8601 date or instant (reason ``invalid_time``) or
+        an instant has no time zone (``time_without_zone``, Nogat DAT-3.2).
 
     Examples
     --------
@@ -527,7 +543,7 @@ def utc_seconds(text: str, *, option: str = "time") -> float:
             f"{text!r} has no time zone; the boundaries are in UTC",
             details={"option": option, "value": text},
             hint="End it with Z (UTC) or an offset such as +01:00.",
-            reason="invalid_time",
+            reason="time_without_zone",
         )
     return (moment - _EPOCH).total_seconds()
 
@@ -576,7 +592,7 @@ DAILY_HOUR: Final = Constant(
     unit="h",
     source=_INVENTORY,
 )
-"""The hour of the day, UTC, at which a daily value of a series is placed."""
+"""The hour of the day, UTC, of a daily value whose day the series does not state."""
 
 TIER_B: Final[tuple[TierBSpec, ...]] = (
     TierBSpec(
@@ -635,13 +651,15 @@ TIER_B: Final[tuple[TierBSpec, ...]] = (
         source=_PRODUCERS,
     ),
     TierBSpec(
-        name="series_daily_noon",
+        name="series_daily_middle",
         function="hydraulik.boundary.adapters._series_times",
         definition="The instants of an Obserwator series: each time as UTC seconds; a "
-        "daily value at daily_hour of its day.",
-        convention="A daily value (a date without a time) stands for its whole UTC "
-        "day and is placed at its middle; a series mixing dates and instants, or "
-        "times that do not increase, is refused.",
+        "daily value in the middle of the interval its variable declares, or at "
+        "daily_hour of its date without one.",
+        convention="The interval is start (the hour its day begins, in zone), length "
+        "and label (whether the date is the one it begins or ends on; Nogat DAT-3.3); "
+        "a series mixing dates and instants, or times that do not increase, is "
+        "refused; a time without a zone is UTC in a CSV and refused in JSON.",
         source=_PRODUCERS,
         constants=(DAILY_HOUR,),
     ),

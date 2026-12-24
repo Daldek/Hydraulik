@@ -29,6 +29,12 @@ environment variable ``FAKE_KARTOGRAF``:
 ``crs_option``
     Name of the option for the CRS of the rectangle: ``bbox_crs`` by default, ``crs``
     in a Kartograf that follows the convention of the command line.
+``store``
+    Files of the store: ``{segment: {file name: {path, sha256, label, attribution}}}``,
+    listed by the command ``store_command`` (``store entries`` by default). Without it
+    the fake has no such command, as a Kartograf before 0.9.
+``store_error``
+    The error document of that command.
 ``no_check``
     True leaves the ``check`` option out of the schema.
 ``plan``
@@ -123,6 +129,7 @@ def _own(command: str, crs_option: str) -> list[dict[str, Any]]:
     if command == "landcover download":
         return [
             _option("product", "string", required=True, enum=_enum("bdot10k", "bdoo")),
+            _option("teryt", "string", one_of="area"),
             *_area(crs_option),
         ]
     if command == "soil hsg":
@@ -194,14 +201,14 @@ def _value(args: list[str], flag: str) -> str | None:
 
 def _names(command: str, args: list[str], scenario: dict[str, Any]) -> list[str]:
     """The names of the files a call would write, as Kartograf names them."""
-    if command in scenario.get("names", {}):
+    if command in scenario.get("names", {}) and not _value(args, "--teryt"):
         return list(scenario["names"][command])
     area = _value(args, "--bbox") or Path(_value(args, "--geometry") or "area").stem
     area = area.replace(",", "_").replace(".0", "")
     if command == "elevation download":
         return [f"{area}.tif"]
     if command == "landcover download":
-        return ["1465.gpkg"]
+        return [f"{_value(args, '--teryt') or '1465'}.gpkg"]
     return [f"hsg_{area}.tif"]
 
 
@@ -353,6 +360,31 @@ def _call(command: str, args: list[str], scenario: dict[str, Any]) -> int:
     return {"ok": 0, "partial": 10, "failed": 11}[status]
 
 
+def _list_store(command: str, args: list[str], scenario: dict[str, Any]) -> int:
+    if "store_error" in scenario:
+        return _fail(scenario["store_error"], command)
+    segment, unit = _value(args, "--segment"), _value(args, "--units")
+    entries = [
+        {
+            "kind": kind,
+            "segment": segment,
+            "name": name,
+            "path": file["path"],
+            "label": file["label"],
+            "sidecar": {
+                "schema": "kartograf-meta/1",
+                "sha256": file["sha256"],
+                "license": {"attribution": file["attribution"]},
+            },
+        }
+        for name, file in scenario["store"].get(segment, {}).items()
+        if Path(name).stem == unit
+        for kind in ("version", "link")
+    ]
+    print(_envelope(command, {"schema": "kartograf-store/1", "entries": entries}))
+    return 0
+
+
 def main(argv: list[str]) -> int:
     """Answer one call the way the scenario says."""
     scenario: dict[str, Any] = json.loads(os.environ.get("FAKE_KARTOGRAF") or "{}")
@@ -367,6 +399,17 @@ def main(argv: list[str]) -> int:
         if command in scenario.get("garbage", []):
             print("this is not json")
             return 0
+        lists = scenario.get("store_command", "store entries")
+        if command == lists and ("store" in scenario or "store_error" in scenario):
+            options = [
+                _option("segment", "string", required=True),
+                _option("units", "array", items="string"),
+                _option("limit", "integer", required=True),
+            ]
+            result = {"schema": "kartograf-commands/1", "tool": "kartograf"}
+            entry = {"name": command, "options": options}
+            print(_envelope("commands schema", {**result, "commands": [entry]}))
+            return 0
         if command not in COMMANDS:
             print(f"error: unknown command {command!r}", file=sys.stderr)
             return 2
@@ -380,6 +423,8 @@ def main(argv: list[str]) -> int:
         print(_envelope("commands schema", {**result, "commands": [entry]}))
         return 0
     command = " ".join(argv[:2])
+    if argv[0] == "store":
+        return _list_store(command, argv[2:], scenario)
     if command not in COMMANDS:
         print(f"error: unknown command {command!r}", file=sys.stderr)
         return 2
