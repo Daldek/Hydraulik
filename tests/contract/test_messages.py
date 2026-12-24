@@ -4,11 +4,10 @@ import json
 
 import pytest
 
-from hydraulik.catalog.dispatch import run_command
-from hydraulik.catalog.envelope import build_envelope
 from hydraulik.cli import main
 from hydraulik.cli.messages import EN, PL, text
 from hydraulik.cli.render import render_envelope
+from hydraulik.documents import notice
 
 
 def test_polish_and_english_have_the_same_keys() -> None:
@@ -76,11 +75,18 @@ def test_a_wrong_setting_is_no_option_and_names_its_source(
 
 
 def test_a_notice_is_told_in_the_language_of_the_output() -> None:
-    envelope = build_envelope("engines list", run_command("engines check"), check=False)
+    said = notice("info", "no_flooding", "nothing to map", "nie ma czego pokazać")
+    envelope = {
+        "command": "results export",
+        "check": False,
+        "status": "ok",
+        "result": None,
+        "notices": [said],
+    }
 
-    assert "to dawna nazwa" in render_envelope(envelope, "pl")
-    assert "is deprecated" not in render_envelope(envelope, "pl")
-    assert "is deprecated: use" in render_envelope(envelope, "en")
+    assert "nie ma czego pokazać" in render_envelope(envelope, "pl")
+    assert "nothing to map" not in render_envelope(envelope, "pl")
+    assert "nothing to map" in render_envelope(envelope, "en")
 
 
 def test_the_notice_of_a_formula_is_told_in_polish() -> None:
