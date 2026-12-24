@@ -149,7 +149,7 @@ def test_the_products_are_fetched_with_the_options_that_fix_them(
     assert soil == [
         "soil",
         "hsg",
-        "--depth=0-5cm",
+        "--depth-rule=least-permeable",
         *AREA_ARGUMENTS,
         f"--output-dir={out / 'soil'}",
         "--json",

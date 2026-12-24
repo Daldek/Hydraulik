@@ -1,6 +1,6 @@
 {
   "command": "model run",
-  "computation_version": 2,
+  "computation_version": 3,
   "cases": [
     {
       "name": "check",
@@ -125,6 +125,7 @@
               "columns": 8,
               "active_cells": 32,
               "area_m2": 800.0,
+              "area_basis": "projection",
               "huthresh_m": 0.05
             },
             "depth": {
@@ -219,7 +220,7 @@
           }
         ]
       },
-      "sha256": "fff02c895f8627b0a0694c22b01a1f95e19fa33e8c4d7f5e2189b07ed1945e38"
+      "sha256": "1fb3e121a13afbf751ae544db3f9e6995dfa1f5f80cd28c70967bb1205e36023"
     },
     {
       "name": "missing-engine",

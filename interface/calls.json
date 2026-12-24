@@ -37,11 +37,11 @@
       "producer": "kartograf"
     },
     {
-      "line": "kartograf soil hsg --depth --bbox --bbox-crs --output-dir --force --check --json",
+      "line": "kartograf soil hsg --depth-rule --bbox --bbox-crs --output-dir --force --check --json",
       "producer": "kartograf"
     },
     {
-      "line": "kartograf soil hsg --depth --geometry --layer --output-dir --force --check --json",
+      "line": "kartograf soil hsg --depth-rule --geometry --layer --output-dir --force --check --json",
       "producer": "kartograf"
     }
   ],

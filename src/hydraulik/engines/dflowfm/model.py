@@ -72,6 +72,7 @@ from hydraulik.engines.dflowfm.mesh import (
 )
 from hydraulik.exceptions import InvalidInputError
 from hydraulik.nogat_formulas import Constant, Source, TierBSpec
+from hydraulik.terrain.projection import require_true_areas
 
 __all__ = ["TIER_B", "DflowfmInputs", "WrittenModel", "write_model"]
 
@@ -560,7 +561,8 @@ def write_model(directory: str | Path, inputs: DflowfmInputs) -> WrittenModel:
         (``mesh_not_orthogonal``, :data:`~hydraulik.engines.dflowfm.mesh.MAX_COS_PHI`).
     UnsupportedError
         If the CRS is geographic (``geographic_crs_unsupported``) or not metric
-        (``crs_not_supported``), or a boundary holds a quantity or a constituent the
+        (``crs_not_supported``), distorts areas by more than 1 % (``area_distorted``),
+        or a boundary holds a quantity or a constituent the
         writer cannot drive.
     MissingDependencyError
         If the extra ``dflowfm`` is not installed.
@@ -568,6 +570,9 @@ def write_model(directory: str | Path, inputs: DflowfmInputs) -> WrittenModel:
     inputs.validate()
     epsg, crs = projected_crs(inputs.crs)
     outline = np.asarray(inputs.domain, dtype=np.float64)
+    min_x, min_y = (float(value) for value in outline.min(axis=0))
+    max_x, max_y = (float(value) for value in outline.max(axis=0))
+    require_true_areas(epsg, (min_x, min_y, max_x, max_y), extra="dflowfm")
     plan = plan_boundaries(
         inputs.boundaries,
         epsg=epsg,

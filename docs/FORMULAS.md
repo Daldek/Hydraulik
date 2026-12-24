@@ -12,8 +12,8 @@
 | [Under-relaxation of the exchange discharge](#exchange_relaxation) | `hydraulik.coupling.laws.relax` | oracle only | 1 | 100% |
 | [Inflow of the nodes of a cell limited to the water that stands in it](#available_water_limit) | `hydraulik.coupling.laws.limit_to_available_water` | oracle only | 1 | 100% |
 | [Volumes of one node in one interval of the explicit coupling of SFINCS and SWMM](#coupling_interval) | `hydraulik.coupling.scheme.interval_volumes` | oracle only | 1 | 100% |
-| [Manning n and SCS curve number of a land class and soil group, from Hydraulik's class table](#land_class_values) | `hydraulik.model.landcover.class_values` | unreferenced | 1 | not measured |
-| [Land class of a BDOT10k feature from its layer and attribute value](#bdot10k_land_class) | `hydraulik.model.landcover.land_class_of` | unreferenced | 1 | not measured |
+| [Manning n and SCS curve number of a land class and soil group, from Hydraulik's class table](#land_class_values) | `hydraulik.model.landcover.class_values` | unreferenced | 2 | not measured |
+| [Land class of a BDOT10k feature from its layer and attribute value](#bdot10k_land_class) | `hydraulik.model.landcover.land_class_of` | unreferenced | 2 | not measured |
 | [Cells of the painting grid of the land cover along a side of a cell of the model](#painting_subdivision) | `hydraulik.model.landcover.subdivision` | unreferenced | 1 | not measured |
 | [Distance by which a BDOT10k road line is buffered: half the width of its surface](#road_buffer) | `hydraulik.model.landcover.road_buffer_m` | unreferenced | 1 | not measured |
 | [Manning n of a cell of the model: the area-weighted mean of its land classes](#landcover_manning_n) | `hydraulik.model.landcover.cell_manning_n` | unreferenced | 1 | not measured |
@@ -49,7 +49,7 @@ Plain text: `S = 1000 / CN - 10 [in]; a cell without CN has S = 0`
 
 | Variable | Symbol | Unit | Kind | Physical range | Applicability | Typical range |
 |---|---|---|---|---|---|---|
-| `curve_number` | $CN$ | - | real_array | (0.0, 100.0]: USDA-NRCS (2004). National Engineering Handbook, Part 630 Hydrology, Chapter 10: Estimation of Direct Runoff from Storm Rainfall (210-VI-NEH, July 2004), table 10-1, p. 10-6: from CN 100, S = 0, to CN 0, S infinite | [40.0, 100.0]: USDA-SCS (1986). Urban Hydrology for Small Watersheds, Technical Release 55, 2nd ed. (210-VI-TR-55, June 1986), chapter 2, limitations, p. 2-11: when the weighted CN is less than 40, use another procedure to determine runoff | [30.0, 98.0]: Hydraulik's land-class table, src/hydraulik/_data/landcover/classes.csv (ADR-0007), the curve numbers model build gives the cells, columns cn_a to cn_d: 30 (forest on soil group A) to 98 (water, roofs and paved roads) |
+| `curve_number` | $CN$ | - | real_array | (0.0, 100.0]: USDA-NRCS (2004). National Engineering Handbook, Part 630 Hydrology, Chapter 10: Estimation of Direct Runoff from Storm Rainfall (210-VI-NEH, July 2004), table 10-1, p. 10-6: from CN 100, S = 0, to CN 0, S infinite | [40.0, 100.0]: USDA-SCS (1986). Urban Hydrology for Small Watersheds, Technical Release 55, 2nd ed. (210-VI-TR-55, June 1986), chapter 2, limitations, p. 2-11: when the weighted CN is less than 40, use another procedure to determine runoff | [30.0, 98.0]: Hydraulik's land-class table, src/hydraulik/_data/landcover/classes.csv (ADR-0007), the curve numbers model build gives the cells, the curve numbers of cover_cn.csv the classes take: 30 (forest on soil group A) to 98 (water, roofs and paved roads) |
 
 **Constraints**
 
@@ -496,17 +496,18 @@ None.
 <a id="land_class_values"></a>
 ### Manning n and SCS curve number of a land class and soil group, from Hydraulik's class table
 
-`hydraulik.model.landcover.class_values` · family `classification` · formula_version 1 · status **unreferenced** · mutation score not measured
+`hydraulik.model.landcover.class_values` · family `classification` · formula_version 2 · status **unreferenced** · mutation score not measured
 
 $$
 (n, CN) = T(\text{class}, \text{HSG})
 $$
 
-Plain text: `(n, CN) = T(class, soil group), T the land-class table classes.csv`
+Plain text: `(n, CN) = T(class, soil group), T the land-class table classes.csv with the curve numbers of cover_cn.csv`
 
 **Sources**
 
-- Hydraulik's land-class table, src/hydraulik/_data/landcover/classes.csv (ADR-0007), the columns manning_n and cn_a to cn_d, each value with its basis (manning_basis, cn_basis: TR-55 tables 2-2a to 2-2c and 3-1, Kalyanapu et al. 2009, NEH 630 chapter 9); the project's own choice, provisional until it is set (ADR-0021, C4) (open) <https://github.com/Daldek/Hydraulik/blob/develop/src/hydraulik/_data/landcover/classes.csv>
+- Hydraulik's land-class table, src/hydraulik/_data/landcover/classes.csv (ADR-0007), the column manning_n with its basis (TR-55 table 3-1, Kalyanapu et al. 2009), the project's own choice, provisional until it is set (ADR-0021, C4); the columns cover_layer and cover_value, the row of cover_cn.csv that gives the curve numbers (open) <https://github.com/Daldek/Hydraulik/blob/develop/src/hydraulik/_data/landcover/classes.csv>
+- Hydrolog, the table cover_cn (its ADR-0086): curve numbers of the land cover classes of BDOT10k, from TR-55 (1986), tables 2-2a to 2-2c, version 1, copied as src/hydraulik/_data/landcover/cover_cn.csv (ADR-0022) (open) <https://github.com/Daldek/Hydrolog/blob/develop/docs/decisions/0086-the-cover-table-of-bdot10k-as-shared-data.md>
 - Hydraulik ADR-0007: paint BDOT10k classes on a fine grid and average them into each cell (2026-10-25), Decision: the tables ship with the package; a --classes file replaces values and never adds classes (open) <https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0007-land-cover-classes.md>
 - Hydraulik, docs/LAND_COVER.md: land cover to Manning n and curve number, The classes, Sources (open) <https://github.com/Daldek/Hydraulik/blob/develop/docs/LAND_COVER.md>
 
@@ -514,7 +515,7 @@ Plain text: `(n, CN) = T(class, soil group), T the land-class table classes.csv`
 
 | Variable | Symbol | Unit | Kind | Physical range | Applicability | Typical range |
 |---|---|---|---|---|---|---|
-| `class_name` | $\text{class}$ | - | choice of water, forest, shrub, grass, arable, permanent_crops, barren, built_up_low, built_up_dense, commercial, industrial, road_paved, road_gravel, road_dirt, building, unclassified | – | – | – |
+| `class_name` | $\text{class}$ | - | choice of water, forest, shrub, grass, arable, permanent_crops, barren, wasteland, technical, built_up_low, built_up_dense, commercial, industrial, road_strip, road_paved, road_gravel, road_dirt, building, unclassified | – | – | – |
 | `soil_group` | $\text{HSG}$ | - | choice of A, B, C, D | – | – | – |
 
 **Constants**
@@ -540,12 +541,13 @@ Plain text: `(n, CN) = T(class, soil group), T the land-class table classes.csv`
 - a --classes file replaces values of the table; model build takes the shipped value of every value it does not replace
 - every table, the shipped one and a --classes file, keeps n from manning_n_min to manning_n_max and CN from curve_number_min to curve_number_max, not decreasing from group A to D (model/classes.py, reason invalid_classes_table)
 - the class unclassified, land that no polygon covers, has the values of grass
+- roofs and roads are painted over the plots with the curve numbers of a paved or an unpaved square, although the curve number of a built-up plot already counts its impervious part (docs/LAND_COVER.md)
 
 **Assumptions**
 
 - the values of a class fit Polish land of that class; nobody has reviewed or calibrated them (docs/LAND_COVER.md)
 
-**Validation:** none: literature values for shallow overland flow and TR-55 curve numbers, chosen per class by Hydraulik (ADR-0007), neither reviewed nor calibrated for Polish catchments
+**Validation:** none: n are literature values for shallow overland flow, chosen per class by Hydraulik (ADR-0007), and CN those of Hydrolog's table; neither is calibrated for Polish catchments
 
 **Notices:** `unreferenced_formula`
 
@@ -572,7 +574,7 @@ None.
 <a id="bdot10k_land_class"></a>
 ### Land class of a BDOT10k feature from its layer and attribute value
 
-`hydraulik.model.landcover.land_class_of` · family `classification` · formula_version 1 · status **unreferenced** · mutation score not measured
+`hydraulik.model.landcover.land_class_of` · family `classification` · formula_version 2 · status **unreferenced** · mutation score not measured
 
 $$
 \text{class} = M(\text{layer}, \text{value})
@@ -591,7 +593,7 @@ Plain text: `class = M(layer, value), M the mapping table mapping.csv`
 | Variable | Symbol | Unit | Kind | Physical range | Applicability | Typical range |
 |---|---|---|---|---|---|---|
 | `layer` | $\text{layer}$ | - | choice of OT_PTWP_A, OT_PTLZ_A, OT_PTRK_A, OT_PTTR_A, OT_PTUT_A, OT_PTGN_A, OT_PTSO_A, OT_PTWZ_A, OT_PTZB_A, OT_PTNZ_A, OT_PTKM_A, OT_PTPL_A, OT_SKJZ_L, OT_BUBD_A | – | – | – |
-| `value` | $\text{value}$ | - | choice of any, roślinność trawiasta, uprawa na gruntach ornych, pozostała zabudowa, jednorodzinna, wielorodzinna, handlowo-usługowa, przemysłowo-składowa, grunt naturalny, żwir, tłuczeń, * | – | – | – |
+| `value` | $\text{value}$ | - | choice of any, roślinność trawiasta, uprawa na gruntach ornych, none, pozostała zabudowa, jednorodzinna, wielorodzinna, handlowo-usługowa, przemysłowo-składowa, teren przemysłowo-składowy, teren pod urządzeniami technicznymi lub budowlami, grunt naturalny, żwir, tłuczeń, * | – | – | – |
 
 **Constraints**
 
@@ -1630,6 +1632,7 @@ None.
 | `grid_cell_of` | `hydraulik.engines.sfincs.model.RegularGrid.cell_of` | The cell (row, column) of a point: floor((y - y0) / dx) and floor((x - x0) / dx), none outside the grid. | – | Row 0 at the south and column 0 at the west edge; a point on a shared edge belongs to the cell to its north or east. | Deltares. SFINCS documentation, Input: grid and mask (msk), a regular grid of x0, y0, dx, mmax, nmax; cells exchange water across their four sides |
 | `grid_centre_of` | `hydraulik.engines.sfincs.model.RegularGrid.centre_of` | The centre of a cell: (x0 + (column + 1/2) dx, y0 + (row + 1/2) dx). | – | Row 0 at the south and column 0 at the west edge. | Deltares. SFINCS documentation, Input: grid and mask (msk), a regular grid of x0, y0, dx, mmax, nmax; cells exchange water across their four sides |
 | `grid_next_to` | `hydraulik.engines.sfincs.model.next_to` | The cells with at least one of the given cells among their four neighbours. | – | Neighbours by sides, as SFINCS exchanges water between cells that share a side. | Deltares. SFINCS documentation, Input: grid and mask (msk), a regular grid of x0, y0, dx, mmax, nmax; cells exchange water across their four sides |
+| `grid_area_scale` | `hydraulik.terrain.projection.area_scale` | The smallest and the largest areal scale of the projection at the corners, the middles of the sides and the centre of the grid; a grid with one more than 1 % from 1 is refused (AREA_LIMIT, the project's own choice). | – | An area on the grid divided by this scale is the true area; the areas of a model and of its results are those of the projection. | PROJ, proj_factors: areal_scale, the ratio of an area on the projection to the area on the ellipsoid (Snyder, J. P. 1987. Map projections: a working manual. USGS Professional Paper 1395, p. 20-24), proj_factors, areal_scale |
 | `sfincs_map_read` | `hydraulik.engines.sfincs.results.read_map` | The arrays of a SFINCS map: the masks (msk > 0 active, 2 water level, 3 outflow), the bed, the depth of the last output frame, and hmax, vmax, cumprcp and cuminf of the last timemax frame; average_dt from the Average time step line of sfincs.log, else from the map of SFINCS v2.5.0 or later. | – | Fill values and cells outside the domain as NaN (_filled); hmax is NaN where the depth stayed under huthresh; the last timemax frame, not the maximum over the frames; up to v2.4.1 the map's average_dt is the sum of the steps, so the log's mean is taken. | Deltares. SFINCS documentation, Output: sfincs_map.nc and sfincs_his.nc, zs, h, zb, hmax, vmax, cumprcp, cuminf, timemax, point_zs, point_zb; depths under huthresh are not written |
 | `sfincs_surface_balance` | `hydraulik.engines.sfincs.results.surface_balance` | Part, the volumes: rain, infiltration and the water stored at the last frame, each the sum over the active cells of its depth times the cell area; residual = rain - infiltration - stored; in percent of the rain; the rain of the precipitation file, mm converted to m by the units table, times the area of the domain. | percent = 100.0 % per 1 (BIPM (2019). The International System of Units (SI), 9th edition, version 4.01, section 5.4.7: the symbol % (percent) is the number 0.01) | Gaps count as no water (numpy.nansum, a pairwise sum, CMP-3.6); the residual by math.fsum; a run without rain books none and its percent is 0. | Hydraulik, the extraction of SFINCS and SWMM (unpublished notes, 2026-10-24), note 3: the water balance of a run |
 | `sfincs_depth_statistics` | `hydraulik.engines.sfincs.results.depth_statistics` | The largest maximum depth and the centre of its cell, the largest maximum velocity, the area where the maximum depth reached each threshold (0.1 and 0.3 m by default) and the area of the domain, cells counted times the cell area. | – | A cell under huthresh counts as dry (depth 0); the first cell of the largest depth in row order; a threshold below huthresh is refused. | Deltares. SFINCS documentation, Output: sfincs_map.nc and sfincs_his.nc, zs, h, zb, hmax, vmax, cumprcp, cuminf, timemax, point_zs, point_zb; depths under huthresh are not written |

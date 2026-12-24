@@ -46,6 +46,8 @@ imports `hydromt_sfincs` or `dfm_tools`.
   `@pytest.mark.live` (DEV-10.1) and skips itself when the engine is missing.
 - Units are in names: `dx_m`, `discharge_m3s`, `intensity_mm_h` (DEV-8.2).
 - No shims, aliases or deprecated paths; migrate every caller (ECO-020).
+- `src/hydraulik/_data/landcover/cover_cn.csv` is a copy of Hydrolog's table of curve
+  numbers: change it there, then copy it with its version and checksum (ADR-0022).
 - Every computing command has a reference corpus (CMP-2.9): `tests/reference/` in the
   gate, `tests/reference_live/` by hand on SFINCS v2.4.1. A change of a canonical
   result raises the command's `computation_version` (`catalog/commands.py`) and records

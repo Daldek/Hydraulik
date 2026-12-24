@@ -121,6 +121,7 @@ CONSTANTS: Final[dict[str, dict[str, float]]] = {
     "grid_cell_of": {},
     "grid_centre_of": {},
     "grid_next_to": {},
+    "grid_area_scale": {},
     "sfincs_map_read": {},
     "sfincs_surface_balance": {"percent": 100.0},
     "sfincs_depth_statistics": {},

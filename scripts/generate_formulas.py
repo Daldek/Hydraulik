@@ -57,7 +57,9 @@ def _module(name: str) -> ModuleType:
             submodule_search_locations=[str(MODULE.parent)],
         )
         assert found is not None
-        sys.modules["hydraulik"] = importlib.util.module_from_spec(found)
+        bare = importlib.util.module_from_spec(found)
+        bare.__version__ = ""  # the install hints read it when they are imported
+        sys.modules["hydraulik"] = bare
     return importlib.import_module(f"hydraulik.{name}")
 
 

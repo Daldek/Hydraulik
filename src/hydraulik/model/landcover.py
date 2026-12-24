@@ -48,6 +48,7 @@ from hydraulik.engines.sfincs.model import RegularGrid
 from hydraulik.exceptions import InputDataError, NotFoundError
 from hydraulik.model.classes import (
     BUILDING,
+    COVER_VERSION,
     HSG_LETTERS,
     OTHER_VALUES,
     UNCLASSIFIED,
@@ -72,6 +73,7 @@ from hydraulik.nogat_formulas import (
     Values,
     Variable,
 )
+from hydraulik.terrain.grid import polygon_mask
 
 __all__ = [
     "CLASS_VALUES",
@@ -83,6 +85,7 @@ __all__ = [
     "SPECS",
     "SUBDIVISION",
     "UNCLASSIFIED_LAND",
+    "WETLAND_LAYER",
     "CellCurveNumber",
     "CellManning",
     "ClassValues",
@@ -101,6 +104,7 @@ __all__ = [
     "road_buffer_m",
     "subdivision",
     "unclassified_land",
+    "wetland_cells",
 ]
 
 Float = NDArray[np.float64]
@@ -114,6 +118,8 @@ _POSITION_FIELD: Final = "POLOZENIE"
 _ON_GROUND: Final = "na powierzchni gruntu"
 _GEOMETRY_FIELD: Final = "CECHAGEOMETRII"
 _CONVENTIONAL: Final = "linia umowna"
+WETLAND_LAYER: Final = "OT_OIMK_A"
+"""The layer of BDOT10k that holds the wetlands (mokradło)."""
 
 # --- sources -------------------------------------------------------------------------
 
@@ -155,10 +161,18 @@ _GUS = (
 _CLASSES_CSV = Source(
     citation="Hydraulik's land-class table, src/hydraulik/_data/landcover/classes.csv "
     "(ADR-0007)",
-    locator="the columns manning_n and cn_a to cn_d, each value with its basis "
-    "(manning_basis, cn_basis: TR-55 tables 2-2a to 2-2c and 3-1, Kalyanapu et al. "
-    "2009, NEH 630 chapter 9); " + _PROVISIONAL,
+    locator="the column manning_n with its basis (TR-55 table 3-1, Kalyanapu et al. "
+    "2009), " + _PROVISIONAL + "; the columns cover_layer and cover_value, the row of "
+    "cover_cn.csv that gives the curve numbers",
     url=_REPOSITORY + "src/hydraulik/_data/landcover/classes.csv",
+)
+_COVER_CN = Source(
+    citation="Hydrolog, the table cover_cn (its ADR-0086): curve numbers of the land "
+    "cover classes of BDOT10k, from TR-55 (1986), tables 2-2a to 2-2c",
+    locator=f"version {COVER_VERSION}, copied as "
+    "src/hydraulik/_data/landcover/cover_cn.csv (ADR-0022)",
+    url="https://github.com/Daldek/Hydrolog/blob/develop/docs/decisions/"
+    "0086-the-cover-table-of-bdot10k-as-shared-data.md",
 )
 _MAPPING_CSV = Source(
     citation="Hydraulik's mapping of BDOT10k to the land classes, "
@@ -222,8 +236,9 @@ _MANNING_MAX: Final = 1.0
 _CN_MIN: Final = 30.0
 _CN_MAX: Final = 100.0
 _ANY: Final = "any"
+_WITHOUT: Final = "none"
 _MAPPED: Final = {
-    (row["layer"], row["value"] or _ANY): row["class"]
+    (row["layer"], row["value"] or (_WITHOUT if row["field"] else _ANY)): row["class"]
     for row in shipped_rows("mapping.csv")
 }
 _LAYERS: Final = tuple(dict.fromkeys(layer for layer, _ in _MAPPED))
@@ -270,7 +285,8 @@ CLASS_VALUES: Final = FormulaSpec(
     "Hydraulik's class table",
     function="hydraulik.model.landcover.class_values",
     family="classification",
-    equation="(n, CN) = T(class, soil group), T the land-class table classes.csv",
+    equation="(n, CN) = T(class, soil group), T the land-class table classes.csv with "
+    "the curve numbers of cover_cn.csv",
     latex=r"(n, CN) = T(\text{class}, \text{HSG})",
     variables=(
         Variable(
@@ -308,6 +324,7 @@ CLASS_VALUES: Final = FormulaSpec(
     ),
     sources=(
         _CLASSES_CSV,
+        _COVER_CN,
         Source(
             citation=_ADR_0007,
             locator="Decision: the tables ship with the package; a --classes file "
@@ -371,10 +388,10 @@ CLASS_VALUES: Final = FormulaSpec(
             ),
         ),
     ),
-    validation="none: literature values for shallow overland flow and TR-55 curve "
-    "numbers, chosen per class by Hydraulik (ADR-0007), neither reviewed nor "
+    validation="none: n are literature values for shallow overland flow, chosen per "
+    "class by Hydraulik (ADR-0007), and CN those of Hydrolog's table; neither is "
     "calibrated for Polish catchments",
-    formula_version=1,
+    formula_version=2,
     status="unreferenced",
     conventions=(
         (
@@ -393,6 +410,11 @@ CLASS_VALUES: Final = FormulaSpec(
             "reason invalid_classes_table)"
         ),
         "the class unclassified, land that no polygon covers, has the values of grass",
+        (
+            "roofs and roads are painted over the plots with the curve numbers of a "
+            "paved or an unpaved square, although the curve number of a built-up plot "
+            "already counts its impervious part (docs/LAND_COVER.md)"
+        ),
     ),
     assumptions=(
         (
@@ -483,7 +505,7 @@ LAND_CLASS: Final = FormulaSpec(
             kind="choice",
             description="The value of the layer's attribute in the mapping: any for "
             "a layer whose features are all one class, * for every value the other "
-            "rows of the layer do not name.",
+            "rows of the layer do not name, none for a feature without the attribute.",
             choices=_VALUES,
         ),
     ),
@@ -537,7 +559,7 @@ LAND_CLASS: Final = FormulaSpec(
     ),
     validation="none: Hydraulik's reading of the BDOT10k classification (ADR-0007), "
     "checked against no land survey",
-    formula_version=1,
+    formula_version=2,
     status="unreferenced",
     conventions=(
         (
@@ -571,7 +593,8 @@ def land_class_of(layer: str, value: str) -> LandClassOf:
         The layer of the feature.
     value : str
         The value of its attribute as the mapping writes it, ``any`` for a layer
-        without one, ``*`` for the other values.
+        without one, ``*`` for the other values, ``none`` for a feature without the
+        attribute.
 
     Returns
     -------
@@ -1916,12 +1939,9 @@ class _Layer:
     tree: Any
 
 
-def _read(
-    path: Path, grid: RegularGrid, layers: Sequence[str]
-) -> tuple[dict[str, Any], list[str]]:
-    """Read the layers that the file has, within the extent of the grid and a margin."""
+def _layers_of(path: Path) -> set[str]:
+    """Return the names of the layers of a vector file."""
     geopandas = require("geopandas", "model")
-    shapely = require("shapely.geometry", "model")
     if not path.is_file():
         raise NotFoundError(
             f"land-cover file not found: {path}",
@@ -1929,7 +1949,7 @@ def _read(
             reason="path_missing",
         )
     try:
-        present = set(geopandas.list_layers(path)["name"])
+        return set(geopandas.list_layers(path)["name"])
     except Exception as exc:  # noqa: BLE001 - the readers raise several error types
         raise InputDataError(
             f"{path.name} cannot be read as a vector file: {exc}",
@@ -1937,6 +1957,13 @@ def _read(
             hint="Give the BDOT10k GeoPackage that `terrain download` writes.",
             reason="vector_unreadable",
         ) from exc
+
+
+def _read(
+    path: Path, grid: RegularGrid, layers: Sequence[str]
+) -> tuple[dict[str, Any], list[str]]:
+    """Read the land cover: the layers that the file has, and those it lacks."""
+    present = _layers_of(path)
     wanted = [layer for layer in dict.fromkeys(layers) if layer in present]
     missing = [layer for layer in dict.fromkeys(layers) if layer not in present]
     if not any(layer.startswith("OT_PT") for layer in wanted):
@@ -1946,6 +1973,13 @@ def _read(
             hint="Give the BDOT10k GeoPackage that `terrain download` writes.",
             reason="landcover_layers_missing",
         )
+    return _frames(path, grid, wanted), missing
+
+
+def _frames(path: Path, grid: RegularGrid, layers: Sequence[str]) -> dict[str, Any]:
+    """Read layers within the extent of the grid and a margin, in its CRS."""
+    geopandas = require("geopandas", "model")
+    shapely = require("shapely.geometry", "model")
     extent = shapely.box(
         grid.x0_m - _MARGIN_M,
         grid.y0_m - _MARGIN_M,
@@ -1954,7 +1988,7 @@ def _read(
     )
     area = geopandas.GeoSeries([extent], crs=f"EPSG:{grid.epsg}")
     frames: dict[str, Any] = {}
-    for layer in wanted:
+    for layer in layers:
         try:
             frame = geopandas.read_file(path, layer=layer, bbox=area)
         except Exception as exc:  # noqa: BLE001 - the readers raise several error types
@@ -1974,7 +2008,34 @@ def _read(
         if len(frame) and not frame.geometry.is_valid.all():
             frame = frame.assign(geometry=frame.geometry.make_valid())
         frames[layer] = frame.reset_index(drop=True)
-    return frames, missing
+    return frames
+
+
+def wetland_cells(path: Path, grid: RegularGrid) -> Bool | None:
+    """Mark the cells of the grid that lie under a wetland of BDOT10k (``OT_OIMK_A``).
+
+    The soil under a mapped wetland is hydrologic soil group D: its water table is near
+    the surface (NEH 630 chapter 7; ADR-0022).
+
+    Parameters
+    ----------
+    path : Path
+        The BDOT10k GeoPackage.
+    grid : RegularGrid
+        The grid of the model.
+
+    Returns
+    -------
+    ndarray of bool or None
+        The cells whose centre lies in a wetland, row 0 south; ``None`` when the file
+        has no layer of wetlands.
+    """
+    if WETLAND_LAYER not in _layers_of(path):
+        return None
+    wetlands = _frames(path, grid, [WETLAND_LAYER])[WETLAND_LAYER].geometry
+    if not len(wetlands):
+        return np.zeros(grid.shape, dtype=bool)
+    return polygon_mask(wetlands.union_all(), grid, all_touched=False)
 
 
 def _roads(frame: Any) -> tuple[Any, dict[str, int], tuple[dict[str, Any], ...]]:
@@ -2039,7 +2100,7 @@ def _paint_rows(
         prepared[layer] = frame
     explicit: dict[tuple[str, str], set[str]] = {}
     for row in mapping:
-        if row.field is not None and row.value != OTHER_VALUES:
+        if row.field and row.value and row.value != OTHER_VALUES:
             explicit.setdefault((row.layer, row.field), set()).add(normalise(row.value))
     starred = {(row.layer, row.field) for row in mapping if row.value == OTHER_VALUES}
     normalised: dict[tuple[str, str], Any] = {}
@@ -2048,17 +2109,15 @@ def _paint_rows(
         if frame is None:
             continue
         if field not in frame:
-            report["unmapped"].append(
-                {"layer": layer, "field": field, "value": None, "features": len(frame)}
-            )
-            continue
-        normalised[(layer, field)] = frame[field].map(
+            frame = prepared[layer] = frame.assign(**{field: None})
+        series = frame[field].map(
             lambda value: None if pandas.isna(value) else normalise(value)
         )
+        normalised[(layer, field)] = series
         if (layer, field) in starred:
             continue
-        known = normalised[(layer, field)].isin(known_values)
-        for raw, count in Counter(frame.loc[~known, field].astype(str)).items():
+        unknown = ~series.isin(known_values) & series.notna()
+        for raw, count in Counter(frame.loc[unknown, field].astype(str)).items():
             report["unmapped"].append(
                 {"layer": layer, "field": field, "value": raw, "features": count}
             )
@@ -2066,15 +2125,16 @@ def _paint_rows(
         frame = prepared.get(row.layer)
         if frame is None or not len(frame):
             continue
-        land = land_class_of(row.layer, row.value or _ANY)  # the row applies
+        without = _WITHOUT if row.field else _ANY
+        land = land_class_of(row.layer, row.value or without)  # the row applies
         formulas.extend(land.notices)
         if row.field is None:
             mask = np.ones(len(frame), dtype=bool)
         else:
-            series = normalised.get((row.layer, row.field))
-            if series is None:
-                continue
-            if row.value == OTHER_VALUES:
+            series = normalised[(row.layer, row.field)]
+            if row.value is None:
+                mask = series.isna().to_numpy(bool)
+            elif row.value == OTHER_VALUES:
                 mask = ~series.isin(explicit[(row.layer, row.field)]).to_numpy(bool)
             else:
                 mask = (series == normalise(row.value)).to_numpy(bool)
@@ -2330,7 +2390,11 @@ def build_landcover(
     notices.extend(merged_notices(formulas))
     document = {
         "path": str(path),
-        "table": {"source": table.source, "overridden": list(table.overridden)},
+        "table": {
+            "source": table.source,
+            "overridden": list(table.overridden),
+            "cover_cn_version": COVER_VERSION,
+        },
         "layers": {"missing": missing},
         "classes": classes,
         "unclassified_percent": unclassified,

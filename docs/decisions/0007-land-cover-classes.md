@@ -2,6 +2,7 @@
 
 - Status: accepted for the method; the class values are provisional until they are
   reviewed ([ADR-0021](0021-formulas-and-reference-corpus.md), step C4)
+- Amended by: [ADR-0022](0022-one-rule-of-soil-group-and-curve-number.md) (2026-12-24: the curve numbers are Hydrolog's table `cover_cn`; wetlands are group D)
 - Date: 2026-10-25
 - Requirements: [ADR-0004](0004-own-regular-grid-writer.md), ECO-041
 

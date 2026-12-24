@@ -715,7 +715,7 @@ def _plan(
         from hydraulik.data.tables import read_rain_table
         from hydraulik.model.build import model_period, plan_grid
 
-        grid, _, domain = plan_grid(options)
+        grid, _, domain, _ = plan_grid(options)
         steps.insert(
             0,
             f"the domain is {domain['source']}: a grid of {grid.columns} x "

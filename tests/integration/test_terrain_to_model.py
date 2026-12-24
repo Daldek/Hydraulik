@@ -160,7 +160,7 @@ def test_the_downloaded_files_build_a_model_whose_cells_follow_the_land_cover(
     z = read_model_array(chain.model, "sfincs.dep", "float32")
     # row 0 is the south, column 0 the west: grass in columns 0 to 9, asphalt after
     assert n[:, :10] == pytest.approx(0.15) and n[:, 10:] == pytest.approx(0.011)
-    assert s[:, :10] == pytest.approx(1000.0 / 79.0 - 10.0, abs=1e-4)  # grass, group C
+    assert s[:, :10] == pytest.approx(1000.0 / 71.0 - 10.0, abs=1e-4)  # grass, group C
     assert s[:, 10:] == pytest.approx(1000.0 / 98.0 - 10.0, abs=1e-4)  # asphalt
     assert z[0, 0] == pytest.approx(0.02 * 2.5, abs=1e-4)  # the south edge is lowest
     assert z[19, 0] == pytest.approx(0.02 * 97.5, abs=1e-4)
@@ -171,7 +171,7 @@ def test_the_downloaded_files_build_a_model_whose_cells_follow_the_land_cover(
     }
     with rasterio.open(chain.model / "hydraulik_curve-number.tif") as curve:
         values = curve.read(1)  # north-up
-        assert values[:, :10] == pytest.approx(79.0)
+        assert values[:, :10] == pytest.approx(71.0)
         assert values[:, 10:] == pytest.approx(98.0)
 
 
@@ -230,7 +230,7 @@ def test_the_model_runs_on_sfincs_and_every_half_infiltrates_by_the_scs_equation
     with rasterio.open(tmp_path / "infiltration.tif") as raster:
         infiltrated_mm = 1000.0 * raster.read(1, masked=True).filled(np.nan)
     west, east = infiltrated_mm[:, :10].mean(), infiltrated_mm[:, 10:].mean()
-    for curve_number, found in ((79.0, west), (98.0, east)):
+    for curve_number, found in ((71.0, west), (98.0, east)):
         storage = 25400.0 / curve_number - 254.0  # S [mm]
         runoff = (RAIN_MM - 0.2 * storage) ** 2 / (RAIN_MM + 0.8 * storage)
         assert found == pytest.approx(RAIN_MM - runoff, abs=0.1)

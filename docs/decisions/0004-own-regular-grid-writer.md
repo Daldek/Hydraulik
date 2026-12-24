@@ -1,6 +1,6 @@
 # ADR-0004: Write the regular-grid SFINCS model ourselves, without hydromt_sfincs
 
-- Status: accepted
+- Status: accepted; amended by [ADR-0023](0023-refuse-a-projection-that-distorts-areas.md) (2026-12-24: a projection that distorts areas is refused)
 - Date: 2026-10-24
 - Requirements: ECO-041, DEV-13.5, DEV-6.4, DEV-6.5
 
