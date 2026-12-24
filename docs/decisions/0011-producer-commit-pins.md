@@ -1,6 +1,7 @@
 # ADR-0011: The `rainfall` extra pins the producers' development heads by commit and declares their development range
 
-- Status: accepted (2026-10-24)
+- Status: accepted (2026-10-24); amended by [ADR-0024](0024-pmaxtp-from-a-document-the-user-brings.md)
+  on 2026-12-24: the extra no longer installs Obserwator
 - Date: 2026-10-25
 - Requirements: REL-5.3, REL-5.6, DEV-10.6, ECO-051, ECO-053, [ADR-0010](0010-producer-testing-modules.md)
 

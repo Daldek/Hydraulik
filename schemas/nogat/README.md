@@ -19,8 +19,8 @@ Nogat `v0.9.0`, commit `99dbb61`):
 `docs/FORMULAS.md` are written with it.
 
 `scripts/nogat_interface.py` is the verbatim copy of the reference module
-`standards/reference/nogat_interface.py` of Nogat's stage-3 plan branch (commit
-`cbc2ece`, SHA-256 `50920a499d5222287a52d93374ecdfe31eb56e7466320b01046c1890ac23121a`):
+`standards/reference/nogat_interface.py` of Nogat's stage-4 plan branch (commit
+`b909d65`, SHA-256 `79e463128baa87ad48af3e9e1d508f9fb5c9356578c926ef51a427b41c2b5841`):
 the readers and the writer of `interface/` (AGI-4.5) that
 `scripts/generate_interface.py` uses.
 

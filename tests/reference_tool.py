@@ -48,8 +48,6 @@ recorded under, whatever the machine:
   ``FAKE_SFINCS_MAP`` names, and Kartograf is :mod:`tests.fake_kartograf_program` as
   ``$FAKES/kartograf.exe`` (``HYDRAULIK_KARTOGRAF_EXE``), which plays the scenario of
   ``FAKE_KARTOGRAF``;
-* ``obserwator.fetch_pmaxtp`` answers with the PMAXTP answer recorded in
-  ``tests/fixtures/rain/pmaxtp_fetch.json`` (:func:`recorded_fetch`);
 * the clock of ``date_created`` in boundary files says :data:`CLOCK`, and the version
   of Hydraulik that boundary files and documents name is :data:`VERSION`.
 
@@ -81,7 +79,7 @@ import os
 import shlex
 import sys
 import tempfile
-from collections.abc import Callable, Iterable, Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, tzinfo
 from pathlib import Path
@@ -110,7 +108,6 @@ __all__ = [
     "Outcome",
     "content_digest",
     "internal_errors",
-    "recorded_fetch",
     "without_lines",
 ]
 
@@ -124,8 +121,6 @@ VERSION: Final = "0.2.0"
 """The version of Hydraulik that boundary files and documents name in the corpus."""
 VERSIONED_MODULES: Final = ("hydraulik.boundary.adapters", "hydraulik.boundary.netcdf")
 """The modules that write the version of Hydraulik into a result or a file."""
-PMAXTP_ANSWER: Final = Path(__file__).parent / "fixtures" / "rain" / "pmaxtp_fetch.json"
-"""The answer of IMGW-PIB for (52.23, 21.01, POT), as ``obserwator pmaxtp fetch``."""
 KARTOGRAF_PROGRAM: Final = Path(__file__).with_name("fake_kartograf_program.py")
 """The fake Kartograf, started as ``$FAKES/kartograf.exe``."""
 LINE_FIELDS: Final = frozenset(CSV_COLUMNS)
@@ -199,29 +194,6 @@ class _Clock(datetime):
     @classmethod
     def now(cls, tz: tzinfo | None = None) -> _Clock:
         return cls.fromtimestamp(CLOCK.timestamp(), tz)
-
-
-def recorded_fetch() -> Callable[..., Any]:
-    """Return a stand-in of ``obserwator.fetch_pmaxtp`` that answers from a recording.
-
-    Every point and method get the quantiles of :data:`PMAXTP_ANSWER` with their own
-    coordinates and method, as Obserwator returns them (``PMaXTPResult``).
-    """
-    from obserwator import PMaXTPData, PMaXTPResult
-
-    recorded = json.loads(PMAXTP_ANSWER.read_text(encoding="utf-8"))["result"]
-
-    def fetch_pmaxtp(
-        latitude: float, longitude: float, *, method: str = "POT", **_: Any
-    ) -> Any:
-        return PMaXTPResult(
-            method=method,
-            latitude=latitude,
-            longitude=longitude,
-            data=PMaXTPData(**recorded["data"]),
-        )
-
-    return fetch_pmaxtp
 
 
 def _program(path: Path, body: str) -> None:
@@ -567,8 +539,6 @@ class HydraulikTool:
     @contextlib.contextmanager
     def recorded_conditions(self) -> Iterator[None]:
         """Hold the cases to the conditions of their recording (see the module)."""
-        import obserwator
-
         with (
             tempfile.TemporaryDirectory(prefix="hydraulik-corpus-") as base,
             pytest.MonkeyPatch.context() as patch,
@@ -590,7 +560,6 @@ class HydraulikTool:
             patch.setenv("NOGAT_CONFIG", str(settings))
             patch.setenv("HYDRAULIK_SFINCS_EXE", str(fakes / "sfincs.exe"))
             patch.setenv("HYDRAULIK_KARTOGRAF_EXE", str(fakes / "kartograf.exe"))
-            patch.setattr(obserwator, "fetch_pmaxtp", recorded_fetch())
             patch.setattr("hydraulik.boundary.netcdf.datetime", _Clock)
             for module in VERSIONED_MODULES:
                 patch.setattr(f"{module}.__version__", VERSION)

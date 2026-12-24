@@ -11,20 +11,6 @@
               "type": "boolean"
             },
             {
-              "name": "--json",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "choices": [
-                "en",
-                "pl"
-              ],
-              "name": "--lang",
-              "required": false,
-              "type": "string"
-            },
-            {
               "choices": [
                 "en",
                 "pl"
@@ -35,16 +21,6 @@
             },
             {
               "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--verbose",
               "required": false,
               "type": "boolean"
             },
@@ -118,34 +94,6 @@
               "type": "boolean"
             },
             {
-              "name": "--json",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--json",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "choices": [
-                "en",
-                "pl"
-              ],
-              "name": "--lang",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "choices": [
-                "en",
-                "pl"
-              ],
-              "name": "--lang",
-              "required": false,
-              "type": "string"
-            },
-            {
               "choices": [
                 "en",
                 "pl"
@@ -172,16 +120,6 @@
               "type": "boolean"
             },
             {
-              "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
               "default": null,
               "name": "--series",
               "required": false,
@@ -192,16 +130,6 @@
               "name": "--start",
               "required": false,
               "type": "string"
-            },
-            {
-              "name": "--verbose",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--verbose",
-              "required": false,
-              "type": "boolean"
             },
             {
               "name": "--verbose",
@@ -237,34 +165,6 @@
               "type": "boolean"
             },
             {
-              "name": "--json",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--json",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "choices": [
-                "en",
-                "pl"
-              ],
-              "name": "--lang",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "choices": [
-                "en",
-                "pl"
-              ],
-              "name": "--lang",
-              "required": false,
-              "type": "string"
-            },
-            {
               "choices": [
                 "en",
                 "pl"
@@ -275,26 +175,6 @@
             },
             {
               "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--verbose",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--verbose",
               "required": false,
               "type": "boolean"
             },
@@ -314,20 +194,6 @@
               "type": "boolean"
             },
             {
-              "name": "--json",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "choices": [
-                "en",
-                "pl"
-              ],
-              "name": "--lang",
-              "required": false,
-              "type": "string"
-            },
-            {
               "choices": [
                 "en",
                 "pl"
@@ -338,16 +204,6 @@
             },
             {
               "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--verbose",
               "required": false,
               "type": "boolean"
             },
@@ -385,34 +241,6 @@
               "type": "boolean"
             },
             {
-              "name": "--json",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--json",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "choices": [
-                "en",
-                "pl"
-              ],
-              "name": "--lang",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "choices": [
-                "en",
-                "pl"
-              ],
-              "name": "--lang",
-              "required": false,
-              "type": "string"
-            },
-            {
               "choices": [
                 "en",
                 "pl"
@@ -423,26 +251,6 @@
             },
             {
               "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--verbose",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--verbose",
               "required": false,
               "type": "boolean"
             },
@@ -462,34 +270,6 @@
               "type": "boolean"
             },
             {
-              "name": "--json",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--json",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "choices": [
-                "en",
-                "pl"
-              ],
-              "name": "--lang",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "choices": [
-                "en",
-                "pl"
-              ],
-              "name": "--lang",
-              "required": false,
-              "type": "string"
-            },
-            {
               "choices": [
                 "en",
                 "pl"
@@ -500,26 +280,6 @@
             },
             {
               "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--verbose",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--verbose",
               "required": false,
               "type": "boolean"
             },
@@ -545,34 +305,6 @@
               "type": "boolean"
             },
             {
-              "name": "--json",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--json",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "choices": [
-                "en",
-                "pl"
-              ],
-              "name": "--lang",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "choices": [
-                "en",
-                "pl"
-              ],
-              "name": "--lang",
-              "required": false,
-              "type": "string"
-            },
-            {
               "choices": [
                 "en",
                 "pl"
@@ -583,26 +315,6 @@
             },
             {
               "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--verbose",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--verbose",
               "required": false,
               "type": "boolean"
             },
@@ -622,20 +334,6 @@
               "type": "boolean"
             },
             {
-              "name": "--json",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "choices": [
-                "en",
-                "pl"
-              ],
-              "name": "--lang",
-              "required": false,
-              "type": "string"
-            },
-            {
               "choices": [
                 "en",
                 "pl"
@@ -646,16 +344,6 @@
             },
             {
               "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--verbose",
               "required": false,
               "type": "boolean"
             },
@@ -675,34 +363,6 @@
               "type": "boolean"
             },
             {
-              "name": "--json",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--json",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "choices": [
-                "en",
-                "pl"
-              ],
-              "name": "--lang",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "choices": [
-                "en",
-                "pl"
-              ],
-              "name": "--lang",
-              "required": false,
-              "type": "string"
-            },
-            {
               "choices": [
                 "en",
                 "pl"
@@ -713,26 +373,6 @@
             },
             {
               "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--verbose",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--verbose",
               "required": false,
               "type": "boolean"
             },
@@ -752,20 +392,6 @@
               "type": "boolean"
             },
             {
-              "name": "--json",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "choices": [
-                "en",
-                "pl"
-              ],
-              "name": "--lang",
-              "required": false,
-              "type": "string"
-            },
-            {
               "choices": [
                 "en",
                 "pl"
@@ -776,16 +402,6 @@
             },
             {
               "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--verbose",
               "required": false,
               "type": "boolean"
             },
@@ -805,16 +421,6 @@
               "type": "boolean"
             },
             {
-              "name": "--json",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--json",
-              "required": false,
-              "type": "boolean"
-            },
-            {
               "choices": [
                 "en",
                 "pl"
@@ -822,34 +428,6 @@
               "name": "--lang",
               "required": false,
               "type": "string"
-            },
-            {
-              "choices": [
-                "en",
-                "pl"
-              ],
-              "name": "--lang",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "choices": [
-                "en",
-                "pl"
-              ],
-              "name": "--lang",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--quiet",
-              "required": false,
-              "type": "boolean"
             },
             {
               "name": "--quiet",
@@ -861,16 +439,6 @@
               "name": "--require",
               "required": false,
               "type": "array"
-            },
-            {
-              "name": "--verbose",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--verbose",
-              "required": false,
-              "type": "boolean"
             },
             {
               "name": "--verbose",
@@ -917,20 +485,6 @@
               "type": "boolean"
             },
             {
-              "name": "--json",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "choices": [
-                "en",
-                "pl"
-              ],
-              "name": "--lang",
-              "required": false,
-              "type": "string"
-            },
-            {
               "choices": [
                 "en",
                 "pl"
@@ -941,16 +495,6 @@
             },
             {
               "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--verbose",
               "required": false,
               "type": "boolean"
             },
@@ -1060,36 +604,8 @@
               "type": "boolean"
             },
             {
-              "name": "--json",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--json",
-              "required": false,
-              "type": "boolean"
-            },
-            {
               "default": null,
               "name": "--landcover",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "choices": [
-                "en",
-                "pl"
-              ],
-              "name": "--lang",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "choices": [
-                "en",
-                "pl"
-              ],
-              "name": "--lang",
               "required": false,
               "type": "string"
             },
@@ -1150,16 +666,6 @@
               "type": "boolean"
             },
             {
-              "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
               "default": null,
               "name": "--rain",
               "required": false,
@@ -1188,16 +694,6 @@
               "name": "--stop",
               "required": false,
               "type": "string"
-            },
-            {
-              "name": "--verbose",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--verbose",
-              "required": false,
-              "type": "boolean"
             },
             {
               "name": "--verbose",
@@ -1263,34 +759,6 @@
               "type": "boolean"
             },
             {
-              "name": "--json",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--json",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "choices": [
-                "en",
-                "pl"
-              ],
-              "name": "--lang",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "choices": [
-                "en",
-                "pl"
-              ],
-              "name": "--lang",
-              "required": false,
-              "type": "string"
-            },
-            {
               "choices": [
                 "en",
                 "pl"
@@ -1341,16 +809,6 @@
               "type": "boolean"
             },
             {
-              "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
               "default": null,
               "name": "--relaxation",
               "required": false,
@@ -1373,16 +831,6 @@
               "name": "--surcharge-method",
               "required": false,
               "type": "string"
-            },
-            {
-              "name": "--verbose",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--verbose",
-              "required": false,
-              "type": "boolean"
             },
             {
               "name": "--verbose",
@@ -1418,34 +866,6 @@
               "type": "boolean"
             },
             {
-              "name": "--json",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--json",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "choices": [
-                "en",
-                "pl"
-              ],
-              "name": "--lang",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "choices": [
-                "en",
-                "pl"
-              ],
-              "name": "--lang",
-              "required": false,
-              "type": "string"
-            },
-            {
               "choices": [
                 "en",
                 "pl"
@@ -1472,26 +892,6 @@
               "type": "boolean"
             },
             {
-              "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--verbose",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--verbose",
-              "required": false,
-              "type": "boolean"
-            },
-            {
               "name": "--verbose",
               "required": false,
               "type": "boolean"
@@ -1507,20 +907,6 @@
               "type": "boolean"
             },
             {
-              "name": "--json",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "choices": [
-                "en",
-                "pl"
-              ],
-              "name": "--lang",
-              "required": false,
-              "type": "string"
-            },
-            {
               "choices": [
                 "en",
                 "pl"
@@ -1531,16 +917,6 @@
             },
             {
               "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--verbose",
               "required": false,
               "type": "boolean"
             },
@@ -1602,57 +978,11 @@
               "type": "boolean"
             },
             {
-              "name": "--json",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--json",
-              "required": false,
-              "type": "boolean"
-            },
-            {
               "choices": [
                 "en",
                 "pl"
               ],
               "name": "--lang",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "choices": [
-                "en",
-                "pl"
-              ],
-              "name": "--lang",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "choices": [
-                "en",
-                "pl"
-              ],
-              "name": "--lang",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "default": null,
-              "name": "--latitude",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "default": null,
-              "name": "--longitude",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "default": null,
-              "name": "--method",
               "required": false,
               "type": "string"
             },
@@ -1686,16 +1016,6 @@
               "type": "boolean"
             },
             {
-              "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
               "default": null,
               "name": "--timestep-min",
               "required": false,
@@ -1706,16 +1026,6 @@
               "name": "--total-mm",
               "required": false,
               "type": "string"
-            },
-            {
-              "name": "--verbose",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--verbose",
-              "required": false,
-              "type": "boolean"
             },
             {
               "name": "--verbose",
@@ -1733,20 +1043,6 @@
               "type": "boolean"
             },
             {
-              "name": "--json",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "choices": [
-                "en",
-                "pl"
-              ],
-              "name": "--lang",
-              "required": false,
-              "type": "string"
-            },
-            {
               "choices": [
                 "en",
                 "pl"
@@ -1757,16 +1053,6 @@
             },
             {
               "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--verbose",
               "required": false,
               "type": "boolean"
             },
@@ -1798,34 +1084,6 @@
               "type": "boolean"
             },
             {
-              "name": "--json",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--json",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "choices": [
-                "en",
-                "pl"
-              ],
-              "name": "--lang",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "choices": [
-                "en",
-                "pl"
-              ],
-              "name": "--lang",
-              "required": false,
-              "type": "string"
-            },
-            {
               "choices": [
                 "en",
                 "pl"
@@ -1846,16 +1104,6 @@
               "type": "boolean"
             },
             {
-              "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
               "default": null,
               "name": "--run",
               "required": false,
@@ -1866,16 +1114,6 @@
               "name": "--variable",
               "required": false,
               "type": "string"
-            },
-            {
-              "name": "--verbose",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--verbose",
-              "required": false,
-              "type": "boolean"
             },
             {
               "name": "--verbose",
@@ -1899,16 +1137,6 @@
               "type": "boolean"
             },
             {
-              "name": "--json",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--json",
-              "required": false,
-              "type": "boolean"
-            },
-            {
               "choices": [
                 "en",
                 "pl"
@@ -1916,34 +1144,6 @@
               "name": "--lang",
               "required": false,
               "type": "string"
-            },
-            {
-              "choices": [
-                "en",
-                "pl"
-              ],
-              "name": "--lang",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "choices": [
-                "en",
-                "pl"
-              ],
-              "name": "--lang",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--quiet",
-              "required": false,
-              "type": "boolean"
             },
             {
               "name": "--quiet",
@@ -1966,16 +1166,6 @@
               "name": "--verbose",
               "required": false,
               "type": "boolean"
-            },
-            {
-              "name": "--verbose",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--verbose",
-              "required": false,
-              "type": "boolean"
             }
           ]
         },
@@ -1988,20 +1178,6 @@
               "type": "boolean"
             },
             {
-              "name": "--json",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "choices": [
-                "en",
-                "pl"
-              ],
-              "name": "--lang",
-              "required": false,
-              "type": "string"
-            },
-            {
               "choices": [
                 "en",
                 "pl"
@@ -2012,16 +1188,6 @@
             },
             {
               "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--verbose",
               "required": false,
               "type": "boolean"
             },
@@ -2071,34 +1237,6 @@
               "type": "boolean"
             },
             {
-              "name": "--json",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--json",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "choices": [
-                "en",
-                "pl"
-              ],
-              "name": "--lang",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "choices": [
-                "en",
-                "pl"
-              ],
-              "name": "--lang",
-              "required": false,
-              "type": "string"
-            },
-            {
               "choices": [
                 "en",
                 "pl"
@@ -2118,16 +1256,6 @@
               "name": "--output-dir",
               "required": false,
               "type": "string"
-            },
-            {
-              "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--quiet",
-              "required": false,
-              "type": "boolean"
             },
             {
               "name": "--quiet",
@@ -2156,16 +1284,6 @@
               "name": "--verbose",
               "required": false,
               "type": "boolean"
-            },
-            {
-              "name": "--verbose",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--verbose",
-              "required": false,
-              "type": "boolean"
             }
           ]
         },
@@ -2178,20 +1296,6 @@
               "type": "boolean"
             },
             {
-              "name": "--json",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "choices": [
-                "en",
-                "pl"
-              ],
-              "name": "--lang",
-              "required": false,
-              "type": "string"
-            },
-            {
               "choices": [
                 "en",
                 "pl"
@@ -2202,16 +1306,6 @@
             },
             {
               "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--verbose",
               "required": false,
               "type": "boolean"
             },
@@ -2261,34 +1355,6 @@
               "type": "boolean"
             },
             {
-              "name": "--json",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--json",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "choices": [
-                "en",
-                "pl"
-              ],
-              "name": "--lang",
-              "required": false,
-              "type": "string"
-            },
-            {
-              "choices": [
-                "en",
-                "pl"
-              ],
-              "name": "--lang",
-              "required": false,
-              "type": "string"
-            },
-            {
               "choices": [
                 "en",
                 "pl"
@@ -2317,26 +1383,6 @@
             },
             {
               "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--quiet",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--verbose",
-              "required": false,
-              "type": "boolean"
-            },
-            {
-              "name": "--verbose",
               "required": false,
               "type": "boolean"
             },

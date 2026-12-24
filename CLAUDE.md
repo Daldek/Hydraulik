@@ -101,7 +101,7 @@ src/hydraulik/
   _data/sfincs/, _data/dflowfm/            the recipes that build SFINCS and the D-Flow FM image
   coupling/                                exchange laws, coupler, balance, diagnostics
   coupling/scheme.py                       the coupling scheme of one interval (spec)
-  data/                                    Kartograf CLI, Obserwator PMAXTP, Hydrolog rain
+  data/                                    Kartograf CLI, Hydrolog rain, PMAXTP documents
   data/formulas.py                         Tier B of the rain, hydrographs and PMAXTP
   terrain/, model/                         DEM and land cover to model files
   model/scs.py                             SCS retention and curve number (specs)
@@ -136,8 +136,9 @@ the gate.
 ## Cross-project context
 
 Registry entry: <https://github.com/Daldek/Nogat/blob/develop/ecosystem.yaml>
-(Hydraulik). Kartograf is called as a CLI subprocess, Obserwator and Hydrolog as
-libraries, all optional.
+(Hydraulik). Kartograf is called as a CLI subprocess and Hydrolog as a library, both
+optional; Obserwator's documents and series are read as files the user brings
+(ADR-0024).
 
 ## Deviations
 

@@ -10,12 +10,8 @@ from typing import Any, Final
 from hydraulik.attribution import PMAXTP, Attribution
 from hydraulik.data.rainfall import (
     HYETOGRAPH_TYPES,
-    PMAXTP_DURATIONS_MIN,
-    PMAXTP_METHODS,
-    PMAXTP_PROBABILITIES_PERCENT,
     Pmaxtp,
     PmaxtpDepth,
-    fetch_pmaxtp,
     generate_hyetograph,
     pmaxtp_curve,
     pmaxtp_depth,
@@ -23,7 +19,7 @@ from hydraulik.data.rainfall import (
     read_pmaxtp_document,
 )
 from hydraulik.data.tables import render_rain_table
-from hydraulik.documents import PlanDocument, RainDocument
+from hydraulik.documents import PlanDocument, RainDocument, notice
 from hydraulik.exceptions import InvalidInputError
 from hydraulik.operations._support import (
     extra_blocker,
@@ -43,9 +39,6 @@ _DESIGN_ONLY: Final = (
     "hyetograph_type",
     "total_mm",
     "pmaxtp",
-    "latitude",
-    "longitude",
-    "method",
     "probability_percent",
     "duration_min",
     "timestep_min",
@@ -83,7 +76,6 @@ class _Design:
     timestep_min: float
     total_mm: float | None
     pmaxtp_path: Path | None
-    point: tuple[float, float, str] | None
     probability_percent: int | None
     parameters: dict[str, float]
 
@@ -93,9 +85,6 @@ def _design(
     hyetograph_type: str,
     total_mm: float | None,
     pmaxtp: str | os.PathLike[str] | None,
-    latitude: float | None,
-    longitude: float | None,
-    method: str | None,
     probability_percent: int | None,
     duration_min: float | None,
     timestep_min: float | None,
@@ -104,32 +93,18 @@ def _design(
     peak_position: float | None,
 ) -> _Design:
     """Check the options of a generated rain against each other."""
-    sources = [
-        name
-        for name, value in (
-            ("total_mm", total_mm),
-            ("pmaxtp", pmaxtp),
-            ("latitude", latitude),
-        )
-        if value is not None
-    ]
-    if not sources:
+    if total_mm is None and pmaxtp is None:
         raise _missing(
             "total_mm",
-            "Give the depth: --total-mm, a PMAXTP document (--pmaxtp) or a point "
-            "(--latitude and --longitude).",
+            "Give the depth: --total-mm, or a PMAXTP document of `obserwator pmaxtp "
+            "fetch --json` with --pmaxtp.",
         )
-    if len(sources) > 1:
+    if total_mm is not None and pmaxtp is not None:
         raise _refuse(
-            sources[1],
-            f"excludes {_flag(sources[0])}: the depth has one source",
+            "pmaxtp",
+            "excludes --total-mm: the depth has one source",
             "exclusive_options",
-            "Give --total-mm, --pmaxtp or --latitude with --longitude.",
-        )
-    if (latitude is None) != (longitude is None):
-        raise _missing(
-            "longitude" if longitude is None else "latitude",
-            "--latitude and --longitude name one point.",
+            "Give --total-mm or --pmaxtp.",
         )
     if duration_min is None:
         raise _missing("duration_min", "Give the length of the rain in minutes.")
@@ -140,9 +115,9 @@ def _design(
                 "cannot make an euler_ii storm, which is built from the PMAXTP depths "
                 "of every duration up to --duration-min",
                 "option_not_applicable",
-                "Give --pmaxtp, or --latitude and --longitude, with "
-                "--probability-percent; or convert a storm of `hydrolog precip "
-                "hyetograph --hyetograph-type euler_ii --json` with --hyetograph.",
+                "Give --pmaxtp with --probability-percent; or convert a storm of "
+                "`hydrolog precip hyetograph --hyetograph-type euler_ii --json` with "
+                "--hyetograph.",
             )
         if probability_percent is not None:
             raise _refuse(
@@ -153,46 +128,9 @@ def _design(
     elif probability_percent is None:
         raise _missing(
             "probability_percent",
-            "Give the probability of exceedance of the PMAXTP depth, one of "
-            f"{', '.join(str(p) for p in PMAXTP_PROBABILITIES_PERCENT)} [percent].",
+            "Give the probability of exceedance of the PMAXTP depth [percent], for "
+            "example 1 or 10.",
         )
-    if method is not None and latitude is None:
-        raise _refuse(
-            "method",
-            "applies to a point; a PMAXTP document says which method it holds",
-            "option_not_applicable",
-        )
-    if method is not None and method not in PMAXTP_METHODS:
-        raise InvalidInputError(
-            f"{_flag('method')}: must be one of {', '.join(PMAXTP_METHODS)}",
-            details={
-                "option": "method",
-                "value": method,
-                "allowed": list(PMAXTP_METHODS),
-            },
-            reason="not_allowed",
-        )
-    if latitude is not None:
-        if float(duration_min) not in {float(d) for d in PMAXTP_DURATIONS_MIN}:
-            raise InvalidInputError(
-                f"PMAXTP has no duration of {duration_min:g} min",
-                details={
-                    "option": "duration_min",
-                    "value": duration_min,
-                    "allowed": list(PMAXTP_DURATIONS_MIN),
-                },
-                reason="not_allowed",
-            )
-        if probability_percent not in PMAXTP_PROBABILITIES_PERCENT:
-            raise InvalidInputError(
-                f"PMAXTP has no probability of {probability_percent} %",
-                details={
-                    "option": "probability_percent",
-                    "value": probability_percent,
-                    "allowed": list(PMAXTP_PROBABILITIES_PERCENT),
-                },
-                reason="not_allowed",
-            )
     parameters = {
         name: value
         for name, value in (
@@ -208,9 +146,6 @@ def _design(
         DEFAULT_TIMESTEP_MIN if timestep_min is None else float(timestep_min),
         total_mm,
         None if pmaxtp is None else Path(pmaxtp),
-        None
-        if latitude is None or longitude is None
-        else (latitude, longitude, method or "POT"),
         probability_percent,
         parameters,
     )
@@ -222,9 +157,9 @@ def _depth_block(
     if depth is None or pmaxtp is None:
         assert design.total_mm is not None
         return {"source": "given", "value_mm": design.total_mm}
-    block: dict[str, Any] = {
+    return {
         "source": "pmaxtp",
-        "via": "document" if design.pmaxtp_path is not None else "library",
+        "via": "document",
         "value_mm": depth.depth_mm,
         "duration_min": depth.duration_min,
         "probability_percent": depth.probability_percent,
@@ -233,10 +168,25 @@ def _depth_block(
         "longitude": pmaxtp.longitude,
         "upper_bound_mm": depth.upper_bound_mm,
         "error_mm": depth.error_mm,
+        "edition": pmaxtp.edition,
+        "fetched_at": pmaxtp.fetched_at,
+        "path": str(design.pmaxtp_path),
     }
-    if design.pmaxtp_path is not None:
-        block["path"] = str(design.pmaxtp_path)
-    return block
+
+
+def _edition_notices(pmaxtp: Pmaxtp | None) -> list[dict[str, str]]:
+    """Return a warning when a PMAXTP document does not say which atlas it is of."""
+    if pmaxtp is None or pmaxtp.edition is not None:
+        return []
+    return [
+        notice(
+            "warning",
+            "pmaxtp_edition_unknown",
+            "the PMAXTP document names no edition of the atlas: Obserwator up to "
+            "3.12.0 wrote none and gave the depths of 1986-2015, not of the present "
+            "atlas; fetch the point again with Obserwator 3.12.1 or newer",
+        )
+    ]
 
 
 def build_rainfall(
@@ -245,9 +195,6 @@ def build_rainfall(
     hyetograph: str | os.PathLike[str] | None = None,
     total_mm: float | None = None,
     pmaxtp: str | os.PathLike[str] | None = None,
-    latitude: float | None = None,
-    longitude: float | None = None,
-    method: str | None = None,
     probability_percent: int | None = None,
     duration_min: float | None = None,
     timestep_min: float | None = None,
@@ -263,11 +210,10 @@ def build_rainfall(
     Two ways to a rain table. **Design**: a Hydrolog hyetograph shape
     (``hyetograph_type``) with a depth that is given (``total_mm``), or the PMAXTP depth
     of IMGW-PIB for ``duration_min`` and ``probability_percent``, read from a document
-    of ``obserwator pmaxtp fetch --json`` (``pmaxtp``) or fetched for a point with
-    Obserwator (``latitude`` and ``longitude``, needs the network); ``euler_ii`` is
+    of ``obserwator pmaxtp fetch --json`` that you bring (``pmaxtp``); ``euler_ii`` is
     built from the PMAXTP depths of every duration at that probability, so it takes no
     ``total_mm``. **Document**: the result of ``hydrolog precip hyetograph --json``
-    (``hyetograph``), converted as it is.
+    (``hyetograph``), converted as it is. Nothing uses the network (ADR-0024).
 
     Parameters
     ----------
@@ -278,18 +224,15 @@ def build_rainfall(
         A Hydrolog hyetograph document. It carries its own depth, duration and step, so
         no design option may be given with it.
     total_mm : float or None, optional
-        Depth of the rain [mm]. One of ``total_mm``, ``pmaxtp`` and ``latitude``.
+        Depth of the rain [mm]. Exactly one of ``total_mm`` and ``pmaxtp``.
     pmaxtp : path-like or None, optional
         A PMAXTP document of Obserwator (``obserwator-result/1`` or its ``result``).
-    latitude, longitude : float or None, optional
-        A point in Poland [degrees]; PMAXTP is fetched from IMGW-PIB.
-    method : {"POT", "AMP"} or None, optional
-        PMAXTP method for a point; ``POT`` when not given.
     probability_percent : int or None, optional
-        Probability of exceedance of the PMAXTP depth [percent]: 1, 2, 5, 10, 20, 50.
+        Probability of exceedance of the PMAXTP depth [percent], one the document has;
+        required with ``pmaxtp``.
     duration_min : float or None, optional
-        Length of the rain [min], a whole number of steps; required for a design. For
-        PMAXTP one of 15, 30, 45, 60, 90, 120, 180.
+        Length of the rain [min], a whole number of steps; required for a design. With
+        ``pmaxtp`` a duration the document has.
     timestep_min : float or None, optional
         Length of a step [min]; 5 when not given. For ``euler_ii`` PMAXTP must have the
         depth of the step's duration.
@@ -302,13 +245,15 @@ def build_rainfall(
     force : bool, optional
         Replace the file when it exists.
     check : bool, optional
-        Plan without effects and without the network call.
+        Plan without effects.
 
     Returns
     -------
     RainDocument or PlanDocument
         ``hydraulik-rain/1`` (its ``attribution`` and ``terms_notice`` carry what the
-        PMAXTP terms require, also written as the comment lines of the table), or the
+        PMAXTP terms require, also written as the last columns of the table; its
+        ``depth`` names the ``edition`` of the atlas, and the notice
+        ``pmaxtp_edition_unknown`` says that the document names none), or the
         ``hydraulik-plan/1`` of ``check``.
 
     Raises
@@ -316,17 +261,15 @@ def build_rainfall(
     InvalidInputError
         If the combination of options is wrong (reasons ``missing_option``,
         ``exclusive_options``, ``option_not_applicable``), a value is not allowed, or
-        Hydrolog or Obserwator refuse it (``out_of_range``: among others a duration
-        that is not a whole number of steps).
+        Hydrolog refuses it (``out_of_range``: among others a duration that is not a
+        whole number of steps).
     NotFoundError, InputDataError
         If a document is missing or malformed (``invalid_hyetograph``,
         ``invalid_pmaxtp``).
     NoDataError
-        If PMAXTP has no depth for the duration and the probability.
-    SourceUnavailableError
-        If IMGW-PIB does not answer (reason ``source_unreachable``).
+        If the PMAXTP document has no depth for the duration and the probability.
     MissingDependencyError
-        If Hydrolog or Obserwator is not installed (extra ``rainfall``).
+        If Hydrolog is not installed (extra ``rainfall``).
     ConflictError
         If ``output`` exists without ``force`` or lies inside a store.
 
@@ -341,9 +284,6 @@ def build_rainfall(
         "hyetograph_type": hyetograph_type,
         "total_mm": total_mm,
         "pmaxtp": pmaxtp,
-        "latitude": latitude,
-        "longitude": longitude,
-        "method": method,
         "probability_percent": probability_percent,
         "duration_min": duration_min,
         "timestep_min": timestep_min,
@@ -386,9 +326,6 @@ def build_rainfall(
             hyetograph_type=hyetograph_type,
             total_mm=total_mm,
             pmaxtp=pmaxtp,
-            latitude=latitude,
-            longitude=longitude,
-            method=method,
             probability_percent=probability_percent,
             duration_min=duration_min,
             timestep_min=timestep_min,
@@ -398,17 +335,14 @@ def build_rainfall(
         )
     )
     packages: list[str] = []
-    document_pmaxtp: Pmaxtp | None = None
-    document_depth: PmaxtpDepth | None = None
+    atlas: Pmaxtp | None = None
+    depth: PmaxtpDepth | None = None
     if design is not None:
         packages.append("hydrolog")
-        if design.point is not None:
-            packages.append("obserwator")
         if design.pmaxtp_path is not None and design.probability_percent is not None:
-            document_pmaxtp = read_pmaxtp_document(design.pmaxtp_path)
-            document_depth = pmaxtp_depth(
-                document_pmaxtp, design.duration_min, design.probability_percent
-            )
+            atlas = read_pmaxtp_document(design.pmaxtp_path)
+            depth = pmaxtp_depth(atlas, design.duration_min, design.probability_percent)
+    notices = _edition_notices(atlas)
     if check:
         if document is not None:
             steps = [
@@ -418,13 +352,10 @@ def build_rainfall(
             ]
         else:
             assert design is not None
-            if document_depth is not None:
-                found = f"the PMAXTP depth {document_depth.depth_mm:.1f} mm"
-            elif design.point is not None:
-                lat, lon, how = design.point
+            if atlas is not None and depth is not None:
                 found = (
-                    f"the PMAXTP depth ({how}) fetched for {lat:g}, {lon:g} from "
-                    f"IMGW-PIB (network)"
+                    f"the PMAXTP depth {depth.depth_mm:.1f} mm (edition of the atlas: "
+                    f"{atlas.edition or 'not named by the document'})"
                 )
             else:
                 found = f"{design.total_mm:g} mm"
@@ -434,26 +365,21 @@ def build_rainfall(
                 f"with Hydrolog {extra_version('hydrolog') or '(not installed)'}"
             ]
         steps.append(f"write the rain table {name} to {plan.directory}")
-        return PlanDocument.from_write_plan(
+        planned = PlanDocument.from_write_plan(
             plan,
             steps=steps,
             blockers=[extra_blocker(item) for item in missing_extras(packages)],
         )
+        planned.notices = notices
+        return planned
     require_extras(*packages)
-    pmaxtp_result, depth = document_pmaxtp, document_depth
     if design is not None:
-        if design.point is not None:
-            assert design.probability_percent is not None
-            pmaxtp_result = fetch_pmaxtp(*design.point)
-            depth = pmaxtp_depth(
-                pmaxtp_result, design.duration_min, design.probability_percent
-            )
         total = depth.depth_mm if depth is not None else design.total_mm
         assert total is not None
         curve = (
-            pmaxtp_curve(pmaxtp_result, design.probability_percent)
+            pmaxtp_curve(atlas, design.probability_percent)
             if design.hyetograph_type == "euler_ii"
-            and pmaxtp_result is not None
+            and atlas is not None
             and design.probability_percent is not None
             else None
         )
@@ -469,11 +395,11 @@ def build_rainfall(
         parameters: dict[str, Any] = dict(design.parameters)
         if curve is not None:
             parameters["depth_duration_mm"] = {f"{d:g}": mm for d, mm in curve.items()}
-        depth_block: dict[str, Any] | None = _depth_block(design, pmaxtp_result, depth)
+        depth_block: dict[str, Any] | None = _depth_block(design, atlas, depth)
         attribution = (
             Attribution()
-            if pmaxtp_result is None
-            else Attribution.of(pmaxtp_result.attribution, PMAXTP)
+            if atlas is None
+            else Attribution.of(atlas.attribution, PMAXTP)
         )
     else:
         assert document is not None
@@ -504,4 +430,5 @@ def build_rainfall(
         files=file_dicts(records),
     )
     result.attribute(attribution)
+    result.notices = notices
     return result

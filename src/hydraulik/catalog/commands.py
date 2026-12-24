@@ -8,7 +8,13 @@ that they do.
 from __future__ import annotations
 
 from hydraulik._formula_constants import CONSTANTS
-from hydraulik.catalog.spec import CommandSpec, Effects, Example, OptionSpec
+from hydraulik.catalog.spec import (
+    CommandSpec,
+    Effects,
+    Example,
+    OptionSpec,
+    RemovedOption,
+)
 
 __all__ = ["COMMANDS", "COMMAND_PATTERN"]
 
@@ -1706,6 +1712,14 @@ _SWMM_RUN = CommandSpec(
     },
 )
 
+_PMAXTP_BY_DOCUMENT = (
+    "Hydraulik no longer fetches PMAXTP depths",
+    "Run `obserwator pmaxtp fetch --latitude LAT --longitude LON --json > "
+    "pmaxtp.json` (Obserwator 3.12.1 or newer; with --method AMP for the annual "
+    "maxima), then give --pmaxtp pmaxtp.json with --probability-percent.",
+)
+"""Why the options of a point went from ``rainfall build``, and what replaces them."""
+
 _RAINFALL_BUILD = CommandSpec(
     name="rainfall build",
     operation_id="hydraulik_rainfall_build",
@@ -1718,13 +1732,13 @@ _RAINFALL_BUILD = CommandSpec(
         "Design: a Hydrolog hyetograph shape (--hyetograph-type, the options of "
         "`hydrolog precip hyetograph`) with a depth that you give (--total-mm) or "
         "the PMAXTP depth of IMGW-PIB for --duration-min and --probability-percent, "
-        "taken from the document of `obserwator pmaxtp fetch --json` (--pmaxtp, "
-        "offline) or fetched for a point through Obserwator (--latitude and "
-        "--longitude, needs the network); euler_ii is built from the PMAXTP depths "
-        "of every duration at that probability. Document: --hyetograph converts the "
-        "result of `hydrolog precip hyetograph --json` as it is. With --check nothing "
-        "is fetched. Use it for the design storm of one model; it computes no runoff "
-        "(that is Hydrolog) and has no depth for durations that PMAXTP lacks."
+        "taken from the document of `obserwator pmaxtp fetch --json` that you bring "
+        "(--pmaxtp); euler_ii is built from the PMAXTP depths of every duration at "
+        "that probability. The result names the edition of the PMAXTP atlas. Document: "
+        "--hyetograph converts the result of `hydrolog precip hyetograph --json` as it "
+        "is. It works offline and fetches no depth. Use it for the design storm of one "
+        "model; it computes no runoff (that is Hydrolog) and has no depth for "
+        "durations that the document lacks."
     ),
     options=(
         OptionSpec(
@@ -1777,41 +1791,11 @@ _RAINFALL_BUILD = CommandSpec(
             one_of="depth",
             examples=("./pmaxtp.json",),
             description=(
-                "Document of `obserwator pmaxtp fetch --json`: the depth is its "
-                "quantile for --duration-min and --probability-percent. One source of "
-                "the depth only."
+                "Document of `obserwator pmaxtp fetch --json` (Obserwator 3.12.1 or "
+                "newer names the edition of the atlas): the depth is its quantile for "
+                "--duration-min and --probability-percent. One source of the depth "
+                "only."
             ),
-        ),
-        OptionSpec(
-            name="latitude",
-            type="number",
-            unit="deg",
-            min=-90.0,
-            max=90.0,
-            one_of="depth",
-            examples=(52.23,),
-            description=(
-                "Latitude of a point in Poland; the PMAXTP depth is fetched from "
-                "IMGW-PIB (network). Needs --longitude. One source of the depth only."
-            ),
-        ),
-        OptionSpec(
-            name="longitude",
-            type="number",
-            unit="deg",
-            min=-180.0,
-            max=180.0,
-            examples=(21.01,),
-            description="Longitude of the point of --latitude.",
-        ),
-        OptionSpec(
-            name="method",
-            type="string",
-            enum=(
-                ("POT", "peak over threshold (default, recommended)"),
-                ("AMP", "annual maximum precipitation"),
-            ),
-            description="PMAXTP method for a point (--latitude); POT when not given.",
         ),
         OptionSpec(
             name="probability_percent",
@@ -1821,8 +1805,8 @@ _RAINFALL_BUILD = CommandSpec(
             max=99,
             examples=(10,),
             description=(
-                "Probability of exceedance of the PMAXTP depth: 1, 2, 5, 10, 20 or "
-                "50. Required with --pmaxtp and --latitude."
+                "Probability of exceedance of the PMAXTP depth, one the document "
+                "has, for example 1 or 10. Required with --pmaxtp."
             ),
         ),
         OptionSpec(
@@ -1833,7 +1817,7 @@ _RAINFALL_BUILD = CommandSpec(
             examples=(60.0,),
             description=(
                 "Length of the rain, a whole number of steps. Required for a design; "
-                "for PMAXTP one of 15, 30, 45, 60, 90, 120 or 180."
+                "with --pmaxtp a duration the document has."
             ),
         ),
         OptionSpec(
@@ -1843,7 +1827,7 @@ _RAINFALL_BUILD = CommandSpec(
             min=0.0,
             description=(
                 "Length of a step of the table (default 5); for euler_ii a duration "
-                "that PMAXTP gives."
+                "that the document has."
             ),
         ),
         OptionSpec(
@@ -1886,16 +1870,19 @@ _RAINFALL_BUILD = CommandSpec(
             name="check",
             type="boolean",
             default=False,
-            description="Plan without effects and without fetching anything.",
+            description="Plan without effects.",
         ),
     ),
     result_schema="hydraulik-rain/1",
-    effects=Effects(read_only=False, writes="replace", idempotent=True, network=True),
+    effects=Effects(read_only=False, writes="replace", idempotent=True, network=False),
     check="rainfall build",
     rules=(
-        "Take the depth from one source: --total-mm, --pmaxtp or --latitude with "
-        "--longitude; euler_ii needs PMAXTP.",
-        "PMAXTP gives 15, 30, 45, 60, 90, 120 and 180 min at 1, 2, 5, 10, 20 and 50 %.",
+        "Take the depth from one source, --total-mm or --pmaxtp; euler_ii needs "
+        "--pmaxtp.",
+        "For a PMAXTP depth run `obserwator pmaxtp fetch --latitude LAT --longitude "
+        "LON --json > pmaxtp.json` first; Hydraulik fetches none.",
+        "Say in a report which atlas the depth is of (depth.edition): depths of two "
+        "editions are not comparable.",
         "Keep attribution and terms_notice with everything made from a PMAXTP depth: "
         "the PMAXTP terms require them; the table and the model carry them on.",
     ),
@@ -1909,8 +1896,8 @@ _RAINFALL_BUILD = CommandSpec(
         ),
         Example(
             call=(
-                "hydraulik rainfall build --hyetograph-type beta --latitude 52.23 "
-                "--longitude 21.01 --probability-percent 10 --duration-min 60 "
+                "hydraulik rainfall build --hyetograph-type beta --pmaxtp "
+                "./pmaxtp.json --probability-percent 10 --duration-min 60 "
                 "--output ./rain.csv --check --json"
             ),
             result={"schema": "hydraulik-plan/1"},
@@ -1920,7 +1907,6 @@ _RAINFALL_BUILD = CommandSpec(
         "validation_error",
         "not_found",
         "conflict",
-        "source_unavailable",
         "missing_dependency",
         "data_error",
         "io_error",
@@ -1940,25 +1926,31 @@ _RAINFALL_BUILD = CommandSpec(
             "Projekt: kształt hietogramu Hydrologa (--hyetograph-type, opcje "
             "`hydrolog precip hyetograph`) z wysokością podaną (--total-mm) albo "
             "wysokością PMAXTP z IMGW-PIB dla --duration-min i --probability-percent, "
-            "z dokumentu `obserwator pmaxtp fetch --json` (--pmaxtp, bez sieci) albo "
-            "pobraną dla punktu przez Obserwatora (--latitude i --longitude, wymaga "
-            "sieci); euler_ii powstaje z wysokości PMAXTP wszystkich czasów trwania "
-            "przy tym prawdopodobieństwie. Dokument: --hyetograph przelicza wynik "
-            "`hydrolog precip hyetograph --json` bez zmian. Z --check niczego nie "
-            "pobiera. Użyj dla deszczu projektowego jednego modelu; nie liczy odpływu "
-            "(to robi Hydrolog) i nie ma wysokości dla czasów trwania, których PMAXTP "
-            "nie ma."
+            "z przyniesionego dokumentu `obserwator pmaxtp fetch --json` (--pmaxtp); "
+            "euler_ii powstaje z wysokości PMAXTP wszystkich czasów trwania przy tym "
+            "prawdopodobieństwie. Wynik podaje edycję atlasu PMAXTP. Dokument: "
+            "--hyetograph przelicza wynik `hydrolog precip hyetograph --json` bez "
+            "zmian. Działa bez sieci i nie pobiera wysokości. Użyj dla deszczu "
+            "projektowego jednego modelu; nie liczy odpływu (to robi Hydrolog) i nie "
+            "ma wysokości dla czasów trwania, których nie ma w dokumencie."
         ),
         "rules": [
-            "Wysokość weź z jednego źródła: --total-mm, --pmaxtp albo --latitude z "
-            "--longitude; euler_ii wymaga PMAXTP.",
-            "PMAXTP daje 15, 30, 45, 60, 90, 120 i 180 min przy 1, 2, 5, 10, 20 i "
-            "50 %.",
+            "Wysokość weź z jednego źródła, --total-mm albo --pmaxtp; euler_ii "
+            "wymaga --pmaxtp.",
+            "Po wysokość PMAXTP uruchom najpierw `obserwator pmaxtp fetch --latitude "
+            "LAT --longitude LON --json > pmaxtp.json`; Hydraulik jej nie pobiera.",
+            "Podaj w raporcie, z którego atlasu jest wysokość (depth.edition): "
+            "wysokości z dwóch edycji nie są porównywalne.",
             "Zachowaj attribution i terms_notice przy wszystkim, co powstaje z "
             "wysokości PMAXTP: wymaga ich regulamin PMAXTP; tabela i model niosą je "
             "dalej.",
         ],
     },
+    computation_version=2,
+    removed=tuple(
+        RemovedOption(name, *_PMAXTP_BY_DOCUMENT)
+        for name in ("latitude", "longitude", "method")
+    ),
 )
 
 _BOUNDARY_BUILD = CommandSpec(

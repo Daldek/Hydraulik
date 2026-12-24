@@ -1442,12 +1442,12 @@
     },
     {
       "check": "rainfall build",
-      "computation_version": 1,
-      "description": "Writes the rain table (`time_min,depth_mm`) that `model build` reads. Design: a Hydrolog hyetograph shape (--hyetograph-type, the options of `hydrolog precip hyetograph`) with a depth that you give (--total-mm) or the PMAXTP depth of IMGW-PIB for --duration-min and --probability-percent, taken from the document of `obserwator pmaxtp fetch --json` (--pmaxtp, offline) or fetched for a point through Obserwator (--latitude and --longitude, needs the network); euler_ii is built from the PMAXTP depths of every duration at that probability. Document: --hyetograph converts the result of `hydrolog precip hyetograph --json` as it is. With --check nothing is fetched. Use it for the design storm of one model; it computes no runoff (that is Hydrolog) and has no depth for durations that PMAXTP lacks.",
+      "computation_version": 2,
+      "description": "Writes the rain table (`time_min,depth_mm`) that `model build` reads. Design: a Hydrolog hyetograph shape (--hyetograph-type, the options of `hydrolog precip hyetograph`) with a depth that you give (--total-mm) or the PMAXTP depth of IMGW-PIB for --duration-min and --probability-percent, taken from the document of `obserwator pmaxtp fetch --json` that you bring (--pmaxtp); euler_ii is built from the PMAXTP depths of every duration at that probability. The result names the edition of the PMAXTP atlas. Document: --hyetograph converts the result of `hydrolog precip hyetograph --json` as it is. It works offline and fetches no depth. Use it for the design storm of one model; it computes no runoff (that is Hydrolog) and has no depth for durations that the document lacks.",
       "effects": {
         "destructive": false,
         "idempotent": true,
-        "network": true,
+        "network": false,
         "read_only": false,
         "writes": "replace"
       },
@@ -1455,7 +1455,6 @@
         "validation_error",
         "not_found",
         "conflict",
-        "source_unavailable",
         "missing_dependency",
         "data_error",
         "io_error",
@@ -1474,7 +1473,7 @@
           }
         },
         {
-          "call": "hydraulik rainfall build --hyetograph-type beta --latitude 52.23 --longitude 21.01 --probability-percent 10 --duration-min 60 --output ./rain.csv --check --json",
+          "call": "hydraulik rainfall build --hyetograph-type beta --pmaxtp ./pmaxtp.json --probability-percent 10 --duration-min 60 --output ./rain.csv --check --json",
           "result": {
             "schema": "hydraulik-plan/1"
           }
@@ -1483,10 +1482,11 @@
       "function": "hydraulik.build_rainfall",
       "i18n": {
         "pl": {
-          "description": "Zapisuje tabelę opadu (`time_min,depth_mm`), którą czyta `model build`. Projekt: kształt hietogramu Hydrologa (--hyetograph-type, opcje `hydrolog precip hyetograph`) z wysokością podaną (--total-mm) albo wysokością PMAXTP z IMGW-PIB dla --duration-min i --probability-percent, z dokumentu `obserwator pmaxtp fetch --json` (--pmaxtp, bez sieci) albo pobraną dla punktu przez Obserwatora (--latitude i --longitude, wymaga sieci); euler_ii powstaje z wysokości PMAXTP wszystkich czasów trwania przy tym prawdopodobieństwie. Dokument: --hyetograph przelicza wynik `hydrolog precip hyetograph --json` bez zmian. Z --check niczego nie pobiera. Użyj dla deszczu projektowego jednego modelu; nie liczy odpływu (to robi Hydrolog) i nie ma wysokości dla czasów trwania, których PMAXTP nie ma.",
+          "description": "Zapisuje tabelę opadu (`time_min,depth_mm`), którą czyta `model build`. Projekt: kształt hietogramu Hydrologa (--hyetograph-type, opcje `hydrolog precip hyetograph`) z wysokością podaną (--total-mm) albo wysokością PMAXTP z IMGW-PIB dla --duration-min i --probability-percent, z przyniesionego dokumentu `obserwator pmaxtp fetch --json` (--pmaxtp); euler_ii powstaje z wysokości PMAXTP wszystkich czasów trwania przy tym prawdopodobieństwie. Wynik podaje edycję atlasu PMAXTP. Dokument: --hyetograph przelicza wynik `hydrolog precip hyetograph --json` bez zmian. Działa bez sieci i nie pobiera wysokości. Użyj dla deszczu projektowego jednego modelu; nie liczy odpływu (to robi Hydrolog) i nie ma wysokości dla czasów trwania, których nie ma w dokumencie.",
           "rules": [
-            "Wysokość weź z jednego źródła: --total-mm, --pmaxtp albo --latitude z --longitude; euler_ii wymaga PMAXTP.",
-            "PMAXTP daje 15, 30, 45, 60, 90, 120 i 180 min przy 1, 2, 5, 10, 20 i 50 %.",
+            "Wysokość weź z jednego źródła, --total-mm albo --pmaxtp; euler_ii wymaga --pmaxtp.",
+            "Po wysokość PMAXTP uruchom najpierw `obserwator pmaxtp fetch --latitude LAT --longitude LON --json > pmaxtp.json`; Hydraulik jej nie pobiera.",
+            "Podaj w raporcie, z którego atlasu jest wysokość (depth.edition): wysokości z dwóch edycji nie są porównywalne.",
             "Zachowaj attribution i terms_notice przy wszystkim, co powstaje z wysokości PMAXTP: wymaga ich regulamin PMAXTP; tabela i model niosą je dalej."
           ],
           "summary": "Zapisuje opad projektowy jako tabelę opadu z kształtu Hydrologa i wysokości PMAXTP."
@@ -1547,7 +1547,7 @@
           "unit": "mm"
         },
         {
-          "description": "Document of `obserwator pmaxtp fetch --json`: the depth is its quantile for --duration-min and --probability-percent. One source of the depth only.",
+          "description": "Document of `obserwator pmaxtp fetch --json` (Obserwator 3.12.1 or newer names the edition of the atlas): the depth is its quantile for --duration-min and --probability-percent. One source of the depth only.",
           "examples": [
             "./pmaxtp.json"
           ],
@@ -1559,51 +1559,7 @@
           "type": "string"
         },
         {
-          "description": "Latitude of a point in Poland; the PMAXTP depth is fetched from IMGW-PIB (network). Needs --longitude. One source of the depth only.",
-          "examples": [
-            52.23
-          ],
-          "flag": "--latitude",
-          "max": 90.0,
-          "min": -90.0,
-          "name": "latitude",
-          "one_of": "depth",
-          "required": false,
-          "type": "number",
-          "unit": "deg"
-        },
-        {
-          "description": "Longitude of the point of --latitude.",
-          "examples": [
-            21.01
-          ],
-          "flag": "--longitude",
-          "max": 180.0,
-          "min": -180.0,
-          "name": "longitude",
-          "required": false,
-          "type": "number",
-          "unit": "deg"
-        },
-        {
-          "description": "PMAXTP method for a point (--latitude); POT when not given.",
-          "enum": [
-            {
-              "meaning": "peak over threshold (default, recommended)",
-              "value": "POT"
-            },
-            {
-              "meaning": "annual maximum precipitation",
-              "value": "AMP"
-            }
-          ],
-          "flag": "--method",
-          "name": "method",
-          "required": false,
-          "type": "string"
-        },
-        {
-          "description": "Probability of exceedance of the PMAXTP depth: 1, 2, 5, 10, 20 or 50. Required with --pmaxtp and --latitude.",
+          "description": "Probability of exceedance of the PMAXTP depth, one the document has, for example 1 or 10. Required with --pmaxtp.",
           "examples": [
             10
           ],
@@ -1616,7 +1572,7 @@
           "unit": "percent"
         },
         {
-          "description": "Length of the rain, a whole number of steps. Required for a design; for PMAXTP one of 15, 30, 45, 60, 90, 120 or 180.",
+          "description": "Length of the rain, a whole number of steps. Required for a design; with --pmaxtp a duration the document has.",
           "examples": [
             60.0
           ],
@@ -1628,7 +1584,7 @@
           "unit": "min"
         },
         {
-          "description": "Length of a step of the table (default 5); for euler_ii a duration that PMAXTP gives.",
+          "description": "Length of a step of the table (default 5); for euler_ii a duration that the document has.",
           "flag": "--timestep-min",
           "min": 0.0,
           "name": "timestep_min",
@@ -1682,7 +1638,7 @@
         },
         {
           "default": false,
-          "description": "Plan without effects and without fetching anything.",
+          "description": "Plan without effects.",
           "flag": "--check",
           "name": "check",
           "required": false,
@@ -1694,8 +1650,9 @@
         "schema": "hydraulik-rain/1"
       },
       "rules": [
-        "Take the depth from one source: --total-mm, --pmaxtp or --latitude with --longitude; euler_ii needs PMAXTP.",
-        "PMAXTP gives 15, 30, 45, 60, 90, 120 and 180 min at 1, 2, 5, 10, 20 and 50 %.",
+        "Take the depth from one source, --total-mm or --pmaxtp; euler_ii needs --pmaxtp.",
+        "For a PMAXTP depth run `obserwator pmaxtp fetch --latitude LAT --longitude LON --json > pmaxtp.json` first; Hydraulik fetches none.",
+        "Say in a report which atlas the depth is of (depth.edition): depths of two editions are not comparable.",
         "Keep attribution and terms_notice with everything made from a PMAXTP depth: the PMAXTP terms require them; the table and the model carry them on."
       ],
       "summary": "Write a design rain as a rain table from a Hydrolog shape and a PMAXTP depth."

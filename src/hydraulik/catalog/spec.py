@@ -188,6 +188,27 @@ class Example:
 
 
 @dataclass(frozen=True)
+class RemovedOption:
+    """An option a command had, kept only to refuse it with what replaces it.
+
+    It is not part of the catalog: no schema, help text or snapshot names it.
+
+    Attributes
+    ----------
+    name : str
+        The former name in snake_case.
+    why : str
+        One English clause after „<flag> was removed: ”.
+    hint : str
+        The command or the option that replaces it.
+    """
+
+    name: str
+    why: str
+    hint: str
+
+
+@dataclass(frozen=True)
 class CommandSpec:
     """Declaration of one command (AGI-2.2).
 
@@ -225,6 +246,8 @@ class CommandSpec:
     computation_version : int
         Version of what the command computes, from 1: raised whenever its result or
         error for the same input and options can change (Nogat CMP-2.9, AGI-2.2).
+    removed : tuple of RemovedOption
+        Options of earlier versions, refused with what replaces them.
     """
 
     name: str
@@ -242,6 +265,7 @@ class CommandSpec:
     i18n_pl: dict[str, Any] = field(default_factory=dict)
     cardinality: Literal["single", "bounded", "unbounded"] = "single"
     computation_version: int = 1
+    removed: tuple[RemovedOption, ...] = ()
 
     @property
     def group(self) -> str:
