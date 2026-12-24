@@ -166,6 +166,13 @@ follows [Semantic Versioning](https://semver.org/).
 - `computation_version` rises to 6 (`model build`, `model couple`), 4 (`rainfall build`,
   `swmm run`), 3 (`boundary build`, `terrain download`) and 2 (`boundary read`): each now
   reads what it refused or passed over. The recorded results stay the same.
+- The output for people in Polish is Polish alone: an error gives its reason, the facts of
+  its `details` and what to do, a notice its message. They showed the English
+  message and hint, which `--json` and the last line of stderr still carry.
+- The error of an option typed under its old name has the present name in `details.option`
+  (`manning_n`); `details.flag` keeps the flag as typed (`--manning`).
+- `log_level` is a shared setting: `NOGAT_LOG_LEVEL` and `log_level` in `[nogat]` of
+  `nogat.toml` set it too, after `HYDRAULIK_LOG_LEVEL` and `[hydraulik]` (Nogat AGI-3.18).
 - **The command line follows the convention of the ecosystem's tools** (Nogat AGI §3,
   [ADR-0025](decisions/0025-command-line-convention.md)). A path that is a file ends in
   `-file`, a directory in `-dir`, and the period is `--start` and `--end`. **The old

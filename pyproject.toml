@@ -98,8 +98,9 @@ dev = [
     "hypothesis>=6.170.15",
     "mutmut>=3.8.1",
     # The reference corpus (tests/contract/test_reference_corpus.py, Nogat CMP-2.9)
-    # runs Szkarpawa's corpus helper; the tag is the one Hydrolog's pin requires.
-    "szkarpawa>=0.4.0,<0.5",
+    # runs Szkarpawa's corpus helper; its tag below is the one that Hydrolog's pin in
+    # `rainfall` requires, so the two move together.
+    "szkarpawa>=0.4.0,<1",
 ]
 
 [tool.uv.sources]

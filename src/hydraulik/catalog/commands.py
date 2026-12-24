@@ -2061,6 +2061,9 @@ _PMAXTP_BY_DOCUMENT = (
     "Run `obserwator pmaxtp fetch --latitude LAT --longitude LON --json > "
     "pmaxtp.json` (Obserwator 3.12.1 or newer; with --method AMP for the annual "
     "maxima), then give --pmaxtp-file pmaxtp.json with --probability-percent.",
+    "Uruchom `obserwator pmaxtp fetch --latitude LAT --longitude LON --json > "
+    "pmaxtp.json` (wersja 3.12.1 lub nowsza; z --method AMP dla maksimów rocznych), "
+    "a potem podaj --pmaxtp-file pmaxtp.json i --probability-percent.",
 )
 """Why the options of a point went from ``rainfall build``, and what replaces them."""
 

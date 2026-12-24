@@ -111,6 +111,7 @@ SETTINGS: Final[tuple[SettingSpec, ...]] = (
         "choice",
         "warning",
         "Log level of the command line on stderr.",
+        shared=True,
         choices=("debug", "info", "warning", "error"),
     ),
     SettingSpec(
@@ -418,6 +419,7 @@ def _convert(spec: SettingSpec, raw: object, origin: str) -> object:
             f"Setting {spec.key} from {origin}: {why}",
             details={
                 "option": spec.key,
+                "source": origin,
                 "value": str(raw),
                 **({"allowed": list(spec.choices)} if spec.choices else {}),
             },
