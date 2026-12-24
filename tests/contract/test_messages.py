@@ -84,10 +84,11 @@ def test_a_notice_is_told_in_the_language_of_the_output() -> None:
 
 
 def test_the_notice_of_a_formula_is_told_in_polish() -> None:
+    message = "exchange_law: head_m = 9 is outside the applicability"
     entry = {
         "level": "warning",
         "code": "outside_applicability",
-        "message": "exchange_law: head_m = 9 is outside the applicability",
+        "message": message,
         "details": {"formula": "exchange_law", "variable": "head_m"},
     }
     envelope = {
@@ -101,4 +102,4 @@ def test_the_notice_of_a_formula_is_told_in_polish() -> None:
     told = render_envelope(envelope, "pl")
 
     assert "exchange_law: wartości poza zakresem stosowania wzoru" in told
-    assert entry["message"] not in told
+    assert message not in told

@@ -678,6 +678,8 @@ def from_series(
                 "assumed_utc",
                 f"{assumed} times of {source.name} have no time zone and are read as "
                 "UTC",
+                f"godziny bez strefy czasowej w {source.name}: {assumed}; odczytano je "
+                "jako UTC",
             ),
         ),
     )
