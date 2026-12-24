@@ -629,8 +629,10 @@ class ModelDocument(_Carrier, _Attributed, Document):
         class ``table`` (``source``, ``overridden``, ``cover_cn_version``), ``layers``
         (``missing``), the ``classes`` with their ``area_m2`` and ``percent`` of the
         domain, ``unclassified_percent``, the ``roads`` painted and skipped, the
-        ``unmapped`` attribute values, ``painting_cell_m`` and ``buildings`` (``cells``
-        that are ``share`` or more under roofs, ``raise_m``).
+        ``unmapped`` attribute values (``value`` ``None``: the layer has no column
+        ``field``, and all its features are painted as those without their kind),
+        ``painting_cell_m`` and ``buildings`` (``cells`` that are ``share`` or more
+        under roofs, ``raise_m``).
     boundary : dict or None
         ``None`` without ``--boundary``; otherwise the ``files`` (each its ``path``,
         ``kind``, ``crs``, ``datum`` and ``places`` with their ``boundary`` and
