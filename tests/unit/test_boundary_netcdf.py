@@ -265,5 +265,5 @@ def test_instants_are_utc_and_one_without_a_time_zone_is_refused() -> None:
 
     assert utc_seconds("2026-01-01T01:00:00+01:00") == START
     assert utc_seconds("2026-01-01") == START
-    assert caught.value.details["reason"] == "invalid_time"
+    assert caught.value.details["reason"] == "time_without_zone"
     assert caught.value.details["option"] == "start"

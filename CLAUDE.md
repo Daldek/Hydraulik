@@ -104,7 +104,7 @@ src/hydraulik/
   _data/sfincs/, _data/dflowfm/            the recipes that build SFINCS and the D-Flow FM image
   coupling/                                exchange laws, coupler, balance, diagnostics
   coupling/scheme.py                       the coupling scheme of one interval (spec)
-  data/                                    Kartograf CLI, Hydrolog rain, PMAXTP documents
+  data/                                    Kartograf CLI, Hydrolog rain, PMAXTP documents, field names (DAT)
   data/formulas.py                         Tier B of the rain, hydrographs and PMAXTP
   terrain/, model/                         DEM and land cover to model files
   model/scs.py                             SCS retention and curve number (specs)

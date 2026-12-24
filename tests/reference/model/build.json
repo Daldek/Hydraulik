@@ -1,6 +1,6 @@
 {
   "command": "model build",
-  "computation_version": 5,
+  "computation_version": 6,
   "cases": [
     {
       "name": "own-rasters-curve-number",

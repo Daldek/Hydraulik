@@ -53,11 +53,11 @@ class FakeKartograf:
         return [json.loads(line) for line in lines]
 
     def probes(self) -> list[list[str]]:
-        """Return the calls that only ask for the version or the schema."""
+        """Return the calls that ask for the version, the schema or the store."""
         return [
             c
             for c in self.calls()
-            if c == ["--version"] or c[:2] == ["commands", "schema"]
+            if c == ["--version"] or c[:2] == ["commands", "schema"] or c[0] == "store"
         ]
 
     def plans(self) -> list[list[str]]:

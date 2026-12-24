@@ -109,7 +109,8 @@ def calls() -> Mapping[str, Any]:
     area (``--bbox`` with ``--bbox-crs``, which it calls ``--crs`` where the schema
     of Kartograf does, or ``--geometry`` with ``--layer``),
     ``--output-dir``, ``--force``, ``--check`` and ``--json``, after reading the
-    command's schema with ``kartograf commands schema --command``. Hydrolog is not
+    command's schema with ``kartograf commands schema --command``, and looks for each
+    file in Kartograf's store first. Hydrolog is not
     run: Hydraulik reads the results of the commands of :data:`HYDROLOG_CALLS`, which
     its catalog names.
     """
@@ -124,6 +125,9 @@ def calls() -> Mapping[str, Any]:
             commands.append({"producer": "kartograf", "line": " ".join(line)})
         schema = f"kartograf commands schema --command '{recipe.command}' --json"
         commands.append({"producer": "kartograf", "line": schema})
+    # Kartograf's `store list` where it has it; the flags are the same.
+    listing = "kartograf store entries --segment --units --limit --json"
+    commands.append({"producer": "kartograf", "line": listing})
     commands += [{"producer": "hydrolog", "line": line} for line in HYDROLOG_CALLS]
     return {"commands": commands, "rest": []}
 

@@ -24,8 +24,8 @@ follows [Semantic Versioning](https://semver.org/).
   `nogat_interface.py`, and `tests/contract/test_interface_snapshot.py` fails while it
   is stale.
 - Every command declares its `computation_version`, 1 for all of them but `model build`
-  and `model couple` (5), `model run`, `results read`, `rainfall build` and `swmm run`
-  (3) and `terrain download` and `boundary build` (2), see Changed;
+  and `model couple` (6), `rainfall build` and `swmm run` (4), `model run`, `results
+  read`, `terrain download` and `boundary build` (3) and `boundary read` (2), see Changed;
   `commands list`, `commands schema` and every result envelope publish it (Nogat
   AGI-2.2, AGI-4.2, CMP-2.9).
 - The recipe that builds SFINCS from its GPL source, `hydraulik/_data/sfincs/build-sfincs.sh`
@@ -144,6 +144,28 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Files are read under the old and the present field names** of Nogat's data model
+  (DAT §10); nothing is written under a new name yet. A hydrograph has `discharge_m3s` or
+  `discharge_m3_per_s`; a series, a shift and a boundary file name the system of heights
+  as `vertical_crs` with `vertical_epoch` or as before; a PMAXTP document may have its
+  older names of the point. The schemas of the results name both forms, the old ones
+  `deprecated`.
+- **Systems of heights are compared by their key** (DAT-5.2): `PL-EVRF2007-NH` is
+  `EPSG:9651`, and both spellings of `BSCD2000(…)` are `BSCD2000`. An elevation raster may
+  have both systems in its CRS (`EPSG:2180+9651`); two rasters, or a raster and
+  `--datum-name`, in different systems are refused (`datum_mismatch`).
+- **A daily value stands in the middle of its day** (DAT-3.3): a series that declares an
+  `interval` is placed there; without one it stays at noon UTC, as before.
+- A time without a zone has the reason `time_without_zone` (before `invalid_time`, or
+  `invalid_series` in a JSON series); in a CSV series it is read as UTC with the notice
+  `assumed_utc` (DAT-3.2).
+- **`terrain download` looks into Kartograf's store first** (DAT-9.2,
+  [ADR-0026](decisions/0026-the-store-of-kartograf-first.md)): what it has is copied, with
+  the notice `from_store`, and only the rest is downloaded.
+- A number that is not finite is `null` in every JSON document (DAT-6.3).
+- `computation_version` rises to 6 (`model build`, `model couple`), 4 (`rainfall build`,
+  `swmm run`), 3 (`boundary build`, `terrain download`) and 2 (`boundary read`): each now
+  reads what it refused or passed over. The recorded results stay the same.
 - **The command line follows the convention of the ecosystem's tools** (Nogat AGI §3,
   [ADR-0025](decisions/0025-command-line-convention.md)). A path that is a file ends in
   `-file`, a directory in `-dir`, and the period is `--start` and `--end`. **The old

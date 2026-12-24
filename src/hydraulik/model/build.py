@@ -35,6 +35,7 @@ from numpy.typing import NDArray
 from hydraulik._optional import require
 from hydraulik.boundary.forcing import BoundaryFile, check_period, common_span
 from hydraulik.boundary.model import Datum, utc_seconds, utc_text
+from hydraulik.data.names import height_system
 from hydraulik.data.tables import RainTable, read_rain_table, read_station_table
 from hydraulik.documents import notice
 from hydraulik.engines.sfincs.boundary import SfincsForcing, forcing_from_boundaries
@@ -71,6 +72,7 @@ from hydraulik.terrain.grid import (
     model_epsg,
     polygon_mask,
     raster_extent,
+    raster_height_system,
     read_geometry,
     resample_codes,
     resample_raster,
@@ -161,6 +163,36 @@ def terrain_datum(options: BuildOptions) -> Datum | None:
     if options.datum_name is None or options.datum_epoch is None:
         return None
     return Datum(options.datum_name, options.datum_epoch)
+
+
+def _check_heights(options: BuildOptions) -> None:
+    """Refuse elevation rasters of two systems of heights (Nogat DAT-5.2).
+
+    A raster that names its system in its CRS must agree with the others that do, and
+    with the datum of the terrain when it is stated. One that names none passes: its
+    system is not known.
+    """
+    stated = terrain_datum(options)
+    first = None if stated is None else (height_system(stated.name), "--datum-name")
+    for path in options.dem:
+        system = raster_height_system(path)
+        if system is None:
+            continue
+        if first is None:
+            first = (system, path.name)
+        elif system != first[0]:
+            raise InvalidInputError(
+                f"the heights of {path.name} are in {system}, those of {first[1]} in "
+                f"{first[0]}",
+                details={
+                    "option": "dem_file",
+                    "path": str(path),
+                    "datums": [first[0], system],
+                },
+                hint="Convert the rasters to one system of heights; Hydraulik never "
+                "joins two.",
+                reason="datum_mismatch",
+            )
 
 
 def model_period(
@@ -295,9 +327,11 @@ def plan_grid(
     NotFoundError, InputDataError, UnsupportedError, InvalidInputError
         If a raster or a vector file is missing or unusable, the CRS of the first
         elevation raster is not a metric EPSG CRS or distorts the areas of the grid,
+        two of them have heights in different systems (``datum_mismatch``),
         ``--bbox`` is malformed, or the grid is empty or too large.
     """
     epsg = model_epsg(options.dem[0])
+    _check_heights(options)
     shape: Any = None
     domain: dict[str, Any] = {"source": "dem"}
     if options.geometry is not None:

@@ -291,6 +291,10 @@ REASONS_PL: Final[dict[str, str]] = {
         "Chwila nie jest datą ISO 8601 ze strefą czasu; zapisz ją jak "
         "2026-01-01T00:00:00Z."
     ),
+    "time_without_zone": (
+        "Chwila nie podaje strefy czasu; zakończ ją literą Z (UTC) albo przesunięciem, "
+        "np. +01:00."
+    ),
     "invalid_times": "Chwile szeregu muszą być co najmniej dwie i rosnąć.",
     "invalid_values": "Szereg albo składowa ma wartość nieskończoną lub brakującą.",
     "invalid_place": "Każde miejsce musi mieć nazwę i brzeg.",

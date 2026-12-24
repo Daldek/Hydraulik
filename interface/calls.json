@@ -43,6 +43,10 @@
     {
       "line": "kartograf soil hsg --depth-rule --geometry --layer --output-dir --force --check --json",
       "producer": "kartograf"
+    },
+    {
+      "line": "kartograf store entries --segment --units --limit --json",
+      "producer": "kartograf"
     }
   ],
   "rest": [],

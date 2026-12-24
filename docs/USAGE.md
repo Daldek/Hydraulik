@@ -68,6 +68,11 @@ it must be a Kartograf that writes plain files with `--output-dir`.
 hydraulik terrain download --bbox 361500,504000,363000,505500 --crs EPSG:2180 --output-dir ./data --check
 ```
 
+Kartograf's own store comes first: a county, a cut of the terrain or a soil raster of the
+same rectangle that it holds is copied from there, checked against its SHA-256, and only
+the rest is downloaded. The notice `from_store` names the version. To have a newer one,
+refresh the store with Kartograf (`--upgrade`). Hydraulik writes nothing into it.
+
 Without `--check` each product goes to its own sub-directory, `data/elevation`,
 `data/landcover` and `data/soil`. The result lists the files with their `sha256` and
 the sources with their licences. Kartograf writes the lines that GUGiK and SoilGrids

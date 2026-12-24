@@ -4,18 +4,25 @@ from __future__ import annotations
 
 import logging
 import os
+import shutil
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Final
 
-from hydraulik.attribution import Attribution, line_code, read_attribution_file
+from hydraulik.attribution import (
+    ATTRIBUTION_NAME,
+    Attribution,
+    line_code,
+    read_attribution_file,
+)
 from hydraulik.data.kartograf import (
     PRODUCTS,
     RECIPES,
     KartografCli,
     KartografRun,
     Recipe,
+    StoredFile,
 )
 from hydraulik.documents import PlanDocument, TerrainDocument, notice
 from hydraulik.engines.detect import EngineStatus, find_kartograf
@@ -23,12 +30,25 @@ from hydraulik.exceptions import (
     CancelledError,
     ConflictError,
     HydraulikError,
+    InputDataError,
     MissingDependencyError,
     NotFoundError,
     TerminatedError,
 )
-from hydraulik.operations._support import blocker, refuse_option
-from hydraulik.output import WritePlan, plan_directory, sigterm_as_error
+from hydraulik.operations._support import (
+    attribution_names,
+    blocker,
+    file_dicts,
+    refuse_option,
+    write_attribution,
+)
+from hydraulik.output import (
+    WritePlan,
+    Writer,
+    plan_directory,
+    sha256_file,
+    sigterm_as_error,
+)
 from hydraulik.settings import load_settings
 
 __all__ = ["download_terrain"]
@@ -185,6 +205,140 @@ def _check_crs(cli: KartografCli, names: Sequence[str], area: _Area) -> None:
                 "Give the rectangle in one of those CRS, or give --geometry, a file "
                 "in any CRS.",
             )
+
+
+@dataclass(frozen=True)
+class _Stored:
+    """What Kartograf's store has of the files a product would download."""
+
+    files: Mapping[str, StoredFile]
+    missing: tuple[str, ...]
+    notices: tuple[dict[str, str], ...] = ()
+
+
+def _in_store(cli: KartografCli, recipe: Recipe, plan: KartografRun) -> _Stored:
+    """Look the files of a plan up in the store (Nogat DAT-9.2).
+
+    A store that cannot be read is no reason to fail: the files are downloaded, with a
+    warning.
+    """
+    names = [
+        Path(target["path"]).name
+        for target in plan.targets
+        if Path(target["path"]).name != ATTRIBUTION_NAME
+    ]
+    try:
+        found = {name: cli.stored(recipe.segment, name) for name in names}
+    except (CancelledError, TerminatedError):
+        raise
+    except HydraulikError as exc:
+        return _Stored({}, tuple(names), (_store_warning(str(exc)),))
+    files = {name: file for name, file in found.items() if file is not None}
+    if len(files) < len(names) and recipe.unit_option is None:
+        files = {}
+    return _Stored(files, tuple(name for name in names if name not in files))
+
+
+def _store_warning(why: str) -> dict[str, str]:
+    return notice(
+        "warning",
+        "store_unreadable",
+        f"the store of Kartograf cannot be used, so the files are downloaded: {why}",
+    )
+
+
+def _copy(
+    recipe: Recipe, stored: Mapping[str, StoredFile], directory: Path, force: bool
+) -> KartografRun:
+    """Copy files of the store into the directory, checked against their digest."""
+    lines = Attribution.of(*(file.attribution for file in stored.values()))
+    names = (*stored, *attribution_names(lines, directory))
+    plan = plan_directory(directory, names, force=force, merged=(ATTRIBUTION_NAME,))
+    with Writer(plan) as writer:
+        for name, file in stored.items():
+            staged = writer.staged_path(name)
+            try:
+                shutil.copyfile(file.path, staged)
+            except OSError as exc:
+                raise InputDataError(
+                    f"{file.path} cannot be read: {exc}",
+                    details={"path": str(file.path)},
+                    reason="store_file_broken",
+                ) from exc
+            if sha256_file(staged) != file.sha256:
+                raise InputDataError(
+                    f"{file.path} is not the file its sidecar describes (SHA-256)",
+                    details={"path": str(file.path)},
+                    reason="store_file_broken",
+                )
+        write_attribution(writer, lines)
+        records = writer.commit()
+    return KartografRun(
+        command=recipe.command,
+        argv=(),
+        status="ok",
+        files=tuple(file_dicts(records)),
+        skipped=(),
+        items=tuple({"id": Path(name).stem, "status": "ok"} for name in stored),
+        notices=tuple(
+            notice(
+                "info",
+                "from_store",
+                f"{name} is the version {file.label} of the store, not downloaded",
+            )
+            for name, file in stored.items()
+        ),
+        targets=(),
+    )
+
+
+def _fetch(
+    cli: KartografCli,
+    recipe: Recipe,
+    area: _Area,
+    directory: Path,
+    force: bool,
+    stored: _Stored,
+) -> KartografRun:
+    """Get the files of a product: from the store, and what it lacks from Kartograf."""
+    whole = _options(cli, recipe, area, directory, force)
+    if not stored.files:
+        run = cli.run(recipe.command, whole)
+        return replace(run, notices=(*stored.notices, *run.notices))
+    try:
+        parts = [_copy(recipe, stored.files, directory, force)]
+    except InputDataError as exc:
+        run = cli.run(recipe.command, whole)
+        return replace(run, notices=(_store_warning(str(exc)), *run.notices))
+    for name in stored.missing:
+        assert recipe.unit_option is not None  # else nothing was taken from the store
+        unit = Path(name).stem
+        options = {
+            **recipe.options,
+            recipe.unit_option: unit,
+            "output_dir": whole["output_dir"],
+            "force": whole["force"],
+        }
+        try:
+            parts.append(cli.run(recipe.command, options))
+        except (CancelledError, TerminatedError):
+            raise
+        except HydraulikError as exc:
+            (item,) = _unit_items(unit, None, exc)
+            parts.append(
+                replace(parts[0], status="failed", files=(), items=(item,), notices=())
+            )
+    states = {part.status for part in parts}
+    return KartografRun(
+        command=recipe.command,
+        argv=parts[-1].argv,
+        status="ok" if states == {"ok"} else "partial",
+        files=tuple(file for part in parts for file in part.files),
+        skipped=tuple(entry for part in parts for entry in part.skipped),
+        items=tuple(item for part in parts for item in part.items),
+        notices=tuple(entry for part in parts for entry in part.notices),
+        targets=(),
+    )
 
 
 def _targets(root: Path, runs: Mapping[str, KartografRun]) -> list[dict[str, str]]:
@@ -381,7 +535,10 @@ def download_terrain(
     ``landcover`` (the BDOT10k GeoPackage of the county or counties) and ``soil`` (the
     hydrologic soil groups as a GeoTIFF). Before the first byte is fetched, the plan of
     every product is read with ``--check`` and a conflict in any of them fails the whole
-    call (DEV-19.6); nothing is replaced without ``force``. Kartograf writes the lines
+    call (DEV-19.6); nothing is replaced without ``force``. A file that the store of
+    Kartograf already has is copied from it, checked against its digest, and only what
+    the store lacks is downloaded (Nogat DAT-9.2); the notice ``from_store`` names its
+    version. Hydraulik writes nothing into the store. Kartograf writes the lines
     of Nogat DEV §20 that its data carry (G of GUGiK, SG of ISRIC SoilGrids) into the
     ``ATTRIBUTION.txt`` of each sub-directory, which ``model build`` reads.
 
@@ -496,22 +653,29 @@ def download_terrain(
             for name in names
         }
         targets = _targets(root, plans)
+        stored = {name: _in_store(cli, RECIPES[name], plans[name]) for name in names}
         if check:
-            return PlanDocument(
+            steps += [
+                f"{name}: take {file_name} from the store of Kartograf (version "
+                f"{file.label}) instead of downloading it"
+                for name in names
+                for file_name, file in stored[name].files.items()
+            ]
+            planned = PlanDocument(
                 output_dir=str(root),
                 force=force,
                 targets=targets,
                 conflicts=_conflicts(plan, targets),
                 steps=steps,
             )
+            planned.notices.extend(n for name in names for n in stored[name].notices)
+            return planned
         _raise_conflicts(plan, targets)
         for name in names:
             recipe = RECIPES[name]
             logger.info("terrain download: fetching %s (%s)", name, recipe.command)
             try:
-                runs[name] = cli.run(
-                    recipe.command, _options(cli, recipe, area, root / name, force)
-                )
+                runs[name] = _fetch(cli, recipe, area, root / name, force, stored[name])
             except (CancelledError, TerminatedError):
                 raise
             except HydraulikError as exc:

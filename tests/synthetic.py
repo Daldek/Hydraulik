@@ -268,12 +268,13 @@ def write_raster(
     west: float = 362000.0,
     north: float = 504020.0,
     cell: float = 1.0,
-    epsg: int | None = 2180,
+    epsg: int | str | None = 2180,
     nodata: float | None = -9999.0,
 ) -> Path:
     """Write a single-band float32 GeoTIFF; ``values`` is north-up, row 0 at ``north``.
 
-    NaN in ``values`` becomes ``nodata``; ``epsg=None`` writes a raster without a CRS.
+    NaN in ``values`` becomes ``nodata``; ``epsg=None`` writes a raster without a CRS,
+    ``"2180+9651"`` one that names its system of heights too.
     """
     import rasterio
     from rasterio.transform import from_origin

@@ -344,8 +344,6 @@ def test_a_discharge_takes_no_datum() -> None:
         ),
         # the hours do not increase
         "2023-10-01T01:00:00Z,2023,0.061,value\r\n2023-10-01T00:00:00Z,2023,0.091,value",
-        # an hour without a time zone is not UTC
-        "2023-10-01T00:00:00,2023,0.061,value\r\n2023-10-01T01:00:00,2023,0.091,value",
         # not a number
         "2023-10-01T00:00:00Z,2023,high,value\r\n2023-10-01T01:00:00Z,2023,0.1,value",
     ],
@@ -656,3 +654,87 @@ def test_an_adapted_boundary_survives_the_netcdf_file(tmp_path: Path) -> None:
     assert back.attribution == boundary.attribution
     assert back.history == boundary.history
     assert dict(back.provenance) == dict(boundary.provenance)
+
+
+def _daily(tmp_path: Path, interval: object) -> Path:
+    document = _json("obserwator_q_daily_envelope.json")
+    document["result"]["variables"]["Q"]["interval"] = interval
+    path = tmp_path / "daily.json"
+    path.write_text(json.dumps(document), encoding="utf-8")
+    return path
+
+
+@pytest.mark.parametrize(
+    ("interval", "hours_after_noon"),
+    [
+        ({"zone": "UTC", "start": "06:00", "length": "P1D", "label": "start"}, 6.0),
+        ({"zone": "UTC", "start": "06:00", "length": "P1D", "label": "end"}, -18.0),
+        ({"zone": "UTC", "start": "18:00", "length": "P1D", "label": "end"}, -6.0),
+        ({"zone": "UTC", "start": "00:00", "length": "P1D", "label": "start"}, 0.0),
+        (
+            {
+                "zone": "Europe/Warsaw",
+                "start": "00:00",
+                "length": "P1D",
+                "label": "start",
+            },
+            -2.0,
+        ),
+        ({"known": False}, 0.0),
+        (None, 0.0),
+    ],
+)
+def test_a_daily_value_stands_in_the_middle_of_its_interval(
+    tmp_path: Path, interval: object, hours_after_noon: float
+) -> None:
+    # Nogat DAT-3.3.
+    boundary = from_series(_daily(tmp_path, interval), place=PLACE, crs=CRS)
+
+    assert boundary.times_s[0] == NOON_2023_06_01_S + hours_after_noon * 3600.0
+    np.testing.assert_allclose(np.diff(boundary.times_s), 86400.0)
+
+
+@pytest.mark.parametrize(
+    "interval",
+    [
+        {"zone": "UTC", "start": "06:00", "length": "P1D"},
+        {"zone": "Nowhere/Here", "start": "06:00", "length": "P1D", "label": "end"},
+        {"zone": "UTC", "start": "6 rano", "length": "P1D", "label": "end"},
+        {"zone": "UTC", "start": "06:00", "length": "one day", "label": "end"},
+        "06:00",
+    ],
+)
+def test_an_interval_that_cannot_be_read_is_refused(
+    tmp_path: Path, interval: object
+) -> None:
+    with pytest.raises(InputDataError) as caught:
+        from_series(_daily(tmp_path, interval), place=PLACE, crs=CRS)
+
+    assert caught.value.details["reason"] == "invalid_series"
+
+
+def test_a_time_without_a_zone_is_utc_in_a_csv_and_malformed_in_json(
+    tmp_path: Path,
+) -> None:
+    # Nogat DAT-3.2.
+    text = (BOUNDARY / "obserwator_sea_level_hourly.csv").read_text("utf-8-sig")
+    table = tmp_path / "level.csv"
+    table.write_text(text.replace("Z,", ","), encoding="utf-8")
+    whole = from_series(
+        BOUNDARY / "obserwator_sea_level_hourly.csv", place=PLACE, crs=CRS, datum=BSCD
+    )
+
+    boundary = from_series(table, place=PLACE, crs=CRS, datum=BSCD)
+
+    np.testing.assert_array_equal(boundary.times_s, whole.times_s)
+    assert [n["code"] for n in boundary.notices] == ["assumed_utc"]
+    assert whole.notices == ()
+
+    document = _json("obserwator_sea_level_hourly.json")
+    times = document["columns"]["time"]
+    document["columns"]["time"] = [text.removesuffix("Z") for text in times]
+    path = tmp_path / "level.json"
+    path.write_text(json.dumps(document), encoding="utf-8")
+    with pytest.raises(InputDataError) as caught:
+        from_series(path, place=PLACE, crs=CRS, datum=BSCD)
+    assert caught.value.details["reason"] == "time_without_zone"

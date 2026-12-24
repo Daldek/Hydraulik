@@ -19,7 +19,7 @@ from hydraulik import (
     show_config,
 )
 from hydraulik.catalog.commands import COMMANDS
-from hydraulik.documents import PlanDocument
+from hydraulik.documents import PlanDocument, to_jsonable
 from hydraulik.output import plan_directory
 
 SCHEMAS = resources.files("hydraulik").joinpath("schemas")
@@ -268,3 +268,10 @@ def test_terrain_document_and_its_plans_validate(
     terrain.validate(whole.to_dict())  # partial: one product failed
     plan.validate(planned.to_dict())
     plan.validate(blocked.to_dict())  # a blocker with reason engine_incompatible
+
+
+def test_a_missing_number_is_null_and_never_nan() -> None:
+    # Nogat DAT-6.3: JSON has neither NaN nor an infinity.
+    values = {"a": float("nan"), "b": [float("inf"), 1.0]}
+
+    assert to_jsonable(values) == {"a": None, "b": [None, 1.0]}

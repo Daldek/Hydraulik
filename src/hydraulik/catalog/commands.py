@@ -385,7 +385,9 @@ _TERRAIN_DOWNLOAD = CommandSpec(
         "--geometry (a vector file). Before the first byte is fetched Kartograf is "
         "asked for its plan of every product, and a conflict in any of them (a file "
         "that exists, a directory inside a store) fails the whole call; --force "
-        "replaces files. It needs a Kartograf that implements the data-output "
+        "replaces files. A file that Kartograf's own store already has is copied from "
+        "it (the notice from_store names its version) and only the rest is downloaded. "
+        "It needs a Kartograf that implements the data-output "
         "convention (Nogat DEV section 19: its output_dir is a plain target, "
         "path_role output): an older one is refused with missing_dependency and "
         "`engines list` says so. Poland only. Use it to fetch the inputs of `model "
@@ -505,7 +507,7 @@ _TERRAIN_DOWNLOAD = CommandSpec(
     result_schema="hydraulik-terrain/1",
     effects=Effects(read_only=False, writes="replace", idempotent=True, network=True),
     check="terrain download",
-    computation_version=2,
+    computation_version=3,
     rules=(
         "Give --bbox with --crs, or --geometry; the elevation is cut to that area and "
         "the BDOT10k counties that it touches are fetched whole (about 100 MB each).",
@@ -566,7 +568,9 @@ _TERRAIN_DOWNLOAD = CommandSpec(
             "--bbox z --crs albo --geometry (plik wektorowy). Przed pobraniem "
             "pierwszego bajtu Kartograf podaje swój plan dla każdego produktu, a "
             "konflikt w którymkolwiek (plik istnieje, katalog w magazynie) przerywa "
-            "całe wywołanie; --force zastępuje pliki. Wymaga Kartografa z konwencją "
+            "całe wywołanie; --force zastępuje pliki. Plik, który magazyn Kartografa "
+            "już ma, jest z niego kopiowany (uwaga from_store podaje jego wersję), a "
+            "pobierana jest tylko reszta. Wymaga Kartografa z konwencją "
             "zapisu danych (Nogat DEV, rozdział 19: jego output_dir to zwykły cel, "
             "path_role output): starszy jest odrzucany błędem missing_dependency, a "
             "`engines list` o tym mówi. Tylko Polska. Użyj do pobrania danych dla "
@@ -1028,7 +1032,7 @@ _MODEL_BUILD = CommandSpec(
     result_schema="hydraulik-model/1",
     effects=Effects(read_only=False, writes="replace", idempotent=True),
     check="model build",
-    computation_version=5,
+    computation_version=6,
     rules=(
         "Without --outlet-file and --water-level-edge-file the boundary is closed: "
         "all the rain stays in the model.",
@@ -1550,7 +1554,7 @@ _MODEL_COUPLE = CommandSpec(
     result_schema="hydraulik-couple/1",
     effects=Effects(read_only=False, writes="replace", idempotent=True),
     check="model couple",
-    computation_version=5,
+    computation_version=6,
     rules=(
         "Run `engines list --require 'model couple'` first: it needs libsfincs and "
         "pyswmm.",
@@ -1990,7 +1994,7 @@ _SWMM_RUN = CommandSpec(
     result_schema="hydraulik-swmm/1",
     effects=Effects(read_only=False, writes="replace", idempotent=True),
     check="swmm run",
-    computation_version=3,
+    computation_version=4,
     rules=(
         "Give exactly one of --network-file and --inp-file.",
         (
@@ -2337,7 +2341,7 @@ _RAINFALL_BUILD = CommandSpec(
             "dalej.",
         ],
     },
-    computation_version=3,
+    computation_version=4,
     removed=tuple(
         RemovedOption(name, *_PMAXTP_BY_DOCUMENT)
         for name in ("latitude", "longitude", "method")
@@ -2562,7 +2566,7 @@ _BOUNDARY_BUILD = CommandSpec(
     result_schema="hydraulik-boundary/1",
     effects=Effects(read_only=False, writes="replace", idempotent=True),
     check="boundary build",
-    computation_version=2,
+    computation_version=3,
     rules=(
         "Give exactly one producer's file: --hydrograph-file with --start, "
         "--series-file, or --harmonics-file with --datum-epoch.",
@@ -2673,6 +2677,7 @@ _BOUNDARY_READ = CommandSpec(
     result_schema="hydraulik-boundary/1",
     effects=Effects(),
     check=None,
+    computation_version=2,
     rules=(
         "Compare the datum of the boundary with the datum of the model's terrain: "
         "a water level on another datum is refused, not converted.",

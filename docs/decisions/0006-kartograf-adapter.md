@@ -4,7 +4,7 @@
   [ADR-0012](0012-provider-attribution.md) on 2026-12-13: Kartograf writes the lines of
   DEV §20 (G, SG) into `ATTRIBUTION.txt` beside the plain files, the result reports them
   in `attribution`, `terms_notice` and `sources[].attribution`, and the notice is gone
-- Amended by: [ADR-0022](0022-one-rule-of-soil-group-and-curve-number.md) (2026-12-24: `soil` is `soil hsg --depth-rule least-permeable`)
+- Amended by: [ADR-0022](0022-one-rule-of-soil-group-and-curve-number.md) (2026-12-24: `soil` is `soil hsg --depth-rule least-permeable`), [ADR-0026](0026-the-store-of-kartograf-first.md) (2026-12-24: the store of Kartograf first)
 - Date: 2026-10-25
 - Requirements: ECO-051, DEV-19.1 to DEV-19.19, AGI-3.1, AGI-4.2, [ADR-0001](0001-plain-output-only.md), [ADR-0003](0003-engines-are-found-not-bundled.md)
 
