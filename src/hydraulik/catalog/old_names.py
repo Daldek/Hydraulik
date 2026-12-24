@@ -44,6 +44,7 @@ def deprecated(old: str, new: str) -> dict[str, str]:
         "warning",
         "deprecated",
         f"'{old}' is deprecated: use '{new}'; version {REMOVED_IN} removes it.",
+        f"„{old}” to dawna nazwa „{new}”; usunie ją wersja {REMOVED_IN}.",
     )
 
 

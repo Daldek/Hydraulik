@@ -92,12 +92,17 @@ def _usage_error(
     reason: str,
     *,
     flag: str | None = None,
+    current: str | None = None,
     hint: str = "Run the command with --help, or `hydraulik commands list`.",
     **details: object,
 ) -> InvalidInputError:
-    """Return the ``validation_error`` of a line; ``flag`` is the option as typed."""
+    """Return the ``validation_error`` of a line.
+
+    ``flag`` is the option as typed and ``current`` the flag of its present name, when
+    the typed one is an old name.
+    """
     if flag is not None:
-        name = flag.lstrip("-").replace("-", "_")
+        name = (current or flag).lstrip("-").replace("-", "_")
         details = {"option": name, "flag": flag, **details}
     return InvalidInputError(message, details=details, hint=hint, reason=reason)
 
@@ -146,6 +151,7 @@ class _Parser(argparse.ArgumentParser):
             flag = (exc.argument_name or "").rpartition("/")[2]
             if not flag.startswith("-"):
                 self.error(exc.message)
+            current = _current(self._option_string_actions[flag])
             if exc.message.startswith("invalid"):
                 expected = _EXPECTED[
                     "integer" if exc.message.startswith("invalid int") else "number"
@@ -155,6 +161,7 @@ class _Parser(argparse.ArgumentParser):
                     f"{flag}: expected {expected}, got {value}",
                     "wrong_type",
                     flag=flag,
+                    current=current,
                     expected=expected,
                 ) from None
             if "explicit argument" in exc.message:
@@ -162,11 +169,18 @@ class _Parser(argparse.ArgumentParser):
                     f"{flag} takes no value",
                     "wrong_type",
                     flag=flag,
+                    current=current,
                     expected="no value",
                 ) from None
             raise _usage_error(
-                f"{flag} needs a value", "missing_value", flag=flag
+                f"{flag} needs a value", "missing_value", flag=flag, current=current
             ) from None
+
+
+def _current(action: argparse.Action) -> str:
+    """Return the flag of the present name of an option, also of an old one."""
+    flag = action.option_strings[-1]
+    return str(getattr(action, "old_names", {}).get(flag, flag))
 
 
 def _typed(namespace: argparse.Namespace, dest: str, flag: str | None) -> None:
@@ -205,7 +219,8 @@ class _One(argparse.Action):
                 f"{option_string} takes one value and is given more than once",
                 "repeated_option",
                 flag=self.option_strings[-1],
-                hint=f"Give {self.option_strings[-1]} once.",
+                current=_current(self),
+                hint=f"Give {_current(self)} once.",
             )
         _typed(namespace, self.dest, option_string)
         setattr(namespace, self.dest, values)
@@ -233,6 +248,7 @@ class _Many(argparse._AppendAction):
                 f"got {values!r}",
                 "wrong_type",
                 flag=self.option_strings[-1],
+                current=_current(self),
                 expected=f"comma-separated {self.items} values",
             ) from None
         setattr(

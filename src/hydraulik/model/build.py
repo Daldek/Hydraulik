@@ -426,13 +426,21 @@ def _soil_groups(
                 f"{options.hsg.name}: they get group {options.default_hsg} "
                 "(--default-hsg)"
             )
-            notices.append(notice("warning", "hsg_default", message))
+            polish = (
+                f"liczba komórek obszaru bez grupy gleb w {options.hsg.name}: "
+                f"{filled}; dostały grupę {options.default_hsg} (--default-hsg)"
+            )
+            notices.append(notice("warning", "hsg_default", message, polish))
         elif filled:
             message = (
                 f"no soil raster: every cell gets group {options.default_hsg} "
                 "(--default-hsg)"
             )
-            notices.append(notice("info", "hsg_default", message))
+            polish = (
+                f"brak rastra gleb: każda komórka dostała grupę {options.default_hsg} "
+                "(--default-hsg)"
+            )
+            notices.append(notice("info", "hsg_default", message, polish))
     assert options.landcover is not None  # the operation refuses a soil group alone
     wetlands = wetland_cells(options.landcover, grid)
     wet = None if wetlands is None else active & wetlands
@@ -442,7 +450,11 @@ def _soil_groups(
             f"{int(wet.sum())} cells of the domain lie under a wetland of BDOT10k "
             f"({WETLAND_LAYER}): they get soil group D"
         )
-        notices.append(notice("info", "hsg_wetlands", message))
+        polish = (
+            f"liczba komórek obszaru pod mokradłami BDOT10k ({WETLAND_LAYER}): "
+            f"{int(wet.sum())}; dostały grupę gleb D"
+        )
+        notices.append(notice("info", "hsg_wetlands", message, polish))
     report: dict[str, Any] = {
         "path": None if options.hsg is None else str(options.hsg),
         "default": options.default_hsg,
@@ -485,12 +497,20 @@ def _raise_buildings(
             f"{count} cells are {share} or more under roofs: raised by {raise_m:g} m, "
             "the water runs round them"
         )
+        polish = (
+            f"liczba komórek zabudowanych w {share} lub więcej: {count}; podniesiono "
+            f"je o {raise_m:g} m, a woda je opływa"
+        )
     else:
         message = (
             f"{count} cells are {share} or more under roofs: the buildings are ground "
             "that the water crosses (--building-raise-m 0)"
         )
-    notices.append(notice("info", "landcover_buildings", message))
+        polish = (
+            f"liczba komórek zabudowanych w {share} lub więcej: {count}; budynki są "
+            "gruntem, przez który woda płynie (--building-raise-m 0)"
+        )
+    notices.append(notice("info", "landcover_buildings", message, polish))
     notices.extend(raised.notices)
     return elevation, report
 
@@ -562,6 +582,8 @@ def _water_level_edge(
                 "water_level_edge_corners",
                 f"{left} cells the water-level edge touches have no regular neighbour "
                 "(msk = 1) and stay regular cells",
+                f"liczba komórek brzegu poziomu wody bez zwykłej komórki obok "
+                f"(msk = 1): {left}; pozostają zwykłymi komórkami",
             )
         )
     report = {
@@ -584,6 +606,9 @@ def _period_notices(period: Period, forcing: SfincsForcing) -> list[dict[str, st
                 f"no time series and no --start: the model starts at "
                 f"{utc_text(period.start_s)} and the tide is that of this date "
                 "(--start sets another)",
+                f"brak szeregu czasowego i --start: model zaczyna się "
+                f"{utc_text(period.start_s)}, a pływ jest z tej daty (inną ustawia "
+                "--start)",
             )
         )
     if forcing.filled_values:
@@ -593,6 +618,8 @@ def _period_notices(period: Period, forcing: SfincsForcing) -> list[dict[str, st
                 "boundary_gaps",
                 f"{forcing.filled_values} values of the boundaries were missing inside "
                 "the period and were bridged by linear interpolation in time",
+                f"liczba brakujących wartości warunków brzegowych w okresie modelu: "
+                f"{forcing.filled_values}; uzupełniono je liniowo w czasie",
             )
         )
     return notices
@@ -790,6 +817,8 @@ def build_inputs(
                     "info",
                     "manning_default",
                     f"no Manning option: n = {DEFAULT_MANNING:g} s/m^(1/3) everywhere",
+                    f"nie podano współczynnika Manninga: wszędzie n = "
+                    f"{DEFAULT_MANNING:g} s/m^(1/3)",
                 )
             )
 
@@ -858,6 +887,13 @@ def build_inputs(
                         if landcover is not None
                         else ""
                     ),
+                    f"liczba komórek obszaru bez CN: {int(missing.sum())}; nie ma tam "
+                    "infiltracji i cały opad spływa"
+                    + (
+                        " (grupę gleb nadaje im --default-hsg)"
+                        if landcover is not None
+                        else ""
+                    ),
                 )
             )
     elif rain is not None:
@@ -870,6 +906,11 @@ def build_inputs(
                 if landcover is not None
                 else "no curve number or retention raster: infiltration is off and all "
                 "rain becomes runoff",
+                "pokrycie terenu bez grup gleb: infiltracja jest wyłączona i cały opad "
+                "spływa (włącza ją --hsg-file albo --default-hsg)"
+                if landcover is not None
+                else "brak rastra CN albo retencji: infiltracja jest wyłączona i cały "
+                "opad spływa",
             )
         )
 
@@ -910,6 +951,7 @@ def build_inputs(
                 "info",
                 "closed_boundary",
                 "no outlet: the boundary is closed and the water stays in the model",
+                "brak odpływu: brzeg jest zamknięty i woda zostaje w modelu",
             )
         )
     edge, edge_report = _water_level_edge(options, grid, active, outflow, notices)

@@ -2381,6 +2381,8 @@ def build_landcover(
                 "landcover_unclassified",
                 f"{unclassified:.1f} % of the domain has no BDOT10k polygon: it gets "
                 f"the values of the class {UNCLASSIFIED} (grass)",
+                f"część obszaru bez poligonu BDOT10k: {unclassified:.1f} %; dostała "
+                f"wartości klasy {UNCLASSIFIED} (trawa)",
             )
         )
     unmapped = report["unmapped"]
@@ -2395,13 +2397,22 @@ def build_landcover(
                 f"attribute value that the mapping does not name (for example "
                 f"{first['layer']} {first['field']} = {first['value']!r}): they are "
                 f"not painted",
+                f"liczba obiektów z wartością atrybutu, której tabela przypisania nie "
+                f"zna: {sum(item['features'] for item in unnamed)}; pominięto je (na "
+                f"przykład {first['layer']} {first['field']} = {first['value']!r})",
             )
         )
+    kindless = [item for item in unmapped if item["value"] is None]
     unknown = [
         f"{item['layer']} has no column {item['field']}, its {item['features']} "
         f"features are painted as {_class_without_kind(mapping, item['layer'])}"
-        for item in unmapped
-        if item["value"] is None
+        for item in kindless
+    ]
+    unknown_pl = [
+        f"{item['layer']} nie ma kolumny {item['field']}, a jej obiekty "
+        f"({item['features']}) dostały klasę "
+        f"{_class_without_kind(mapping, item['layer'])}"
+        for item in kindless
     ]
     if unknown:
         notices.append(
@@ -2411,6 +2422,9 @@ def build_landcover(
                 f"{'; '.join(unknown)}: their kinds cannot be read, so check the "
                 f"Manning n and the curve numbers, or give the BDOT10k GeoPackage "
                 f"with the column names of GUGiK, which `terrain download` writes",
+                f"{'; '.join(unknown_pl)}: nie da się odczytać ich rodzajów, więc "
+                f"sprawdź n Manninga i CN albo podaj GeoPackage BDOT10k z nazwami "
+                f"kolumn GUGiK, który zapisuje `terrain download`",
             )
         )
     if missing:
@@ -2420,6 +2434,8 @@ def build_landcover(
                 "landcover_layers_missing",
                 f"the file has no layer {', '.join(missing)}: nothing of that kind is "
                 f"painted",
+                f"plik nie ma warstw {', '.join(missing)}: niczego tego rodzaju nie ma "
+                f"w modelu",
             )
         )
     notices.extend(merged_notices(formulas))

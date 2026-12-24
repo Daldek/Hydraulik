@@ -84,7 +84,19 @@ def to_jsonable(value: object) -> Any:
     return str(value)
 
 
-def notice(level: str, code: str, message: str) -> dict[str, str]:
+class Notice(dict[str, str]):
+    """A notice of the envelope and its Polish text, which no document carries.
+
+    Attributes
+    ----------
+    polish : str
+        The message for a person who reads Polish (AGI-9.2).
+    """
+
+    polish: str
+
+
+def notice(level: str, code: str, message: str, polish: str) -> Notice:
     """Return a notice of the result envelope (AGI-4.2).
 
     Parameters
@@ -95,18 +107,22 @@ def notice(level: str, code: str, message: str) -> dict[str, str]:
         Short identifier in snake_case, for example ``balance_residual``.
     message : str
         One English sentence.
+    polish : str
+        The same in Polish, for the command line without ``--json``.
 
     Returns
     -------
-    dict
-        ``{"level", "code", "message"}``.
+    Notice
+        ``{"level", "code", "message"}``, with ``polish`` as an attribute.
 
     Examples
     --------
-    >>> notice("warning", "dem_gaps", "12 cells have no elevation")["level"]
-    'warning'
+    >>> notice("info", "no_flooding", "nothing to map", "nie ma czego pokazać")
+    {'level': 'info', 'code': 'no_flooding', 'message': 'nothing to map'}
     """
-    return {"level": level, "code": code, "message": message}
+    made = Notice(level=level, code=code, message=message)
+    made.polish = polish
+    return made
 
 
 class Document:
