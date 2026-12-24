@@ -393,12 +393,56 @@ def test_land_that_no_polygon_covers_and_values_the_mapping_lacks_are_reported(
 def test_a_feature_without_its_kind_takes_the_row_of_the_layer(tmp_path: Path) -> None:
     path = tmp_path / "b.gpkg"
     _layer(path, "OT_PTTR_A", [box(1000, 2000, 1010, 2020)], RODZAJ=[None])
-    _layer(path, "OT_PTNZ_A", [box(1010, 2000, 1020, 2020)])  # no attribute at all
+    _layer(path, "OT_PTNZ_A", [box(1010, 2000, 1020, 2020)], RODZAJ=[None])
 
     result = _paint(path)
 
     np.testing.assert_allclose(result.curve_number, [[75, 69], [75, 69]])
     assert result.report["unmapped"] == []
+    assert not {"landcover_unmapped", "landcover_attribute_missing"} & {
+        item["code"] for item in result.notices
+    }
+
+
+def test_a_layer_without_its_attribute_column_is_reported_with_the_class_it_gets(
+    tmp_path: Path,
+) -> None:
+    """The kinds cannot be read: the land is painted, never without a word."""
+    path = tmp_path / "b.gpkg"
+    _layer(
+        path,
+        "OT_PTTR_A",
+        [box(1000, 2000, 1010, 2010), box(1000, 2010, 1010, 2020)],
+        kind=["roślinność trawiasta"] * 2,
+    )
+    _layer(
+        path,
+        "OT_PTZB_A",
+        [box(1010, 2000, 1020, 2010)],
+        RODZAJ=["przemysłowo-składowa"],
+    )
+    _layer(path, "OT_PTPL_A", [box(1010, 2010, 1020, 2020)], surface=["żwir"])
+
+    result = _paint(path)
+
+    np.testing.assert_allclose(result.curve_number, [[75, 88], [75, 98]])
+    assert result.report["unmapped"] == [
+        {"layer": "OT_PTTR_A", "field": "RODZAJ", "value": None, "features": 2},
+        {
+            "layer": "OT_PTPL_A",
+            "field": "MATERIALNAWIERZCHNI",
+            "value": None,
+            "features": 1,
+        },
+    ]
+    codes = {item["code"]: item for item in result.notices}
+    assert "landcover_unmapped" not in codes  # these features are painted
+    missing = codes["landcover_attribute_missing"]
+    assert missing["level"] == "warning"
+    for text in ("OT_PTTR_A has no column RODZAJ, its 2 features", "as arable"):
+        assert text in missing["message"]
+    assert "MATERIALNAWIERZCHNI" in missing["message"]
+    assert "as road_paved" in missing["message"]
 
 
 def test_the_cells_whose_centre_lies_in_a_wetland_are_marked(tmp_path: Path) -> None:

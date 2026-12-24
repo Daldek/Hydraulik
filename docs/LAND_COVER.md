@@ -170,7 +170,11 @@ becomes; an attribute is compared case-insensitively.
 | `OT_BUBD_A` (budynek) | any | `building` |
 
 "None" is a feature without the attribute. A value the mapping does not name (a change of
-the classification) is not painted and is reported in `unmapped` and in a warning.
+the classification) is not painted and is reported in `unmapped` and in a warning. A layer
+without the column itself, as when another program renamed it (GUGiK's names are in
+capitals), is painted as if no feature had its kind: `unmapped` has the layer with the value
+`null` and the count of its features, and the warning `landcover_attribute_missing` names the
+column and the class taken.
 
 ## What this does not do
 

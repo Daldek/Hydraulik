@@ -155,7 +155,10 @@ follows [Semantic Versioning](https://semver.org/).
   dumps 86 to 69 and land under technical devices 88 to 69. The classes `wasteland`,
   `technical` and `road_strip` are new, and `barren` holds pits and spoil heaps only: a
   `--classes` file that gave them values is to be checked. Manning `n` does not change. A
-  feature without its kind takes the row of its layer; it was not painted before.
+  feature without its kind takes the row of its layer; it was not painted before. A layer
+  without the whole column (`RODZAJ`, `MATERIALNAWIERZCHNI`), as in a GeoPackage another
+  program has written, is painted so too, with the warning `landcover_attribute_missing`
+  and an entry of `landcover.unmapped` whose `value` is `null`.
 - **The soil under a mapped wetland is group D** (`OT_OIMK_A`), over `--hsg` and
   `--default-hsg`; `infiltration.hsg.wetland_cells` and the notice `hsg_wetlands` say how
   many cells.

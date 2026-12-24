@@ -2109,6 +2109,15 @@ def _paint_rows(
         if frame is None:
             continue
         if field not in frame:
+            if len(frame):  # painted by the layer's row for a feature without its kind
+                report["unmapped"].append(
+                    {
+                        "layer": layer,
+                        "field": field,
+                        "value": None,
+                        "features": len(frame),
+                    }
+                )
             frame = prepared[layer] = frame.assign(**{field: None})
         series = frame[field].map(
             lambda value: None if pandas.isna(value) else normalise(value)
@@ -2150,6 +2159,15 @@ def _paint_rows(
             )
         )
     return painted, report, formulas
+
+
+def _class_without_kind(mapping: Sequence[MappingRow], layer: str) -> str:
+    """Return the class of the features of ``layer`` whose kind is not known."""
+    return next(
+        row.class_name
+        for row in mapping
+        if row.layer == layer and row.value in (None, OTHER_VALUES)
+    )
 
 
 def _paint_tile(
@@ -2366,16 +2384,33 @@ def build_landcover(
             )
         )
     unmapped = report["unmapped"]
-    if unmapped:
-        first = unmapped[0]
+    unnamed = [item for item in unmapped if item["value"] is not None]
+    if unnamed:
+        first = unnamed[0]
         notices.append(
             notice(
                 "warning",
                 "landcover_unmapped",
-                f"{sum(item['features'] for item in unmapped)} features have an "
+                f"{sum(item['features'] for item in unnamed)} features have an "
                 f"attribute value that the mapping does not name (for example "
                 f"{first['layer']} {first['field']} = {first['value']!r}): they are "
                 f"not painted",
+            )
+        )
+    unknown = [
+        f"{item['layer']} has no column {item['field']}, its {item['features']} "
+        f"features are painted as {_class_without_kind(mapping, item['layer'])}"
+        for item in unmapped
+        if item["value"] is None
+    ]
+    if unknown:
+        notices.append(
+            notice(
+                "warning",
+                "landcover_attribute_missing",
+                f"{'; '.join(unknown)}: their kinds cannot be read, so check the "
+                f"Manning n and the curve numbers, or give the BDOT10k GeoPackage "
+                f"with the column names of GUGiK, which `terrain download` writes",
             )
         )
     if missing:

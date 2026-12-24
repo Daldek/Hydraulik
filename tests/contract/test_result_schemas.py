@@ -212,6 +212,8 @@ def test_model_document_validates_with_every_optional_input(tmp_path: Any) -> No
         RODZAJ=["inne"],  # a value the mapping lacks: an entry of `unmapped`
     )
     add_layer(bdot, "OT_BUBD_A", [box(362000.0, 504000.0, 362010.0, 504010.0)])
+    # no column of the kind: an entry of `unmapped` with the value null
+    add_layer(bdot, "OT_PTNZ_A", [box(362030.0, 504000.0, 362040.0, 504010.0)])
     soil = write_codes(
         tmp_path / "hsg.tif",
         np.array([[2]], dtype=np.uint8),
