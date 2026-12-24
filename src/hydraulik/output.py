@@ -65,8 +65,14 @@ __all__ = [
 STAGING_DIR: Final = ".hydraulik-incoming"
 """Name of the staging directory inside the output directory (DEV-19.7)."""
 
-STORE_MARKERS: Final = ("kartograf-store.json", "obserwator-store.json")
-"""Marker file names of the stores of the other Nogat tools (DEV-19.12)."""
+STORE_MARKERS: Final = (
+    "kartograf-store.json",
+    "obserwator-store.json",
+    "obserwator-data.json",
+    "koga-store.json",
+)
+"""Marker file names of the stores of the other Nogat tools (DEV-19.12): Kartograf's,
+Obserwator's raw and data roots, Koga's."""
 
 _STALE_AFTER_S: Final = 24 * 3600
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
