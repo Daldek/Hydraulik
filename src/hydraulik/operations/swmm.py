@@ -15,7 +15,6 @@ from hydraulik.attribution import (
     Attribution,
     read_csv_attribution,
 )
-from hydraulik.catalog.old_names import takes_old_names
 from hydraulik.data.tables import Hydrograph, read_hydrograph
 from hydraulik.documents import PlanDocument, SwmmDocument, notice
 from hydraulik.engines.swmm import inp as inp_module
@@ -221,7 +220,6 @@ def _notices(job: _Job, summary: SwmmSummary) -> list[dict[str, Any]]:
     return found
 
 
-@takes_old_names("swmm run")
 def run_network(
     *,
     network_file: str | os.PathLike[str] | None = None,

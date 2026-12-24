@@ -171,7 +171,10 @@ def _input(path: Path, form: _Format) -> dict[str, str]:
 
 
 def _provenance(*inputs: dict[str, str]) -> dict[str, Any]:
-    return {"producer": "hydraulik", "version": __version__, "inputs": list(inputs)}
+    return {
+        "producer": {"tool": "hydraulik", "version": __version__},
+        "inputs": list(inputs),
+    }
 
 
 def _source(path: Path, form: _Format) -> str:

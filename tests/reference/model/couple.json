@@ -1,6 +1,6 @@
 {
   "command": "model couple",
-  "computation_version": 6,
+  "computation_version": 7,
   "cases": [
     {
       "name": "check-without-library",

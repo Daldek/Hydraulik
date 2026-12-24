@@ -74,7 +74,7 @@ high_inclusive = true
 [variables.typical.source]
 citation = "Hydraulik's live corpus of model couple on SFINCS v2.4.1 (tests/reference_live/model/couple.json): the bowl of ADR-0005, one hour"
 access = "open"
-locator = "peak_exchange_m3s up to 0.34, peak_return_m3s up to 0.71 m3/s"
+locator = "peak_exchange_m3_per_s up to 0.34, peak_return_m3_per_s up to 0.71 m3/s"
 
 [[constants]]
 name = "noise_floor"

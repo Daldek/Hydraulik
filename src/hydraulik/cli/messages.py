@@ -23,9 +23,6 @@ EN: Final[dict[str, str]] = {
     "notices.header": "Notices",
     "items.header": "Units",
     "level.warning": "Warning",
-    "old_name.line": (
-        "'{old}' is the old name of '{new}'; version {version} removes it."
-    ),
     "help.usage": "usage: ",
     "help.program": (
         "Build SFINCS flood models, run the engines and couple them with a SWMM sewer "
@@ -53,8 +50,6 @@ EN: Final[dict[str, str]] = {
     "help.values": "Values:",
     "help.required": "Required.",
     "help.default": "Default:",
-    "help.old_names": "Old names, still taken (deprecated):",
-    "help.old_name": "{old}: use {new}; version {version} removes it",
     "help.examples": "examples:",
 }
 
@@ -70,7 +65,6 @@ PL: Final[dict[str, str]] = {
     "notices.header": "Uwagi",
     "items.header": "Jednostki",
     "level.warning": "Uwaga",
-    "old_name.line": "„{old}” to dawna nazwa „{new}”; usunie ją wersja {version}.",
     "help.usage": "użycie: ",
     "help.program": (
         "Buduje modele powodziowe SFINCS, uruchamia silniki i sprzęga je z siecią "
@@ -98,8 +92,6 @@ PL: Final[dict[str, str]] = {
     "help.values": "Wartości:",
     "help.required": "Wymagana.",
     "help.default": "Domyślnie:",
-    "help.old_names": "Dawne nazwy, jeszcze przyjmowane (deprecated):",
-    "help.old_name": "{old}: użyj {new}; usunie ją wersja {version}",
     "help.examples": "przykłady:",
 }
 

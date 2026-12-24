@@ -10,10 +10,12 @@ from __future__ import annotations
 
 import os
 from collections.abc import Sequence
+from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final
 
-from hydraulik.catalog.old_names import takes_old_names
+from hydraulik._formula_versions import current
+from hydraulik.catalog.dispatch import find_command
 from hydraulik.documents import BoundaryDocument, PlanDocument
 from hydraulik.exceptions import InvalidInputError
 from hydraulik.operations._support import (
@@ -162,6 +164,17 @@ def _read_input(
     return boundary
 
 
+def _computation() -> dict[str, Any]:
+    """Return who computes the file, for its provenance (Nogat DAT-7.1)."""
+    command = "boundary build"
+    versions = current()
+    return {
+        "command": command,
+        "computation_version": find_command(command).computation_version,
+        **({"formula_versions": versions} if versions else {}),
+    }
+
+
 def _document(boundary: BoundarySet, files: list[dict[str, Any]]) -> BoundaryDocument:
     from hydraulik.boundary.netcdf import describe_boundary
 
@@ -171,7 +184,6 @@ def _document(boundary: BoundarySet, files: list[dict[str, Any]]) -> BoundaryDoc
     return document
 
 
-@takes_old_names("boundary build")
 def build_boundary(
     *,
     hydrograph_file: str | os.PathLike[str] | None = None,
@@ -340,13 +352,15 @@ def build_boundary(
     boundary = read()
     from hydraulik.boundary.netcdf import write_boundary_file
 
+    boundary = replace(
+        boundary, provenance={**boundary.provenance, "computation": _computation()}
+    )
     with Writer(plan) as writer:
         write_boundary_file(writer.staged_path(file_name), boundary)
         records = writer.commit()
     return _document(boundary, file_dicts(records))
 
 
-@takes_old_names("boundary read")
 def read_boundary(*, boundary_file: str | os.PathLike[str]) -> BoundaryDocument:
     """Describe a ``hydraulik-boundary/1`` file: its places, datum, time and series.
 

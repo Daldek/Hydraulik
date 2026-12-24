@@ -80,7 +80,9 @@ def test_a_given_depth_makes_a_rain_table_that_reads_back_with_the_same_depth(
     assert body["total_mm"] == pytest.approx(40.0)
     assert table.total_mm == pytest.approx(40.0, abs=1e-3)  # 4 decimals per step
     assert body["duration_min"] == 120.0 == table.duration_min
-    assert body["peak_intensity_mm_h"] == pytest.approx(table.peak_intensity_mm_h)
+    assert body["peak_intensity_mm_per_h"] == pytest.approx(
+        table.peak_intensity_mm_per_h
+    )
     assert [f["status"] for f in body["files"]] == ["written"]
     assert body["files"][0]["path"] == str(out.resolve())
     assert document.notices == []

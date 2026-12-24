@@ -1,6 +1,6 @@
 {
   "command": "model run",
-  "computation_version": 3,
+  "computation_version": 4,
   "cases": [
     {
       "name": "bowl",
@@ -42,7 +42,7 @@
               "max_depth_m": 0.40250587463378906,
               "max_depth_x_m": 52.5,
               "max_depth_y_m": 52.5,
-              "max_velocity_ms": 0.6577380895614624,
+              "max_velocity_m_per_s": 0.6577380895614624,
               "flooded_area_m2": [
                 {
                   "threshold_m": 0.1,
@@ -117,7 +117,7 @@
           }
         ]
       },
-      "sha256": "29ae469d165b8c06e33684b7c0db36ee38009e0c1e11496525eeb329af9b4de3"
+      "sha256": "c07a755869666268396e03ca1db57900389646824e374b761879da30d7cb206d"
     }
   ]
 }

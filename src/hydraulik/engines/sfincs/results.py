@@ -114,7 +114,7 @@ class MapRun:
     max_depth_m : ndarray
         Maximum depth [m]; NaN where it stayed under ``huthresh_m`` or outside the
         domain.
-    max_velocity_ms : ndarray
+    max_velocity_m_per_s : ndarray
         Maximum velocity [m/s], NaN outside the domain.
     rain_m, infiltration_m : ndarray
         Rain and infiltration accumulated to ``end_time_s`` [m], NaN outside.
@@ -147,7 +147,7 @@ class MapRun:
     depth_m: Float
     depth_time_s: float
     max_depth_m: Float
-    max_velocity_ms: Float
+    max_velocity_m_per_s: Float
     rain_m: Float
     infiltration_m: Float
     end_time_s: float
@@ -321,7 +321,7 @@ def read_map(path: str | Path) -> MapRun:
             depth_m=depth,
             depth_time_s=float(depth_times[-1]),
             max_depth_m=last("hmax"),
-            max_velocity_ms=last("vmax"),
+            max_velocity_m_per_s=last("vmax"),
             rain_m=last("cumprcp"),
             infiltration_m=last("cuminf"),
             end_time_s=end_time,
@@ -380,7 +380,7 @@ class DepthStatistics:
         Largest water depth anywhere [m]; 0 when no cell reached ``huthresh``.
     max_depth_x_m, max_depth_y_m : float or None
         Centre of the cell with that depth.
-    max_velocity_ms : float
+    max_velocity_m_per_s : float
         Largest flow velocity [m/s].
     flooded_area_m2 : dict of float to float
         Area where the maximum depth reached each threshold [m2], by threshold [m].
@@ -391,7 +391,7 @@ class DepthStatistics:
     max_depth_m: float
     max_depth_x_m: float | None
     max_depth_y_m: float | None
-    max_velocity_ms: float
+    max_velocity_m_per_s: float
     flooded_area_m2: dict[float, float]
     active_area_m2: float
 
@@ -437,12 +437,12 @@ def depth_statistics(
     if peak > 0.0:
         row, column = np.unravel_index(int(np.argmax(depth)), depth.shape)
         x_m, y_m = run.grid.centre_of(int(row), int(column))
-    velocity = run.max_velocity_ms[np.isfinite(run.max_velocity_ms)]
+    velocity = run.max_velocity_m_per_s[np.isfinite(run.max_velocity_m_per_s)]
     return DepthStatistics(
         max_depth_m=peak,
         max_depth_x_m=x_m,
         max_depth_y_m=y_m,
-        max_velocity_ms=float(velocity.max()) if velocity.size else 0.0,
+        max_velocity_m_per_s=float(velocity.max()) if velocity.size else 0.0,
         flooded_area_m2={
             float(limit): float((depth >= limit).sum()) * run.cell_area_m2
             for limit in thresholds_m
@@ -699,7 +699,7 @@ def write_stations_csv(
         )
     ]
     with path.open("w", encoding="utf-8", newline="") as stream:
-        writer = csv.writer(stream, lineterminator="\n")
+        writer = csv.writer(stream)
         writer.writerow(("time_s", "station", "level_m", "depth_m", *extra.header()))
         for row, cells in zip(rows, extra.columns(len(rows)), strict=True):
             writer.writerow((*row, *cells))
@@ -731,7 +731,7 @@ def export_geotiff(
     """
     arrays = {
         "max_depth": run.max_depth_m,
-        "max_velocity": run.max_velocity_ms,
+        "max_velocity": run.max_velocity_m_per_s,
         "final_depth": run.depth_m,
         "infiltration": run.infiltration_m,
     }

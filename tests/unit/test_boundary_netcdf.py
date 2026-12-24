@@ -31,7 +31,8 @@ from hydraulik.exceptions import (
 netCDF4 = pytest.importorskip("netCDF4")
 
 START = utc_seconds("2026-01-01T00:00:00Z")
-DATUM = Datum("PL-EVRF2007-NH", "2000.0")
+DATUM = Datum("EPSG:9651", "2000.0")
+PROVENANCE = {"producer": {"tool": "tests", "version": "1"}, "inputs": []}
 
 
 def _sea_and_river() -> BoundarySet:
@@ -48,7 +49,7 @@ def _sea_and_river() -> BoundarySet:
         source="tests",
         history=("made by hand",),
         attribution=Attribution(("line A",), ("Regulamin danych X: https://x.pl",)),
-        provenance={"producer": "tests", "inputs": []},
+        provenance=PROVENANCE,
     )
 
 
@@ -85,7 +86,7 @@ def test_a_time_series_comes_back_from_its_file_as_it_was_written(
     assert read.datum == DATUM
     assert read.attribution == written.attribution
     assert read.history == ("made by hand",)
-    assert dict(read.provenance) == {"producer": "tests", "inputs": []}
+    assert dict(read.provenance) == PROVENANCE
     assert read.quantities_at(0) == ("water_level",)
     assert read.quantities_at(1) == ("discharge",)
 
@@ -100,7 +101,8 @@ def test_the_file_follows_cf_and_names_its_contract(tmp_path: Path) -> None:
         assert dataset["time"].units == "seconds since 1970-01-01 00:00:00"
         assert dataset["station_name"].cf_role == "timeseries_id"
         assert dataset["x"].standard_name == "projection_x_coordinate"
-        assert dataset["water_level"].datum_name == "PL-EVRF2007-NH"
+        assert dataset["water_level"].vertical_crs == "EPSG:9651"
+        assert dataset["water_level"].vertical_epoch == "2000.0"
         assert dataset["crs"].epsg_code == "EPSG:2180"
         assert dataset["crs"].grid_mapping_name == "transverse_mercator"
 
@@ -117,7 +119,7 @@ def test_a_harmonic_water_level_comes_back_with_its_constituents(
     assert read.harmonics is not None
     assert read.harmonics.constituents == ("M2", "K1")
     np.testing.assert_allclose(read.harmonics.phase_deg, [[165.28, 213.59]])
-    assert read.datum == Datum("BSCD2000(DHHN2016)", "2023")
+    assert read.datum == Datum("BSCD2000", "2023")
     with netCDF4.Dataset(path) as dataset:
         assert dataset["x"].standard_name == "longitude"
     assert describe_boundary(read)["mean_level_m"] == [0.2645]

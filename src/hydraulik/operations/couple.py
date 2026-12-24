@@ -16,7 +16,6 @@ from hydraulik.attribution import (
     read_attribution_file,
     read_csv_attribution,
 )
-from hydraulik.catalog.old_names import takes_old_names
 from hydraulik.coupling.coupler import CouplerSettings, ExchangeNode, Inlet
 from hydraulik.data.tables import Hydrograph, read_hydrograph
 from hydraulik.documents import CoupleDocument, PlanDocument, notice
@@ -623,7 +622,6 @@ def _document(
     return document
 
 
-@takes_old_names("model couple")
 def couple_model(
     *,
     model_dir: str | os.PathLike[str],

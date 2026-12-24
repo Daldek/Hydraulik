@@ -5,7 +5,6 @@ from __future__ import annotations
 from typing import Final
 
 from hydraulik._install import install_command
-from hydraulik.catalog.old_names import deprecated
 from hydraulik.documents import EnginesDocument
 from hydraulik.engines.detect import (
     EngineStatus,
@@ -19,7 +18,7 @@ from hydraulik.exceptions import InvalidInputError, MissingDependencyError
 from hydraulik.operations._support import EXTRAS, extra_found, extra_version
 from hydraulik.settings import load_settings
 
-__all__ = ["FEATURES", "check_engines", "list_engines"]
+__all__ = ["FEATURES", "list_engines"]
 
 # command -> (engines it needs, Python packages it needs)
 FEATURES: Final[dict[str, tuple[tuple[str, ...], tuple[str, ...]]]] = {
@@ -158,22 +157,4 @@ def list_engines(*, require: list[str] | None = None) -> EnginesDocument:
             hint=" ".join(hint for hint in hints if hint) or None,
             reason="engine_missing",
         )
-    return document
-
-
-def check_engines(*, require: list[str] | None = None) -> EnginesDocument:
-    """Call :func:`list_engines` under its old name, which version 0.3.0 removes.
-
-    Parameters
-    ----------
-    require : list of str or None, optional
-        As in :func:`list_engines`.
-
-    Returns
-    -------
-    EnginesDocument
-        That of :func:`list_engines` with the notice ``deprecated``.
-    """
-    document = list_engines(require=require)
-    document.notices.insert(0, deprecated("check_engines", "list_engines"))
     return document

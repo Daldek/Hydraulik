@@ -91,11 +91,6 @@
           "type": ["string", "null"],
           "minLength": 1,
           "description": "The epoch or the years that define `vertical_crs`."
-        },
-        "datum": {
-          "deprecated": true,
-          "description": "The old form of `vertical_crs` and `vertical_epoch`: the vertical datum of the elevation rasters (datum_name, datum_epoch); null when it was not stated.",
-          "oneOf": [{"type": "null"}, {"$ref": "#/$defs/datum"}]
         }
       }
     },
@@ -161,10 +156,8 @@
         "duration_min",
         "timestep_min",
         "recession_min",
-        "tstop_s"
-      ],
-      "allOf": [
-        {"anyOf": [{"required": ["peak_intensity_mm_per_h"]}, {"required": ["peak_intensity_mm_h"]}]}
+        "tstop_s",
+        "peak_intensity_mm_per_h"
       ],
       "properties": {
         "path": {"type": "string"},
@@ -173,7 +166,6 @@
         "duration_min": {"type": "number", "exclusiveMinimum": 0},
         "timestep_min": {"type": "number", "exclusiveMinimum": 0},
         "peak_intensity_mm_per_h": {"type": "number", "minimum": 0},
-        "peak_intensity_mm_h": {"type": "number", "minimum": 0, "deprecated": true, "description": "The old name of `peak_intensity_mm_per_h`."},
         "recession_min": {"type": "number", "minimum": 0},
         "tstop_s": {"type": "number", "exclusiveMinimum": 0}
       }
@@ -310,19 +302,13 @@
           "minItems": 1,
           "items": {
             "type": "object",
-            "required": ["path", "kind", "crs", "places"],
-            "anyOf": [{"required": ["vertical_crs", "vertical_epoch"]}, {"required": ["datum"]}],
+            "required": ["path", "kind", "crs", "vertical_crs", "vertical_epoch", "places"],
             "properties": {
               "path": {"type": "string"},
               "kind": {"enum": ["timeSeries", "harmonic"]},
               "crs": {"type": "string", "pattern": "^EPSG:[1-9][0-9]*$"},
               "vertical_crs": {"type": ["string", "null"], "minLength": 1},
               "vertical_epoch": {"type": ["string", "null"], "minLength": 1},
-              "datum": {
-                "deprecated": true,
-                "description": "The old form of `vertical_crs` and `vertical_epoch`.",
-                "oneOf": [{"type": "null"}, {"$ref": "#/$defs/datum"}]
-              },
               "places": {
                 "type": "array",
                 "minItems": 1,
@@ -380,14 +366,6 @@
     }
   },
   "$defs": {
-    "datum": {
-      "type": "object",
-      "required": ["name", "epoch"],
-      "properties": {
-        "name": {"type": "string", "minLength": 1},
-        "epoch": {"type": "string", "minLength": 1}
-      }
-    },
     "point": {
       "type": "object",
       "required": ["path", "place", "boundary", "x_m", "y_m"],

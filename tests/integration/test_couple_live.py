@@ -205,7 +205,7 @@ def test_the_coordinator_mode_closes_the_books_too(
     assert result["coupling"]["relaxation"] == 0.1
     assert abs(result["balance"]["total_error_percent"]) < 1.0
     assert result["nodes"][0]["returned_m3"] == 0.0  # the law spills, not SWMM
-    assert result["nodes"][0]["peak_return_m3s"] > 0.0
+    assert result["nodes"][0]["peak_return_m3_per_s"] > 0.0
 
 
 def test_a_rim_above_the_bed_is_refused_by_the_real_run_with_the_nodes_named(
@@ -298,7 +298,9 @@ def test_the_coordinator_mode_takes_the_hydrograph_too(
     volume = read_hydrograph(table).volume_m3
     assert balance["network_inflow_m3"] == pytest.approx(volume, rel=1e-6)
     assert abs(balance["total_error_percent"]) < 1.0  # SLOT loses some water
-    assert node["flooded_m3"] == 0.0 and node["peak_return_m3s"] > 0.1  # the law spills
+    assert (
+        node["flooded_m3"] == 0.0 and node["peak_return_m3_per_s"] > 0.1
+    )  # the law spills
     assert balance["exchanged_m3"] < -100.0
     assert result["surface"]["depth"]["max_depth_m"] > 0.1
 

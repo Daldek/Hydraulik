@@ -8,7 +8,6 @@ from pathlib import Path
 from typing import Any, Final
 
 from hydraulik.attribution import PMAXTP, Attribution
-from hydraulik.catalog.old_names import takes_old_names
 from hydraulik.data.rainfall import (
     HYETOGRAPH_TYPES,
     Pmaxtp,
@@ -190,7 +189,6 @@ def _edition_notices(pmaxtp: Pmaxtp | None) -> list[dict[str, str]]:
     ]
 
 
-@takes_old_names("rainfall build")
 def build_rainfall(
     *,
     hyetograph_type: str | None = None,
@@ -418,7 +416,7 @@ def build_rainfall(
         writer.staged_path(name).write_text(
             render_rain_table(table.step_min, table.depth_mm, attribution),
             encoding="utf-8",
-            newline="\n",  # an attribution cell holds newlines; CRLF would enter it
+            newline="",  # the lines end in CRLF, those inside a cell in LF
         )
         records = writer.commit()
     result = RainDocument(
@@ -429,7 +427,7 @@ def build_rainfall(
         duration_min=table.duration_min,
         timestep_min=table.step_min,
         n_steps=len(table.depth_mm),
-        peak_intensity_mm_h=round(table.peak_intensity_mm_h, 4),
+        peak_intensity_mm_per_h=round(table.peak_intensity_mm_per_h, 4),
         depth=depth_block,
         files=file_dicts(records),
     )

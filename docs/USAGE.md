@@ -20,8 +20,9 @@ Rules that hold for every command:
 - An option is given in full and once; a list takes commas, its flag again, or both
   (`--dem-file a.tif,b.tif --dem-file c.tif`). `--json`, `--lang`, `--verbose` (`-v`) and
   `--quiet` (`-q`) stand before the group or after the command.
-- A name that an earlier version used (`--dem`, `engines check`) works until the version
-  that the notice `deprecated` names; the `--help` of the command lists its old names.
+- A field, a column and an option end in their unit (`peak_exchange_m3_per_s`), and the
+  system of heights is `vertical_crs` with `vertical_epoch`. The older names in the files
+  of other tools and in older boundary files are read for good.
 - The envelope carries the command's `computation_version` and, when a formula of
   [FORMULAS.md](https://github.com/Daldek/Hydraulik/blob/main/docs/FORMULAS.md) gave the
   result, `formula_versions`: the version of each, by its name. The hyetographs of
@@ -284,7 +285,7 @@ test a design storm and not 5 mm.
 
 The network table has one row per node, upstream first, and one row with an empty `to`
 for the outfall: `name,x_m,y_m,rim_m,depth_m,to,diameter_m`. The inflow is a hydrograph
-table, `time_min,discharge_m3s`, applied at one node. The table of one node of
+table, `time_min,discharge_m3_per_s`, applied at one node. The table of one node of
 `hydrolog route network --output-dir DIR` (which writes
 `hydrolog_node-hydrograph_<id>.csv` for every node of a river network) is read as it is.
 

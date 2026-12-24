@@ -6,6 +6,34 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed: the present field names are written
+
+- **The present field names of Nogat's data model are written** (DAT §10,
+  [ADR-0027](decisions/0027-the-present-field-names-are-written.md)); the old ones are gone
+  from the results and the schemas. Read the new field first and the old one of a stored
+  result after it:
+
+  | Before | Now | Where |
+  |---|---|---|
+  | `peak_exchange_m3s`, `peak_return_m3s` | `peak_exchange_m3_per_s`, `peak_return_m3_per_s` | `model couple` |
+  | `exchange_m3s`, `spill_m3s` | `exchange_m3_per_s`, `spill_m3_per_s` | the columns of `hydraulik_coupling.csv` |
+  | `peak_inflow_m3s`, `peak_flooding_m3s`, `peak_flow_m3s`, `peak_velocity_ms` | `peak_inflow_m3_per_s`, `peak_flooding_m3_per_s`, `peak_flow_m3_per_s`, `peak_velocity_m_per_s` | `swmm run`, `model couple` |
+  | `flooding_hours`, `surcharged_hours` | `flooding_h`, `surcharged_h` | `swmm run`, `model couple` |
+  | `max_velocity_ms` | `max_velocity_m_per_s` | `results read`, `model run`, `model couple` |
+  | `peak_intensity_mm_h` | `peak_intensity_mm_per_h` | `rainfall build`, `model build` |
+  | `datum` (`name`, `epoch`) | `vertical_crs`, `vertical_epoch` | `boundary build`, `boundary read`, `model build` |
+  | attributes `datum_name`, `datum_epoch` | `vertical_crs`, `vertical_epoch` | the file `hydraulik-boundary/1` |
+  | `provenance.producer`, `provenance.version` | `provenance.producer.tool`, `provenance.producer.version` | the same; `provenance.computation` names the command |
+
+  A system of heights that DAT-5.2 lists is written by its key (`EPSG:9651` for
+  `PL-EVRF2007-NH`). The rain table and the table of the stations end their lines with
+  CRLF (DAT-6.2). `computation_version` rises to 7 (`model build`, `model couple`), 5
+  (`rainfall build`, `swmm run`), 4 (`boundary build`, `model run`, `results read`), 3 (`boundary
+  read`) and 2 (`results export`); no computed value changes.
+- **BREAKING: the names that the convention of the command line replaced are gone** (the
+  table of `--dem` and `--dem-file` below), on the command line and in Python, with
+  `hydraulik.check_engines`.
+
 ### Added
 
 - The help is in Polish by default and in English with `--lang en`: the texts of every

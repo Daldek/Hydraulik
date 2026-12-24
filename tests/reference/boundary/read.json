@@ -1,6 +1,6 @@
 {
   "command": "boundary read",
-  "computation_version": 2,
+  "computation_version": 3,
   "cases": [
     {
       "name": "time-series-water-level-and-discharge",
@@ -15,10 +15,8 @@
           "title": "the sea and the river of the toy bay (hydraulik.testing)",
           "source": "hydraulik.testing 0.2.0.dev0",
           "crs": "EPSG:2180",
-          "datum": {
-            "name": "PL-EVRF2007-NH",
-            "epoch": "2000.0"
-          },
+          "vertical_crs": "EPSG:9651",
+          "vertical_epoch": "2000.0",
           "quantities": [
             "water_level",
             "discharge"
@@ -103,15 +101,17 @@
             "built by hydraulik.testing.boundary_set"
           ],
           "provenance": {
-            "inputs": [],
-            "producer": "hydraulik.testing",
-            "version": "0.2.0.dev0"
+            "producer": {
+              "tool": "hydraulik.testing",
+              "version": "0.2.0.dev0"
+            },
+            "inputs": []
           },
           "files": []
         },
         "notices": []
       },
-      "sha256": "16dca7136741ea9785d322a6cb4b15c6a53ca974611ca14f64a9917effa69e3c"
+      "sha256": "41a7638c9c6b3dcaf52cf7366532b5f140fa3296f2e75a35c96941f0cb21ee71"
     },
     {
       "name": "time-series-water-level",
@@ -126,10 +126,8 @@
           "title": "water_level at sea from the Obserwator series obserwator_sea_level_hourly.csv",
           "source": "hydraulik 0.2.0.dev0 from obserwator-series-csv obserwator_sea_level_hourly.csv",
           "crs": "EPSG:2180",
-          "datum": {
-            "name": "BSCD2000(DHHN2016)",
-            "epoch": "2000.0"
-          },
+          "vertical_crs": "BSCD2000",
+          "vertical_epoch": "2000.0",
           "quantities": [
             "water_level"
           ],
@@ -172,21 +170,23 @@
             "read sea_level [m] of obserwator_sea_level_hourly.csv (obserwator-series-csv) as water_level: 6 instants, 1 missing"
           ],
           "provenance": {
+            "producer": {
+              "tool": "hydraulik",
+              "version": "0.2.0.dev0"
+            },
             "inputs": [
               {
                 "format": "obserwator-series-csv",
                 "name": "obserwator_sea_level_hourly.csv",
                 "sha256": "8bd0892e7dfbeea19e96f54d2820652d1cf095694ec8bb4dde0450172ae67107"
               }
-            ],
-            "producer": "hydraulik",
-            "version": "0.2.0.dev0"
+            ]
           },
           "files": []
         },
         "notices": []
       },
-      "sha256": "63376d2f0c0e54ff8c674a0926cad341a44d3758f770e0e3511af968ddcfe0c2"
+      "sha256": "9609ca71a1cffe507eb5e7e30108c3cb38c772b0442f3ed2dbd813f92ae0bb51"
     },
     {
       "name": "time-series-discharge",
@@ -201,7 +201,8 @@
           "title": "discharge at river from the Hydrolog hydrograph hydrolog_node-hydrograph_J2.csv",
           "source": "hydraulik 0.2.0.dev0 from hydrolog-hydrograph-csv hydrolog_node-hydrograph_J2.csv",
           "crs": "EPSG:2180",
-          "datum": null,
+          "vertical_crs": null,
+          "vertical_epoch": null,
           "quantities": [
             "discharge"
           ],
@@ -244,21 +245,23 @@
             "read discharge_m3s of hydrolog_node-hydrograph_J2.csv (hydrolog-hydrograph-csv): 4 instants, minute 0 at 2026-01-01T00:00:00Z"
           ],
           "provenance": {
+            "producer": {
+              "tool": "hydraulik",
+              "version": "0.2.0.dev0"
+            },
             "inputs": [
               {
                 "format": "hydrolog-hydrograph-csv",
                 "name": "hydrolog_node-hydrograph_J2.csv",
                 "sha256": "cd0cf546c64548e65001e9ea8bf5905d56865d25c9b6d71640368468d4dc71c1"
               }
-            ],
-            "producer": "hydraulik",
-            "version": "0.2.0.dev0"
+            ]
           },
           "files": []
         },
         "notices": []
       },
-      "sha256": "b42b5b693448ad131eeffc7b0f3e85b86caa589ac954757b22a5e1283dc86b54"
+      "sha256": "53c2a3ba6bd572d833915fcfcec2b2a6bcdd597c09c2a44311e0955d06b84995"
     },
     {
       "name": "harmonic",
@@ -273,10 +276,8 @@
           "title": "the tide of the toy bay (hydraulik.testing)",
           "source": "hydraulik.testing 0.2.0.dev0",
           "crs": "EPSG:2180",
-          "datum": {
-            "name": "PL-EVRF2007-NH",
-            "epoch": "2000.0"
-          },
+          "vertical_crs": "EPSG:9651",
+          "vertical_epoch": "2000.0",
           "quantities": [
             "water_level"
           ],
@@ -384,15 +385,17 @@
             "built by hydraulik.testing.boundary_set"
           ],
           "provenance": {
-            "inputs": [],
-            "producer": "hydraulik.testing",
-            "version": "0.2.0.dev0"
+            "producer": {
+              "tool": "hydraulik.testing",
+              "version": "0.2.0.dev0"
+            },
+            "inputs": []
           },
           "files": []
         },
         "notices": []
       },
-      "sha256": "e73d3182e4378c1189d6e1ecabdfecfae1475155063edc428fcf0bfcc53b22b3"
+      "sha256": "bfab25f1df6687233cfbf52eefbb379194354c489b73468b8830fa09ec236689"
     },
     {
       "name": "refusal-not-a-boundary",

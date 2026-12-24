@@ -6,7 +6,6 @@ import os
 from pathlib import Path
 
 from hydraulik.attribution import read_attribution_file
-from hydraulik.catalog.old_names import takes_old_names
 from hydraulik.documents import ExportDocument, PlanDocument, ResultsDocument
 from hydraulik.exceptions import InvalidInputError, NotFoundError
 from hydraulik.operations._results import locate_results, summarise
@@ -24,7 +23,6 @@ _MAPS = ("max_depth", "max_velocity", "final_depth", "infiltration")
 _VARIABLES = (*_MAPS, "stations")
 
 
-@takes_old_names("results read")
 def read_results(
     *,
     run_dir: str | os.PathLike[str],
@@ -83,7 +81,6 @@ def read_results(
     )
 
 
-@takes_old_names("results export")
 def export_results(
     *,
     run_dir: str | os.PathLike[str],
