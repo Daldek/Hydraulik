@@ -21,7 +21,7 @@
       "producer": "kartograf"
     },
     {
-      "line": "kartograf elevation download --product --country --cutout --horizontal-crs --vertical-crs --bbox --bbox-crs --output-dir --force --check --json",
+      "line": "kartograf elevation download --product --country --cutout --horizontal-crs --vertical-crs --bbox --crs --output-dir --force --check --json",
       "producer": "kartograf"
     },
     {
@@ -29,7 +29,7 @@
       "producer": "kartograf"
     },
     {
-      "line": "kartograf landcover download --product --bbox --bbox-crs --output-dir --force --check --json",
+      "line": "kartograf landcover download --product --bbox --crs --output-dir --force --check --json",
       "producer": "kartograf"
     },
     {
@@ -37,7 +37,7 @@
       "producer": "kartograf"
     },
     {
-      "line": "kartograf soil hsg --depth-rule --bbox --bbox-crs --output-dir --force --check --json",
+      "line": "kartograf soil hsg --depth-rule --bbox --crs --output-dir --force --check --json",
       "producer": "kartograf"
     },
     {
