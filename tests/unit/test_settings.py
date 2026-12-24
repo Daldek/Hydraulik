@@ -192,7 +192,10 @@ def test_document_lists_every_setting_with_source_and_environment_names(
     by_key = {item["key"]: item for item in document["settings"]}
     assert [item["key"] for item in document["settings"]] == [s.key for s in SETTINGS]
     assert by_key["sfincs.exe"]["value"] == "/opt/sfincs"
-    assert by_key["sfincs.exe"]["source"] == "env:HYDRAULIK_SFINCS_EXE"
+    assert (
+        by_key["sfincs.exe"]["source"],
+        by_key["sfincs.exe"]["name"],
+    ) == ("env", "HYDRAULIK_SFINCS_EXE")
     assert by_key["lang"]["env"] == ["HYDRAULIK_LANG", "NOGAT_LANG"]
     assert document["credentials"] == []
     assert document["store"]["root"] == by_key["root"]["value"]

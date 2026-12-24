@@ -41,21 +41,23 @@ def test_run_read_and_export_agree_on_the_same_run(
         capsys,
         "model",
         "run",
-        "--model",
+        "--model-dir",
         str(model),
         "--output-dir",
         str(run),
         "--check",
     )
-    ran = _call(capsys, "model", "run", "--model", str(model), "--output-dir", str(run))
+    ran = _call(
+        capsys, "model", "run", "--model-dir", str(model), "--output-dir", str(run)
+    )
     read = _call(
-        capsys, "results", "read", "--run", str(run), "--thresholds-m", "0.05,0.1"
+        capsys, "results", "read", "--run-dir", str(run), "--thresholds-m", "0.05,0.1"
     )
     exported = _call(
         capsys,
         "results",
         "export",
-        "--run",
+        "--run-dir",
         str(run),
         "--variable",
         "max_depth",

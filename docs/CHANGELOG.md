@@ -8,6 +8,11 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The help is in Polish by default and in English with `--lang en`: the texts of every
+  command, option and value, with examples last. `commands schema` carries the Polish
+  text of each option in `i18n.pl`, and `format: date-time` for `--start` and `--end`.
+- `tests/contract/test_cli_convention.py` runs the checks of Nogat's reference module
+  `nogat_cli.py` on the program (AGI-3.21).
 - The interface snapshot `interface/` (Nogat AGI-4.5): the catalog `catalog.json`, the
   command line `cli.json`, the library `library.json` (`hydraulik.__all__`), the
   settings at their defaults `config.json`, the error codes `errors.json` and
@@ -19,8 +24,8 @@ follows [Semantic Versioning](https://semver.org/).
   `nogat_interface.py`, and `tests/contract/test_interface_snapshot.py` fails while it
   is stale.
 - Every command declares its `computation_version`, 1 for all of them but `model build`
-  and `model couple` (4), `model run` and `results read` (3) and `terrain download`,
-  `rainfall build` and `swmm run` (2), see Changed;
+  and `model couple` (5), `model run`, `results read`, `rainfall build` and `swmm run`
+  (3) and `terrain download` and `boundary build` (2), see Changed;
   `commands list`, `commands schema` and every result envelope publish it (Nogat
   AGI-2.2, AGI-4.2, CMP-2.9).
 - The recipe that builds SFINCS from its GPL source, `hydraulik/_data/sfincs/build-sfincs.sh`
@@ -32,10 +37,10 @@ follows [Semantic Versioning](https://semver.org/).
   and `--enable-shared` (`make` with one job) into `DIR/bin/sfincs` and
   `DIR/lib/libsfincs.so`, checks both, and records the build in `DIR/share/hydraulik/`.
   `hydraulik.engines.detect.sfincs_recipe_dir()` returns its directory and the hint of
-  `engines check` names it. You run it; Hydraulik never does.
+  `engines list` names it. You run it; Hydraulik never does.
 - Without `sfincs.library`, the SFINCS library of `model couple` is the one beside the
   SFINCS executable (`<prefix>/lib/libsfincs.so`, as `make install` and the recipe lay it
-  out; a link to the executable is followed); `engines check` reports it with `via`
+  out; a link to the executable is followed); `engines list` reports it with `via`
   `executable`.
 - A contract test holds every `commands schema --command <name> --json` answer and the
   `commands list --json` answer to 20,000 characters, as the CLI prints them, and names
@@ -51,9 +56,9 @@ follows [Semantic Versioning](https://semver.org/).
   object. No command writes to the root on its own: `--output-dir` stays required, and
   the usage guide shows `-o "$(hydraulik config show --json | jq -r .result.store.root)/<name>"`.
 - `model build` carries on the lines of Nogat DEV §20 of all its inputs: the
-  `ATTRIBUTION.txt` beside each path input (every `--dem`, `--geometry`,
-  `--manning-raster`, `--curve-number-raster`, `--retention-mm-raster`, `--landcover`,
-  `--hsg`, `--outlet`, `--water-level-edge`, `--observation-points`) and the GeoTIFF tags
+  `ATTRIBUTION.txt` beside each path input (every `--dem-file`, `--geometry`,
+  `--manning-file`, `--curve-number-file`, `--retention-file`, `--landcover-file`,
+  `--hsg-file`, `--outlet-file`, `--water-level-edge-file`, `--observation-points-file`) and the GeoTIFF tags
   `attribution` and `terms_notice` of a raster join those of the rain table and the
   boundary files in the model's `ATTRIBUTION.txt` and result. A model of the data of
   `terrain download` carries G (GUGiK) and SG (ISRIC SoilGrids), and `model run`, `model
@@ -139,6 +144,44 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **The command line follows the convention of the ecosystem's tools** (Nogat AGI §3,
+  [ADR-0025](decisions/0025-command-line-convention.md)). A path that is a file ends in
+  `-file`, a directory in `-dir`, and the period is `--start` and `--end`. **The old
+  names go on working until 0.3.0**, on the command line and as arguments in Python: the
+  result carries the notice `deprecated`, a failed run says so on stderr, and `--help`
+  lists them. An option given under both names is refused (`repeated_option`).
+
+  | Command | Old name | New name |
+  |---|---|---|
+  | `engines check` | `engines check`, `hydraulik.check_engines` | `engines list`, `hydraulik.list_engines` |
+  | `boundary build` | `--hydrograph`, `--series`, `--harmonics`, `--datum-shift` | `--hydrograph-file`, `--series-file`, `--harmonics-file`, `--datum-shift-file` |
+  | `boundary read` | `--boundary` | `--boundary-file` |
+  | `model build` | `--dem`, `--rain`, `--boundary`, `--water-level-edge`, `--outlet`, `--observation-points`, `--landcover`, `--hsg`, `--classes` | the same with `-file` |
+  | `model build` | `--manning-raster`, `--curve-number-raster`, `--retention-mm-raster` | `--manning-file`, `--curve-number-file`, `--retention-file` |
+  | `model build` | `--manning`, `--stop` | `--manning-n`, `--end` |
+  | `model run`, `model couple` | `--model` | `--model-dir` |
+  | `model couple`, `swmm run` | `--network`, `--inp`, `--inflow` | `--network-file`, `--inp-file`, `--inflow-file` |
+  | `rainfall build` | `--hyetograph`, `--pmaxtp` | `--hyetograph-file`, `--pmaxtp-file` |
+  | `results read`, `results export` | `--run` | `--run-dir` |
+
+  `details.option` of an error is the new name, so `computation_version` rises to 5
+  (`model build`, `model couple`), 3 (`rainfall build`, `swmm run`) and 2 (`boundary
+  build`); no computed value changes.
+- **The command line reads and reports differently** in these points:
+  - `--json` prints one line, not an indented document;
+  - `hydraulik` and `hydraulik <group>` without a command print the help and exit 0;
+  - an option is given in full (`--output-d` is unknown, reason `unknown_option`), and
+    one of one value once (`repeated_option`; before, the last one held);
+  - the general reason `usage` gives way to `unknown_command`, `unknown_option`,
+    `missing_value`, `wrong_type`, `repeated_option`, `exclusive_options` and
+    `unexpected_argument`, with `details.option` and, as typed, `details.flag`;
+  - `-V`, `-v` and `-q` stand for `--version`, `--verbose` and `--quiet`, and
+    `--verbose` with `--quiet` is refused.
+- `config show` gives the origin of a setting as `source` (`option`, `env`, `file`,
+  `default`) and `name` (the variable or the table, else `null`), as `store` does;
+  before, both were in `source` (`env:HYDRAULIK_LANG`) (Nogat DEV-18.6).
+- `terrain download` passes the CRS of the rectangle to Kartograf as `--crs` where the
+  schema of the installed Kartograf has it, else as `--bbox-crs`.
 - **`rainfall build` names the atlas of a PMAXTP depth.** The result has
   `depth.edition` (`1996-2025`, the years of the atlas's series) and `depth.fetched_at`,
   as Obserwator 3.12.1 writes them into the document of `pmaxtp fetch --json`; the plan
@@ -147,19 +190,19 @@ follows [Semantic Versioning](https://semver.org/).
   both fields `null` and the warning `pmaxtp_edition_unknown`. The depths, the rain
   tables and the models of a document do not change. `computation_version` of
   `rainfall build` is 2.
-- **The curve numbers are those of Hydrograf** ([ADR-0022](decisions/0022-one-rule-of-soil-group-and-curve-number.md)): `model build --landcover` takes
+- **The curve numbers are those of Hydrograf** ([ADR-0022](decisions/0022-one-rule-of-soil-group-and-curve-number.md)): `model build --landcover-file` takes
   Hydrolog's table of the land cover classes of BDOT10k, a copy with its version
   (`landcover.table.cover_cn_version`). On soil group B arable land goes from 81 to 75,
   grass 69 to 58, shrubs 56 to 58, orchards 65 to 58, single-family housing 75 to 72, the
   strips of roads and railways (PTKM) 98 to 89, gravel surfaces 85 to 82, unused land and
   dumps 86 to 69 and land under technical devices 88 to 69. The classes `wasteland`,
   `technical` and `road_strip` are new, and `barren` holds pits and spoil heaps only: a
-  `--classes` file that gave them values is to be checked. Manning `n` does not change. A
+  `--classes-file` file that gave them values is to be checked. Manning `n` does not change. A
   feature without its kind takes the row of its layer; it was not painted before. A layer
   without the whole column (`RODZAJ`, `MATERIALNAWIERZCHNI`), as in a GeoPackage another
   program has written, is painted so too, with the warning `landcover_attribute_missing`
   and an entry of `landcover.unmapped` whose `value` is `null`.
-- **The soil under a mapped wetland is group D** (`OT_OIMK_A`), over `--hsg` and
+- **The soil under a mapped wetland is group D** (`OT_OIMK_A`), over `--hsg-file` and
   `--default-hsg`; `infiltration.hsg.wetland_cells` and the notice `hsg_wetlands` say how
   many cells.
 - **`terrain download` fetches the soil groups of the least permeable layer of 0 to 100 cm**,
@@ -188,13 +231,13 @@ follows [Semantic Versioning](https://semver.org/).
 - The class tables, the values of the cells and the thresholds are Tier A specs with
   the status `unreferenced` until their values are set
   ([ADR-0021](decisions/0021-formulas-and-reference-corpus.md), Nogat CMP-5.1): the
-  result of `model build` with `--landcover`, of `model run`, `results read` and
+  result of `model build` with `--landcover-file`, of `model run`, `results read` and
   `model couple` (the flags of the balance, the diagnostics of the nodes) and of `swmm
   run` (the continuity error) carries the `info` notice `unreferenced_formula` once per
   formula it depends on, and `formula_versions` lists those formulas. No value changes.
 - The notices `unreferenced_formula` change the canonical results of the reference
   corpus (CMP-2.9), so five `computation_version`s rise: `model build` to 3 (its three
-  cases with `--landcover` carry the notices, and the check rasters
+  cases with `--landcover-file` carry the notices, and the check rasters
   `hydraulik_manning.tif` and `hydraulik_curve-number.tif` differ in their tag
   `formula_versions`; the values of `sfincs.man` and `sfincs.scs` keep their bits),
   `model couple` to 3 (the five coupled runs of the live corpus carry the notices of the
@@ -226,7 +269,7 @@ follows [Semantic Versioning](https://semver.org/).
   gone. `model run` starts the executable itself and the `engine.kind` of
   `hydraulik-run/1` is always `exe`; `SfincsInstall` is `(command, version)` and
   `SfincsRunInfo` is `(returncode, elapsed_s, log_tail)`. Migration: run the command that
-  `hydraulik engines check` prints, `bash <recipe>/build-sfincs.sh --prefix
+  `hydraulik engines list` prints, `bash <recipe>/build-sfincs.sh --prefix
   ~/opt/sfincs-v2.4.1` (a few minutes); set `HYDRAULIK_SFINCS_EXE` (or `sfincs.exe` of
   `nogat.toml`) to `~/opt/sfincs-v2.4.1/bin/sfincs`, where the coupling also finds its
   library, and keep `HYDRAULIK_SFINCS_QEXT_UNIT=ms` for v2.4.1; remove `sfincs.image`
@@ -271,7 +314,7 @@ follows [Semantic Versioning](https://semver.org/).
   `details.formula` (`scs_retention`, `scs_curve_number`) and `details.variable`
   (`curve_number`, `retention_mm`). A curve number above 100, or of 0 and below, was
   `validation_error` `out_of_range` with `details.option`; a negative retention of
-  `--retention-mm-raster` was `data_error` (exit 7) with the reason `invalid_retention`,
+  `--retention-file` was `data_error` (exit 7) with the reason `invalid_retention`,
   which is gone. The relaxation and the inlet of the coupler are refused the same way
   (the catalog's own option ranges, which `model couple` checks first, are unchanged).
   Migration: match `outside_physical_range` and read the input from `details.variable`
@@ -284,7 +327,7 @@ follows [Semantic Versioning](https://semver.org/).
 - The coupler adds the volumes of its intervals with `math.fsum` (CMP-3.6).
 - `computation_version` 2 for `model build` and `model couple`, whose results the specs
   change (the reference corpus, CMP-2.9). `model build`: the check rasters
-  `hydraulik_manning.tif` and `hydraulik_curve-number.tif` of a build from `--landcover`
+  `hydraulik_manning.tif` and `hydraulik_curve-number.tif` of a build from `--landcover-file`
   with soil groups carry the tag `formula_versions`, so their content differs (the values
   of `sfincs.scs` keep their bits). `model couple`: g = 9.806 65 m/s2 and the sums by
   `math.fsum` change every coupled run, and water deeper over a manhole than the free
@@ -314,7 +357,7 @@ follows [Semantic Versioning](https://semver.org/).
 
   ```sh
   obserwator pmaxtp fetch --latitude 52.23 --longitude 21.01 --json > pmaxtp.json
-  hydraulik rainfall build --pmaxtp pmaxtp.json --probability-percent 10 …
+  hydraulik rainfall build --pmaxtp-file pmaxtp.json --probability-percent 10 …
   ```
 
   The depths can change: the former call gave those of 1986-2015. In Python,

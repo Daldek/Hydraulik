@@ -76,7 +76,7 @@ def test_one_boundary_file_gives_both_engines_the_same_places_times_and_values(
     x, y = np.meshgrid(xs, ys)
     sfincs = tmp_path / "sfincs"
     build_model(
-        dem=[
+        dem_file=[
             write_raster(
                 tmp_path / "bay.tif",
                 toy_bay_bed_m(x, y),
@@ -86,8 +86,8 @@ def test_one_boundary_file_gives_both_engines_the_same_places_times_and_values(
             )
         ],
         dx_m=50.0,
-        boundary=[source],
-        water_level_edge=write_vector(
+        boundary_file=[source],
+        water_level_edge_file=write_vector(
             tmp_path / "sea_edge.gpkg",
             LineString([(WEST - 10.0, NORTH - 10.0), (EAST + 10.0, NORTH - 10.0)]),
         ),

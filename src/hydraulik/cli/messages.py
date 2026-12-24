@@ -22,7 +22,40 @@ EN: Final[dict[str, str]] = {
     "hint.label": "Hint",
     "notices.header": "Notices",
     "items.header": "Units",
-    "usage.header": "usage",
+    "level.warning": "Warning",
+    "old_name.line": (
+        "'{old}' is the old name of '{new}'; version {version} removes it."
+    ),
+    "help.usage": "usage: ",
+    "help.program": (
+        "Build SFINCS flood models, run the engines and couple them with a SWMM sewer "
+        "network."
+    ),
+    "help.root_usage": "[general options] <group> <command> [options]",
+    "help.group_usage": "<command> [options]",
+    "help.options_word": "[options]",
+    "help.groups": "groups of commands",
+    "help.group_word": "<group>",
+    "help.verb_word": "<command>",
+    "help.group": "The commands of the group {group}.",
+    "help.verbs": "commands",
+    "help.options": "options",
+    "help.general": "general options",
+    "help.help": "show this help and exit",
+    "help.version": "show the version and exit",
+    "help.json": "print one JSON document (hydraulik-result/1) on stdout",
+    "help.lang": (
+        "language of the help and the output for people (pl by default, or the setting "
+        "lang); JSON is always English"
+    ),
+    "help.verbose": "log debug messages on stderr",
+    "help.quiet": "log errors only on stderr",
+    "help.values": "Values:",
+    "help.required": "Required.",
+    "help.default": "Default:",
+    "help.old_names": "Old names, still taken (deprecated):",
+    "help.old_name": "{old}: use {new}; version {version} removes it",
+    "help.examples": "examples:",
 }
 
 PL: Final[dict[str, str]] = {
@@ -36,7 +69,38 @@ PL: Final[dict[str, str]] = {
     "hint.label": "Wskazówka",
     "notices.header": "Uwagi",
     "items.header": "Jednostki",
-    "usage.header": "użycie",
+    "level.warning": "Uwaga",
+    "old_name.line": "„{old}” to dawna nazwa „{new}”; usunie ją wersja {version}.",
+    "help.usage": "użycie: ",
+    "help.program": (
+        "Buduje modele powodziowe SFINCS, uruchamia silniki i sprzęga je z siecią "
+        "kanalizacyjną SWMM."
+    ),
+    "help.root_usage": "[opcje ogólne] <grupa> <polecenie> [opcje]",
+    "help.group_usage": "<polecenie> [opcje]",
+    "help.options_word": "[opcje]",
+    "help.groups": "grupy poleceń",
+    "help.group_word": "<grupa>",
+    "help.verb_word": "<polecenie>",
+    "help.group": "Polecenia grupy {group}.",
+    "help.verbs": "polecenia",
+    "help.options": "opcje",
+    "help.general": "opcje ogólne",
+    "help.help": "pokaż tę pomoc i zakończ",
+    "help.version": "pokaż wersję i zakończ",
+    "help.json": "wypisz jeden dokument JSON (hydraulik-result/1) na stdout",
+    "help.lang": (
+        "język pomocy i wyjścia dla ludzi (domyślnie pl albo ustawienie lang); JSON "
+        "jest zawsze po angielsku"
+    ),
+    "help.verbose": "zapisuj na stderr komunikaty diagnostyczne (debug)",
+    "help.quiet": "zapisuj na stderr tylko błędy",
+    "help.values": "Wartości:",
+    "help.required": "Wymagana.",
+    "help.default": "Domyślnie:",
+    "help.old_names": "Dawne nazwy, jeszcze przyjmowane (deprecated):",
+    "help.old_name": "{old}: użyj {new}; usunie ją wersja {version}",
+    "help.examples": "przykłady:",
 }
 
 # Polish explanation of the reasons (details.reason) that users meet most often.
@@ -60,7 +124,10 @@ REASONS_PL: Final[dict[str, str]] = {
     ),
     "exclusive_options": "Opcje wykluczają się wzajemnie.",
     "usage": "Błędne wywołanie polecenia.",
-    "engine_missing": "Nie znaleziono silnika; zobacz `hydraulik engines check`.",
+    "missing_value": "Opcja wymaga wartości.",
+    "repeated_option": "Opcja przyjmuje jedną wartość, a podano ją więcej razy.",
+    "unexpected_argument": "Słowo nie należy do żadnej opcji.",
+    "engine_missing": "Nie znaleziono silnika; zobacz `hydraulik engines list`.",
     "engine_failed": "Silnik zakończył pracę błędem.",
     "invalid_settings_file": "Plik ustawień nie jest poprawnym TOML.",
     "unknown_setting": "Nieznane ustawienie.",
@@ -76,7 +143,7 @@ REASONS_PL: Final[dict[str, str]] = {
     "invalid_inp": "Plik wejściowy jest niepoprawny.",
     "output_format": "Model nie zapisuje wyników w formacie NetCDF.",
     "unknown_node": "Sieć nie ma takiego węzła.",
-    "inflow_required": "Tabela sieci nie ma własnego dopływu; podaj --inflow.",
+    "inflow_required": "Tabela sieci nie ma własnego dopływu; podaj --inflow-file.",
     "option_not_applicable": "Opcja nie dotyczy wybranego źródła lub kształtu.",
     "invalid_network_table": "Tabela sieci jest niepoprawna.",
     "invalid_hydrograph": "Tabela hydrogramu jest niepoprawna.",
@@ -138,20 +205,20 @@ REASONS_PL: Final[dict[str, str]] = {
         "Plik nie ma warstw pokrycia terenu BDOT10k (OT_PT*_A); podaj GeoPackage "
         "z `terrain download`."
     ),
-    "outlet_outside_domain": "Odpływ (--outlet) nie dotyka obszaru modelu.",
+    "outlet_outside_domain": "Odpływ (--outlet-file) nie dotyka obszaru modelu.",
     "outlet_not_on_edge": (
         "Odpływ leży wewnątrz obszaru; woda może wypłynąć tylko brzegiem."
     ),
     "station_outside_domain": "Stacja leży poza obszarem modelu.",
     "water_level_edge_outside_domain": (
-        "Brzeg poziomu wody (--water-level-edge) nie dotyka obszaru modelu."
+        "Brzeg poziomu wody (--water-level-edge-file) nie dotyka obszaru modelu."
     ),
     "water_level_edge_not_on_edge": (
         "Brzeg poziomu wody leży wewnątrz obszaru; poziom przyjmują tylko komórki "
         "brzegowe."
     ),
     "water_level_edge_overlaps_outlet": (
-        "Ta sama komórka byłaby odpływem (--outlet) i brzegiem poziomu wody; "
+        "Ta sama komórka byłaby odpływem (--outlet-file) i brzegiem poziomu wody; "
         "rozdziel je."
     ),
     "water_level_edge_isolated": (
@@ -236,7 +303,7 @@ REASONS_PL: Final[dict[str, str]] = {
     ),
     "datum_mismatch": (
         "Poziomy wody są na różnych układach wysokościowych; przenieś jeden jawnie "
-        "(--datum-shift z wynikiem `oceanolog sealevel datum`)."
+        "(--datum-shift-file z wynikiem `oceanolog sealevel datum`)."
     ),
     "datum_without_water_level": (
         "Układ wysokościowy dotyczy tylko poziomu wody, a plik go nie ma."

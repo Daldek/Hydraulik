@@ -127,7 +127,7 @@ def test_a_built_envelope_is_converted_into_the_rain_table_of_its_shape(
         timestep_min=5.0,
     )
 
-    document = build_rainfall(hyetograph=path, output=tmp_path / "rain.csv")
+    document = build_rainfall(hyetograph_file=path, output=tmp_path / "rain.csv")
 
     body = document.to_dict()
     table = read_rain_table(tmp_path / "rain.csv")

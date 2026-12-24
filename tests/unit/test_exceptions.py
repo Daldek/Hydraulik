@@ -54,12 +54,12 @@ def test_invalid_input_error_is_still_a_value_error() -> None:
 
 
 def test_error_document_of_a_bug_is_an_internal_error_with_a_hint() -> None:
-    document = error_document(RuntimeError("boom"), command="engines check")
+    document = error_document(RuntimeError("boom"), command="engines list")
 
     assert document["code"] == "internal_error"
     assert document["details"] == {"exception": "RuntimeError"}
     assert "hint" in document
-    assert document["command"] == "engines check"
+    assert document["command"] == "engines list"
 
 
 def test_error_document_maps_a_missing_file_to_not_found_with_the_path() -> None:

@@ -106,6 +106,10 @@ dev = [
 # The release tag of Szkarpawa (REL-5.1), within the range of the `dev` group.
 szkarpawa = { git = "https://github.com/Daldek/Szkarpawa", tag = "v0.4.0" }
 
+[tool.uv]
+# The build backends' versions of Nogat's current release set candidate (DEV-6.3).
+build-constraint-dependencies = ["hatchling==1.33.0", "setuptools==84.2.1"]
+
 [tool.hatch.version]
 path = "src/hydraulik/__init__.py"
 

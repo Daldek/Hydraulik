@@ -94,7 +94,7 @@ def test_a_pmaxtp_depth_carries_the_pmaxtp_terms_in_the_document_and_the_table(
     out = tmp_path / "rain.csv"
     document = build_rainfall(
         hyetograph_type="beta",
-        pmaxtp=FIXTURES / "pmaxtp_fetch.json",
+        pmaxtp_file=FIXTURES / "pmaxtp_fetch.json",
         probability_percent=10,
         duration_min=60.0,
         timestep_min=10.0,
@@ -133,7 +133,7 @@ def test_an_euler_ii_storm_is_built_from_the_pmaxtp_depths_of_every_duration(
     out = tmp_path / "rain.csv"
     document = build_rainfall(
         hyetograph_type="euler_ii",
-        pmaxtp=FIXTURES / "pmaxtp_fetch.json",
+        pmaxtp_file=FIXTURES / "pmaxtp_fetch.json",
         probability_percent=10,
         duration_min=60.0,
         timestep_min=15.0,
@@ -169,7 +169,8 @@ def test_an_euler_ii_curve_that_does_not_reach_the_step_is_refused_by_hydrolog(
     with pytest.raises(InvalidInputError) as caught:
         build_rainfall(
             hyetograph_type="euler_ii",
-            pmaxtp=FIXTURES / "pmaxtp_fetch.json",  # its shortest duration is 15 min
+            pmaxtp_file=FIXTURES
+            / "pmaxtp_fetch.json",  # its shortest duration is 15 min
             probability_percent=10,
             duration_min=60.0,
             output=tmp_path / "rain.csv",  # the step is 5 min
@@ -185,7 +186,7 @@ def test_a_short_table_joins_the_rest_of_the_attribution_into_its_last_cell(
     out = tmp_path / "rain.csv"
     build_rainfall(
         hyetograph_type="block",
-        pmaxtp=FIXTURES / "pmaxtp_fetch.json",
+        pmaxtp_file=FIXTURES / "pmaxtp_fetch.json",
         probability_percent=10,
         duration_min=60.0,
         timestep_min=30.0,
@@ -207,7 +208,7 @@ def test_a_hyetograph_document_passes_its_attribution_on(tmp_path: Path) -> None
     given = tmp_path / "hyetograph.json"
     given.write_text(json.dumps(source), encoding="utf-8")
 
-    document = build_rainfall(hyetograph=given, output=tmp_path / "rain.csv")
+    document = build_rainfall(hyetograph_file=given, output=tmp_path / "rain.csv")
 
     body = document.to_dict()
     assert body["attribution"] == PMAXTP_ATTRIBUTION
@@ -220,12 +221,12 @@ def test_a_hyetograph_document_passes_its_attribution_on(tmp_path: Path) -> None
         {"hyetograph_type": "beta", "total_mm": 40.0, "duration_min": 60.0},
         {
             "hyetograph_type": "euler_ii",
-            "pmaxtp": str(FIXTURES / "pmaxtp_fetch.json"),
+            "pmaxtp_file": str(FIXTURES / "pmaxtp_fetch.json"),
             "probability_percent": 10,
             "duration_min": 60.0,
             "timestep_min": 15.0,
         },
-        {"hyetograph": str(FIXTURES / "hyetograph_beta.json")},
+        {"hyetograph_file": str(FIXTURES / "hyetograph_beta.json")},
     ],
     ids=["total", "pmaxtp", "hyetograph"],
 )
@@ -272,7 +273,9 @@ def test_an_option_of_the_removed_lookup_is_refused_with_the_command_that_replac
 
     assert _reason(caught) == error["details"]["reason"] == "removed_option"
     assert caught.value.details["option"] == error["details"]["option"] == option
-    assert "obserwator pmaxtp fetch" in error["hint"] and "--pmaxtp" in error["hint"]
+    assert (
+        "obserwator pmaxtp fetch" in error["hint"] and "--pmaxtp-file" in error["hint"]
+    )
     assert (code, error["hint"]) == (2, caught.value.hint)
     assert offline == [] and not (tmp_path / "rain.csv").exists()
 
@@ -285,7 +288,7 @@ def test_a_document_without_an_edition_gives_the_rain_with_a_warning(
     (tmp_path / "old.json").write_text(json.dumps(source), encoding="utf-8")
     options: dict[str, Any] = {
         "hyetograph_type": "block",
-        "pmaxtp": str(tmp_path / "old.json"),
+        "pmaxtp_file": str(tmp_path / "old.json"),
         "probability_percent": 10,
         "duration_min": 60.0,
         "output": str(tmp_path / "rain.csv"),
@@ -301,12 +304,12 @@ def test_a_document_without_an_edition_gives_the_rain_with_a_warning(
         None,
     )
     assert [n["code"] for n in document.notices] == ["pmaxtp_edition_unknown"]
-    assert plan.notices == document.notices  # type: ignore[attr-defined]
+    assert plan.notices == document.notices
 
 
 def test_a_hydrolog_document_is_converted_as_it_is(tmp_path: Path) -> None:
     document = build_rainfall(
-        hyetograph=FIXTURES / "hyetograph_beta.json", output=tmp_path / "rain.csv"
+        hyetograph_file=FIXTURES / "hyetograph_beta.json", output=tmp_path / "rain.csv"
     )
 
     body = document.to_dict()
@@ -331,7 +334,10 @@ def test_a_hydrolog_document_is_converted_as_it_is(tmp_path: Path) -> None:
         ("beta", {"total_mm": 30.0, "alpha": 2.0, "beta": 5.0}),
         (
             "euler_ii",
-            {"pmaxtp": str(FIXTURES / "pmaxtp_fetch.json"), "probability_percent": 10},
+            {
+                "pmaxtp_file": str(FIXTURES / "pmaxtp_fetch.json"),
+                "probability_percent": 10,
+            },
         ),
     ],
 )
@@ -366,7 +372,7 @@ def test_nothing_of_a_design_may_be_given_with_a_document(
 ) -> None:
     with pytest.raises(InvalidInputError) as caught:
         build_rainfall(
-            hyetograph=FIXTURES / "hyetograph_beta.json",
+            hyetograph_file=FIXTURES / "hyetograph_beta.json",
             output=tmp_path / "rain.csv",
             **extra,
         )
@@ -398,16 +404,16 @@ def test_nothing_of_a_design_may_be_given_with_a_document(
             {
                 "hyetograph_type": "block",
                 "total_mm": 30.0,
-                "pmaxtp": FIXTURES / "pmaxtp_fetch.json",
+                "pmaxtp_file": FIXTURES / "pmaxtp_fetch.json",
                 "duration_min": 60.0,
             },
             "exclusive_options",
-            "pmaxtp",
+            "pmaxtp_file",
         ),
         (
             {
                 "hyetograph_type": "block",
-                "pmaxtp": FIXTURES / "pmaxtp_fetch.json",
+                "pmaxtp_file": FIXTURES / "pmaxtp_fetch.json",
                 "duration_min": 60.0,
             },
             "missing_option",
@@ -448,7 +454,7 @@ def test_the_catalog_refuses_two_shapes_or_two_depths_before_the_function_runs(
         run_command(
             "rainfall build",
             hyetograph_type="block",
-            hyetograph=str(FIXTURES / "hyetograph_beta.json"),
+            hyetograph_file=str(FIXTURES / "hyetograph_beta.json"),
             output=str(tmp_path / "r.csv"),
         )
     with pytest.raises(InvalidInputError) as depths:
@@ -456,7 +462,7 @@ def test_the_catalog_refuses_two_shapes_or_two_depths_before_the_function_runs(
             "rainfall build",
             hyetograph_type="block",
             total_mm=30.0,
-            pmaxtp=str(FIXTURES / "pmaxtp_fetch.json"),
+            pmaxtp_file=str(FIXTURES / "pmaxtp_fetch.json"),
             duration_min=60.0,
             output=str(tmp_path / "r.csv"),
         )
@@ -489,7 +495,7 @@ def test_check_plans_the_file_and_the_steps_and_reads_the_document(
     plan = check_command(
         "rainfall build",
         hyetograph_type="euler_ii",
-        pmaxtp=str(FIXTURES / "pmaxtp_fetch.json"),
+        pmaxtp_file=str(FIXTURES / "pmaxtp_fetch.json"),
         probability_percent=10,
         duration_min=60.0,
         output=str(tmp_path / "rain.csv"),
@@ -512,7 +518,7 @@ def test_check_of_a_missing_document_or_depth_is_an_error_not_a_plan(
         check_command(
             "rainfall build",
             hyetograph_type="block",
-            pmaxtp=str(FIXTURES / "pmaxtp_fetch.json"),
+            pmaxtp_file=str(FIXTURES / "pmaxtp_fetch.json"),
             probability_percent=10,
             duration_min=75.0,
             output=str(tmp_path / "rain.csv"),
@@ -550,7 +556,7 @@ def test_the_document_route_needs_no_hydrolog(
     )
 
     document = build_rainfall(
-        hyetograph=FIXTURES / "hyetograph_beta.json", output=tmp_path / "rain.csv"
+        hyetograph_file=FIXTURES / "hyetograph_beta.json", output=tmp_path / "rain.csv"
     )
 
     assert document.to_dict()["total_mm"] == pytest.approx(40.0)

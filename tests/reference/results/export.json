@@ -5,7 +5,7 @@
     {
       "name": "max-depth",
       "options": {
-        "run": "run",
+        "run_dir": "run",
         "variable": "max_depth",
         "output": "depth.tif"
       },
@@ -31,7 +31,7 @@
     {
       "name": "max-velocity",
       "options": {
-        "run": "run",
+        "run_dir": "run",
         "variable": "max_velocity",
         "output": "velocity.tif"
       },
@@ -57,7 +57,7 @@
     {
       "name": "final-depth",
       "options": {
-        "run": "run",
+        "run_dir": "run",
         "variable": "final_depth",
         "output": "final.tif"
       },
@@ -83,7 +83,7 @@
     {
       "name": "infiltration",
       "options": {
-        "run": "run",
+        "run_dir": "run",
         "variable": "infiltration",
         "output": "infiltration.tif"
       },
@@ -109,7 +109,7 @@
     {
       "name": "stations",
       "options": {
-        "run": "run",
+        "run_dir": "run",
         "variable": "stations",
         "output": "stations.csv"
       },
@@ -135,7 +135,7 @@
     {
       "name": "check",
       "options": {
-        "run": "run",
+        "run_dir": "run",
         "variable": "max_depth",
         "output": "depth.tif",
         "check": true
@@ -163,7 +163,7 @@
     {
       "name": "refusal-stations-without-his",
       "options": {
-        "run": "run-without-stations",
+        "run_dir": "run-without-stations",
         "variable": "stations",
         "output": "stations.csv"
       },
@@ -181,7 +181,7 @@
     {
       "name": "refusal-unknown-variable",
       "options": {
-        "run": "run",
+        "run_dir": "run",
         "variable": "max_level",
         "output": "level.tif"
       },

@@ -31,7 +31,10 @@ def test_the_table_of_any_node_runs_through_the_sewer_with_its_volume_and_peak(
     table = HYDROLOG / "out" / f"hydrolog_node-hydrograph_{node['id']}.csv"
 
     document = run_network(
-        network=NETWORK, inflow=table, inflow_node="J1", output_dir=tmp_path / "swmm"
+        network_file=NETWORK,
+        inflow_file=table,
+        inflow_node="J1",
+        output_dir=tmp_path / "swmm",
     )
 
     body = document.to_dict()

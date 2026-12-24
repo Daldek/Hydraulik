@@ -295,7 +295,7 @@ def run_model(
         raise EngineError(
             f"D-Flow FM could not be started: {exc}",
             details={"command": command[:1], "kind": install.kind},
-            hint="Check `hydraulik engines check` and the permissions of the program.",
+            hint="Check `hydraulik engines list` and the permissions of the program.",
             reason="engine_unavailable",
         ) from exc
     tail: deque[str] = deque(maxlen=LOG_TAIL_LINES)

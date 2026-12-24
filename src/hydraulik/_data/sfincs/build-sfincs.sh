@@ -250,7 +250,7 @@ print_plan() {
     echo
     echo "Use it afterwards:"
     echo "    export HYDRAULIK_SFINCS_EXE=$exe"
-    echo "    hydraulik engines check   # finds SFINCS and, beside it, $library"
+    echo "    hydraulik engines list   # finds SFINCS and, beside it, $library"
     qext_note
 }
 
@@ -404,6 +404,6 @@ echo "    $exe"
 echo "    $library"
 echo "Tell Hydraulik where it is:"
 echo "    export HYDRAULIK_SFINCS_EXE=$exe"
-echo "    hydraulik engines check"
+echo "    hydraulik engines list"
 qext_note
 echo "The sources and build trees stay in $work_dir; remove the directory when you no longer need it."

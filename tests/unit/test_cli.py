@@ -94,17 +94,62 @@ def test_lang_option_wins_over_the_environment(
 def test_unknown_option_is_a_usage_error_with_the_exit_code_of_the_registry(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    code, out, err = _run(capsys, "config", "show", "--nope")
+    code, out, err = _run(capsys, "config", "show", "--nope=1")
 
     assert (code, out) == (2, "")
-    assert json.loads(err.strip().splitlines()[-1])["details"]["reason"] == "usage"
+    assert json.loads(err.strip().splitlines()[-1])["details"] == {
+        "option": "nope",
+        "flag": "--nope",
+        "reason": "unknown_option",
+    }
 
 
-def test_missing_command_is_a_usage_error(capsys: pytest.CaptureFixture[str]) -> None:
-    code, _, err = _run(capsys, "--json")
+@pytest.mark.parametrize(
+    ("args", "reason", "option", "flag"),
+    [
+        (("--output", "a", "--output", "b"), "repeated_option", "output", "--output"),
+        (("--total-mm", "wet"), "wrong_type", "total_mm", "--total-mm"),
+        (("--force=1",), "wrong_type", "force", "--force"),
+        (("--output",), "missing_value", "output", "--output"),
+        (("--output", "a", "--pmaxtp", "x", "--pmaxtp-file", "y"), "repeated_option",
+         "pmaxtp_file", "--pmaxtp"),
+        (("rain.csv",), "unexpected_argument", None, None),
+        (("--lang", "de"), "not_allowed", "lang", "--lang"),
+        (("--lang", "pl", "--lang", "en"), "repeated_option", "lang", "--lang"),
+    ],
+)  # fmt: skip
+def test_a_line_that_cannot_be_read_names_the_option_and_the_flag_as_typed(
+    capsys: pytest.CaptureFixture[str],
+    args: tuple[str, ...],
+    reason: str,
+    option: str | None,
+    flag: str | None,
+) -> None:
+    code, out, err = _run(capsys, "rainfall", "build", *args)
 
+    details = json.loads(err.strip().splitlines()[-1])["details"]
+    assert (code, out) == (2, "")
+    assert (details["reason"], details.get("option"), details.get("flag")) == (
+        reason,
+        option,
+        flag,
+    )
+
+
+def test_a_list_takes_commas_and_its_flag_again_and_a_negative_number(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    code, _, err = _run(
+        capsys,
+        *("model", "build", "--dem-file", "a.tif,b.tif", "--dem-file", "c.tif"),
+        *("--dx-m", "5", "--rain-file", "r.csv", "--output-dir", "m"),
+        *("--bbox", "-1,-2,3"),
+    )
+
+    document = json.loads(err.strip().splitlines()[-1])
     assert code == 2
-    assert json.loads(err.strip().splitlines()[-1])["details"]["reason"] == "usage"
+    assert document["details"]["reason"] == "invalid_bbox"
+    assert document["message"].endswith("got 3")
 
 
 def test_invalid_value_names_the_option(capsys: pytest.CaptureFixture[str]) -> None:
@@ -118,11 +163,12 @@ def test_invalid_value_names_the_option(capsys: pytest.CaptureFixture[str]) -> N
 
 def test_version_and_help_exit_zero(capsys: pytest.CaptureFixture[str]) -> None:
     assert _run(capsys, "--version")[0] == 0
-    code, out, _ = _run(capsys, "commands", "guide", "--help")
+    assert _run(capsys, "commands", "guide", "-V")[0] == 0
+    code, out, _ = _run(capsys, "--lang", "en", "commands", "guide", "--help")
 
     assert code == 0
-    assert out.startswith("usage: hydraulik commands guide")
-    assert "agents-md-block = compact block" in out
+    assert "usage: hydraulik commands guide" in out
+    assert "agents-md-block = compact block" in " ".join(out.split())
     assert "examples:" in out
 
 

@@ -199,7 +199,9 @@ def names(folder: Path) -> list[str]:
 
 
 def couple(model: Path, network: Path, out: Path, **options: Any) -> CoupleDocument:
-    document = couple_model(model=model, network=network, output_dir=out, **options)
+    document = couple_model(
+        model_dir=model, network_file=network, output_dir=out, **options
+    )
     assert isinstance(document, CoupleDocument)
     return document
 
@@ -272,7 +274,7 @@ def test_the_model_and_the_inflow_hand_their_attribution_on_to_the_run(
     )
     out = tmp_path / "coupled"
 
-    document = couple(model, network, out, inflow=inflow, inflow_node="J1")
+    document = couple(model, network, out, inflow_file=inflow, inflow_node="J1")
 
     expected = Attribution.of(
         PMAXTP,
@@ -448,7 +450,7 @@ def test_nodes_off_the_domain_are_listed_and_a_network_without_any_is_refused(
     )
 
     with pytest.raises(InvalidInputError) as caught:
-        couple_model(model=model, network=far, output_dir=tmp_path / "a")
+        couple_model(model_dir=model, network_file=far, output_dir=tmp_path / "a")
     document = couple(model, two, tmp_path / "b")
 
     assert caught.value.details["reason"] == "no_exchange_nodes"
@@ -464,7 +466,9 @@ def test_your_own_swmm_input_is_run_patched_and_the_copy_says_how(
     sewer = tmp_path / "sewer.inp"
     sewer.write_text(SEWER, encoding="utf-8")
 
-    document = couple_model(model=model, inp=sewer, output_dir=tmp_path / "coupled")
+    document = couple_model(
+        model_dir=model, inp_file=sewer, output_dir=tmp_path / "coupled"
+    )
 
     assert isinstance(document, CoupleDocument)
     text = worker.seen["network"]
@@ -491,7 +495,10 @@ def test_the_coordinator_with_extran_in_your_input_is_a_warning(
     sewer.write_text(SEWER, encoding="utf-8")
 
     document = couple_model(
-        model=model, inp=sewer, mode="coordinator", output_dir=tmp_path / "coupled"
+        model_dir=model,
+        inp_file=sewer,
+        mode="coordinator",
+        output_dir=tmp_path / "coupled",
     )
 
     assert isinstance(document, CoupleDocument)
@@ -524,7 +531,7 @@ def test_an_inflow_hydrograph_goes_into_the_job_and_has_its_own_term_in_the_book
     )
 
     document = couple(
-        model, network, tmp_path / "coupled", inflow=table, inflow_node="J1"
+        model, network, tmp_path / "coupled", inflow_file=table, inflow_node="J1"
     )
 
     Draft202012Validator(schema).validate(document.to_dict())
@@ -553,13 +560,13 @@ def test_a_hydrograph_that_outlasts_the_run_is_cut_and_the_plan_says_so(
     table = hydrograph(tmp_path, "0,0\n60,0.01\n180,0\n")  # 3 h, the run lasts 2 h
 
     document = couple(
-        model, network, tmp_path / "coupled", inflow=table, inflow_node="J1"
+        model, network, tmp_path / "coupled", inflow_file=table, inflow_node="J1"
     )
     plan = check_command(
         "model couple",
-        model=str(model),
-        network=str(network),
-        inflow=str(table),
+        model_dir=str(model),
+        network_file=str(network),
+        inflow_file=str(table),
         inflow_node="J1",
         output_dir=str(tmp_path / "plan"),
     )
@@ -582,17 +589,17 @@ def test_an_inflow_node_that_the_source_does_not_have_is_refused_before_any_writ
 
     with pytest.raises(InvalidInputError) as in_table:
         couple_model(
-            model=model,
-            network=network,
-            inflow=table,
+            model_dir=model,
+            network_file=network,
+            inflow_file=table,
             inflow_node="OUT",  # the outfall of a table takes no inflow
             output_dir=tmp_path / "a",
         )
     with pytest.raises(InvalidInputError) as in_input:
         couple_model(
-            model=model,
-            inp=sewer,
-            inflow=table,
+            model_dir=model,
+            inp_file=sewer,
+            inflow_file=table,
             inflow_node="J9",
             output_dir=tmp_path / "b",
         )
@@ -613,9 +620,9 @@ def test_your_input_takes_an_inflow_at_a_node_that_has_no_cell(
     sewer.write_text(SEWER, encoding="utf-8")
 
     couple_model(
-        model=model,
-        inp=sewer,
-        inflow=table,
+        model_dir=model,
+        inp_file=sewer,
+        inflow_file=table,
         inflow_node="J3",  # no [COORDINATES]: exchanges nothing, still takes water
         output_dir=tmp_path / "coupled",
     )
@@ -631,17 +638,17 @@ def test_a_hydrograph_that_cannot_be_read_is_refused(
 
     with pytest.raises(InputDataError) as damaged:
         couple_model(
-            model=model,
-            network=network,
-            inflow=negative,
+            model_dir=model,
+            network_file=network,
+            inflow_file=negative,
             inflow_node="J1",
             output_dir=tmp_path / "a",
         )
     with pytest.raises(NotFoundError):
         couple_model(
-            model=model,
-            network=network,
-            inflow=tmp_path / "missing.csv",
+            model_dir=model,
+            network_file=network,
+            inflow_file=tmp_path / "missing.csv",
             inflow_node="J1",
             output_dir=tmp_path / "b",
         )
@@ -654,19 +661,19 @@ def test_a_hydrograph_that_cannot_be_read_is_refused(
     ("options", "reason"),
     [
         ({}, "missing_option"),
-        ({"network": "a.csv", "inp": "b.inp"}, "exclusive_options"),
-        ({"inp": "b.inp", "surcharge_method": "SLOT"}, "option_not_applicable"),
-        ({"network": "a.csv", "routing_step_s": 2.0}, "out_of_range"),
-        ({"network": "a.csv", "exchange_interval_s": 0}, "out_of_range"),
-        ({"network": "a.csv", "inflow": "q.csv"}, "missing_option"),
-        ({"network": "a.csv", "inflow_node": "J1"}, "missing_option"),
+        ({"network_file": "a.csv", "inp_file": "b.inp"}, "exclusive_options"),
+        ({"inp_file": "b.inp", "surcharge_method": "SLOT"}, "option_not_applicable"),
+        ({"network_file": "a.csv", "routing_step_s": 2.0}, "out_of_range"),
+        ({"network_file": "a.csv", "exchange_interval_s": 0}, "out_of_range"),
+        ({"network_file": "a.csv", "inflow_file": "q.csv"}, "missing_option"),
+        ({"network_file": "a.csv", "inflow_node": "J1"}, "missing_option"),
     ],
 )
 def test_options_that_do_not_go_together_are_refused(
     tmp_path: Path, model: Path, options: dict[str, Any], reason: str
 ) -> None:
     with pytest.raises(InvalidInputError) as caught:
-        couple_model(model=model, output_dir=tmp_path / "out", **options)
+        couple_model(model_dir=model, output_dir=tmp_path / "out", **options)
 
     assert caught.value.details["reason"] == reason
 
@@ -678,7 +685,7 @@ def test_without_the_library_or_pyswmm_nothing_is_done(
     monkeypatch.setenv("PATH", str(tmp_path / "empty"))  # no SFINCS build on PATH
 
     with pytest.raises(MissingDependencyError) as no_library:
-        couple_model(model=model, network=network, output_dir=out)
+        couple_model(model_dir=model, network_file=network, output_dir=out)
     status = EngineStatus("sfincs-library", True, "setting", LIBRARY, None, "fake")
     monkeypatch.setattr(
         "hydraulik.operations.couple.detect_sfincs_library", lambda settings: status
@@ -687,7 +694,7 @@ def test_without_the_library_or_pyswmm_nothing_is_done(
         "hydraulik.operations._support.extra_found", lambda module: module != "pyswmm"
     )
     with pytest.raises(MissingDependencyError) as no_swmm:
-        couple_model(model=model, network=network, output_dir=out)
+        couple_model(model_dir=model, network_file=network, output_dir=out)
 
     assert no_library.value.details["reason"] == "engine_missing"
     assert "build-sfincs.sh --prefix DIR" in str(no_library.value.hint)
@@ -702,7 +709,10 @@ def test_check_plans_the_run_and_names_what_is_missing(
     monkeypatch.setenv("PATH", str(tmp_path / "empty"))  # no SFINCS build on PATH
 
     plan = check_command(
-        "model couple", model=str(model), network=str(network), output_dir=str(out)
+        "model couple",
+        model_dir=str(model),
+        network_file=str(network),
+        output_dir=str(out),
     )
 
     assert isinstance(plan, PlanDocument)
@@ -722,7 +732,10 @@ def test_check_plans_the_run_and_names_what_is_missing(
         "hydraulik.operations.couple.detect_sfincs_library", lambda settings: status
     )
     ready = check_command(
-        "model couple", model=str(model), network=str(network), output_dir=str(out)
+        "model couple",
+        model_dir=str(model),
+        network_file=str(network),
+        output_dir=str(out),
     )
     assert isinstance(ready, PlanDocument) and ready.blockers == []
 
@@ -734,7 +747,7 @@ def test_a_failed_run_publishes_nothing_and_leaves_no_staging(
     out = tmp_path / "coupled"
 
     with pytest.raises(EngineError) as caught:
-        couple_model(model=model, network=network, output_dir=out)
+        couple_model(model_dir=model, network_file=network, output_dir=out)
 
     assert caught.value.details["reason"] == "bmi_failed"
     assert list(out.iterdir()) == []
@@ -761,7 +774,7 @@ def test_a_model_that_is_not_a_regular_grid_is_refused(
     inp.write_text(inp.read_text() + "qtrfile = sfincs.qtr\n")
 
     with pytest.raises(UnsupportedError) as caught:
-        couple_model(model=model, network=network, output_dir=tmp_path / "out")
+        couple_model(model_dir=model, network_file=network, output_dir=tmp_path / "out")
 
     assert caught.value.details["reason"] == "model_layout"
 
@@ -777,9 +790,9 @@ def test_the_command_line_prints_one_envelope_and_the_catalog_runs_it(
         [
             "model",
             "couple",
-            "--model",
+            "--model-dir",
             str(model),
-            "--network",
+            "--network-file",
             str(network),
             "-o",
             str(tmp_path / "cli"),
@@ -794,8 +807,8 @@ def test_the_command_line_prints_one_envelope_and_the_catalog_runs_it(
     assert envelope["status"] == "ok"
     document = run_command(
         "model couple",
-        model=str(model),
-        network=str(network),
+        model_dir=str(model),
+        network_file=str(network),
         output_dir=str(tmp_path / "api"),
     )
     assert document.to_dict()["schema"] == "hydraulik-couple/1"

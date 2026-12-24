@@ -61,7 +61,7 @@ Prerequisites
 Usage
 -----
 The recipe ships inside the Hydraulik package (hydraulik/_data/dflowfm); when no D-Flow FM is
-found, the hint of "hydraulik engines check" names its directory. Run the script from the
+found, the hint of "hydraulik engines list" names its directory. Run the script from the
 directory where the build log should go; it writes nothing into the recipe directory:
 
   bash RECIPE_DIR/build-dflowfm.sh --check   # print all steps, execute nothing

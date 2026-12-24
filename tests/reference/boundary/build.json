@@ -1,11 +1,11 @@
 {
   "command": "boundary build",
-  "computation_version": 1,
+  "computation_version": 2,
   "cases": [
     {
       "name": "hydrograph",
       "options": {
-        "hydrograph": "hydrolog_node-hydrograph_J2.csv",
+        "hydrograph_file": "hydrolog_node-hydrograph_J2.csv",
         "name": "river",
         "x": 501000.0,
         "y": 600050.0,
@@ -89,7 +89,7 @@
     {
       "name": "series-sea-level-csv",
       "options": {
-        "series": "obserwator_sea_level_hourly.csv",
+        "series_file": "obserwator_sea_level_hourly.csv",
         "name": "sea",
         "x": 501000.0,
         "y": 601000.0,
@@ -177,7 +177,7 @@
     {
       "name": "series-sea-level-json",
       "options": {
-        "series": "obserwator_sea_level_hourly.json",
+        "series_file": "obserwator_sea_level_hourly.json",
         "name": "sea",
         "x": 501000.0,
         "y": 601000.0,
@@ -265,14 +265,14 @@
     {
       "name": "series-sea-level-shifted",
       "options": {
-        "series": "obserwator_sea_level_hourly.csv",
+        "series_file": "obserwator_sea_level_hourly.csv",
         "name": "sea",
         "x": 501000.0,
         "y": 601000.0,
         "crs": "EPSG:2180",
         "datum_name": "BSCD2000(DHHN2016)",
         "datum_epoch": "2000.0",
-        "datum_shift": "oceanolog_sealevel_datum_shift.json",
+        "datum_shift_file": "oceanolog_sealevel_datum_shift.json",
         "output": "sea.nc"
       },
       "canonical": {
@@ -360,7 +360,7 @@
     {
       "name": "series-discharge-csv",
       "options": {
-        "series": "obserwator_q_daily.csv",
+        "series_file": "obserwator_q_daily.csv",
         "name": "river",
         "x": 501000.0,
         "y": 600050.0,
@@ -443,7 +443,7 @@
     {
       "name": "series-discharge-json",
       "options": {
-        "series": "obserwator_q_daily_envelope.json",
+        "series_file": "obserwator_q_daily_envelope.json",
         "name": "river",
         "x": 501000.0,
         "y": 600050.0,
@@ -526,7 +526,7 @@
     {
       "name": "harmonics",
       "options": {
-        "harmonics": "oceanolog_tide_harmonics.json",
+        "harmonics_file": "oceanolog_tide_harmonics.json",
         "name": "sea",
         "x": 501000.0,
         "y": 601000.0,
@@ -623,13 +623,13 @@
     {
       "name": "harmonics-selected-shifted",
       "options": {
-        "harmonics": "oceanolog_tide_harmonics_envelope.json",
+        "harmonics_file": "oceanolog_tide_harmonics_envelope.json",
         "name": "sea",
         "x": 501000.0,
         "y": 601000.0,
         "crs": "EPSG:2180",
         "datum_epoch": "2000.0",
-        "datum_shift": "oceanolog_sealevel_datum.json",
+        "datum_shift_file": "oceanolog_sealevel_datum.json",
         "constituents": [
           "O1",
           "M2"
@@ -731,14 +731,14 @@
     {
       "name": "check-series",
       "options": {
-        "series": "obserwator_sea_level_hourly.csv",
+        "series_file": "obserwator_sea_level_hourly.csv",
         "name": "sea",
         "x": 501000.0,
         "y": 601000.0,
         "crs": "EPSG:2180",
         "datum_name": "BSCD2000(DHHN2016)",
         "datum_epoch": "2000.0",
-        "datum_shift": "oceanolog_sealevel_datum_shift.json",
+        "datum_shift_file": "oceanolog_sealevel_datum_shift.json",
         "output": "sea.nc",
         "check": true
       },
@@ -765,7 +765,7 @@
     {
       "name": "refusal-sea-level-without-datum",
       "options": {
-        "series": "obserwator_sea_level_hourly.csv",
+        "series_file": "obserwator_sea_level_hourly.csv",
         "name": "sea",
         "x": 501000.0,
         "y": 601000.0,
@@ -787,7 +787,7 @@
     {
       "name": "refusal-hydrograph-without-start",
       "options": {
-        "hydrograph": "hydrolog_node-hydrograph_J2.csv",
+        "hydrograph_file": "hydrolog_node-hydrograph_J2.csv",
         "name": "river",
         "x": 501000.0,
         "y": 600050.0,
@@ -808,7 +808,7 @@
     {
       "name": "refusal-discharge-with-datum",
       "options": {
-        "series": "obserwator_q_daily_envelope.json",
+        "series_file": "obserwator_q_daily_envelope.json",
         "name": "river",
         "x": 501000.0,
         "y": 600050.0,
@@ -832,7 +832,7 @@
     {
       "name": "refusal-unknown-constituent",
       "options": {
-        "harmonics": "oceanolog_tide_harmonics.json",
+        "harmonics_file": "oceanolog_tide_harmonics.json",
         "name": "sea",
         "x": 501000.0,
         "y": 601000.0,
@@ -867,7 +867,7 @@
     {
       "name": "refusal-missing-input",
       "options": {
-        "series": "absent.csv",
+        "series_file": "absent.csv",
         "name": "river",
         "x": 501000.0,
         "y": 600050.0,

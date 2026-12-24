@@ -5,7 +5,7 @@
     {
       "name": "one-frame-stations",
       "options": {
-        "run": "run-one-frame"
+        "run_dir": "run-one-frame"
       },
       "canonical": {
         "status": "ok",
@@ -91,7 +91,7 @@
     {
       "name": "one-frame-thresholds-expected-rain",
       "options": {
-        "run": "run-one-frame/sfincs_map.nc",
+        "run_dir": "run-one-frame/sfincs_map.nc",
         "thresholds_m": [
           0.05,
           0.2
@@ -190,7 +190,7 @@
     {
       "name": "frames-without-stations",
       "options": {
-        "run": "run-frames"
+        "run_dir": "run-frames"
       },
       "canonical": {
         "status": "ok",
@@ -268,7 +268,7 @@
     {
       "name": "coupled-run",
       "options": {
-        "run": "run-coupled"
+        "run_dir": "run-coupled"
       },
       "canonical": {
         "status": "ok",
@@ -364,7 +364,7 @@
     {
       "name": "missing-run",
       "options": {
-        "run": "absent"
+        "run_dir": "absent"
       },
       "canonical": {
         "error": {

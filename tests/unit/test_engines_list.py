@@ -1,11 +1,11 @@
-"""``engines check``: what is reported, what ``--require`` refuses, nothing started."""
+"""``engines list``: what is reported, what ``--require`` refuses, nothing started."""
 
 import json
 from collections.abc import Callable
 
 import pytest
 
-from hydraulik import check_engines
+from hydraulik import list_engines
 from hydraulik.cli import main
 from hydraulik.engines.detect import EngineStatus
 from hydraulik.exceptions import InvalidInputError, MissingDependencyError
@@ -65,7 +65,7 @@ def machine(monkeypatch: pytest.MonkeyPatch) -> dict[str, bool]:
 def test_the_five_programs_the_packages_and_every_feature_are_listed(
     machine: dict[str, bool],
 ) -> None:
-    body = check_engines().to_dict()
+    body = list_engines().to_dict()
 
     assert body["schema"] == "hydraulik-engines/1"
     assert [(e["name"], e["found"]) for e in body["engines"]] == [
@@ -98,7 +98,7 @@ def test_the_five_programs_the_packages_and_every_feature_are_listed(
 def test_require_passes_when_the_commands_can_run_here(
     machine: dict[str, bool],
 ) -> None:
-    document = check_engines(require=["swmm run", "results read"])
+    document = list_engines(require=["swmm run", "results read"])
 
     assert document.status == "ok"
 
@@ -107,7 +107,7 @@ def test_require_fails_with_everything_that_is_missing_and_how_to_fix_it(
     machine: dict[str, bool],
 ) -> None:
     with pytest.raises(MissingDependencyError) as caught:
-        check_engines(require=["model couple", "terrain download", "swmm run"])
+        list_engines(require=["model couple", "terrain download", "swmm run"])
 
     error = caught.value
     assert (
@@ -124,7 +124,7 @@ def test_a_command_that_needs_nothing_special_is_not_a_valid_require(
     machine: dict[str, bool],
 ) -> None:
     with pytest.raises(InvalidInputError) as caught:
-        check_engines(require=["config show"])
+        list_engines(require=["config show"])
 
     assert caught.value.details["reason"] == "not_allowed"
 
@@ -132,11 +132,11 @@ def test_a_command_that_needs_nothing_special_is_not_a_valid_require(
 def test_the_cli_validates_the_values_of_require_and_fails_with_exit_code_six(
     machine: dict[str, bool], capsys: pytest.CaptureFixture[str]
 ) -> None:
-    bad = main(["engines", "check", "--require", "config show", "--json"])
+    bad = main(["engines", "list", "--require", "config show", "--json"])
     bad_error = json.loads(capsys.readouterr().err.strip().splitlines()[-1])
-    missing = main(["engines", "check", "--require", "model couple", "--json"])
+    missing = main(["engines", "list", "--require", "model couple", "--json"])
     missing_error = json.loads(capsys.readouterr().err.strip().splitlines()[-1])
-    fine = main(["engines", "check", "--json"])
+    fine = main(["engines", "list", "--json"])
     envelope = json.loads(capsys.readouterr().out)
 
     assert (bad, bad_error["details"]["reason"]) == (2, "not_allowed")

@@ -16,6 +16,7 @@ from hydraulik.attribution import (
     read_attribution_file,
     read_csv_attribution,
 )
+from hydraulik.catalog.old_names import takes_old_names
 from hydraulik.coupling.coupler import CouplerSettings, ExchangeNode, Inlet
 from hydraulik.data.tables import Hydrograph, read_hydrograph
 from hydraulik.documents import CoupleDocument, PlanDocument, notice
@@ -155,10 +156,10 @@ def _patch_user_inp(
 
 def _prepare(
     *,
-    model: str | os.PathLike[str],
-    network: str | os.PathLike[str] | None,
-    inp: str | os.PathLike[str] | None,
-    inflow: str | os.PathLike[str] | None,
+    model_dir: str | os.PathLike[str],
+    network_file: str | os.PathLike[str] | None,
+    inp_file: str | os.PathLike[str] | None,
+    inflow_file: str | os.PathLike[str] | None,
     inflow_node: str | None,
     exchange_interval_s: int | None,
     mode: Mode | None,
@@ -171,24 +172,24 @@ def _prepare(
     surcharge_method: Surcharge | None,
 ) -> _Job:
     """Read the sources and check the combination of options."""
-    if (network is None) == (inp is None):
+    if (network_file is None) == (inp_file is None):
         raise InvalidInputError(
-            "give exactly one of --network and --inp",
-            details={"option": "network" if network is None else "inp"},
-            hint="--network is a network table, --inp your own SWMM input (CMS).",
-            reason="missing_option" if network is None else "exclusive_options",
+            "give exactly one of --network-file and --inp-file",
+            details={"option": "network_file" if network_file is None else "inp_file"},
+            hint="--network-file is a network table, --inp-file your own SWMM input.",
+            reason="missing_option" if network_file is None else "exclusive_options",
         )
-    if inp is not None and surcharge_method is not None:
+    if inp_file is not None and surcharge_method is not None:
         raise refuse_option(
             "surcharge_method",
             "applies to a network table; your SWMM input keeps its own",
             "option_not_applicable",
             "Set SURCHARGE_METHOD in the SWMM input file.",
         )
-    if (inflow is None) != (inflow_node is None):
+    if (inflow_file is None) != (inflow_node is None):
         raise refuse_option(
-            "inflow_node" if inflow_node is None else "inflow",
-            "--inflow and --inflow-node go together",
+            "inflow_node" if inflow_node is None else "inflow_file",
+            "--inflow-file and --inflow-node go together",
             "missing_option",
             "The hydrograph enters at one node: name it with --inflow-node.",
         )
@@ -230,7 +231,7 @@ def _prepare(
         ),
     )
 
-    folder = Path(model)
+    folder = Path(model_dir)
     sfincs_inp = read_inp(folder)
     if sfincs_inp.get("outputformat", "bin") != "net":
         raise UnsupportedError(
@@ -241,18 +242,18 @@ def _prepare(
             reason="output_format",
         )
     duration_s = tstop_s(sfincs_inp)
-    chosen = Path(network if network is not None else inp)  # type: ignore[arg-type]
+    chosen = Path(network_file if network_file is not None else inp_file)  # type: ignore[arg-type]
     if not chosen.is_file():
         raise NotFoundError(
             f"SWMM source not found: {chosen}",
             details={"path": str(chosen)},
             reason="path_missing",
         )
-    hydrograph = read_hydrograph(Path(inflow)) if inflow is not None else None
+    hydrograph = read_hydrograph(Path(inflow_file)) if inflow_file is not None else None
     patched: tuple[str, ...] = ()
     no_coordinates: list[str] = []
     surcharge: str | None
-    if network is not None:
+    if network_file is not None:
         table = read_network_table(chosen)
         if inflow_node is not None and inflow_node not in {
             j.name for j in table.junctions
@@ -337,7 +338,7 @@ def _prepare(
         patched,
         outputs,
         hydrograph,
-        None if inflow is None else Path(inflow),
+        None if inflow_file is None else Path(inflow_file),
         inflow_node,
     )
 
@@ -622,12 +623,13 @@ def _document(
     return document
 
 
+@takes_old_names("model couple")
 def couple_model(
     *,
-    model: str | os.PathLike[str],
-    network: str | os.PathLike[str] | None = None,
-    inp: str | os.PathLike[str] | None = None,
-    inflow: str | os.PathLike[str] | None = None,
+    model_dir: str | os.PathLike[str],
+    network_file: str | os.PathLike[str] | None = None,
+    inp_file: str | os.PathLike[str] | None = None,
+    inflow_file: str | os.PathLike[str] | None = None,
     inflow_node: str | None = None,
     exchange_interval_s: int | None = None,
     mode: Mode | None = None,
@@ -652,15 +654,15 @@ def couple_model(
 
     Parameters
     ----------
-    model : path-like
+    model_dir : path-like
         The SFINCS model directory (``model build``), a regular grid.
-    network, inp : path-like or None, optional
+    network_file, inp_file : path-like or None, optional
         A network table, or your own SWMM input in SI units; exactly one. The
         coordinates of the nodes are in the CRS of the model; the rim of a node must be
         within ``rim_tolerance_m`` of the bed of its cell. Your SWMM input is run with a
         fixed routing step, a clock that matches the model and the ``SurDepth`` of the
         mode (a notice lists them).
-    inflow : path-like or None, optional
+    inflow_file : path-like or None, optional
         Hydrograph table (``time_min``, ``discharge_m3s``; the table of a node of
         ``hydrolog route network``): water that comes from outside the model, for
         example from a catchment that the grid does not cover, and enters
@@ -668,8 +670,8 @@ def couple_model(
         the rain table; what lies beyond the end of the run is cut (a notice).
     inflow_node : str or None, optional
         The node that receives the inflow: a junction of a network table, any node of
-        your SWMM input. It need not lie on the model. ``inflow`` and ``inflow_node``
-        go together.
+        your SWMM input. It need not lie on the model. ``inflow_file`` and
+        ``inflow_node`` go together.
     exchange_interval_s : int or None, optional
         The exchange interval [s], a whole number; 1 when not given.
     mode : {"swmm_flooding", "coordinator"} or None, optional
@@ -726,16 +728,16 @@ def couple_model(
 
     Examples
     --------
-    >>> couple_model(model="no-such-model", network="n.csv", output_dir="out")
+    >>> couple_model(model_dir="no-such-model", network_file="n.csv", output_dir="out")
     Traceback (most recent call last):
         ...
-    hydraulik.exceptions.NotFoundError: sfincs.inp not found: no-such-model/sfincs.inp
+    hydraulik.exceptions.NotFoundError: sfincs.inp not found: no-such-model
     """
     job = _prepare(
-        model=model,
-        network=network,
-        inp=inp,
-        inflow=inflow,
+        model_dir=model_dir,
+        network_file=network_file,
+        inp_file=inp_file,
+        inflow_file=inflow_file,
         inflow_node=inflow_node,
         exchange_interval_s=exchange_interval_s,
         mode=mode,

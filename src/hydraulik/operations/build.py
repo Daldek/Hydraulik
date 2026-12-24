@@ -15,6 +15,7 @@ from hydraulik.attribution import (
     read_csv_attribution,
     read_raster_attribution,
 )
+from hydraulik.catalog.old_names import takes_old_names
 from hydraulik.documents import ModelDocument, PlanDocument
 from hydraulik.exceptions import NotFoundError
 from hydraulik.model.classes import HSG_LETTERS, load_classes
@@ -91,47 +92,47 @@ def _landcover_step(options: BuildOptions) -> str:
 
 def _forcing_options(
     *,
-    rain: str | os.PathLike[str] | None,
-    boundary: Sequence[str | os.PathLike[str]] | None,
-    water_level_edge: str | os.PathLike[str] | None,
+    rain_file: str | os.PathLike[str] | None,
+    boundary_file: Sequence[str | os.PathLike[str]] | None,
+    water_level_edge_file: str | os.PathLike[str] | None,
     water_level_edge_layer: str | None,
     datum_name: str | None,
     datum_epoch: str | None,
-    stop: str | None,
+    end: str | None,
     recession_min: float | None,
     infiltration: dict[str, object],
 ) -> None:
     """Check the options of the rain, the boundaries and the period."""
-    if rain is None and not boundary:
+    if rain_file is None and not boundary_file:
         raise refuse_option(
-            "rain",
+            "rain_file",
             "a model needs a rain table, a boundary or both",
             "missing_option",
-            "Give --rain (the table of `rainfall build`) or --boundary (a "
+            "Give --rain-file (the table of `rainfall build`) or --boundary-file (a "
             "hydraulik-boundary/1 file of `boundary build`).",
         )
     seen: set[Path] = set()
-    for path in boundary or ():
+    for path in boundary_file or ():
         resolved = Path(path).resolve()
         if resolved in seen:
             raise refuse_option(
-                "boundary",
+                "boundary_file",
                 f"names {path} twice",
                 "duplicate_boundary",
                 "Give each boundary file once; its discharges would be added twice.",
             )
         seen.add(resolved)
-    if water_level_edge is not None and not boundary:
+    if water_level_edge_file is not None and not boundary_file:
         raise refuse_option(
-            "water_level_edge",
-            "takes the water level of a --boundary, which was not given",
+            "water_level_edge_file",
+            "takes the water level of a --boundary-file, which was not given",
             "option_not_applicable",
         )
-    if water_level_edge_layer is not None and water_level_edge is None:
+    if water_level_edge_layer is not None and water_level_edge_file is None:
         raise refuse_option(
             "water_level_edge_layer",
-            "--water-level-edge-layer names a layer of --water-level-edge, which was "
-            "not given",
+            "--water-level-edge-layer names a layer of --water-level-edge-file, which "
+            "was not given",
             "option_not_applicable",
         )
     for given, other in (("datum_name", "datum_epoch"), ("datum_epoch", "datum_name")):
@@ -146,25 +147,25 @@ def _forcing_options(
                 "2000.0.",
             )
     if recession_min is not None:
-        if rain is None:
+        if rain_file is None:
             raise refuse_option(
                 "recession_min",
-                "is the time after the rain, and --rain was not given",
+                "is the time after the rain, and --rain-file was not given",
                 "option_not_applicable",
             )
-        if stop is not None:
+        if end is not None:
             raise refuse_option(
                 "recession_min",
-                "the end of the model is --stop or the rain plus --recession-min, not "
+                "the end of the model is --end or the rain plus --recession-min, not "
                 "both",
                 "exclusive_options",
             )
-    if rain is None:
+    if rain_file is None:
         for option, value in infiltration.items():
             if value is not None:
                 raise refuse_option(
                     option,
-                    "SFINCS infiltrates only rain, and --rain was not given",
+                    "SFINCS infiltrates only rain, and --rain-file was not given",
                     "option_not_applicable",
                     "Drop the infiltration options of a model without rain.",
                 )
@@ -172,38 +173,38 @@ def _forcing_options(
 
 def _prepare(
     *,
-    dem: Sequence[str | os.PathLike[str]],
+    dem_file: Sequence[str | os.PathLike[str]],
     dx_m: float,
-    rain: str | os.PathLike[str] | None,
-    boundary: Sequence[str | os.PathLike[str]] | None,
-    water_level_edge: str | os.PathLike[str] | None,
+    rain_file: str | os.PathLike[str] | None,
+    boundary_file: Sequence[str | os.PathLike[str]] | None,
+    water_level_edge_file: str | os.PathLike[str] | None,
     water_level_edge_layer: str | None,
     datum_name: str | None,
     datum_epoch: str | None,
     start: str | None,
-    stop: str | None,
+    end: str | None,
     bbox: Sequence[float] | None,
     crs: str | None,
     geometry: str | os.PathLike[str] | None,
     layer: str | None,
-    manning: float | None,
-    manning_raster: str | os.PathLike[str] | None,
-    curve_number_raster: str | os.PathLike[str] | None,
-    retention_mm_raster: str | os.PathLike[str] | None,
+    manning_n: float | None,
+    manning_file: str | os.PathLike[str] | None,
+    curve_number_file: str | os.PathLike[str] | None,
+    retention_file: str | os.PathLike[str] | None,
     recession_min: float | None,
-    outlet: str | os.PathLike[str] | None,
+    outlet_file: str | os.PathLike[str] | None,
     outlet_layer: str | None,
-    observation_points: str | os.PathLike[str] | None,
-    landcover: str | os.PathLike[str] | None,
-    hsg: str | os.PathLike[str] | None,
+    observation_points_file: str | os.PathLike[str] | None,
+    landcover_file: str | os.PathLike[str] | None,
+    hsg_file: str | os.PathLike[str] | None,
     default_hsg: str | None,
-    classes: str | os.PathLike[str] | None,
+    classes_file: str | os.PathLike[str] | None,
     building_raise_m: float | None,
 ) -> BuildOptions:
     """Check the combination of options and return them as ``BuildOptions``."""
-    if not dem:
+    if not dem_file:
         raise refuse_option(
-            "dem",
+            "dem_file",
             "at least one elevation raster is required",
             "missing_option",
             "Give the terrain as a GeoTIFF, for Poland EPSG:2180.",
@@ -242,58 +243,57 @@ def _prepare(
             "--layer names a layer of --geometry, which was not given",
             "option_not_applicable",
         )
-    if outlet_layer is not None and outlet is None:
+    if outlet_layer is not None and outlet_file is None:
         raise refuse_option(
             "outlet_layer",
-            "--outlet-layer names a layer of --outlet, which was not given",
+            "--outlet-layer names a layer of --outlet-file, which was not given",
             "option_not_applicable",
         )
-    if manning is not None and manning_raster is not None:
+    if manning_n is not None and manning_file is not None:
         raise refuse_option(
-            "manning_raster",
-            "the roughness is --manning or --manning-raster, not both",
+            "manning_file",
+            "the roughness is --manning-n or --manning-file, not both",
             "exclusive_options",
         )
-    if curve_number_raster is not None and retention_mm_raster is not None:
+    if curve_number_file is not None and retention_file is not None:
         raise refuse_option(
-            "retention_mm_raster",
-            "the infiltration is --curve-number-raster or --retention-mm-raster, "
-            "not both",
+            "retention_file",
+            "the infiltration is --curve-number-file or --retention-file, not both",
             "exclusive_options",
             "SCS retention S in mm and the curve number say the same thing.",
         )
-    if landcover is None:
+    if landcover_file is None:
         for option, value in (
-            ("hsg", hsg),
+            ("hsg_file", hsg_file),
             ("default_hsg", default_hsg),
-            ("classes", classes),
+            ("classes_file", classes_file),
             ("building_raise_m", building_raise_m),
         ):
             if value is not None:
                 raise refuse_option(
                     option,
-                    f"--{option.replace('_', '-')} belongs to --landcover, which was "
-                    "not given",
+                    f"--{option.replace('_', '-')} belongs to --landcover-file, which "
+                    "was not given",
                     "option_not_applicable",
-                    "Give the BDOT10k GeoPackage of the area with --landcover.",
+                    "Give the BDOT10k GeoPackage of the area with --landcover-file.",
                 )
     else:
-        if manning is not None or manning_raster is not None:
+        if manning_n is not None or manning_file is not None:
             raise refuse_option(
-                "landcover",
-                "the roughness comes from the land cover, not from --manning or "
-                "--manning-raster",
+                "landcover_file",
+                "the roughness comes from the land cover, not from --manning-n or "
+                "--manning-file",
                 "exclusive_options",
-                "Drop --landcover, or the Manning option; --classes changes the "
-                "values of the land cover.",
+                "Drop --landcover-file, or the Manning option; --classes-file changes "
+                "the values of the land cover.",
             )
-        if (hsg is not None or default_hsg is not None) and (
-            curve_number_raster is not None or retention_mm_raster is not None
+        if (hsg_file is not None or default_hsg is not None) and (
+            curve_number_file is not None or retention_file is not None
         ):
             raise refuse_option(
-                "hsg" if hsg is not None else "default_hsg",
+                "hsg_file" if hsg_file is not None else "default_hsg",
                 "the curve number comes from the land cover and the soil group, not "
-                "from --curve-number-raster or --retention-mm-raster",
+                "from --curve-number-file or --retention-file",
                 "exclusive_options",
                 "Give the soil group, or the curve-number raster.",
             )
@@ -312,48 +312,48 @@ def _prepare(
             "recession_min", "--recession-min must not be negative", "out_of_range"
         )
     _forcing_options(
-        rain=rain,
-        boundary=boundary,
-        water_level_edge=water_level_edge,
+        rain_file=rain_file,
+        boundary_file=boundary_file,
+        water_level_edge_file=water_level_edge_file,
         water_level_edge_layer=water_level_edge_layer,
         datum_name=datum_name,
         datum_epoch=datum_epoch,
-        stop=stop,
+        end=end,
         recession_min=recession_min,
         infiltration={
-            "curve_number_raster": curve_number_raster,
-            "retention_mm_raster": retention_mm_raster,
-            "hsg": hsg,
+            "curve_number_file": curve_number_file,
+            "retention_file": retention_file,
+            "hsg_file": hsg_file,
             "default_hsg": default_hsg,
         },
     )
     return BuildOptions(
-        dem=tuple(Path(item) for item in dem),
+        dem=tuple(Path(item) for item in dem_file),
         dx_m=float(dx_m),
-        rain=_path(rain),
-        boundary=tuple(Path(item) for item in boundary or ()),
-        water_level_edge=_path(water_level_edge),
+        rain=_path(rain_file),
+        boundary=tuple(Path(item) for item in boundary_file or ()),
+        water_level_edge=_path(water_level_edge_file),
         water_level_edge_layer=water_level_edge_layer,
         datum_name=datum_name,
         datum_epoch=datum_epoch,
         start=start,
-        stop=stop,
+        stop=end,
         bbox=None if bbox is None else (bbox[0], bbox[1], bbox[2], bbox[3]),
         crs=crs,
         geometry=_path(geometry),
         layer=layer,
-        manning=manning,
-        manning_raster=_path(manning_raster),
-        curve_number_raster=_path(curve_number_raster),
-        retention_mm_raster=_path(retention_mm_raster),
+        manning=manning_n,
+        manning_raster=_path(manning_file),
+        curve_number_raster=_path(curve_number_file),
+        retention_mm_raster=_path(retention_file),
         recession_min=None if recession_min is None else float(recession_min),
-        outlet=_path(outlet),
+        outlet=_path(outlet_file),
         outlet_layer=outlet_layer,
-        observation_points=_path(observation_points),
-        landcover=_path(landcover),
-        hsg=_path(hsg),
+        observation_points=_path(observation_points_file),
+        landcover=_path(landcover_file),
+        hsg=_path(hsg_file),
         default_hsg=default_hsg,
-        classes=_path(classes),
+        classes=_path(classes_file),
         building_raise_m=0.0 if building_raise_m is None else float(building_raise_m),
     )
 
@@ -384,12 +384,12 @@ def _read_boundaries(options: BuildOptions) -> tuple[BoundaryFile, ...]:
             "applies",
             "missing_option",
             "Draw that edge as a line or a polygon (GeoPackage, GeoJSON, Shapefile) "
-            "and give it with --water-level-edge.",
+            "and give it with --water-level-edge-file.",
         )
     if not levels and options.water_level_edge is not None:
         raise refuse_option(
             "water_level_edge",
-            "takes the water level of a --boundary, and no boundary has one",
+            "takes the water level of a --boundary-file, and no boundary has one",
             "option_not_applicable",
         )
     check_boundaries(files, terrain_datum=terrain_datum(options))
@@ -436,34 +436,35 @@ def _input_attribution(options: BuildOptions, *, tags: bool) -> Attribution:
     return Attribution.of(*parts)
 
 
+@takes_old_names("model build")
 def build_model(
     *,
-    dem: Sequence[str | os.PathLike[str]],
+    dem_file: Sequence[str | os.PathLike[str]],
     dx_m: float,
-    rain: str | os.PathLike[str] | None = None,
-    boundary: Sequence[str | os.PathLike[str]] | None = None,
-    water_level_edge: str | os.PathLike[str] | None = None,
+    rain_file: str | os.PathLike[str] | None = None,
+    boundary_file: Sequence[str | os.PathLike[str]] | None = None,
+    water_level_edge_file: str | os.PathLike[str] | None = None,
     water_level_edge_layer: str | None = None,
     datum_name: str | None = None,
     datum_epoch: str | None = None,
     start: str | None = None,
-    stop: str | None = None,
+    end: str | None = None,
     bbox: Sequence[float] | None = None,
     crs: str | None = None,
     geometry: str | os.PathLike[str] | None = None,
     layer: str | None = None,
-    manning: float | None = None,
-    manning_raster: str | os.PathLike[str] | None = None,
-    curve_number_raster: str | os.PathLike[str] | None = None,
-    retention_mm_raster: str | os.PathLike[str] | None = None,
+    manning_n: float | None = None,
+    manning_file: str | os.PathLike[str] | None = None,
+    curve_number_file: str | os.PathLike[str] | None = None,
+    retention_file: str | os.PathLike[str] | None = None,
     recession_min: float | None = None,
-    outlet: str | os.PathLike[str] | None = None,
+    outlet_file: str | os.PathLike[str] | None = None,
     outlet_layer: str | None = None,
-    observation_points: str | os.PathLike[str] | None = None,
-    landcover: str | os.PathLike[str] | None = None,
-    hsg: str | os.PathLike[str] | None = None,
+    observation_points_file: str | os.PathLike[str] | None = None,
+    landcover_file: str | os.PathLike[str] | None = None,
+    hsg_file: str | os.PathLike[str] | None = None,
     default_hsg: SoilGroup | None = None,
-    classes: str | os.PathLike[str] | None = None,
+    classes_file: str | os.PathLike[str] | None = None,
     building_raise_m: float | None = None,
     output_dir: str | os.PathLike[str],
     force: bool = False,
@@ -474,41 +475,42 @@ def build_model(
     The terrain is averaged (or interpolated) onto a grid of ``dx_m`` cells that is
     aligned to ``dx_m``; the domain is a polygon, a rectangle or the cells with
     elevation; Manning ``n`` and the SCS curve number are uniform or rasters on the same
-    grid, or are made from the BDOT10k land cover (``landcover``) and the hydrologic
-    soil groups (``hsg``, ``default_hsg``); the rain is the table of ``rainfall build``;
-    the boundaries are ``hydraulik-boundary/1`` files: a water level drives the cells
-    of ``water_level_edge`` (``msk = 2``), a discharge enters at its place (a point
-    source). Nothing reaches ``output_dir`` before every file is written and checked.
+    grid, or are made from the BDOT10k land cover (``landcover_file``) and the
+    hydrologic soil groups (``hsg_file``, ``default_hsg``); the rain is the table of
+    ``rainfall build``; the boundaries are ``hydraulik-boundary/1`` files: a water level
+    drives the cells of ``water_level_edge_file`` (``msk = 2``), a discharge enters at
+    its place (a point source). Nothing reaches ``output_dir`` before every file is
+    written and checked.
 
     Parameters
     ----------
-    dem : sequence of path-like
+    dem_file : sequence of path-like
         Elevation rasters (GeoTIFF) in a metric CRS with an EPSG code; the first sets
         the CRS of the model and wins where they overlap.
     dx_m : float
         Cell size [m].
-    rain : path-like or None, optional
+    rain_file : path-like or None, optional
         Rain table (``time_min``, ``depth_mm``) from ``rainfall build``; it starts with
-        the model. A model needs ``rain``, ``boundary`` or both.
-    boundary : sequence of path-like or None, optional
+        the model. A model needs ``rain_file``, ``boundary_file`` or both.
+    boundary_file : sequence of path-like or None, optional
         ``hydraulik-boundary/1`` files (``boundary build``): water levels (time series
         or a harmonic tide) and discharges, in any CRS the files declare. The water
         levels are of one kind and on the datum of the terrain.
-    water_level_edge : path-like or None, optional
+    water_level_edge_file : path-like or None, optional
         Lines or polygons where the water level of the boundaries applies: the cells
         they touch on the edge of the domain take it (``msk = 2``). Required with a
         water level, refused without one.
     water_level_edge_layer : str or None, optional
-        Layer of ``water_level_edge``; the first layer when not given.
+        Layer of ``water_level_edge_file``; the first layer when not given.
     datum_name, datum_epoch : str or None, optional
         The vertical datum of the elevation rasters and its epoch, for example
         ``PL-EVRF2007-NH`` and ``2000.0``; both or neither. Required with a water level,
         which must be on the same datum.
-    start, stop : str or None, optional
+    start, end : str or None, optional
         The period of the model as ISO 8601 UTC instants. By default the common span of
         the time-series boundaries; without a time series the start is
         2000-01-01T00:00:00Z and the end the rain plus ``recession_min`` (a tide without
-        rain needs ``stop``). Inside the span of the time series when there is one.
+        rain needs ``end``). Inside the span of the time series when there is one.
     bbox : sequence of float or None, optional
         ``min_x, min_y, max_x, max_y`` of the domain in ``crs``. At most one of
         ``bbox`` and ``geometry``; with neither the domain is every cell with elevation.
@@ -518,44 +520,44 @@ def build_model(
         Polygon file (GeoPackage, GeoJSON, Shapefile) of the domain.
     layer : str or None, optional
         Layer of ``geometry``; the first layer when not given.
-    manning : float or None, optional
+    manning_n : float or None, optional
         Uniform Manning ``n`` [s/m^(1/3)]; 0.04 when no Manning option is given.
-    manning_raster : path-like or None, optional
-        Manning ``n`` per cell; at most one of ``manning`` and ``manning_raster``.
-    curve_number_raster, retention_mm_raster : path-like or None, optional
+    manning_file : path-like or None, optional
+        Manning ``n`` per cell; at most one of ``manning_n`` and ``manning_file``.
+    curve_number_file, retention_file : path-like or None, optional
         SCS curve number per cell, or SCS retention ``S`` [mm] per cell turned into
         the curve number (spec ``scs_curve_number`` of ``docs/FORMULAS.md``); at most
-        one of them; none switches infiltration off. Need ``rain``: SFINCS
+        one of them; none switches infiltration off. Need ``rain_file``: SFINCS
         infiltrates only rain.
     recession_min : float or None, optional
         Minutes the simulation lasts after the rain; 60 when not given. Needs
-        ``rain``; not with ``stop`` or a time-series boundary, which set the end.
-    outlet, outlet_layer : path-like or None, optional
+        ``rain_file``; not with ``end`` or a time-series boundary, which set the end.
+    outlet_file, outlet_layer : path-like or None, optional
         Geometries (lines, points or polygons) where the water leaves the domain, and
         their layer; only the cells on the edge of the domain become outflow cells.
         Without an outlet and a water-level edge the boundary is closed.
-    observation_points : path-like or None, optional
+    observation_points_file : path-like or None, optional
         Station table (``name``, ``x_m``, ``y_m`` in the CRS of the model).
-    landcover : path-like or None, optional
+    landcover_file : path-like or None, optional
         BDOT10k GeoPackage (``terrain download`` writes it to ``landcover/``): Manning
         ``n`` and, with a soil group, the curve number are made from its classes
         (``docs/LAND_COVER.md``) and written as ``hydraulik_manning.tif`` and
-        ``hydraulik_curve-number.tif``. Excludes ``manning`` and ``manning_raster``.
-    hsg : path-like or None, optional
+        ``hydraulik_curve-number.tif``. Excludes ``manning_n`` and ``manning_file``.
+    hsg_file : path-like or None, optional
         Raster of hydrologic soil groups (uint8: 1 A to 4 D, 0 no data; the nearest
-        cell is taken). Needs ``landcover`` and ``rain``; excludes
-        ``curve_number_raster`` and ``retention_mm_raster``.
+        cell is taken). Needs ``landcover_file`` and ``rain_file``; excludes
+        ``curve_number_file`` and ``retention_file``.
     default_hsg : {"A", "B", "C", "D"} or None, optional
-        The soil group of the cells that ``hsg`` does not cover, or of every cell when
-        there is no ``hsg``. Needs ``landcover`` and ``rain``.
-    classes : path-like or None, optional
+        The soil group of the cells that ``hsg_file`` does not cover, or of every cell
+        when there is no ``hsg_file``. Needs ``landcover_file`` and ``rain_file``.
+    classes_file : path-like or None, optional
         CSV that replaces values of the shipped class table: a ``class`` column and any
-        of ``manning_n`` and ``cn_a`` to ``cn_d``. Needs ``landcover``.
+        of ``manning_n`` and ``cn_a`` to ``cn_d``. Needs ``landcover_file``.
     building_raise_m : float or None, optional
         Height [m] by which the cells that are half or more under roofs are raised, so
         the water runs round the buildings (the roughness of a roof then applies); 0
         when not given: the buildings are ground that the water crosses. Needs
-        ``landcover``.
+        ``landcover_file``.
     output_dir : path-like
         Directory for the model files; created when missing.
     force : bool, optional
@@ -607,39 +609,39 @@ def build_model(
 
     Examples
     --------
-    >>> build_model(dem=[], dx_m=5.0, rain="rain.csv", output_dir="model")
+    >>> build_model(dem_file=[], dx_m=5.0, rain_file="rain.csv", output_dir="model")
     Traceback (most recent call last):
         ...
-    hydraulik.exceptions.InvalidInputError: --dem: at least one elevation raster is \
-required
+    hydraulik.exceptions.InvalidInputError: --dem-file: at least one elevation raster \
+is required
     """
     options = _prepare(
-        dem=dem,
+        dem_file=dem_file,
         dx_m=dx_m,
-        rain=rain,
-        boundary=boundary,
-        water_level_edge=water_level_edge,
+        rain_file=rain_file,
+        boundary_file=boundary_file,
+        water_level_edge_file=water_level_edge_file,
         water_level_edge_layer=water_level_edge_layer,
         datum_name=datum_name,
         datum_epoch=datum_epoch,
         start=start,
-        stop=stop,
+        end=end,
         bbox=bbox,
         crs=crs,
         geometry=geometry,
         layer=layer,
-        manning=manning,
-        manning_raster=manning_raster,
-        curve_number_raster=curve_number_raster,
-        retention_mm_raster=retention_mm_raster,
+        manning_n=manning_n,
+        manning_file=manning_file,
+        curve_number_file=curve_number_file,
+        retention_file=retention_file,
         recession_min=recession_min,
-        outlet=outlet,
+        outlet_file=outlet_file,
         outlet_layer=outlet_layer,
-        observation_points=observation_points,
-        landcover=landcover,
-        hsg=hsg,
+        observation_points_file=observation_points_file,
+        landcover_file=landcover_file,
+        hsg_file=hsg_file,
         default_hsg=default_hsg,
-        classes=classes,
+        classes_file=classes_file,
         building_raise_m=building_raise_m,
     )
     packages = _PACKAGES + (_BOUNDARY_PACKAGES if options.boundary else ())

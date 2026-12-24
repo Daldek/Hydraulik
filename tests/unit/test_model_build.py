@@ -68,7 +68,7 @@ def dem(tmp_path: Path) -> Path:
 def build(tmp_path: Path, dem: Path, rain: Path, **options: Any) -> ModelDocument:
     options.setdefault("dx_m", 5.0)
     options.setdefault("output_dir", tmp_path / "model")
-    document = build_model(dem=[dem], rain=rain, **options)
+    document = build_model(dem_file=[dem], rain_file=rain, **options)
     assert isinstance(document, ModelDocument)
     return document
 
@@ -289,7 +289,10 @@ def test_the_first_terrain_wins_and_the_next_ones_fill_what_it_leaves(
     )
 
     document = build_model(
-        dem=[first, second], dx_m=5.0, rain=rain, output_dir=tmp_path / "model"
+        dem_file=[first, second],
+        dx_m=5.0,
+        rain_file=rain,
+        output_dir=tmp_path / "model",
     )
 
     assert isinstance(document, ModelDocument)
@@ -323,16 +326,14 @@ def test_manning_is_uniform_by_default_a_number_or_a_raster(
     assert not (tmp_path / "model" / "sfincs.man").exists()
     assert [n["code"] for n in default.notices if n["code"] == "manning_default"]
 
-    number = build(tmp_path, dem, rain, manning=0.06, output_dir=tmp_path / "m2")
+    number = build(tmp_path, dem, rain, manning_n=0.06, output_dir=tmp_path / "m2")
     assert read_inp(tmp_path / "m2")["manning"] == "0.06"
     assert number.roughness == {"source": "uniform", "value_s_m13": 0.06}
     assert "manning_default" not in [n["code"] for n in number.notices]
 
     values = np.where(np.arange(40) < 20, 0.03, 0.09) * np.ones((20, 1))
     raster = write_raster(tmp_path / "n.tif", values, north=Y0 + 20.0)
-    mapped = build(
-        tmp_path, dem, rain, manning_raster=raster, output_dir=tmp_path / "m3"
-    )
+    mapped = build(tmp_path, dem, rain, manning_file=raster, output_dir=tmp_path / "m3")
     n = read_model_array(tmp_path / "m3", "sfincs.man", "float32")
     assert (n[:, :4] == pytest.approx(0.03)) and (n[:, 4:] == pytest.approx(0.09))
     assert "manningfile" in read_inp(tmp_path / "m3")
@@ -346,7 +347,7 @@ def test_a_manning_raster_that_misses_part_of_the_domain_is_an_error(
     half = write_raster(tmp_path / "n.tif", np.full((20, 20), 0.03), north=Y0 + 20.0)
 
     with pytest.raises(InputDataError) as caught:
-        build(tmp_path, dem, rain, manning_raster=half)
+        build(tmp_path, dem, rain, manning_file=half)
 
     assert caught.value.details["reason"] == "manning_gaps"
     assert caught.value.details["cells"] == 16
@@ -360,14 +361,14 @@ def test_a_curve_number_or_a_retention_raster_gives_the_scs_storage(
         tmp_path / "s.tif", np.full((20, 40), 50.8), north=Y0 + 20.0
     )
 
-    by_cn = build(tmp_path, dem, rain, curve_number_raster=cn)
+    by_cn = build(tmp_path, dem, rain, curve_number_file=cn)
     s = read_model_array(tmp_path / "model", "sfincs.scs", "float32")
     assert s == pytest.approx(2.5)  # S = 1000 / 80 - 10 inches
     assert by_cn.infiltration is not None
     assert by_cn.infiltration["curve_number"]["mean"] == pytest.approx(80.0)
 
     by_s = build(
-        tmp_path, dem, rain, retention_mm_raster=retention, output_dir=tmp_path / "m2"
+        tmp_path, dem, rain, retention_file=retention, output_dir=tmp_path / "m2"
     )
     s = read_model_array(tmp_path / "m2", "sfincs.scs", "float32")
     assert s == pytest.approx(2.0, abs=1e-5)  # 50.8 mm is 2 inches
@@ -386,7 +387,7 @@ def test_cells_without_a_curve_number_are_a_warning_and_get_no_infiltration(
 ) -> None:
     half = write_raster(tmp_path / "cn.tif", np.full((20, 20), 80.0), north=Y0 + 20.0)
 
-    document = build(tmp_path, dem, rain, curve_number_raster=half)
+    document = build(tmp_path, dem, rain, curve_number_file=half)
 
     s = read_model_array(tmp_path / "model", "sfincs.scs", "float32")
     assert s[:, :4] == pytest.approx(2.5)
@@ -418,11 +419,11 @@ def test_a_negative_retention_or_a_raster_beside_the_domain_is_an_error(
     )
 
     assert (
-        reason_of(lambda: build(tmp_path, dem, rain, retention_mm_raster=negative))
+        reason_of(lambda: build(tmp_path, dem, rain, retention_file=negative))
         == "outside_physical_range"
     )
     assert (
-        reason_of(lambda: build(tmp_path, dem, rain, curve_number_raster=elsewhere))
+        reason_of(lambda: build(tmp_path, dem, rain, curve_number_file=elsewhere))
         == "cn_gaps"
     )
 
@@ -452,7 +453,7 @@ def test_an_outlet_on_the_edge_makes_outflow_cells_and_none_closes_the_boundary(
     )
 
     closed = build(tmp_path, dem, rain)
-    open_ = build(tmp_path, dem, rain, outlet=south, output_dir=tmp_path / "m2")
+    open_ = build(tmp_path, dem, rain, outlet_file=south, output_dir=tmp_path / "m2")
 
     assert closed.outlet is None and closed.grid["outflow_cells"] == 0
     assert "closed_boundary" in [n["code"] for n in closed.notices]
@@ -469,11 +470,11 @@ def test_an_outlet_inside_or_outside_the_domain_is_refused(
     outside = write_vector(tmp_path / "out.gpkg", Point(X0 + 5000.0, Y0 + 5000.0))
 
     assert (
-        reason_of(lambda: build(tmp_path, dem, rain, outlet=inside))
+        reason_of(lambda: build(tmp_path, dem, rain, outlet_file=inside))
         == "outlet_not_on_edge"
     )
     assert (
-        reason_of(lambda: build(tmp_path, dem, rain, outlet=outside))
+        reason_of(lambda: build(tmp_path, dem, rain, outlet_file=outside))
         == "outlet_outside_domain"
     )
 
@@ -491,7 +492,7 @@ def test_stations_are_written_with_their_names_and_must_lie_in_the_domain(
     bad = tmp_path / "bad.csv"
     bad.write_text(f"name,x_m,y_m\nhole,{X0 + 12.5},{Y0 + 2.5}\n")
 
-    document = build(tmp_path, dem, rain, observation_points=good)
+    document = build(tmp_path, dem, rain, observation_points_file=good)
 
     text = (tmp_path / "model" / "sfincs.obs").read_text()
     assert text.splitlines()[0] == f'{X0 + 2.5:.3f} {Y0 + 2.5:.3f} "low"'
@@ -500,7 +501,11 @@ def test_stations_are_written_with_their_names_and_must_lie_in_the_domain(
     assert (
         reason_of(
             lambda: build(
-                tmp_path, dem, rain, observation_points=bad, output_dir=tmp_path / "m2"
+                tmp_path,
+                dem,
+                rain,
+                observation_points_file=bad,
+                output_dir=tmp_path / "m2",
             )
         )
         == "station_outside_domain"
@@ -516,12 +521,12 @@ def test_the_files_of_the_result_are_exactly_the_files_that_were_planned(
     stations.write_text(f"name,x_m,y_m\nlow,{X0 + 2.5},{Y0 + 2.5}\n")
 
     plan = build_model(
-        dem=[dem],
+        dem_file=[dem],
         dx_m=5.0,
-        rain=rain,
-        manning_raster=n,
-        curve_number_raster=cn,
-        observation_points=stations,
+        rain_file=rain,
+        manning_file=n,
+        curve_number_file=cn,
+        observation_points_file=stations,
         output_dir=tmp_path / "model",
         check=True,
     )
@@ -529,9 +534,9 @@ def test_the_files_of_the_result_are_exactly_the_files_that_were_planned(
         tmp_path,
         dem,
         rain,
-        manning_raster=n,
-        curve_number_raster=cn,
-        observation_points=stations,
+        manning_file=n,
+        curve_number_file=cn,
+        observation_points_file=stations,
     )
 
     assert isinstance(plan, PlanDocument)
@@ -549,7 +554,11 @@ def test_check_plans_the_grid_and_writes_nothing(
     tmp_path: Path, dem: Path, rain: Path
 ) -> None:
     plan = build_model(
-        dem=[dem], dx_m=5.0, rain=rain, output_dir=tmp_path / "model", check=True
+        dem_file=[dem],
+        dx_m=5.0,
+        rain_file=rain,
+        output_dir=tmp_path / "model",
+        check=True,
     )
 
     assert isinstance(plan, PlanDocument)
@@ -567,7 +576,11 @@ def test_check_names_the_missing_extra_and_a_real_run_refuses(
     )
 
     plan = build_model(
-        dem=[dem], dx_m=5.0, rain=rain, output_dir=tmp_path / "model", check=True
+        dem_file=[dem],
+        dx_m=5.0,
+        rain_file=rain,
+        output_dir=tmp_path / "model",
+        check=True,
     )
 
     assert isinstance(plan, PlanDocument)
@@ -603,33 +616,37 @@ def test_existing_files_are_a_conflict_until_force_replaces_them(
         ({"crs": "EPSG:2180"}, "option_not_applicable"),
         ({"layer": "x"}, "option_not_applicable"),
         ({"outlet_layer": "x"}, "option_not_applicable"),
-        ({"manning": 0.03, "manning_raster": "n.tif"}, "exclusive_options"),
+        ({"manning_n": 0.03, "manning_file": "n.tif"}, "exclusive_options"),
         (
-            {"curve_number_raster": "cn.tif", "retention_mm_raster": "s.tif"},
+            {"curve_number_file": "cn.tif", "retention_file": "s.tif"},
             "exclusive_options",
         ),
         ({"bbox": [0, 0, 1], "crs": "EPSG:2180"}, "invalid_bbox"),
         ({"recession_min": -1.0}, "out_of_range"),
-        ({"hsg": "s.tif"}, "option_not_applicable"),
+        ({"hsg_file": "s.tif"}, "option_not_applicable"),
         ({"default_hsg": "C"}, "option_not_applicable"),
-        ({"classes": "c.csv"}, "option_not_applicable"),
+        ({"classes_file": "c.csv"}, "option_not_applicable"),
         ({"building_raise_m": 2.0}, "option_not_applicable"),
-        ({"landcover": "b.gpkg", "manning": 0.03}, "exclusive_options"),
-        ({"landcover": "b.gpkg", "manning_raster": "n.tif"}, "exclusive_options"),
+        ({"landcover_file": "b.gpkg", "manning_n": 0.03}, "exclusive_options"),
+        ({"landcover_file": "b.gpkg", "manning_file": "n.tif"}, "exclusive_options"),
         (
-            {"landcover": "b.gpkg", "hsg": "s.tif", "curve_number_raster": "cn.tif"},
+            {
+                "landcover_file": "b.gpkg",
+                "hsg_file": "s.tif",
+                "curve_number_file": "cn.tif",
+            },
             "exclusive_options",
         ),
         (
             {
-                "landcover": "b.gpkg",
+                "landcover_file": "b.gpkg",
                 "default_hsg": "C",
-                "retention_mm_raster": "s.tif",
+                "retention_file": "s.tif",
             },
             "exclusive_options",
         ),
-        ({"landcover": "b.gpkg", "default_hsg": "E"}, "not_allowed"),
-        ({"landcover": "b.gpkg", "building_raise_m": -1.0}, "out_of_range"),
+        ({"landcover_file": "b.gpkg", "default_hsg": "E"}, "not_allowed"),
+        ({"landcover_file": "b.gpkg", "building_raise_m": -1.0}, "out_of_range"),
     ],
 )
 def test_options_that_do_not_go_together_are_refused_before_a_file_is_read(
@@ -637,9 +654,9 @@ def test_options_that_do_not_go_together_are_refused_before_a_file_is_read(
 ) -> None:
     def call() -> object:
         return build_model(
-            dem=["missing.tif"],
+            dem_file=["missing.tif"],
             dx_m=5.0,
-            rain="rain.csv",
+            rain_file="rain.csv",
             output_dir=tmp_path / "model",
             **options,
         )
@@ -680,9 +697,9 @@ def test_a_bbox_and_a_polygon_exclude_each_other_in_the_catalog_too(
     with pytest.raises(InvalidInputError) as caught:
         run_command(
             "model build",
-            dem=[str(dem)],
+            dem_file=[str(dem)],
             dx_m=5.0,
-            rain=str(rain),
+            rain_file=str(rain),
             output_dir=str(tmp_path / "m"),
             bbox=[X0, Y0, X0 + 5, Y0 + 5],
             crs="EPSG:2180",
@@ -701,11 +718,11 @@ def test_the_command_line_builds_a_model_and_names_a_missing_file(
         [
             "model",
             "build",
-            "--dem",
+            "--dem-file",
             str(dem),
             "--dx-m",
             "5",
-            "--rain",
+            "--rain-file",
             str(rain),
             "--output-dir",
             str(out),
@@ -727,11 +744,11 @@ def test_the_command_line_builds_a_model_and_names_a_missing_file(
         [
             "model",
             "build",
-            "--dem",
+            "--dem-file",
             str(tmp_path / "gone.tif"),
             "--dx-m",
             "5",
-            "--rain",
+            "--rain-file",
             str(rain),
             "--output-dir",
             str(tmp_path / "other"),

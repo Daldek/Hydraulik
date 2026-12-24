@@ -1,12 +1,12 @@
 {
   "command": "model couple",
-  "computation_version": 4,
+  "computation_version": 5,
   "cases": [
     {
       "name": "check-without-library",
       "options": {
-        "model": "model",
-        "network": "network.csv",
+        "model_dir": "model",
+        "network_file": "network.csv",
         "output_dir": "coupled",
         "check": true
       },
@@ -62,8 +62,8 @@
     {
       "name": "check-with-library",
       "options": {
-        "model": "model",
-        "network": "network.csv",
+        "model_dir": "model",
+        "network_file": "network.csv",
         "output_dir": "coupled",
         "check": true,
         "$conditions": {
@@ -120,8 +120,8 @@
     {
       "name": "missing-library",
       "options": {
-        "model": "model",
-        "network": "network.csv",
+        "model_dir": "model",
+        "network_file": "network.csv",
         "output_dir": "coupled"
       },
       "canonical": {
@@ -138,8 +138,8 @@
     {
       "name": "missing-pyswmm",
       "options": {
-        "model": "model",
-        "network": "network.csv",
+        "model_dir": "model",
+        "network_file": "network.csv",
         "output_dir": "coupled",
         "$conditions": {
           "environment": {
@@ -169,27 +169,27 @@
     {
       "name": "refusal-no-network",
       "options": {
-        "model": "model",
+        "model_dir": "model",
         "output_dir": "coupled"
       },
       "canonical": {
         "error": {
           "code": "validation_error",
           "details": {
-            "option": "network",
+            "option": "network_file",
             "reason": "missing_option"
           }
         }
       },
-      "sha256": "c4a73a85bdd8c023fd59c394d442b3678ce784ae43a6bef2e8ba55f2841ee5a2"
+      "sha256": "655dbc1b6f41afda73cbb99ee9ec148c1a78dfad4230800c3bb8f0cf1fa3e281"
     },
     {
       "name": "refusal-inflow-without-node",
       "options": {
-        "model": "model",
-        "network": "network.csv",
+        "model_dir": "model",
+        "network_file": "network.csv",
         "output_dir": "coupled",
-        "inflow": "network.csv"
+        "inflow_file": "network.csv"
       },
       "canonical": {
         "error": {

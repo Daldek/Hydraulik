@@ -213,6 +213,16 @@ class Setting:
     value: object
     source: str
 
+    @property
+    def origin(self) -> tuple[str, str | None]:
+        """Tuple of (str, str or None): ``source`` and ``name`` of ``config show``.
+
+        ``option``, ``env``, ``file`` or ``default``, and the variable or the table
+        (``None`` for the others).
+        """
+        kind, _, name = self.source.partition(":")
+        return kind, name or None
+
 
 class Settings:
     """The resolved settings of one run.
@@ -251,11 +261,13 @@ class Settings:
         Returns
         -------
         dict
-            Every key with its value and source, the settings file that was looked
-            for, the credentials (none) and the store (DEV-18.6): the models root
-            ``{root, source, name, exists, size_bytes}``, ``source`` ``default``,
-            ``env`` or ``file`` and ``name`` the variable or the table (``None`` for
-            the default), ``size_bytes`` ``None`` while the root is missing.
+            Every key with its value, its ``source`` (``option``, ``env``, ``file`` or
+            ``default``) and ``name`` (the variable or the table, else ``None``), the
+            settings file that was looked for, the credentials (none) and the store
+            (DEV-18.6): the models root ``{root, source, name, exists, size_bytes}``,
+            ``source`` ``default``, ``env`` or ``file`` and ``name`` the variable or the
+            table (``None`` for the default), ``size_bytes`` ``None`` while the root is
+            missing.
         """
         return {
             "schema": CONFIG_SCHEMA,
@@ -268,7 +280,8 @@ class Settings:
                 {
                     "key": item.spec.key,
                     "value": item.value,
-                    "source": item.source,
+                    "source": item.origin[0],
+                    "name": item.origin[1],
                     "env": list(item.spec.env),
                     "description": item.spec.description,
                 }
@@ -282,12 +295,12 @@ class Settings:
         """Return the models root in the form of Kartograf's ``StoreInfo``."""
         item = self._setting("root")
         root = Path(str(item.value))
-        source, _, name = item.source.partition(":")
+        source, name = item.origin
         exists = root.is_dir()
         return {
             "root": str(root),
             "source": source,
-            "name": name or None,
+            "name": name,
             "exists": exists,
             "size_bytes": _tree_size(root) if exists else None,
         }

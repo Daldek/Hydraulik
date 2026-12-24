@@ -58,7 +58,7 @@ def test_a_hydrograph_is_a_discharge_from_its_start_with_its_terms(
 
     body = _built(
         build_boundary(
-            hydrograph=HYDROGRAPH,
+            hydrograph_file=HYDROGRAPH,
             start="2026-01-01T00:00:00Z",
             output=target,
             **RIVER,
@@ -93,7 +93,7 @@ def test_an_obserwator_sea_level_is_a_water_level_on_the_named_datum(
 ) -> None:
     body = _built(
         build_boundary(
-            series=SEA_LEVEL,
+            series_file=SEA_LEVEL,
             datum_name=BSCD["name"],
             datum_epoch=BSCD["epoch"],
             output=tmp_path / "sea.nc",
@@ -108,7 +108,9 @@ def test_an_obserwator_sea_level_is_a_water_level_on_the_named_datum(
 
 
 def test_an_obserwator_discharge_in_its_envelope_takes_no_datum(tmp_path: Path) -> None:
-    body = _built(build_boundary(series=DISCHARGE, output=tmp_path / "q.nc", **RIVER))
+    body = _built(
+        build_boundary(series_file=DISCHARGE, output=tmp_path / "q.nc", **RIVER)
+    )
 
     assert body["quantities"] == ["discharge"] and body["datum"] is None
     assert body["time"]["start"] == "2023-06-01T12:00:00Z"  # a daily mean at noon
@@ -120,7 +122,7 @@ def test_oceanolog_harmonics_keep_the_significant_constituents_on_their_datum(
 ) -> None:
     body = _built(
         build_boundary(
-            harmonics=HARMONICS,
+            harmonics_file=HARMONICS,
             datum_epoch="2000.0",
             output=tmp_path / "tide.nc",
             **PLACE,
@@ -140,9 +142,9 @@ def test_a_constituent_selection_and_a_datum_shift_reach_the_file(
 
     body = _built(
         build_boundary(
-            harmonics=HARMONICS_ENVELOPE,
+            harmonics_file=HARMONICS_ENVELOPE,
             datum_epoch="2000.0",
-            datum_shift=DATUM_YEARS,
+            datum_shift_file=DATUM_YEARS,
             constituents=["O1", "M2"],
             output=target,
             **PLACE,
@@ -166,10 +168,10 @@ def test_a_constituent_selection_and_a_datum_shift_reach_the_file(
 def test_a_sea_level_shifted_by_a_plain_shift_keeps_its_epoch(tmp_path: Path) -> None:
     body = _built(
         build_boundary(
-            series=SEA_LEVEL,
+            series_file=SEA_LEVEL,
             datum_name=BSCD["name"],
             datum_epoch=BSCD["epoch"],
-            datum_shift=DATUM_SHIFT,
+            datum_shift_file=DATUM_SHIFT,
             output=tmp_path / "sea.nc",
             **PLACE,
         )
@@ -187,10 +189,10 @@ def test_check_reads_the_input_plans_the_file_and_writes_nothing(
 ) -> None:
     plan = check_command(
         "boundary build",
-        series=str(SEA_LEVEL),
+        series_file=str(SEA_LEVEL),
         datum_name=BSCD["name"],
         datum_epoch=BSCD["epoch"],
-        datum_shift=str(DATUM_SHIFT),
+        datum_shift_file=str(DATUM_SHIFT),
         output=str(tmp_path / "sea.nc"),
         **PLACE,
     )
@@ -208,7 +210,7 @@ def test_check_reads_the_input_plans_the_file_and_writes_nothing(
 def test_check_of_a_wrong_input_is_an_error_not_a_plan(tmp_path: Path) -> None:
     with pytest.raises(InvalidInputError) as caught:
         build_boundary(
-            series=SEA_LEVEL, output=tmp_path / "sea.nc", check=True, **PLACE
+            series_file=SEA_LEVEL, output=tmp_path / "sea.nc", check=True, **PLACE
         )
 
     assert caught.value.details["reason"] == "datum_missing"
@@ -221,7 +223,7 @@ def test_missing_packages_are_blockers_of_the_plan_and_refusals_of_the_run(
         "hydraulik.operations._support.extra_found", lambda module: False
     )
     options: dict[str, Any] = {
-        "hydrograph": HYDROGRAPH,
+        "hydrograph_file": HYDROGRAPH,
         "start": "2026-01-01T00:00:00Z",
         "output": tmp_path / "river.nc",
         **RIVER,
@@ -231,7 +233,7 @@ def test_missing_packages_are_blockers_of_the_plan_and_refusals_of_the_run(
     with pytest.raises(MissingDependencyError) as caught:
         build_boundary(**options)
     with pytest.raises(MissingDependencyError):
-        read_boundary(boundary=tmp_path / "river.nc")
+        read_boundary(boundary_file=tmp_path / "river.nc")
 
     body = plan.to_dict()
     assert [b["message"].split()[0] for b in body["blockers"]] == [
@@ -247,16 +249,16 @@ def test_missing_packages_are_blockers_of_the_plan_and_refusals_of_the_run(
 @pytest.mark.parametrize(
     ("options", "option", "reason"),
     [
-        ({}, "hydrograph", "missing_option"),
+        ({}, "hydrograph_file", "missing_option"),
         (
-            {"series": SEA_LEVEL, "harmonics": HARMONICS},
-            "series",
+            {"series_file": SEA_LEVEL, "harmonics_file": HARMONICS},
+            "series_file",
             "exclusive_options",
         ),
-        ({"hydrograph": HYDROGRAPH}, "start", "missing_option"),
+        ({"hydrograph_file": HYDROGRAPH}, "start", "missing_option"),
         (
             {
-                "hydrograph": HYDROGRAPH,
+                "hydrograph_file": HYDROGRAPH,
                 "start": "2026-01-01T00:00:00Z",
                 "datum_epoch": "2000.0",
             },
@@ -265,26 +267,26 @@ def test_missing_packages_are_blockers_of_the_plan_and_refusals_of_the_run(
         ),
         (
             {
-                "hydrograph": HYDROGRAPH,
+                "hydrograph_file": HYDROGRAPH,
                 "start": "2026-01-01T00:00:00Z",
-                "datum_shift": DATUM_SHIFT,
+                "datum_shift_file": DATUM_SHIFT,
             },
-            "datum_shift",
+            "datum_shift_file",
             "option_not_applicable",
         ),
         (
-            {"series": DISCHARGE, "start": "2026-01-01T00:00:00Z"},
+            {"series_file": DISCHARGE, "start": "2026-01-01T00:00:00Z"},
             "start",
             "option_not_applicable",
         ),
         (
-            {"series": DISCHARGE, "constituents": ["M2"]},
+            {"series_file": DISCHARGE, "constituents": ["M2"]},
             "constituents",
             "option_not_applicable",
         ),
-        ({"harmonics": HARMONICS}, "datum_epoch", "datum_missing"),
+        ({"harmonics_file": HARMONICS}, "datum_epoch", "datum_missing"),
         (
-            {"harmonics": HARMONICS, "datum_epoch": "2000.0", "datum_name": "NAP"},
+            {"harmonics_file": HARMONICS, "datum_epoch": "2000.0", "datum_name": "NAP"},
             "datum_name",
             "option_not_applicable",
         ),
@@ -303,7 +305,7 @@ def test_a_combination_of_options_that_cannot_work_is_refused_before_reading(
 
 def test_the_output_is_a_netcdf_file(tmp_path: Path) -> None:
     with pytest.raises(InvalidInputError) as caught:
-        build_boundary(series=DISCHARGE, output=tmp_path / "q.csv", **RIVER)
+        build_boundary(series_file=DISCHARGE, output=tmp_path / "q.csv", **RIVER)
 
     assert caught.value.details["reason"] == "not_allowed"
     assert caught.value.details["allowed"] == [".nc"]
@@ -312,53 +314,57 @@ def test_the_output_is_a_netcdf_file(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("options", "error", "reason"),
     [
-        ({"series": SEA_LEVEL}, InvalidInputError, "datum_missing"),
+        ({"series_file": SEA_LEVEL}, InvalidInputError, "datum_missing"),
         (
-            {"series": SEA_LEVEL, "datum_name": BSCD["name"]},
+            {"series_file": SEA_LEVEL, "datum_name": BSCD["name"]},
             InvalidInputError,
             "datum_missing",
         ),
         (
-            {"series": DISCHARGE, "datum_name": "NAP", "datum_epoch": "2000.0"},
+            {"series_file": DISCHARGE, "datum_name": "NAP", "datum_epoch": "2000.0"},
             InvalidInputError,
             "option_not_applicable",
         ),
         (
-            {"series": DISCHARGE, "datum_shift": DATUM_SHIFT},
+            {"series_file": DISCHARGE, "datum_shift_file": DATUM_SHIFT},
             InvalidInputError,
             "datum_without_water_level",
         ),
         (
             {
-                "series": SEA_LEVEL,
+                "series_file": SEA_LEVEL,
                 "datum_name": "NAP",
                 "datum_epoch": "2000.0",
-                "datum_shift": DATUM_SHIFT,
+                "datum_shift_file": DATUM_SHIFT,
             },
             InvalidInputError,
             "datum_mismatch",
         ),
         (
-            {"harmonics": HARMONICS, "datum_epoch": "2000.0", "constituents": ["S2"]},
+            {
+                "harmonics_file": HARMONICS,
+                "datum_epoch": "2000.0",
+                "constituents": ["S2"],
+            },
             InvalidInputError,
             "unknown_constituent",
         ),
         (
-            {"hydrograph": HYDROGRAPH, "start": "2026-01-01T00:00:00"},
+            {"hydrograph_file": HYDROGRAPH, "start": "2026-01-01T00:00:00"},
             InvalidInputError,
             "invalid_time",
         ),
         (
-            {"hydrograph": SEA_LEVEL, "start": "2026-01-01T00:00:00Z"},
+            {"hydrograph_file": SEA_LEVEL, "start": "2026-01-01T00:00:00Z"},
             InputDataError,
             "invalid_hydrograph",
         ),
         (
-            {"harmonics": DATUM_SHIFT, "datum_epoch": "2000.0"},
+            {"harmonics_file": DATUM_SHIFT, "datum_epoch": "2000.0"},
             InputDataError,
             "invalid_harmonics",
         ),
-        ({"series": FIXTURES / "absent.csv"}, NotFoundError, "path_missing"),
+        ({"series_file": FIXTURES / "absent.csv"}, NotFoundError, "path_missing"),
     ],
 )
 def test_the_adapters_refusals_pass_on_unchanged(
@@ -381,11 +387,14 @@ def test_the_catalog_refuses_two_inputs_and_a_crs_that_is_not_an_epsg_code(
 
     with pytest.raises(InvalidInputError) as two:
         run_command(
-            "boundary build", series=str(SEA_LEVEL), harmonics=str(HARMONICS), **common
+            "boundary build",
+            series_file=str(SEA_LEVEL),
+            harmonics_file=str(HARMONICS),
+            **common,
         )
     with pytest.raises(InvalidInputError) as crs:
         run_command(
-            "boundary build", series=str(DISCHARGE), **{**common, "crs": "2180"}
+            "boundary build", series_file=str(DISCHARGE), **{**common, "crs": "2180"}
         )
 
     assert two.value.details["group"] == "input"
@@ -394,7 +403,7 @@ def test_the_catalog_refuses_two_inputs_and_a_crs_that_is_not_an_epsg_code(
 
 def test_an_existing_file_is_a_conflict_until_force_replaces_it(tmp_path: Path) -> None:
     options: dict[str, Any] = {
-        "series": DISCHARGE,
+        "series_file": DISCHARGE,
         "output": tmp_path / "q.nc",
         **RIVER,
     }
@@ -418,7 +427,7 @@ def test_the_cli_builds_a_file_that_boundary_read_describes_alike(
         [
             "boundary",
             "build",
-            "--harmonics",
+            "--harmonics-file",
             str(HARMONICS_ENVELOPE),
             "--name",
             "sea",
@@ -438,7 +447,7 @@ def test_the_cli_builds_a_file_that_boundary_read_describes_alike(
         ]
     )
     written = json.loads(capsys.readouterr().out)
-    read = main(["boundary", "read", "--boundary", str(target), "--json"])
+    read = main(["boundary", "read", "--boundary-file", str(target), "--json"])
     described = json.loads(capsys.readouterr().out)
 
     assert built == 0 and read == 0
@@ -456,7 +465,7 @@ def test_the_cli_names_a_refused_option_in_its_error(
         [
             "boundary",
             "build",
-            "--series",
+            "--series-file",
             str(SEA_LEVEL),
             "--name",
             "sea",
@@ -478,7 +487,7 @@ def test_the_cli_names_a_refused_option_in_its_error(
 
 
 def test_boundary_read_describes_every_place_of_the_toy_bay(tmp_path: Path) -> None:
-    body = read_boundary(boundary=write_boundary(tmp_path / "bay.nc")).to_dict()
+    body = read_boundary(boundary_file=write_boundary(tmp_path / "bay.nc")).to_dict()
 
     assert body["datum"] == {"name": TOY_DATUM.name, "epoch": TOY_DATUM.epoch}
     assert body["boundaries"] == [
@@ -494,8 +503,8 @@ def test_boundary_read_of_a_file_that_is_not_one_is_refused(tmp_path: Path) -> N
     other.write_bytes(np.arange(8, dtype=np.uint8).tobytes())
 
     with pytest.raises(InputDataError) as caught:
-        read_boundary(boundary=other)
+        read_boundary(boundary_file=other)
     with pytest.raises(NotFoundError):
-        read_boundary(boundary=tmp_path / "absent.nc")
+        read_boundary(boundary_file=tmp_path / "absent.nc")
 
     assert caught.value.details["reason"] == "invalid_netcdf"

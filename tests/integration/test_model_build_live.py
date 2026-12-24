@@ -48,15 +48,15 @@ def test_water_collects_at_the_low_edge_and_the_balance_closes(
     )
 
     built = build_model(
-        dem=[dem],
+        dem_file=[dem],
         dx_m=5.0,
-        rain=rain,
-        curve_number_raster=cn,
-        observation_points=stations,
+        rain_file=rain,
+        curve_number_file=cn,
+        observation_points_file=stations,
         recession_min=120.0,
         output_dir=tmp_path / "model",
     )
-    run = run_model(model=tmp_path / "model", output_dir=tmp_path / "run")
+    run = run_model(model_dir=tmp_path / "model", output_dir=tmp_path / "run")
 
     results = run.to_dict()["results"]
     balance = results["balance"]

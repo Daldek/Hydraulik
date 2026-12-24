@@ -62,7 +62,7 @@ FLOWS: Final[tuple[Flow, ...]] = (
         "Find out what this machine can run",
         (
             (
-                "engines check",
+                "engines list",
                 "List the engines and packages and what each command needs",
             ),
         ),
@@ -125,7 +125,7 @@ FLOWS: Final[tuple[Flow, ...]] = (
         (
             (
                 "model couple",
-                "Run SFINCS and the network together; first `engines check --require "
+                "Run SFINCS and the network together; first `engines list --require "
                 "'model couple'` (add --check to plan)",
             ),
         ),
