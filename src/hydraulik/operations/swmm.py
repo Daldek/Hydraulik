@@ -193,6 +193,9 @@ def _notices(job: _Job, summary: SwmmSummary) -> list[dict[str, Any]]:
                 f"SWMM's flow routing continuity error is {error:.2f} %, above "
                 f"{CONTINUITY.constant('continuity_limit'):g} %: read {REPORT_NAME} "
                 "before using the result",
+                f"błąd ciągłości przepływu w SWMM to {error:.2f} %, powyżej "
+                f"{CONTINUITY.constant('continuity_limit'):g} %: przeczytaj "
+                f"{REPORT_NAME}, zanim użyjesz wyniku",
             )
         )
     flooded = [node for node in summary.nodes if node.flooded]
@@ -205,6 +208,9 @@ def _notices(job: _Job, summary: SwmmSummary) -> list[dict[str, Any]]:
                 f"{len(flooded)} node(s) flooded, {summary.flooding_m3:.1f} m3 left "
                 f"the network; the most at {worst.name} "
                 f"({worst.flooding_volume_m3:.1f} m3)",
+                f"liczba węzłów z wypływem: {len(flooded)}; z sieci wypłynęło "
+                f"{summary.flooding_m3:.1f} m3, najwięcej w węźle {worst.name} "
+                f"({worst.flooding_volume_m3:.1f} m3)",
             )
         )
     hydrograph = job.hydrograph
@@ -215,6 +221,8 @@ def _notices(job: _Job, summary: SwmmSummary) -> list[dict[str, Any]]:
                 "inflow_cut",
                 f"the hydrograph lasts {hydrograph.times_s[-1]:g} s but the run "
                 f"{summary.duration_s:g} s: the rest of it did not enter the network",
+                f"hydrogram trwa {hydrograph.times_s[-1]:g} s, a przebieg "
+                f"{summary.duration_s:g} s: reszta nie wpłynęła do sieci",
             )
         )
     found.extend(continuity.notices)  # unreferenced_formula of continuity_check

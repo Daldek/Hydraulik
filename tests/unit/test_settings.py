@@ -69,11 +69,11 @@ def test_shared_key_reads_the_nogat_variable_and_table_after_its_own(
 def test_a_key_that_is_not_shared_ignores_the_nogat_table_and_variable(
     tmp_path: Path,
 ) -> None:
-    path = _file(tmp_path, '[nogat]\nlog_level = "debug"\n')
+    path = _file(tmp_path, '[nogat]\nroot = "/srv/models"\n')
 
-    settings = load_settings(environ={"NOGAT_LOG_LEVEL": "debug"}, config_file=path)
+    settings = load_settings(environ={"NOGAT_ROOT": "/srv/models"}, config_file=path)
 
-    assert settings.source("log_level") == "default"
+    assert settings.source("root") == "default"
 
 
 def test_empty_environment_variable_counts_as_unset(tmp_path: Path) -> None:

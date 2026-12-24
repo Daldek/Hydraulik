@@ -169,6 +169,8 @@ def old_name_notices(
             "old_file_name",
             f"{old} in {directory} was left as it was: it is the name before 0.2.0 "
             f"of {new}, which this run wrote",
+            f"zostawiono plik {old} w {directory}: to nazwa pliku {new} sprzed wersji "
+            "0.2.0, a ten przebieg zapisał nową",
         )
         for old, new in renamed.items()
         if new in names and (directory / old).is_file()

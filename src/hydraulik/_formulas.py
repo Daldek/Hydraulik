@@ -362,7 +362,7 @@ def merged_notices(notices: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]
         details = item.get("details") or {}
         formula = details.get("formula")
         if formula is None:
-            found.append(dict(item))
+            found.append(item if isinstance(item, dict) else dict(item))
             continue
         subject = details.get("variable") or details.get("constraint") or ""
         key = (str(formula), str(item["code"]), str(subject))

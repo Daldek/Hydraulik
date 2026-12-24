@@ -337,6 +337,8 @@ def _document(
                 entry["level"] if entry["level"] in ("info", "warning") else "info",
                 entry["code"],
                 f"kartograf {recipe.command}: {entry['message']}",
+                f"kartograf {recipe.command}: uwaga „{entry['code']}”; jej treść po "
+                "angielsku podaje --json",
             )
             for entry in run.notices
         )

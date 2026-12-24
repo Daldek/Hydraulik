@@ -371,8 +371,24 @@ def _notices(
             "the map has no accumulated rain (storecumprcp was off): no balance"
         ),
     }
+    polish = {
+        "balance_residual": (
+            f"bilans wody przebiegu sprzężonego się nie domyka: reszta to "
+            f"{percent:.2f} % wody, która dopłynęła; sprawdź sfincs.qext_unit i "
+            "sfincs.log, zanim użyjesz wyniku"
+        ),
+        "balance_gain": (
+            f"przebiegowi sprzężonemu przybyło wody: reszta to {percent:.2f} %, choć "
+            "woda może tylko odpłynąć; sprawdź sfincs.qext_unit"
+        ),
+        "rain_mismatch": "opad policzony przez SFINCS różni się od pliku opadu",
+        "time_mismatch": "ostatnia mapa głębokości nie jest z końca przebiegu",
+        "no_rain_output": (
+            "mapa nie ma sumy opadu (storecumprcp było wyłączone): nie ma bilansu"
+        ),
+    }
     for flag in balance["flags"]:
-        found.append(notice("warning", flag, messages[flag]))
+        found.append(notice("warning", flag, messages[flag], polish[flag]))
     if balance["forcing"]:
         found.append(
             notice(
@@ -382,6 +398,9 @@ def _notices(
                 + " and ".join(balance["forcing"])
                 + "): the water that crossed it is in neither part of the run, so the "
                 "residual is no check of the coupling and raises no flag",
+                "model jest wymuszany na brzegu (balance.forcing): wody, która przez "
+                "niego przeszła, nie ma w żadnej części przebiegu, więc reszta bilansu "
+                "nie sprawdza sprzężenia i nie daje ostrzeżenia",
             )
         )
     series = job.inflow
@@ -392,6 +411,8 @@ def _notices(
                 "inflow_cut",
                 f"the hydrograph lasts {series.times_s[-1]:g} s but the run "
                 f"{job.duration_s:g} s: the rest of it did not enter the network",
+                f"hydrogram trwa {series.times_s[-1]:g} s, a przebieg "
+                f"{job.duration_s:g} s: reszta nie wpłynęła do sieci",
             )
         )
     swmm = summary["swmm"]
@@ -406,6 +427,9 @@ def _notices(
                 f"SWMM's flow routing continuity error is {error:.2f} %, above "
                 f"{CONTINUITY.constant('continuity_limit'):g} %: read {REPORT_NAME} "
                 "before using the result",
+                f"błąd ciągłości przepływu w SWMM to {error:.2f} %, powyżej "
+                f"{CONTINUITY.constant('continuity_limit'):g} %: przeczytaj "
+                f"{REPORT_NAME}, zanim użyjesz wyniku",
             )
         )
     swinging = summary["exchange_oscillation"]
@@ -418,6 +442,9 @@ def _notices(
                 f"the exchange changes direction more than {limit:g} times at "
                 f"{', '.join(swinging[:5])}: a limit cycle; shorten "
                 "--exchange-interval-s or lower --relaxation",
+                f"wymiana zmienia kierunek więcej niż {limit:g} razy w węzłach "
+                f"{', '.join(swinging[:5])}: to cykl graniczny; skróć "
+                "--exchange-interval-s albo zmniejsz --relaxation",
             )
         )
     spiking = [n["name"] for n in summary["nodes"] if n["numerical_spike"]]
@@ -430,6 +457,10 @@ def _notices(
                 f"for {SPIKE.constant('hold'):g} s: SWMM makes such spikes at the "
                 "onset of pressurised flow; use held_max_head_m of the node, not "
                 "max_head_m",
+                f"wysokość w węzłach {', '.join(spiking[:5])} ma skok ponad tę, która "
+                f"trwała {SPIKE.constant('hold'):g} s: SWMM daje takie skoki na "
+                "początku przepływu pod ciśnieniem; użyj held_max_head_m węzła, a nie "
+                "max_head_m",
             )
         )
     capped = [n["name"] for n in summary["nodes"] if n["capped_steps"] > 0]
@@ -440,6 +471,8 @@ def _notices(
                 "exchange_capped",
                 f"the water taken from the surface was cut to what stood in the cell "
                 f"at {', '.join(capped[:5])}",
+                f"wodę pobraną z powierzchni ograniczono do tej, która stała w "
+                f"komórce, w węzłach {', '.join(capped[:5])}",
             )
         )
     if job.outside:
@@ -449,6 +482,8 @@ def _notices(
                 "nodes_outside_domain",
                 f"{len(job.outside)} node(s) lie outside the active domain and "
                 f"exchange nothing: {', '.join(job.outside[:5])}",
+                f"liczba węzłów poza aktywnym obszarem modelu: {len(job.outside)}; "
+                f"niczego nie wymieniają: {', '.join(job.outside[:5])}",
             )
         )
     if job.no_coordinates:
@@ -459,6 +494,9 @@ def _notices(
                 f"{len(job.no_coordinates)} junction(s) of the SWMM input have no "
                 f"[COORDINATES] and exchange nothing: "
                 f"{', '.join(job.no_coordinates[:5])}",
+                f"liczba węzłów pliku SWMM bez [COORDINATES]: "
+                f"{len(job.no_coordinates)}; niczego nie wymieniają: "
+                f"{', '.join(job.no_coordinates[:5])}",
             )
         )
     if balance["lost_flooding_m3"] > 0.0:
@@ -468,6 +506,8 @@ def _notices(
                 "flooding_lost",
                 f"{balance['lost_flooding_m3']:.1f} m3 flooded out of nodes that have "
                 "no cell on the surface and did not return to it",
+                f"{balance['lost_flooding_m3']:.1f} m3 wypłynęło z węzłów, które nie "
+                "mają komórki na powierzchni, i na nią nie wróciło",
             )
         )
     if job.settings.mode == "coordinator" and job.surcharge == "EXTRAN":
@@ -477,6 +517,8 @@ def _notices(
                 "coordinator_extran",
                 "the coordinator mode with SURCHARGE_METHOD EXTRAN diverges when the "
                 "network is pressurised; use SLOT (it loses 2 to 17 % of the water)",
+                "tryb coordinator z SURCHARGE_METHOD EXTRAN jest rozbieżny, gdy sieć "
+                "pracuje pod ciśnieniem; użyj SLOT (gubi od 2 do 17 % wody)",
             )
         )
     if job.kind == "inp":
@@ -487,6 +529,9 @@ def _notices(
                 "your SWMM input was run with these options set for the coupling, and "
                 f"SurDepth of every junction: {', '.join(job.patched[:-1])}; the copy "
                 f"is {INP_NAME}",
+                "plik SWMM uruchomiono z opcjami ustawionymi dla sprzężenia oraz z "
+                f"SurDepth każdego węzła: {', '.join(job.patched[:-1])}; kopia to "
+                f"{INP_NAME}",
             )
         )
     return found

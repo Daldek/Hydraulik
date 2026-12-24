@@ -644,7 +644,8 @@ otherwise works the same: name it in `HYDRAULIK_SFINCS_EXE`, with its `libsfincs
 ### Settings
 
 Settings come from, in order: a command-line option, `HYDRAULIK_<KEY>` (the
-shared keys `lang` and `data_dir` also `NOGAT_LANG`, `NOGAT_DATA_DIR`), the
+shared keys `lang`, `data_dir` and `log_level` also `NOGAT_LANG`, `NOGAT_DATA_DIR`,
+`NOGAT_LOG_LEVEL`), the
 `[hydraulik]` table of `nogat.toml` in the user configuration folder (or the file in
 `NOGAT_CONFIG`; the shared keys also the `[nogat]` table), the default. The key
 `sfincs.exe` is the variable `HYDRAULIK_SFINCS_EXE`. `hydraulik config show` lists
@@ -660,7 +661,7 @@ it in `--output-dir` ([build the model](#5-build-the-model)).
 | `HYDRAULIK_LANG`, `NOGAT_LANG` | language of human-readable output, `pl` or `en` | `pl` |
 | `HYDRAULIK_DATA_DIR`, `NOGAT_DATA_DIR` | data folder shared by the Nogat tools (`~` expanded) | the user data folder of `nogat` (`~/.local/share/nogat` on Linux) |
 | `HYDRAULIK_ROOT` | models root that `config show` reports (`~` expanded) | `<data_dir>/models` |
-| `HYDRAULIK_LOG_LEVEL` | `debug`, `info`, `warning`, `error` | `warning` |
+| `HYDRAULIK_LOG_LEVEL`, `NOGAT_LOG_LEVEL` | `debug`, `info`, `warning`, `error` | `warning` |
 | `HYDRAULIK_SFINCS_EXE` | SFINCS executable that you compiled ([build SFINCS](#build-sfincs)) | `sfincs` on `PATH` |
 | `HYDRAULIK_SFINCS_LIBRARY` | `libsfincs` for the coupling | the library beside the executable (`<prefix>/lib`) |
 | `HYDRAULIK_SFINCS_QEXT_UNIT` | unit of `qext` in that library, `m3s` or `ms` | `m3s` |

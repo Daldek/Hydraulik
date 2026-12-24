@@ -186,6 +186,9 @@ def _edition_notices(pmaxtp: Pmaxtp | None) -> list[dict[str, str]]:
             "the PMAXTP document names no edition of the atlas: Obserwator up to "
             "3.12.0 wrote none and gave the depths of 1986-2015, not of the present "
             "atlas; fetch the point again with Obserwator 3.12.1 or newer",
+            "dokument PMAXTP nie podaje wydania atlasu: Obserwator do 3.12.0 go nie "
+            "zapisywał i dawał wysokości z lat 1986-2015, a nie z obecnego atlasu; "
+            "pobierz punkt ponownie w wersji 3.12.1 lub nowszej",
         )
     ]
 
