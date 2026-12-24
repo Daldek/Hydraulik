@@ -278,7 +278,7 @@
     },
     "boundary": {
       "type": ["object", "null"],
-      "description": "The boundaries of hydraulik-boundary/1 (--boundary) and how SFINCS takes them; null without a boundary.",
+      "description": "The boundaries of hydraulik-boundary/1 (--boundary-file) and how SFINCS takes them; null without a boundary.",
       "required": [
         "files",
         "water_level_edge",

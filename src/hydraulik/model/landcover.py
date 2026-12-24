@@ -327,7 +327,7 @@ CLASS_VALUES: Final = FormulaSpec(
         _COVER_CN,
         Source(
             citation=_ADR_0007,
-            locator="Decision: the tables ship with the package; a --classes file "
+            locator="Decision: the tables ship with the package; a --classes-file file "
             "replaces values and never adds classes",
             url=_ADR_0007_URL,
         ),
@@ -400,11 +400,11 @@ CLASS_VALUES: Final = FormulaSpec(
         ),
         "CN of the antecedent runoff condition II, Ia = 0.2 S, as TR-55 tables them",
         (
-            "a --classes file replaces values of the table; model build takes the "
+            "a --classes-file file replaces values of the table; model build takes the "
             "shipped value of every value it does not replace"
         ),
         (
-            "every table, the shipped one and a --classes file, keeps n from "
+            "every table, the shipped one and a --classes-file file, keeps n from "
             "manning_n_min to manning_n_max and CN from curve_number_min to "
             "curve_number_max, not decreasing from group A to D (model/classes.py, "
             "reason invalid_classes_table)"
@@ -1041,7 +1041,7 @@ MANNING: Final = FormulaSpec(
             symbol="n_c",
             unit="s/m^(1/3)",
             kind="real_array",
-            description="Manning n of each class (land_class_values or --classes).",
+            description="Manning n of each class (land_class_values, --classes-file).",
             physical=_CLASS_N,
             applicability="unstated",
             typical=_TYPICAL_N,
@@ -1281,7 +1281,7 @@ CURVE_NUMBER: Final = FormulaSpec(
             kind="real_array",
             dims=2,
             description="Curve number of each class (rows) for the soil groups A to D "
-            "(columns), land_class_values or --classes.",
+            "(columns), land_class_values or --classes-file.",
             physical=Range(
                 low=0.0,
                 high=100.0,
@@ -2236,7 +2236,7 @@ def _class_value_arrays(
     """Return the n of each class and its curve number for each soil group.
 
     A value the table keeps from the shipped one comes from ``land_class_values``; a
-    value of a ``--classes`` file is the user's. The notices are those of the spec.
+    value of a ``--classes-file`` file is the user's. The notices are those of the spec.
     """
     manning = np.empty(len(table.classes))
     curve = np.empty((len(table.classes), len(HSG_LETTERS)))

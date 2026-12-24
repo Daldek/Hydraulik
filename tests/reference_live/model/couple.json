@@ -1,12 +1,12 @@
 {
   "command": "model couple",
-  "computation_version": 4,
+  "computation_version": 5,
   "cases": [
     {
       "name": "bowl-floods",
       "options": {
-        "model": "model",
-        "network": "network.csv",
+        "model_dir": "model",
+        "network_file": "network.csv",
         "output_dir": "coupled",
         "exchange_interval_s": 5
       },
@@ -280,8 +280,8 @@
     {
       "name": "bowl-coordinator",
       "options": {
-        "model": "model",
-        "network": "network.csv",
+        "model_dir": "model",
+        "network_file": "network.csv",
         "output_dir": "coupled",
         "mode": "coordinator",
         "exchange_interval_s": 2
@@ -564,10 +564,10 @@
     {
       "name": "hydrograph-floods",
       "options": {
-        "model": "model-dry",
-        "network": "network.csv",
+        "model_dir": "model-dry",
+        "network_file": "network.csv",
         "output_dir": "coupled",
-        "inflow": "hydrograph.csv",
+        "inflow_file": "hydrograph.csv",
         "inflow_node": "J1",
         "exchange_interval_s": 5
       },
@@ -844,10 +844,10 @@
     {
       "name": "hydrograph-coordinator",
       "options": {
-        "model": "model-dry",
-        "network": "network.csv",
+        "model_dir": "model-dry",
+        "network_file": "network.csv",
         "output_dir": "coupled",
-        "inflow": "hydrograph.csv",
+        "inflow_file": "hydrograph.csv",
         "inflow_node": "J1",
         "mode": "coordinator",
         "exchange_interval_s": 2
@@ -1125,8 +1125,8 @@
     {
       "name": "own-inp",
       "options": {
-        "model": "model",
-        "inp": "sewer.inp",
+        "model_dir": "model",
+        "inp_file": "sewer.inp",
         "output_dir": "coupled",
         "exchange_interval_s": 5
       },

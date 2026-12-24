@@ -64,7 +64,7 @@ def test_a_continuity_error_above_five_percent_is_a_warning_with_the_value(
     monkeypatch.setattr("hydraulik.operations.swmm.run_swmm", fake_run)
 
     with recording() as used:
-        document = run_network(inp=inp, output_dir=tmp_path / "o")
+        document = run_network(inp_file=inp, output_dir=tmp_path / "o")
 
     found = [n for n in document.notices if n["code"] == "continuity_error"]
     assert bool(found) is warned
@@ -85,7 +85,7 @@ def test_exactly_one_of_the_two_sources_is_required(tmp_path: Path, inp: Path) -
     with pytest.raises(InvalidInputError) as none:
         run_network(output_dir=tmp_path / "o")
     with pytest.raises(InvalidInputError) as both:
-        run_network(network=NETWORK, inp=inp, output_dir=tmp_path / "o")
+        run_network(network_file=NETWORK, inp_file=inp, output_dir=tmp_path / "o")
 
     assert (_reason(none), _reason(both)) == ("missing_option", "exclusive_options")
 
@@ -96,8 +96,8 @@ def test_the_catalog_already_refuses_both_sources_before_the_function_runs(
     with pytest.raises(InvalidInputError) as caught:
         run_command(
             "swmm run",
-            network=str(NETWORK),
-            inp=str(inp),
+            network_file=str(NETWORK),
+            inp_file=str(inp),
             output_dir=str(tmp_path / "o"),
         )
 
@@ -106,20 +106,20 @@ def test_the_catalog_already_refuses_both_sources_before_the_function_runs(
 
 def test_a_network_table_has_no_inflow_of_its_own(tmp_path: Path) -> None:
     with pytest.raises(InvalidInputError) as caught:
-        run_network(network=NETWORK, output_dir=tmp_path / "o")
+        run_network(network_file=NETWORK, output_dir=tmp_path / "o")
 
     assert _reason(caught) == "inflow_required"
-    assert "--inflow" in (caught.value.hint or "")
+    assert "--inflow-file" in (caught.value.hint or "")
 
 
 def test_an_inflow_and_its_node_go_together(tmp_path: Path, inflow: Path) -> None:
     with pytest.raises(InvalidInputError) as no_node:
-        run_network(network=NETWORK, inflow=inflow, output_dir=tmp_path / "o")
+        run_network(network_file=NETWORK, inflow_file=inflow, output_dir=tmp_path / "o")
     with pytest.raises(InvalidInputError) as no_file:
-        run_network(network=NETWORK, inflow_node="J1", output_dir=tmp_path / "o")
+        run_network(network_file=NETWORK, inflow_node="J1", output_dir=tmp_path / "o")
 
     assert no_node.value.details["option"] == "inflow_node"
-    assert no_file.value.details["option"] == "inflow"
+    assert no_file.value.details["option"] == "inflow_file"
 
 
 @pytest.mark.parametrize(
@@ -131,7 +131,7 @@ def test_options_of_the_table_are_refused_with_the_users_own_input(
     value: float | str = "SLOT" if option == "surcharge_method" else 1.0
 
     with pytest.raises(InvalidInputError) as caught:
-        run_network(inp=inp, output_dir=tmp_path / "o", **{option: value})  # type: ignore[arg-type]
+        run_network(inp_file=inp, output_dir=tmp_path / "o", **{option: value})  # type: ignore[arg-type]
 
     assert _reason(caught) == "option_not_applicable"
     assert caught.value.details["option"] == option
@@ -142,8 +142,8 @@ def test_an_inflow_node_that_is_not_a_junction_lists_the_allowed_ones(
 ) -> None:
     with pytest.raises(InvalidInputError) as caught:
         run_network(
-            network=NETWORK,
-            inflow=inflow,
+            network_file=NETWORK,
+            inflow_file=inflow,
             inflow_node="OUT",  # the outfall takes no inflow
             output_dir=tmp_path / "o",
         )
@@ -157,15 +157,15 @@ def test_missing_files_are_not_found_and_bad_tables_are_data_errors(
 ) -> None:
     with pytest.raises(NotFoundError):
         run_network(
-            network=tmp_path / "none.csv",
-            inflow=inflow,
+            network_file=tmp_path / "none.csv",
+            inflow_file=inflow,
             inflow_node="J1",
             output_dir=tmp_path / "o",
         )
     with pytest.raises(NotFoundError):
         run_network(
-            network=NETWORK,
-            inflow=tmp_path / "none.csv",
+            network_file=NETWORK,
+            inflow_file=tmp_path / "none.csv",
             inflow_node="J1",
             output_dir=tmp_path / "o",
         )
@@ -173,7 +173,10 @@ def test_missing_files_are_not_found_and_bad_tables_are_data_errors(
     broken.write_text("name,x_m\nJ1,1\n", encoding="utf-8")
     with pytest.raises(InputDataError) as caught:
         run_network(
-            network=broken, inflow=inflow, inflow_node="J1", output_dir=tmp_path / "o"
+            network_file=broken,
+            inflow_file=inflow,
+            inflow_node="J1",
+            output_dir=tmp_path / "o",
         )
 
     assert caught.value.details["reason"] == "invalid_network_table"
@@ -185,7 +188,7 @@ def test_an_input_in_us_units_is_refused_while_planning(
     inp.write_text(inp.read_text().replace("CMS", "CFS", 1), encoding="utf-8")
 
     with pytest.raises(UnsupportedError) as caught:
-        check_command("swmm run", inp=str(inp), output_dir=str(tmp_path / "o"))
+        check_command("swmm run", inp_file=str(inp), output_dir=str(tmp_path / "o"))
 
     assert caught.value.details["reason"] == "flow_units"
 
@@ -197,8 +200,8 @@ def test_check_plans_the_two_files_and_the_steps_and_writes_nothing(
 
     plan = check_command(
         "swmm run",
-        network=str(NETWORK),
-        inflow=str(inflow),
+        network_file=str(NETWORK),
+        inflow_file=str(inflow),
         inflow_node="J1",
         output_dir=str(out),
     )
@@ -231,8 +234,8 @@ def test_an_inflow_table_with_an_attribution_plans_its_attribution_file(
 
     plan = check_command(
         "swmm run",
-        network=str(NETWORK),
-        inflow=str(inflow),
+        network_file=str(NETWORK),
+        inflow_file=str(inflow),
         inflow_node="J1",
         output_dir=str(tmp_path / "swmm"),
     )
@@ -251,9 +254,9 @@ def test_check_lists_an_existing_output_as_a_conflict_that_force_turns_into_repl
     out.mkdir()
     (out / "network.rpt").write_text("old", encoding="utf-8")
 
-    plain = check_command("swmm run", inp=str(inp), output_dir=str(out)).to_dict()
+    plain = check_command("swmm run", inp_file=str(inp), output_dir=str(out)).to_dict()
     forced = check_command(
-        "swmm run", inp=str(inp), output_dir=str(out), force=True
+        "swmm run", inp_file=str(inp), output_dir=str(out), force=True
     ).to_dict()
 
     assert plain["conflicts"] == ["output_exists"]
@@ -268,9 +271,9 @@ def test_check_names_a_missing_pyswmm_as_a_blocker_and_the_run_refuses(
         "hydraulik.operations._support.extra_found", lambda module: False
     )
 
-    plan = check_command("swmm run", inp=str(inp), output_dir=str(tmp_path / "o"))
+    plan = check_command("swmm run", inp_file=str(inp), output_dir=str(tmp_path / "o"))
     with pytest.raises(MissingDependencyError) as caught:
-        run_network(inp=inp, output_dir=tmp_path / "o")
+        run_network(inp_file=inp, output_dir=tmp_path / "o")
 
     assert plan.to_dict()["blockers"][0]["reason"] == "extra_missing"
     assert install_command("swmm") in plan.to_dict()["blockers"][0]["hint"]
@@ -285,9 +288,9 @@ def test_the_cli_prints_the_plan_as_json_and_nothing_is_written(
         [
             "swmm",
             "run",
-            "--network",
+            "--network-file",
             str(NETWORK),
-            "--inflow",
+            "--inflow-file",
             str(inflow),
             "--inflow-node",
             "J1",
@@ -309,7 +312,7 @@ def test_the_cli_reports_a_wrong_combination_as_a_validation_error(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     code = main(
-        ["swmm", "run", "--network", str(NETWORK), "-o", str(tmp_path), "--json"]
+        ["swmm", "run", "--network-file", str(NETWORK), "-o", str(tmp_path), "--json"]
     )
 
     error = json.loads(capsys.readouterr().err.strip().splitlines()[-1])

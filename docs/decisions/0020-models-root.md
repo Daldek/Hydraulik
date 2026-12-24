@@ -3,6 +3,7 @@
 - Status: accepted (2026-12-13: option B1, and `hydraulik-config/1` is kept); amends the consequence of
   [ADR-0001](0001-plain-output-only.md) that `config show` reports no store
 - Date: 2026-12-13
+- Amended by: [ADR-0025](0025-command-line-convention.md) (2026-12-24: `settings[]` has `source` and `name` as `store` does)
 - Requirements: [ADR-0001](0001-plain-output-only.md), DEV-18.2, DEV-18.6, DEV-18.7,
   DEV-19.1, DEV-19.11, DEV-19.12, AGI-3.4, ECO-085
 

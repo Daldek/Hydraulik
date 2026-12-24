@@ -121,11 +121,11 @@ def make_model(
         capsys,
         "model",
         "build",
-        *("--dem", str(product(files, "elevation"))),
-        *("--landcover", str(product(files, "landcover"))),
-        *("--hsg", str(product(files, "soil"))),
-        *("--dx-m", "5", "--rain", str(rain)),
-        *("--observation-points", str(stations)),
+        *("--dem-file", str(product(files, "elevation"))),
+        *("--landcover-file", str(product(files, "landcover"))),
+        *("--hsg-file", str(product(files, "soil"))),
+        *("--dx-m", "5", "--rain-file", str(rain)),
+        *("--observation-points-file", str(stations)),
         *("--recession-min", "120", "--output-dir", str(model)),
     )
     assert planned["result"]["conflicts"] == []
@@ -209,11 +209,17 @@ def test_the_model_runs_on_sfincs_and_every_half_infiltrates_by_the_scs_equation
     run = tmp_path / "run"
 
     ran = call(
-        capsys, "model", "run", "--model", str(chain.model), "--output-dir", str(run)
+        capsys,
+        "model",
+        "run",
+        "--model-dir",
+        str(chain.model),
+        "--output-dir",
+        str(run),
     )
     call(
         capsys,
-        *("results", "export", "--run", str(run), "--variable", "infiltration"),
+        *("results", "export", "--run-dir", str(run), "--variable", "infiltration"),
         *("--output", str(tmp_path / "infiltration.tif")),
     )
 

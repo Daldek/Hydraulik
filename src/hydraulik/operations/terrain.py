@@ -99,7 +99,7 @@ def _area(
             )
         numbers = [min_x, min_y, max_x, max_y]
         return _Area(
-            {"bbox": numbers, "bbox_crs": crs},
+            {"bbox": numbers},
             {"source": "bbox", "bbox": numbers, "crs": crs},
             crs,
         )
@@ -145,13 +145,24 @@ def _chosen(products: Sequence[str] | None) -> tuple[str, ...]:
     return tuple(name for name in PRODUCTS if name in products)
 
 
+def _crs_option(cli: KartografCli, recipe: Recipe) -> str:
+    """Return Kartograf's option for the CRS of a rectangle.
+
+    It is ``crs`` where the schema of the command has it, else its old name,
+    ``bbox_crs``.
+    """
+    return "crs" if "crs" in cli.schema(recipe.command).options else "bbox_crs"
+
+
 def _options(
-    recipe: Recipe, area: _Area, directory: Path, force: bool
+    cli: KartografCli, recipe: Recipe, area: _Area, directory: Path, force: bool
 ) -> dict[str, Any]:
     """Return the options of the Kartograf call that fetches one product."""
+    crs = {} if area.crs is None else {_crs_option(cli, recipe): area.crs}
     return {
         **recipe.options,
         **area.options,
+        **crs,
         "output_dir": str(directory),
         "force": True if force else None,
     }
@@ -162,7 +173,9 @@ def _check_crs(cli: KartografCli, names: Sequence[str], area: _Area) -> None:
     if area.crs is None:
         return
     for name in names:
-        option = cli.schema(RECIPES[name].command).options.get("bbox_crs")
+        recipe = RECIPES[name]
+        info = cli.schema(recipe.command)
+        option = info.options.get(_crs_option(cli, recipe))
         if option is not None and option.allowed and area.crs not in option.allowed:
             raise refuse_option(
                 "crs",
@@ -477,7 +490,7 @@ def download_terrain(
         plans = {
             name: cli.run(
                 RECIPES[name].command,
-                _options(RECIPES[name], area, root / name, force),
+                _options(cli, RECIPES[name], area, root / name, force),
                 check=True,
             )
             for name in names
@@ -497,7 +510,7 @@ def download_terrain(
             logger.info("terrain download: fetching %s (%s)", name, recipe.command)
             try:
                 runs[name] = cli.run(
-                    recipe.command, _options(recipe, area, root / name, force)
+                    recipe.command, _options(cli, recipe, area, root / name, force)
                 )
             except (CancelledError, TerminatedError):
                 raise

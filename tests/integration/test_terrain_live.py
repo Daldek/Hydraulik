@@ -121,10 +121,10 @@ def test_a_model_of_the_three_products_carries_one_g_and_sg(
         capsys,
         "model",
         "build",
-        *("--dem", str(_data(files, "elevation", ".tif"))),
-        *("--landcover", str(_data(files, "landcover", ".gpkg"))),
-        *("--hsg", str(_data(files, "soil", ".tif")), "--default-hsg", "C"),
-        *("--dx-m", "10", "--rain", str(rain), "--output-dir", str(model)),
+        *("--dem-file", str(_data(files, "elevation", ".tif"))),
+        *("--landcover-file", str(_data(files, "landcover", ".gpkg"))),
+        *("--hsg-file", str(_data(files, "soil", ".tif")), "--default-hsg", "C"),
+        *("--dx-m", "10", "--rain-file", str(rain), "--output-dir", str(model)),
     )
 
     lines = (model / "ATTRIBUTION.txt").read_text(encoding="utf-8").splitlines()

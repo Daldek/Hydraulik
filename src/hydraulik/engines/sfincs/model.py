@@ -436,14 +436,14 @@ class ModelInputs:
             if not name or '"' in name or "\n" in name:
                 raise InvalidInputError(
                     f"observation point name {name!r} is empty or has a quote",
-                    details={"option": "observation_points", "value": name},
+                    details={"option": "observation_points_file", "value": name},
                     reason="invalid_station_name",
                 )
         for x, y, name in self.observation_points:
             if self.grid.cell_of(x, y) is None:
                 raise InvalidInputError(
                     f"observation point {name} lies outside the grid",
-                    details={"option": "observation_points", "value": name},
+                    details={"option": "observation_points_file", "value": name},
                     reason="outside_grid",
                 )
         self._validate_times()
@@ -523,7 +523,7 @@ class ModelInputs:
         if not cells:
             raise InvalidInputError(
                 "the model has a water level and no water-level cells (msk = 2)",
-                details={"option": "water_level_edge"},
+                details={"option": "water_level_edge_file"},
                 hint="SFINCS would ignore the boundary points; mark the cells of the "
                 "edge where the level applies.",
                 reason="missing_option",
@@ -532,14 +532,14 @@ class ModelInputs:
         if (edge & ~self.active).any():
             raise InvalidInputError(
                 "a water-level cell lies outside the active domain",
-                details={"option": "water_level_edge"},
+                details={"option": "water_level_edge_file"},
                 reason="water_level_edge_outside_domain",
             )
         if self.outflow is not None and (edge & self.outflow).any():
             raise InvalidInputError(
                 f"{int((edge & self.outflow).sum())} cells are both outflow and "
                 "water-level cells",
-                details={"option": "water_level_edge"},
+                details={"option": "water_level_edge_file"},
                 reason="water_level_edge_overlaps_outlet",
             )
         isolated = edge & ~next_to(self.mask() == 1)
@@ -549,7 +549,7 @@ class ModelInputs:
             raise InvalidInputError(
                 f"{int(isolated.sum())} water-level cells have no regular neighbour "
                 "(msk = 1) to pass the level on to",
-                details={"option": "water_level_edge", "x_m": x_m, "y_m": y_m},
+                details={"option": "water_level_edge_file", "x_m": x_m, "y_m": y_m},
                 hint="SFINCS sets the level of a water-level cell only through a "
                 "regular neighbour; leave such cells out.",
                 reason="water_level_edge_isolated",

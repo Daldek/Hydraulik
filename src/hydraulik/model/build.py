@@ -203,7 +203,7 @@ def model_period(
             "--recession-min: the time series of the boundaries set the end of the "
             "model",
             details={"option": "recession_min"},
-            hint="Give --stop to end the model before the end of the series.",
+            hint="Give --end to end the model before the end of the series.",
             reason="option_not_applicable",
         )
     start_default = False
@@ -215,7 +215,7 @@ def model_period(
         start = DEFAULT_START.timestamp()
         start_default = True
     if options.stop is not None:
-        stop = float(math.floor(utc_seconds(options.stop, option="stop")))
+        stop = float(math.floor(utc_seconds(options.stop, option="end")))
     elif span is not None:
         stop = float(math.floor(span[1]))
     elif rain is not None:
@@ -229,9 +229,9 @@ def model_period(
         )
     else:
         raise InvalidInputError(
-            "--stop: a model driven by a tide alone needs its end",
-            details={"option": "stop"},
-            hint="Give --stop as an ISO 8601 UTC instant, or a rain or a time-series "
+            "--end: a model driven by a tide alone needs its end",
+            details={"option": "end"},
+            hint="Give --end as an ISO 8601 UTC instant, or a rain or a time-series "
             "boundary that sets the end.",
             reason="missing_option",
         )
@@ -240,7 +240,7 @@ def model_period(
         raise InvalidInputError(
             f"the rain lasts {rain.duration_min:g} min from the start "
             f"{utc_text(start)}, the model ends at {utc_text(stop)}",
-            details={"option": "stop", "value": utc_text(stop)},
+            details={"option": "end", "value": utc_text(stop)},
             hint="The rain starts with the model; end the model after the rain.",
             reason="out_of_range",
         )
@@ -519,7 +519,7 @@ def _water_level_edge(
     if not touched.any():
         raise InvalidInputError(
             "the water-level edge does not touch the domain",
-            details={"option": "water_level_edge", "value": path},
+            details={"option": "water_level_edge_file", "value": path},
             hint="Draw the edge along the side of the domain where the water level of "
             "the boundary applies, in any CRS the file declares.",
             reason="water_level_edge_outside_domain",
@@ -528,7 +528,7 @@ def _water_level_edge(
     if not edge.any():
         raise InvalidInputError(
             "the water-level edge lies inside the domain, not on its edge",
-            details={"option": "water_level_edge", "value": path},
+            details={"option": "water_level_edge_file", "value": path},
             hint="Only a cell at the edge of the domain takes the level of the "
             "boundary.",
             reason="water_level_edge_not_on_edge",
@@ -536,8 +536,8 @@ def _water_level_edge(
     if outflow is not None and (edge & outflow).any():
         raise InvalidInputError(
             f"{int((edge & outflow).sum())} cells of the edge are touched by both "
-            "--outlet and --water-level-edge",
-            details={"option": "water_level_edge", "value": path},
+            "--outlet-file and --water-level-edge-file",
+            details={"option": "water_level_edge_file", "value": path},
             hint="A cell lets the water out or takes the level of the boundary, not "
             "both; draw the two apart.",
             reason="water_level_edge_overlaps_outlet",
@@ -551,7 +551,7 @@ def _water_level_edge(
         raise InvalidInputError(
             "no cell of the water-level edge has a regular neighbour to pass the level "
             "on to",
-            details={"option": "water_level_edge", "value": path},
+            details={"option": "water_level_edge_file", "value": path},
             hint="Draw the edge along one side of the domain.",
             reason="water_level_edge_isolated",
         )
@@ -771,7 +771,7 @@ def build_inputs(
                 f"{int(gaps.sum())} cells of the domain have no Manning n",
                 details={"cells": int(gaps.sum()), **_first_gap(gaps, grid)},
                 hint="Give a Manning raster that covers the domain, or a uniform "
-                "--manning.",
+                "--manning-n.",
                 reason="manning_gaps",
             )
         manning = layer.values
@@ -866,7 +866,7 @@ def build_inputs(
                 "info",
                 "no_infiltration",
                 "land cover without a soil group: infiltration is off and all rain "
-                "becomes runoff (--hsg or --default-hsg switches it on)"
+                "becomes runoff (--hsg-file or --default-hsg switches it on)"
                 if landcover is not None
                 else "no curve number or retention raster: infiltration is off and all "
                 "rain becomes runoff",
@@ -886,7 +886,7 @@ def build_inputs(
         if not touched.any():
             raise InvalidInputError(
                 "the outlet does not touch the domain",
-                details={"option": "outlet", "value": str(options.outlet)},
+                details={"option": "outlet_file", "value": str(options.outlet)},
                 hint="Draw the outlet across the edge of the domain where the water "
                 "leaves, in any CRS the file declares.",
                 reason="outlet_outside_domain",
@@ -895,7 +895,7 @@ def build_inputs(
         if not outflow.any():
             raise InvalidInputError(
                 "the outlet lies inside the domain, not on its edge",
-                details={"option": "outlet", "value": str(options.outlet)},
+                details={"option": "outlet_file", "value": str(options.outlet)},
                 hint="Only a cell at the edge of the domain can let the water out.",
                 reason="outlet_not_on_edge",
             )
@@ -924,7 +924,7 @@ def build_inputs(
         if cell is not None and not active[cell]:
             raise InvalidInputError(
                 f"station {name} lies outside the domain",
-                details={"option": "observation_points", "value": name},
+                details={"option": "observation_points_file", "value": name},
                 hint="Put the stations on cells of the domain.",
                 reason="station_outside_domain",
             )
@@ -1096,8 +1096,8 @@ TIER_B: Final[tuple[TierBSpec, ...]] = (
         name="water_level_cells",
         function="hydraulik.model.build._water_level_edge",
         definition="The cells with msk = 2: the edge cells of the domain (edge_cells) "
-        "that the lines of --water-level-edge touch, without the outlet cells, and of "
-        "them only those with a regular neighbour (msk = 1) among their four "
+        "that the lines of --water-level-edge-file touch, without the outlet cells, "
+        "and of them only those with a regular neighbour (msk = 1) among their four "
         "neighbours.",
         convention="A touched cell is every cell the line passes through "
         "(all_touched); SFINCS passes the level of a msk = 2 cell on to a regular "
@@ -1108,8 +1108,8 @@ TIER_B: Final[tuple[TierBSpec, ...]] = (
         name="domain_and_outlet_cells",
         function="hydraulik.model.build.build_inputs",
         definition="Part: the domain is the cells whose centre lies in --geometry or "
-        "--bbox (or every cell with an elevation without them); the outlet cells "
-        "(msk = 3) are the edge cells of the domain that the lines of --outlet touch.",
+        "--bbox (or every cell with an elevation without them); the outlet cells (msk "
+        "= 3) are the edge cells of the domain that the lines of --outlet-file touch.",
         convention="Cell centres for a polygon, every touched cell for a line; a "
         "domain cell without an elevation is refused (dem_gaps).",
         source=_INVENTORY,

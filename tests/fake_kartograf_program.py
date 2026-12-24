@@ -26,6 +26,9 @@ environment variable ``FAKE_KARTOGRAF``:
     Command name whose stdout is not JSON.
 ``crash``
     Command name to an exit code: the call dies without an error document.
+``crs_option``
+    Name of the option for the CRS of the rectangle: ``bbox_crs`` by default, ``crs``
+    in a Kartograf that follows the convention of the command line.
 ``no_check``
     True leaves the ``check`` option out of the schema.
 ``plan``
@@ -98,21 +101,21 @@ def _enum(*values: str) -> list[dict[str, str]]:
     return [{"value": value, "meaning": f"the value {value}"} for value in values]
 
 
-def _area() -> list[dict[str, Any]]:
+def _area(crs_option: str) -> list[dict[str, Any]]:
     return [
         _option("bbox", "array", items="number", one_of="area"),
-        _option("bbox_crs", "string", enum=_enum(*CRS)),
+        _option(crs_option, "string", enum=_enum(*CRS)),
         _option("geometry", "string", path_role="input", one_of="area"),
         _option("layer", "string"),
     ]
 
 
-def _own(command: str) -> list[dict[str, Any]]:
+def _own(command: str, crs_option: str) -> list[dict[str, Any]]:
     if command == "elevation download":
         return [
             _option("product", "string", required=True, enum=_enum("nmt", "nmpt")),
             _option("country", "string", enum=_enum("pl", "cz", "auto")),
-            *_area(),
+            *_area(crs_option),
             _option("cutout", "boolean", default=False),
             _option("horizontal_crs", "string", enum=_enum("EPSG:2180", "EPSG:5514")),
             _option("vertical_crs", "string", enum=_enum("EVRF2007", "KRON86")),
@@ -120,13 +123,13 @@ def _own(command: str) -> list[dict[str, Any]]:
     if command == "landcover download":
         return [
             _option("product", "string", required=True, enum=_enum("bdot10k", "bdoo")),
-            *_area(),
+            *_area(crs_option),
         ]
     if command == "soil hsg":
         return [
             _option("depth", "string", enum=_enum("0-5cm", "5-15cm")),
             _option("depth_rule", "string", enum=_enum("least-permeable")),
-            *_area(),
+            *_area(crs_option),
         ]
     return []
 
@@ -369,7 +372,7 @@ def main(argv: list[str]) -> int:
             return 2
         plain = bool(scenario.get("plain", True))
         options = [
-            *_own(command),
+            *_own(command, str(scenario.get("crs_option", "bbox_crs"))),
             *_output(plain, bool(scenario.get("no_check", False))),
         ]
         entry = {"name": command, "options": options}

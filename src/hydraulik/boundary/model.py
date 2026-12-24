@@ -190,9 +190,9 @@ def same_datum(first: Datum | None, second: Datum | None, *, what: str) -> None:
                 {"name": second.name, "epoch": second.epoch},
             ]
         },
-        hint="Shift one of them explicitly (`boundary build --datum-shift` with the "
-        "result of `oceanolog sealevel datum`); levels on different datums are never "
-        "mixed.",
+        hint="Shift one of them explicitly (`boundary build --datum-shift-file` with "
+        "the result of `oceanolog sealevel datum`); levels on different datums are "
+        "never mixed.",
         reason="datum_mismatch",
     )
 
@@ -450,7 +450,7 @@ def shift_datum(
     if not math.isfinite(shift_m):
         raise InvalidInputError(
             "the datum shift is not a number",
-            details={"option": "datum_shift"},
+            details={"option": "datum_shift_file"},
             reason="out_of_range",
         )
     assert boundary.datum is not None

@@ -5,7 +5,7 @@
     {
       "name": "bowl",
       "options": {
-        "model": "model",
+        "model_dir": "model",
         "output_dir": "run"
       },
       "canonical": {

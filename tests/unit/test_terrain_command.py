@@ -156,6 +156,19 @@ def test_the_products_are_fetched_with_the_options_that_fix_them(
     ]
 
 
+def test_the_crs_goes_to_the_option_that_the_schema_of_kartograf_names(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    program = install(tmp_path, monkeypatch, crs_option="crs")
+    use(monkeypatch, program)
+
+    _fetch(tmp_path / "data")
+
+    given = [arg for call in program.downloads() for arg in call if "crs=EPSG" in arg]
+    assert given.count("--crs=EPSG:2180") == 3
+    assert not [arg for arg in given if arg.startswith("--bbox-crs")]
+
+
 def test_the_plan_of_every_product_is_read_before_anything_is_fetched(
     tmp_path: Path, fake: FakeKartograf
 ) -> None:

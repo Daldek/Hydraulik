@@ -15,6 +15,7 @@ from hydraulik.attribution import (
     Attribution,
     read_csv_attribution,
 )
+from hydraulik.catalog.old_names import takes_old_names
 from hydraulik.data.tables import Hydrograph, read_hydrograph
 from hydraulik.documents import PlanDocument, SwmmDocument, notice
 from hydraulik.engines.swmm import inp as inp_module
@@ -79,42 +80,42 @@ def _refuse(
 
 def _prepare(
     *,
-    network: str | os.PathLike[str] | None,
-    inp: str | os.PathLike[str] | None,
-    inflow: str | os.PathLike[str] | None,
+    network_file: str | os.PathLike[str] | None,
+    inp_file: str | os.PathLike[str] | None,
+    inflow_file: str | os.PathLike[str] | None,
     inflow_node: str | None,
     recession_min: float | None,
     routing_step_s: float | None,
     surcharge_method: Surcharge | None,
 ) -> _Job:
     """Read the sources and check the combination of options."""
-    if (network is None) == (inp is None):
+    if (network_file is None) == (inp_file is None):
         raise InvalidInputError(
-            "give exactly one of --network and --inp",
-            details={"option": "network" if network is None else "inp"},
-            hint="--network is a network table, --inp your own SWMM input (CMS).",
-            reason="missing_option" if network is None else "exclusive_options",
+            "give exactly one of --network-file and --inp-file",
+            details={"option": "network_file" if network_file is None else "inp_file"},
+            hint="--network-file is a network table, --inp-file your own SWMM input.",
+            reason="missing_option" if network_file is None else "exclusive_options",
         )
-    if (inflow is None) != (inflow_node is None):
+    if (inflow_file is None) != (inflow_node is None):
         raise _refuse(
-            "inflow_node" if inflow_node is None else "inflow",
-            "--inflow and --inflow-node go together",
+            "inflow_node" if inflow_node is None else "inflow_file",
+            "--inflow-file and --inflow-node go together",
             "missing_option",
             "The hydrograph enters at one node: name it with --inflow-node.",
         )
-    if network is not None and inflow is None:
+    if network_file is not None and inflow_file is None:
         raise _refuse(
-            "inflow",
+            "inflow_file",
             "a network table has no inflow of its own",
             "inflow_required",
-            "Give --inflow (a hydrograph table) and --inflow-node.",
+            "Give --inflow-file (a hydrograph table) and --inflow-node.",
         )
     table_only = {
         "recession_min": recession_min,
         "routing_step_s": routing_step_s,
         "surcharge_method": surcharge_method,
     }
-    if inp is not None:
+    if inp_file is not None:
         for name, value in table_only.items():
             if value is not None:
                 raise _refuse(
@@ -123,8 +124,8 @@ def _prepare(
                     "option_not_applicable",
                     "Set it in the SWMM input file.",
                 )
-    hydrograph = read_hydrograph(Path(inflow)) if inflow is not None else None
-    chosen = network if network is not None else inp
+    hydrograph = read_hydrograph(Path(inflow_file)) if inflow_file is not None else None
+    chosen = network_file if network_file is not None else inp_file
     assert chosen is not None  # exactly one of the two was given
     source = Path(chosen)
     if not source.is_file():
@@ -133,7 +134,7 @@ def _prepare(
             details={"path": str(source)},
             reason="path_missing",
         )
-    if inp is not None:
+    if inp_file is not None:
         text = source.read_text(encoding="utf-8", errors="replace")
         inp_module.require_metric(text)
         return _Job(
@@ -141,13 +142,15 @@ def _prepare(
             source,
             text,
             None,
-            None if inflow is None else Path(inflow),
+            None if inflow_file is None else Path(inflow_file),
             inflow_node,
             hydrograph,
             None,
             None,
         )
-    assert hydrograph is not None and inflow is not None and inflow_node is not None
+    assert (
+        hydrograph is not None and inflow_file is not None and inflow_node is not None
+    )
     table = read_network_table(source)
     if inflow_node not in {j.name for j in table.junctions}:
         raise unknown_inflow_node(
@@ -168,7 +171,7 @@ def _prepare(
         source,
         write_inp(table, settings),
         table,
-        Path(inflow),
+        Path(inflow_file),
         inflow_node,
         hydrograph,
         duration_s,
@@ -218,11 +221,12 @@ def _notices(job: _Job, summary: SwmmSummary) -> list[dict[str, Any]]:
     return found
 
 
+@takes_old_names("swmm run")
 def run_network(
     *,
-    network: str | os.PathLike[str] | None = None,
-    inp: str | os.PathLike[str] | None = None,
-    inflow: str | os.PathLike[str] | None = None,
+    network_file: str | os.PathLike[str] | None = None,
+    inp_file: str | os.PathLike[str] | None = None,
+    inflow_file: str | os.PathLike[str] | None = None,
     inflow_node: str | None = None,
     recession_min: float | None = None,
     routing_step_s: float | None = None,
@@ -240,16 +244,16 @@ def run_network(
 
     Parameters
     ----------
-    network : path-like or None, optional
-        Network table (CSV). Exactly one of ``network`` and ``inp``.
-    inp : path-like or None, optional
+    network_file : path-like or None, optional
+        Network table (CSV). Exactly one of ``network_file`` and ``inp_file``.
+    inp_file : path-like or None, optional
         A SWMM input file with ``FLOW_UNITS CMS``. It is run where it is (relative
         file references keep working) and copied to ``network.inp``.
-    inflow : path-like or None, optional
+    inflow_file : path-like or None, optional
         Hydrograph table (``time_min``, ``discharge_m3s``) applied as the lateral
-        inflow of ``inflow_node``. Required with ``network``.
+        inflow of ``inflow_node``. Required with ``network_file``.
     inflow_node : str or None, optional
-        The node that receives the inflow. Required with ``inflow``.
+        The node that receives the inflow. Required with ``inflow_file``.
     recession_min : float or None, optional
         Network table only: minutes the run lasts after the last time of the
         hydrograph; 10 when not given.
@@ -293,15 +297,15 @@ def run_network(
 
     Examples
     --------
-    >>> run_network(inp="no-such.inp", output_dir="out")
+    >>> run_network(inp_file="no-such.inp", output_dir="out")
     Traceback (most recent call last):
         ...
     hydraulik.exceptions.NotFoundError: SWMM source not found: no-such.inp
     """
     job = _prepare(
-        network=network,
-        inp=inp,
-        inflow=inflow,
+        network_file=network_file,
+        inp_file=inp_file,
+        inflow_file=inflow_file,
         inflow_node=inflow_node,
         recession_min=recession_min,
         routing_step_s=routing_step_s,

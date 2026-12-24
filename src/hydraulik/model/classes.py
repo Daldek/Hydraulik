@@ -17,7 +17,7 @@ in ``docs/LAND_COVER.md`` (ADR-0007, ADR-0022):
     the attribute), and the class. The rows are painted in the order of the file, so a
     later row lies over an earlier one.
 
-``--classes FILE`` replaces values of the classes (:func:`load_classes`). The
+``--classes-file FILE`` replaces values of the classes (:func:`load_classes`). The
 tables and the bounds every table keeps are those of the specs ``land_class_values``
 and ``bdot10k_land_class`` (:mod:`hydraulik.model.landcover`), whose constants this
 module reads from :mod:`hydraulik._formula_constants`. This module reads text files and

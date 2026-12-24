@@ -62,25 +62,27 @@ def test_the_toy_bay_runs_on_sfincs_forced_by_its_sea_and_its_river(
         capsys,
         "model",
         "build",
-        "--dem",
+        "--dem-file",
         str(dem),
         "--dx-m",
         "50",
-        "--boundary",
+        "--boundary-file",
         str(boundary),
-        "--water-level-edge",
+        "--water-level-edge-file",
         str(edge),
         "--datum-name",
         "PL-EVRF2007-NH",
         "--datum-epoch",
         "2000.0",
-        "--observation-points",
+        "--observation-points-file",
         str(stations),
         "--output-dir",
         str(model),
     )
-    ran = _call(capsys, "model", "run", "--model", str(model), "--output-dir", str(run))
-    read = _call(capsys, "results", "read", "--run", str(run))
+    ran = _call(
+        capsys, "model", "run", "--model-dir", str(model), "--output-dir", str(run)
+    )
+    read = _call(capsys, "results", "read", "--run-dir", str(run))
 
     assert built["result"]["boundary"]["tstop"] == "2026-01-02T00:00:00Z"  # type: ignore[index]
     results = ran["result"]["results"]  # type: ignore[index]

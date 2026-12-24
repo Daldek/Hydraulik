@@ -6,11 +6,11 @@ How BDOT10k features become the Manning `n` and the SCS curve number of a model
 classes of BDOT10k, a copy of Hydrolog's table, version 1,
 [ADR-0022](decisions/0022-one-rule-of-soil-group-and-curve-number.md)), `classes.csv` (the classes with Manning `n`, its source and
 the row of `cover_cn.csv` each takes) and `mapping.csv` (which BDOT10k feature is which
-class). `--classes FILE` replaces values of the classes. **The values are literature values that nobody has
+class). `--classes-file FILE` replaces values of the classes. **The values are literature values that nobody has
 calibrated or reviewed for Polish catchments; review them before a result is used**
 ([ADR-0021](decisions/0021-formulas-and-reference-corpus.md), step C4).
 
-`model build` uses them through `--landcover`, `--hsg`, `--default-hsg`, `--classes` and
+`model build` uses them through `--landcover-file`, `--hsg-file`, `--default-hsg`, `--classes-file` and
 `--building-raise-m` ([ADR-0008](decisions/0008-land-cover-options-of-model-build.md); "In `model build`" below).
 
 ## Method
@@ -40,18 +40,18 @@ calibrated or reviewed for Polish catchments; review them before a result is use
 ## In `model build`
 
 ```sh
-hydraulik model build --dem ./data/elevation/nmt.tif --dx-m 5 --rain ./rain.csv \
-    --landcover ./data/landcover/1465.gpkg --hsg ./data/soil/hsg.tif --default-hsg C \
+hydraulik model build --dem-file ./data/elevation/nmt.tif --dx-m 5 --rain-file ./rain.csv \
+    --landcover-file ./data/landcover/1465.gpkg --hsg-file ./data/soil/hsg.tif --default-hsg C \
     --output-dir ./model
 ```
 
-* `--landcover` paints the classes; the model gets `sfincs.man` and
+* `--landcover-file` paints the classes; the model gets `sfincs.man` and
   `hydraulik_manning.tif`.
-* `--hsg` is the raster of soil groups (the nearest cell is taken); `--default-hsg` fills
+* `--hsg-file` is the raster of soil groups (the nearest cell is taken); `--default-hsg` fills
   the cells it does not cover or, alone, every cell. The soil under a mapped wetland is D
   over both; `infiltration.hsg.wetland_cells` counts it. With either the model gets
   `sfincs.scs` and `hydraulik_curve-number.tif`; with neither infiltration is off.
-* `--classes FILE` replaces values (a `class` column and any of `manning_n`, `cn_a` to
+* `--classes-file FILE` replaces values (a `class` column and any of `manning_n`, `cn_a` to
   `cn_d`; a blank cell keeps the shipped value; comma or semicolon, decimal point or
   comma).
 * `--building-raise-m H` raises the cells that are half or more under roofs by `H` metres
@@ -64,9 +64,9 @@ hydraulik model build --dem ./data/elevation/nmt.tif --dx-m 5 --rain ./rain.csv 
 * The result has a `landcover` key: the area of every class, the roads that were painted
   or skipped, the attribute values the mapping does not name and the buildings.
   `infiltration.hsg` counts the cells of each soil group.
-* `--landcover` excludes `--manning` and `--manning-raster`; `--hsg` and `--default-hsg`
-  exclude `--curve-number-raster` and `--retention-mm-raster`; the four other options
-  need `--landcover`.
+* `--landcover-file` excludes `--manning-n` and `--manning-file`; `--hsg-file` and `--default-hsg`
+  exclude `--curve-number-file` and `--retention-file`; the four other options
+  need `--landcover-file`.
 
 ## The classes
 
@@ -74,7 +74,7 @@ Manning `n` is for shallow overland flow [s/m^(1/3)]: it is the value of the she
 tables of TR-55 and of Kalyanapu et al. (2009), several times higher than the values of
 channel and floodplain tables for the same cover (HEC-RAS: forest 0.10 to 0.20, grass
 0.025 to 0.05), which are for flow deeper than 0.3 m. SFINCS has no roughness that depends
-on the depth, so the choice moves the timing of the flood; use `--classes` to try the
+on the depth, so the choice moves the timing of the flood; use `--classes-file` to try the
 others.
 
 | class | n | CN A | CN B | CN C | CN D | row of `cover_cn.csv` |

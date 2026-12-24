@@ -447,7 +447,7 @@ def _call(words: Sequence[str], timeout_s: float, label: str) -> _Completed:
         raise MissingDependencyError(
             f"Kartograf could not be started: {exc}",
             details={"engine": "kartograf", "command": list(words[:1])},
-            hint="Check `hydraulik engines check` and the permissions of the program.",
+            hint="Check `hydraulik engines list` and the permissions of the program.",
             reason="engine_unavailable",
         ) from exc
     out: list[str] = []

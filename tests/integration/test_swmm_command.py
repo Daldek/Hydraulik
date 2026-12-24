@@ -33,8 +33,8 @@ def test_a_network_table_runs_and_only_the_input_and_the_report_are_written(
     inflow = _inflow(tmp_path, "0,0\n5,0.05\n10,0.05\n15,0\n")  # 45 m3
 
     document = run_network(
-        network=NETWORK,
-        inflow=inflow,
+        network_file=NETWORK,
+        inflow_file=inflow,
         inflow_node="J1",
         output_dir=tmp_path / "swmm",
     )
@@ -74,8 +74,8 @@ def test_an_inflow_beyond_the_capacity_floods_the_node_and_says_so(
     inflow = _inflow(tmp_path, "0,1.5\n5,1.5\n5.05,0\n")
 
     document = run_network(
-        network=NETWORK,
-        inflow=inflow,
+        network_file=NETWORK,
+        inflow_file=inflow,
         inflow_node="J1",
         output_dir=tmp_path / "swmm",
     )
@@ -100,8 +100,8 @@ def test_the_users_own_input_runs_where_it_is_and_is_copied_to_network_inp(
     inflow = _inflow(tmp_path, "0,0.05\n10,0.05\n")
 
     document = run_network(
-        inp=source,
-        inflow=inflow,
+        inp_file=source,
+        inflow_file=inflow,
         inflow_node="J2",
         output_dir=tmp_path / "swmm",
     )
@@ -123,7 +123,10 @@ def test_a_hydrograph_that_outlasts_the_run_of_the_users_input_is_a_warning(
     inflow = _inflow(tmp_path, "0,0.02\n10,0.02\n")
 
     document = run_network(
-        inp=source, inflow=inflow, inflow_node="J1", output_dir=tmp_path / "swmm"
+        inp_file=source,
+        inflow_file=inflow,
+        inflow_node="J1",
+        output_dir=tmp_path / "swmm",
     )
 
     cut = [n for n in document.notices if n["code"] == "inflow_cut"]
@@ -141,8 +144,8 @@ def test_a_node_that_is_not_in_the_users_input_is_refused_after_swmm_opened_it(
 
     with pytest.raises(InvalidInputError) as caught:
         run_network(
-            inp=source,
-            inflow=_inflow(tmp_path, "0,1\n1,1\n"),
+            inp_file=source,
+            inflow_file=_inflow(tmp_path, "0,1\n1,1\n"),
             inflow_node="NOPE",
             output_dir=tmp_path / "swmm",
         )
@@ -161,7 +164,7 @@ def test_an_input_that_swmm_rejects_writes_nothing_and_quotes_the_report(
     )
 
     with pytest.raises(InputDataError) as caught:
-        run_network(inp=bad, output_dir=tmp_path / "swmm")
+        run_network(inp_file=bad, output_dir=tmp_path / "swmm")
 
     assert caught.value.details["reason"] == "invalid_inp"
     assert list((tmp_path / "swmm").iterdir()) == []
@@ -171,7 +174,7 @@ def test_existing_files_are_a_conflict_until_force_replaces_them(
     tmp_path: Path,
 ) -> None:
     inflow = _inflow(tmp_path, "0,0.01\n2,0.01\n")
-    options = {"network": NETWORK, "inflow": inflow, "inflow_node": "J1"}
+    options = {"network_file": NETWORK, "inflow_file": inflow, "inflow_node": "J1"}
     run_network(output_dir=tmp_path / "swmm", **options)  # type: ignore[arg-type]
 
     with pytest.raises(ConflictError) as caught:
@@ -191,9 +194,9 @@ def test_the_cli_runs_a_network_and_prints_the_envelope(
         [
             "swmm",
             "run",
-            "--network",
+            "--network-file",
             str(NETWORK),
-            "--inflow",
+            "--inflow-file",
             str(inflow),
             "--inflow-node",
             "J1",

@@ -118,7 +118,7 @@ def couple(
     *more: str,
 ) -> tuple[int, dict[str, Any]]:
     code = main(
-        ["model", "couple", "--model", str(model), "--network", str(network),
+        ["model", "couple", "--model-dir", str(model), "--network-file", str(network),
          "--output-dir", str(out), *more, "--json"]
     )  # fmt: skip
     captured = capsys.readouterr()
@@ -248,7 +248,7 @@ def test_a_hydrograph_of_hydrolog_fills_the_pipe_until_the_street_floods(
 
     code, envelope = couple(
         capsys, model, network, out, "--exchange-interval-s", "5",
-        "--inflow", str(table), "--inflow-node", "J1",
+        "--inflow-file", str(table), "--inflow-node", "J1",
     )  # fmt: skip
 
     assert code == 0, envelope
@@ -288,7 +288,8 @@ def test_the_coordinator_mode_takes_the_hydrograph_too(
 
     code, envelope = couple(
         capsys, model, network, tmp_path / "c", "--mode", "coordinator",
-        "--exchange-interval-s", "2", "--inflow", str(table), "--inflow-node", "J1",
+        "--exchange-interval-s", "2", "--inflow-file", str(table),
+        "--inflow-node", "J1",
     )  # fmt: skip
 
     assert code == 0, envelope
@@ -316,7 +317,7 @@ def test_your_own_swmm_input_is_coupled_like_the_table_it_came_from(
     )
 
     code = main(
-        ["model", "couple", "--model", str(model), "--inp", str(own),
+        ["model", "couple", "--model-dir", str(model), "--inp-file", str(own),
          "--output-dir", str(tmp_path / "own"), "--exchange-interval-s", "5", "--json"]
     )  # fmt: skip
     envelope = json.loads(capsys.readouterr().out)

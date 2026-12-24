@@ -6,8 +6,8 @@ Hydraulik builds SFINCS flood models from terrain, land cover, design rain and
 boundaries (`hydraulik-boundary/1`, a contract it owns: `docs/BOUNDARY.md`), runs the
 external SFINCS engine, optionally couples it with an EPA SWMM sewer network, and
 writes, runs and reads D-Flow FM 2D models (a library, for Koga). Profile: `tool` (DEV
-§1), registry status `research`, `computes: true` (CMP). Standard: Nogat 1.9
-(`std-1.9`), copied in `schemas/nogat/`. Overview: [README.md](README.md).
+§1), registry status `research`, `computes: true` (CMP). The copies of Nogat's
+standard and their version are in `schemas/nogat/README.md`. Overview: [README.md](README.md).
 
 SFINCS (GPL-3.0, compiled by the user from the source, with the recipe in
 `_data/sfincs`; never a ready-made image or binary, ADR-0019), D-Flow FM (AGPL-3.0,
@@ -25,7 +25,7 @@ imports `hydromt_sfincs` or `dfm_tools`.
   labelled `request` in that project (DEV-17.5). Do not edit
   uncommitted files of the main checkout.
 - Never bundle, download or `pip install` an engine from the code. Detect it
-  (`hydraulik engines check`), and raise `missing_dependency` with the install
+  (`hydraulik engines list`), and raise `missing_dependency` with the install
   hint when it is absent. SFINCS is only the user's own build (the setting or
   `PATH`, its library beside it); its hint is the recipe, never an image or a
   download (ADR-0019).
@@ -45,7 +45,9 @@ imports `hydromt_sfincs` or `dfm_tools`.
   fake engines of `tests/`. A test that needs an engine or the network carries
   `@pytest.mark.live` (DEV-10.1) and skips itself when the engine is missing.
 - Units are in names: `dx_m`, `discharge_m3s`, `intensity_mm_h` (DEV-8.2).
-- No shims, aliases or deprecated paths; migrate every caller (ECO-020).
+- No shims, aliases or deprecated paths; migrate every caller (ECO-020). The one
+  exception is a renamed command or option: its former name is an `old_names` of the
+  catalog until `REMOVED_IN` (`catalog/spec.py`), then both go (ADR-0025).
 - `src/hydraulik/_data/landcover/cover_cn.csv` is a copy of Hydrolog's table of curve
   numbers: change it there, then copy it with its version and checksum (ADR-0022).
 - Every computing command has a reference corpus (CMP-2.9): `tests/reference/` in the
@@ -91,6 +93,7 @@ src/hydraulik/
   documents.py                             typed result documents (to_dict, to_json)
   attribution.py                           provider attribution texts and forms (ADR-0012)
   catalog/{spec,commands,validate,envelope,dispatch}.py   the command catalog (AGI §2)
+  catalog/old_names.py                     former names, their notice (AGI-3.20)
   cli/{parser,render,messages}.py          argparse CLI generated from the catalog
   agent_guide.py, _data/agents/            AGENTS.md, llms.txt, the block for consumers
   operations/                              functions behind the commands
