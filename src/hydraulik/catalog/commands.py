@@ -777,9 +777,13 @@ _MODEL_BUILD = CommandSpec(
             type="string",
             enum=(
                 ("A", "high infiltration: sand, loamy sand"),
-                ("B", "moderate infiltration: loam, silt loam"),
-                ("C", "slow infiltration: sandy clay loam"),
-                ("D", "very slow infiltration: clay"),
+                ("B", "moderate infiltration: sandy loam"),
+                (
+                    "C",
+                    "slow infiltration: loam, silt loam, silt, sandy clay loam, clay "
+                    "loam, silty clay loam",
+                ),
+                ("D", "very slow infiltration: sandy clay, silty clay, clay"),
             ),
             examples=("C",),
             description=(
