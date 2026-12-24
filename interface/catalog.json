@@ -997,15 +997,15 @@
               "value": "A"
             },
             {
-              "meaning": "moderate infiltration: loam, silt loam",
+              "meaning": "moderate infiltration: sandy loam",
               "value": "B"
             },
             {
-              "meaning": "slow infiltration: sandy clay loam",
+              "meaning": "slow infiltration: loam, silt loam, silt, sandy clay loam, clay loam, silty clay loam",
               "value": "C"
             },
             {
-              "meaning": "very slow infiltration: clay",
+              "meaning": "very slow infiltration: sandy clay, silty clay, clay",
               "value": "D"
             }
           ],

@@ -666,6 +666,9 @@ to [ADR-0018](decisions/0018-dflowfm-models-after-the-lagoon-trials.md)). A tool
 
 ### Fixed
 
+- The words of `--default-hsg` of `model build` follow Hydrolog's table of the soil textures
+  ([ADR-0088](https://github.com/Daldek/Hydrolog/blob/develop/docs/decisions/0088-loam-silt-loam-and-silt-are-soil-group-c.md)): loam,
+  silt loam and silt are group C, sandy loam is B. They named loam and silt loam as B.
 - The PMAXTP tables keep a fractional probability of the 27 that IMGW-PIB publishes: the key
   `"0.5"` was read as 5 and met `"5"` of the same table ([ADR-0011](decisions/0011-producer-commit-pins.md#errata) erratum 1).
 - SFINCS keeps the name of an observation point only when the name is quoted in
