@@ -482,6 +482,21 @@ def test_nodes_off_the_domain_are_listed_and_a_network_without_any_is_refused(
     assert "nodes_outside_domain" in [n["code"] for n in document.notices]
 
 
+def test_a_node_on_an_outflow_cell_is_named(
+    tmp_path: Path, model: Path, network: Path, worker: Worker
+) -> None:
+    worker.outflow = np.zeros((10, 10), dtype=bool)
+    worker.outflow[0, 4:6] = True
+    beside = couple(model, network, tmp_path / "beside")
+    worker.outflow[5, 5] = True  # the cell of J1
+
+    document = couple(model, network, tmp_path / "on")
+
+    assert "nodes_on_outflow" not in [n["code"] for n in beside.notices]
+    (found,) = [n for n in document.notices if n["code"] == "nodes_on_outflow"]
+    assert found["level"] == "warning" and "J1" in found["message"]
+
+
 def test_your_own_swmm_input_is_run_patched_and_the_copy_says_how(
     tmp_path: Path, model: Path, worker: Worker
 ) -> None:

@@ -5,6 +5,7 @@ from __future__ import annotations
 import dataclasses
 import os
 import time
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -353,8 +354,12 @@ def _notices(
     summary: dict[str, Any],
     balance: dict[str, Any],
     formulas: list[dict[str, Any]],
+    draining: Sequence[str],
 ) -> list[dict[str, str]]:
-    """Return the notices of a finished run; add those of its specs to ``formulas``."""
+    """Return the notices of a finished run; add those of its specs to ``formulas``.
+
+    ``draining`` are the nodes on outflow cells of the model.
+    """
     from hydraulik.coupling.diagnostics import OSCILLATION, SPIKE
     from hydraulik.flags import CONTINUITY, continuity_flag
 
@@ -489,6 +494,24 @@ def _notices(
                 f"exchange nothing: {', '.join(job.outside[:5])}",
                 f"liczba węzłów poza aktywnym obszarem modelu: {len(job.outside)}; "
                 f"niczego nie wymieniają: {', '.join(job.outside[:5])}",
+            )
+        )
+    if draining:
+        lost_m3 = sum(
+            n["returned_m3"] for n in summary["nodes"] if n["name"] in draining
+        )
+        found.append(
+            notice(
+                "warning",
+                "nodes_on_outflow",
+                f"{len(draining)} node(s) lie on outflow cells of the model, which "
+                f"stay dry: {', '.join(draining[:5])}; they take no water from the "
+                f"surface, and the {lost_m3:.1f} m3 that flooded out of them left the "
+                "model unseen by the map; draw the outlet of the model beside them",
+                f"liczba węzłów na komórkach odpływu modelu, które pozostają suche: "
+                f"{len(draining)}: {', '.join(draining[:5])}; nie pobierają wody z "
+                f"powierzchni, a {lost_m3:.1f} m3, które z nich wypłynęło, opuściło "
+                "model i nie ma go na mapie; narysuj odpływ modelu obok nich",
             )
         )
     if job.no_coordinates:
@@ -756,7 +779,12 @@ def _document(
         elapsed_s=elapsed_s,
         files=[],
     )
-    document.notices.extend(_notices(job, summary, balance, formulas))
+    draining = [
+        node.name
+        for node in job.nodes
+        if (cell := run.grid.cell_of(node.x_m, node.y_m)) and run.outflow[cell]
+    ]
+    document.notices.extend(_notices(job, summary, balance, formulas, draining))
     document.notices.extend(summary.get("notices", []))
     document.notices.extend(merged_notices(formulas))
     return document

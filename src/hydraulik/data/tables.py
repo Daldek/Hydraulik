@@ -304,7 +304,7 @@ def render_rain_table(
     for index, (depth, cells) in enumerate(
         zip(depth_mm, extra.columns(len(depth_mm)), strict=True)
     ):
-        writer.writerow((f"{step_min * (index + 1):g}", f"{depth:.6f}", *cells))
+        writer.writerow((f"{step_min * (index + 1):.12g}", f"{depth:.6f}", *cells))
     return stream.getvalue()
 
 

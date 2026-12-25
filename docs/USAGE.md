@@ -384,7 +384,8 @@ How to read the result (`hydraulik-couple/1`):
   Use `exchanged_m3`.
 - Notices to act on: `exchange_oscillation` (more than 20 sign changes of one node's
   exchange: shorten `--exchange-interval-s`), `numerical_spike`, `nodes_outside_domain`,
-  `flooding_lost` and `continuity_error`. `outside_applicability` of `exchange_law` says
+  `nodes_on_outflow` (what floods out of a node on an outflow cell leaves the model at once
+  and is not on the map), `flooding_lost` and `continuity_error`. `outside_applicability` of `exchange_law` says
   that water stood deeper over a manhole than the 0.062 of its diameter for which
   Rubinato et al. (2017) tested the free weir; it counts the evaluations and names the
   first node and time.

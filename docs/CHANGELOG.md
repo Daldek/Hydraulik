@@ -465,6 +465,11 @@ These faults gave a wrong result without a word; all of them are in 0.1.0.
   second beyond 1,000,000 s.
   `hydraulik.engines.swmm.report.routing_continuity_error_percent` gives the error of the
   flow routing of a model with pollutants, not that of their quality.
+- `rainfall build` writes times that `model build` reads for every step. With a step such as
+  1/3 min they had six digits, and the table was refused as irregular.
+- `model couple` warns (`nodes_on_outflow`) of nodes on outflow cells of the model: SFINCS
+  keeps those cells dry, so what floods out of such a node leaves the model at once. It
+  counted as outflow, and the map stayed dry without a word.
 - `model couple` warns (`swmm_start_differs`) when your SWMM input brings water of its own and
   starts at another time than a SFINCS model with boundaries: both run from their own start.
 - **`model couple` measures the unit of `qext`** of the SFINCS library before the run.
