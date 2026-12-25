@@ -434,8 +434,11 @@ def _held_maximum(t: Float, v: Float, hold_s: float) -> float:
     """Return the highest value held without interruption for at least ``hold_s``.
 
     The maximum, over every moment, of the minimum of the series in the window of
-    ``hold_s`` before it; a record shorter than ``hold_s`` gives its minimum.
+    ``hold_s`` before it, or of the longest step of the series where that is longer:
+    one value does not show how long it held. A record shorter than the window gives
+    its minimum.
     """
+    hold_s = max(hold_s, float(np.diff(t).max(initial=0.0)))
     if t[-1] - t[0] < hold_s:
         return float(v.min())
     best = -math.inf
@@ -583,10 +586,11 @@ SPIKE: Final = FormulaSpec(
     ),
     validation="none: README 7.1 of the feasibility test chose the hold against one "
     "measured peak (2 to 4 % lower at 10 s); the tolerance is the project's own",
-    formula_version=1,
+    formula_version=2,
     status="unreferenced",
     conventions=(
-        "the hold window is closed: [t - T, t]",
+        "the hold window is closed: [t - T, t], T at least the longest step of the "
+        "series: one value does not show how long it held",
         "a record shorter than T holds its minimum, the value held for all of it",
         "the excess of the raw maximum over the held one must exceed dH, not equal it",
     ),

@@ -1,6 +1,6 @@
 {
   "command": "model couple",
-  "computation_version": 10,
+  "computation_version": 11,
   "cases": [
     {
       "name": "bowl-floods",
@@ -166,10 +166,10 @@
               "numerical_spike": false,
               "sign_flips": 4,
               "spill": {
-                "total_m3": 131.7223594533776,
-                "sustained_m3": 131.72235945337763,
+                "total_m3": 131.85358902331788,
+                "sustained_m3": 131.85358902331788,
                 "sustained": true,
-                "longest_s": 290.0
+                "longest_s": 290.27079463005066
               }
             }
           ],
@@ -224,7 +224,7 @@
             "code": "unreferenced_formula",
             "details": {
               "formula": "numerical_spike",
-              "formula_version": 1
+              "formula_version": 2
             }
           },
           {
@@ -277,7 +277,7 @@
           }
         ]
       },
-      "sha256": "d4eddcfa52c20c7bfd4894b128d622806723b239e204966bc8ae9871a31c0a50"
+      "sha256": "ab311d17b020c7c3ab99269ac75f2d98fca63345c47d464066df803b55751235"
     },
     {
       "name": "bowl-coordinator",
@@ -444,10 +444,10 @@
               "numerical_spike": true,
               "sign_flips": 16,
               "spill": {
-                "total_m3": 0.0,
-                "sustained_m3": 0.0,
-                "sustained": false,
-                "longest_s": 0.0
+                "total_m3": 1.9192164663790456,
+                "sustained_m3": 1.5899629955107992,
+                "sustained": true,
+                "longest_s": 14.0
               }
             }
           ],
@@ -510,7 +510,7 @@
             "code": "unreferenced_formula",
             "details": {
               "formula": "numerical_spike",
-              "formula_version": 1
+              "formula_version": 2
             }
           },
           {
@@ -563,7 +563,7 @@
           }
         ]
       },
-      "sha256": "9a93546266f1f4f480eae770d8fc246fe40d6f2ef7f4a8fa41f1cca8042a7da4"
+      "sha256": "ebf1750709eb2132810b4eab24319f2da8640d5ca0ed6f9a2c942b4747939b1a"
     },
     {
       "name": "hydrograph-floods",
@@ -731,17 +731,17 @@
               "pending_m3": 2.5825286141439365,
               "capped_steps": 0,
               "peak_exchange_m3_per_s": 0.04180825304389635,
-              "peak_return_m3_per_s": 0.7053457510107033,
+              "peak_return_m3_per_s": 0.8926509677462061,
               "max_level_m": 10.44135803242466,
               "max_head_m": 9.999999999999998,
               "held_max_head_m": 9.999999999999998,
               "numerical_spike": false,
               "sign_flips": 31,
               "spill": {
-                "total_m3": 2255.2688823437265,
-                "sustained_m3": 2255.2689076334327,
+                "total_m3": 2458.2644646759236,
+                "sustained_m3": 2458.2644902093607,
                 "sustained": true,
-                "longest_s": 4195.0
+                "longest_s": 4195.044005870819
               }
             }
           ],
@@ -800,7 +800,7 @@
             "code": "unreferenced_formula",
             "details": {
               "formula": "numerical_spike",
-              "formula_version": 1
+              "formula_version": 2
             }
           },
           {
@@ -845,7 +845,7 @@
           }
         ]
       },
-      "sha256": "e2a9bbc4a5994f166600c775d39ecc81abffa69e79d19ceb2888d9b74a7c93ae"
+      "sha256": "e9958dd2f9a7c9d3ff0633099a4571fdb50341b651e7e0d8262157c30dccafb3"
     },
     {
       "name": "hydrograph-coordinator",
@@ -1021,10 +1021,10 @@
               "numerical_spike": false,
               "sign_flips": 73,
               "spill": {
-                "total_m3": 0.0,
-                "sustained_m3": 0.0,
-                "sustained": false,
-                "longest_s": 0.0
+                "total_m3": 197.49793360770562,
+                "sustained_m3": 196.22906001736678,
+                "sustained": true,
+                "longest_s": 2074.0
               }
             }
           ],
@@ -1083,7 +1083,7 @@
             "code": "unreferenced_formula",
             "details": {
               "formula": "numerical_spike",
-              "formula_version": 1
+              "formula_version": 2
             }
           },
           {
@@ -1128,7 +1128,7 @@
           }
         ]
       },
-      "sha256": "9f86a8a0e9cef84838dda2b0e68c5f00a6d9fd24d0a5ac912a3588fca5519b46"
+      "sha256": "32f72c6769080d6aa108fef0158e15e8b3d91d21c848e3cbac05f54755d2a3e7"
     },
     {
       "name": "own-inp",
@@ -1294,10 +1294,10 @@
               "numerical_spike": false,
               "sign_flips": 4,
               "spill": {
-                "total_m3": 131.7223594533776,
-                "sustained_m3": 131.72235945337763,
+                "total_m3": 131.85358902331788,
+                "sustained_m3": 131.85358902331788,
                 "sustained": true,
-                "longest_s": 290.0
+                "longest_s": 290.27079463005066
               }
             }
           ],
@@ -1356,7 +1356,7 @@
             "code": "unreferenced_formula",
             "details": {
               "formula": "numerical_spike",
-              "formula_version": 1
+              "formula_version": 2
             }
           },
           {
@@ -1409,7 +1409,7 @@
           }
         ]
       },
-      "sha256": "423fef3991f033449dca832eecaa80a52d06a65d0f2cf08527e709dd44185ff0"
+      "sha256": "1162502c0ccd9e61a55bb6759e5d8cfaab796f1381355ba551f3f44c760be7ba"
     }
   ]
 }

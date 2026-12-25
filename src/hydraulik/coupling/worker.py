@@ -134,7 +134,7 @@ class CoupleJob:
 
 
 def _node_summary(
-    node: NodeResult, times: np.ndarray[Any, Any]
+    node: NodeResult, times: np.ndarray[Any, Any], surface_times: np.ndarray[Any, Any]
 ) -> tuple[dict[str, Any], str, list[dict[str, Any]]]:
     """Return the volumes and diagnostics of a node, its oscillation and the notices.
 
@@ -143,8 +143,11 @@ def _node_summary(
     """
     head = np.asarray(node.head_m)
     spike = numerical_spike(times, head)
-    spill = sustained_spill(times, node.spill_m3s)
-    oscillation = exchange_oscillation(node.exchange_m3s)
+    # what the node gave the surface in either mode, over the steps SFINCS took
+    exchange = np.asarray(node.exchange_m3s)
+    given = np.asarray(node.spill_m3s) + np.maximum(-exchange, 0.0)
+    spill = sustained_spill(surface_times, given)
+    oscillation = exchange_oscillation(exchange)
     summary = {
         "name": node.name,
         "cell": node.cell,
@@ -154,10 +157,8 @@ def _node_summary(
         "returned_m3": node.returned_m3,
         "pending_m3": node.pending_m3,
         "capped_steps": node.capped_steps,
-        "peak_exchange_m3_per_s": float(np.max(node.exchange_m3s)),
-        "peak_return_m3_per_s": max(
-            float(np.max(node.spill_m3s)), float(-np.min(node.exchange_m3s)), 0.0
-        ),
+        "peak_exchange_m3_per_s": float(np.max(exchange)),
+        "peak_return_m3_per_s": max(float(np.max(given)), 0.0),
         "max_level_m": float(np.max(node.zs_m)),
         "max_head_m": float(head.max()),
         "held_max_head_m": spike.held_max_head_m,
@@ -193,12 +194,13 @@ def summarise(result: CouplerResult, swmm: dict[str, Any]) -> dict[str, Any]:
         of the run (``notices``), one per formula of the diagnostics, among them.
     """
     times = np.asarray(result.times_s)
+    surface_times = np.asarray(result.surface_times_s)
     overshoot = np.asarray(result.overshoot_s)
     nodes: list[dict[str, Any]] = []
     swinging: list[str] = []
     diagnostics: list[dict[str, Any]] = []
     for node in result.nodes:
-        summary, flag, notices = _node_summary(node, times)
+        summary, flag, notices = _node_summary(node, times, surface_times)
         nodes.append(summary)
         if flag == "exchange_oscillation":
             swinging.append(node.name)

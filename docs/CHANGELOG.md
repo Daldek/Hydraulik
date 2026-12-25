@@ -6,6 +6,16 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed: the diagnostics of `model couple`
+
+- **`spill` of a node counts what the node gave the surface.** In the mode `coordinator` it was always 0 and `sustained` false, whatever
+  the manhole spilled; 20 s of 0.15 m³/s are 3 m³ now. In `swmm_flooding` the volume took the exchange interval instead of the steps SFINCS
+  took, so `total_m3` differed from `returned_m3`. The water exchanged and the balance were right.
+- Water taken back from a cell that got more than SWMM had flooded (SFINCS steps past the end of an interval) is limited to what the cell
+  holds, and the rest stays pending. SFINCS keeps a cell at its bed and would create the missing water, which the balance showed as an error.
+- `numerical_spike` with an exchange interval above 10 s: a head of one interval no longer passes for one that held (`formula_version` 2).
+- `computation_version` 11 of `model couple`.
+
 ### The grid of the downloaded terrain
 
 - **`terrain download` gives a terrain of 1 m where the newest edition has 5 m**: Kartograf 0.15.4 refuses the cutout there, and the newest

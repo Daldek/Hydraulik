@@ -21,7 +21,7 @@
 | [Elevation of the cells of the model that lie mostly under roofs, raised by --building-raise-m](#building_raise) | `hydraulik.model.landcover.raised_elevation` | unreferenced | 1 | not measured |
 | [Warning that a share of the domain has no BDOT10k polygon](#unclassified_land) | `hydraulik.model.landcover.unclassified_land` | unreferenced | 1 | not measured |
 | [Limit cycle of the exchange of a node: too many changes of direction](#exchange_oscillation) | `hydraulik.coupling.diagnostics.exchange_oscillation` | unreferenced | 1 | not measured |
-| [Head held at a node for the hold time, and the spikes of SWMM above it](#numerical_spike) | `hydraulik.coupling.diagnostics.numerical_spike` | unreferenced | 1 | not measured |
+| [Head held at a node for the hold time, and the spikes of SWMM above it](#numerical_spike) | `hydraulik.coupling.diagnostics.numerical_spike` | unreferenced | 2 | not measured |
 | [Sustained spill of a node: a spell long and large enough, not a false spill of a head spike](#sustained_spill) | `hydraulik.coupling.diagnostics.sustained_spill` | unreferenced | 1 | not measured |
 | [Flag of the residual of a water balance: an error of a closed model, a gain of an open one](#balance_residual) | `hydraulik.flags.balance_flag` | unreferenced | 1 | not measured |
 | [Flag of a SFINCS map whose rain differs from the precipitation file](#rain_check) | `hydraulik.flags.rain_flag` | unreferenced | 1 | not measured |
@@ -1141,7 +1141,7 @@ None.
 <a id="numerical_spike"></a>
 ### Head held at a node for the hold time, and the spikes of SWMM above it
 
-`hydraulik.coupling.diagnostics.numerical_spike` · family `classification` · formula_version 1 · status **unreferenced** · mutation score not measured
+`hydraulik.coupling.diagnostics.numerical_spike` · family `classification` · formula_version 2 · status **unreferenced** · mutation score not measured
 
 $$
 H_T = \max_t \min_{t - T \le s \le t} H(s), \quad \max H - H_T > \Delta H
@@ -1184,7 +1184,7 @@ Plain text: `H_T = max_t min_{t - T <= s <= t} H(s); numerical_spike where max H
 
 **Conventions (CMP-2.3)**
 
-- the hold window is closed: [t - T, t]
+- the hold window is closed: [t - T, t], T at least the longest step of the series: one value does not show how long it held
 - a record shorter than T holds its minimum, the value held for all of it
 - the excess of the raw maximum over the held one must exceed dH, not equal it
 
