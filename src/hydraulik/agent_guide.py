@@ -84,8 +84,7 @@ FLOWS: Final[tuple[Flow, ...]] = (
             (
                 "rainfall build",
                 "Write a rain table from a Hydrolog shape and a depth, or from a "
-                "Hydrolog or Obserwator document (add --check to plan, it fetches "
-                "nothing)",
+                "Hydrolog or Obserwator document (add --check to plan)",
             ),
         ),
     ),

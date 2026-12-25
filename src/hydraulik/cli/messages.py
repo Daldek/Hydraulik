@@ -46,6 +46,7 @@ REASONS_PL: Final[dict[str, str]] = {
     "output_in_store": "Katalog należy do magazynu innego narzędzia Nogat.",
     "missing_option": "Brakuje wymaganej opcji.",
     "unknown_option": "Nieznana opcja.",
+    "removed_option": "Ta opcja została usunięta; wskazówka podaje, co ją zastępuje.",
     "unknown_command": "Nieznane polecenie; zobacz `hydraulik commands list`.",
     "wrong_type": "Wartość ma zły typ.",
     "not_allowed": "Wartość spoza dozwolonego zbioru.",
@@ -91,10 +92,6 @@ REASONS_PL: Final[dict[str, str]] = {
     "pmaxtp_no_data": (
         "PMAXTP nie ma wysokości dla tego czasu trwania i prawdopodobieństwa."
     ),
-    "source_unreachable": (
-        "IMGW-PIB nie odpowiada; podaj wysokość opadu ręcznie (--total-mm)."
-    ),
-    "source_data": "Nie udało się odczytać odpowiedzi źródła danych.",
     "hydrolog_failed": "Hydrolog nie policzył hietogramu.",
     "invalid_bbox": (
         "Prostokąt --bbox to min_x,min_y,max_x,max_y, minima poniżej maksimów."
@@ -105,6 +102,11 @@ REASONS_PL: Final[dict[str, str]] = {
     "crs_missing": "Plik nie ma układu współrzędnych; przypisz go danym.",
     "crs_not_supported": (
         "Model wymaga układu rzutowanego w metrach z kodem EPSG (dla Polski EPSG:2180)."
+    ),
+    "area_distorted": (
+        "Układ współrzędnych zniekształca tu powierzchnie o ponad 1 %, więc model "
+        "miałby złą ilość wody; przelicz teren do EPSG:2180: "
+        "gdalwarp -t_srs EPSG:2180 -r bilinear wejscie.tif wyjscie.tif."
     ),
     "raster_unreadable": (
         "GDAL nie odczytał rastra; podaj GeoTIFF z układem współrzędnych."

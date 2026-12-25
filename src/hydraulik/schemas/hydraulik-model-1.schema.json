@@ -44,6 +44,9 @@
         "cells": {"type": "integer", "minimum": 1},
         "active_cells": {"type": "integer", "minimum": 1},
         "area_m2": {"type": "number", "exclusiveMinimum": 0},
+        "area_basis": {"const": "projection", "description": "Every area is that of the grid, in the projection of its CRS, not the true area on the ground."},
+        "area_scale_min": {"type": "number", "exclusiveMinimum": 0, "description": "The smallest area of the grid over the true area; at least 0.99."},
+        "area_scale_max": {"type": "number", "exclusiveMinimum": 0, "description": "The largest area of the grid over the true area; at most 1.01."},
         "outflow_cells": {"type": "integer", "minimum": 0}
       }
     },
@@ -123,6 +126,7 @@
             "path": {"type": ["string", "null"]},
             "default": {"enum": ["A", "B", "C", "D", null]},
             "default_cells": {"type": "integer", "minimum": 0},
+            "wetland_cells": {"type": ["integer", "null"], "minimum": 0, "description": "Cells under a wetland of BDOT10k (OT_OIMK_A), which get group D; null when the file has no such layer."},
             "cells": {
               "type": "object",
               "required": ["A", "B", "C", "D"],
@@ -215,7 +219,8 @@
           "required": ["source", "overridden"],
           "properties": {
             "source": {"type": "string"},
-            "overridden": {"type": "array", "items": {"type": "string"}}
+            "overridden": {"type": "array", "items": {"type": "string"}},
+            "cover_cn_version": {"type": "integer", "minimum": 1, "description": "Version of Hydrolog's table of curve numbers (cover_cn) that the classes take."}
           }
         },
         "layers": {

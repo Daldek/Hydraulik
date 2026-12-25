@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Final
 
+from hydraulik._install import install_command
 from hydraulik.documents import EnginesDocument
 from hydraulik.engines.detect import (
     EngineStatus,
@@ -145,10 +146,7 @@ def check_engines(*, require: list[str] | None = None) -> EnginesDocument:
         hints = [statuses[name].hint or "" for name in sorted(names & set(statuses))]
         extras_missing = sorted({EXTRAS[name][1] for name in names & set(EXTRAS)})
         if extras_missing:
-            hints.append(
-                "Install the packages: uv add "
-                + " ".join(f"'hydraulik[{extra}]'" for extra in extras_missing)
-            )
+            hints.append(f"Install the packages: {install_command(*extras_missing)}")
         raise MissingDependencyError(
             "cannot run here: "
             + "; ".join(

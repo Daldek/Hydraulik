@@ -46,6 +46,8 @@ imports `hydromt_sfincs` or `dfm_tools`.
   `@pytest.mark.live` (DEV-10.1) and skips itself when the engine is missing.
 - Units are in names: `dx_m`, `discharge_m3s`, `intensity_mm_h` (DEV-8.2).
 - No shims, aliases or deprecated paths; migrate every caller (ECO-020).
+- `src/hydraulik/_data/landcover/cover_cn.csv` is a copy of Hydrolog's table of curve
+  numbers: change it there, then copy it with its version and checksum (ADR-0022).
 - Every computing command has a reference corpus (CMP-2.9): `tests/reference/` in the
   gate, `tests/reference_live/` by hand on SFINCS v2.4.1. A change of a canonical
   result raises the command's `computation_version` (`catalog/commands.py`) and records
@@ -84,6 +86,7 @@ src/hydraulik/
   _formulas.py, nogat_formulas.py          formula registry; Nogat's module (CMP-8.1 copy)
   _formula_versions.py                     formula_versions of an operation (leaf, no NumPy)
   settings.py                              nogat.toml, HYDRAULIK_*, config show
+  _install.py                              the exact install command of an extra (hints)
   output.py                                plain-mode writer (preflight, staging, files[])
   documents.py                             typed result documents (to_dict, to_json)
   attribution.py                           provider attribution texts and forms (ADR-0012)
@@ -98,7 +101,7 @@ src/hydraulik/
   _data/sfincs/, _data/dflowfm/            the recipes that build SFINCS and the D-Flow FM image
   coupling/                                exchange laws, coupler, balance, diagnostics
   coupling/scheme.py                       the coupling scheme of one interval (spec)
-  data/                                    Kartograf CLI, Obserwator PMAXTP, Hydrolog rain
+  data/                                    Kartograf CLI, Hydrolog rain, PMAXTP documents
   data/formulas.py                         Tier B of the rain, hydrographs and PMAXTP
   terrain/, model/                         DEM and land cover to model files
   model/scs.py                             SCS retention and curve number (specs)
@@ -133,8 +136,9 @@ the gate.
 ## Cross-project context
 
 Registry entry: <https://github.com/Daldek/Nogat/blob/develop/ecosystem.yaml>
-(Hydraulik). Kartograf is called as a CLI subprocess, Obserwator and Hydrolog as
-libraries, all optional.
+(Hydraulik). Kartograf is called as a CLI subprocess and Hydrolog as a library, both
+optional; Obserwator's documents and series are read as files the user brings
+(ADR-0024).
 
 ## Deviations
 

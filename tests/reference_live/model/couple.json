@@ -1,6 +1,6 @@
 {
   "command": "model couple",
-  "computation_version": 3,
+  "computation_version": 4,
   "cases": [
     {
       "name": "bowl-floods",
@@ -76,6 +76,7 @@
               "columns": 20,
               "active_cells": 400,
               "area_m2": 10000.0,
+              "area_basis": "projection",
               "huthresh_m": 0.05
             },
             "depth": {
@@ -274,7 +275,7 @@
           }
         ]
       },
-      "sha256": "c5e09de18ef3ff00561a521accb0b3ad94953b0fb8eb142273abb83cacf7640a"
+      "sha256": "dea13f7567f675a8504fe7fd30652d688538c149841e411c973d20741456398e"
     },
     {
       "name": "bowl-coordinator",
@@ -351,6 +352,7 @@
               "columns": 20,
               "active_cells": 400,
               "area_m2": 10000.0,
+              "area_basis": "projection",
               "huthresh_m": 0.05
             },
             "depth": {
@@ -557,7 +559,7 @@
           }
         ]
       },
-      "sha256": "0e8d5cbd97a1499579bb0f4f09d10fd16b829cd3d5204e84de12d04edc9b6385"
+      "sha256": "6093316843291838c2a61697896dba3b2d199e8a05f111c7b4bebb011ac57f4e"
     },
     {
       "name": "hydrograph-floods",
@@ -642,6 +644,7 @@
               "columns": 20,
               "active_cells": 400,
               "area_m2": 10000.0,
+              "area_basis": "projection",
               "huthresh_m": 0.05
             },
             "depth": {
@@ -836,7 +839,7 @@
           }
         ]
       },
-      "sha256": "597ed1271a98ddf6c4e2a9185913d696a4b733ec0e55cbedeff1b266489fd559"
+      "sha256": "00f49afc286e18a7125ed3ad4df72e5e2c6f6fd63188c35f1c9fc8767ed4b231"
     },
     {
       "name": "hydrograph-coordinator",
@@ -922,6 +925,7 @@
               "columns": 20,
               "active_cells": 400,
               "area_m2": 10000.0,
+              "area_basis": "projection",
               "huthresh_m": 0.05
             },
             "depth": {
@@ -1116,7 +1120,7 @@
           }
         ]
       },
-      "sha256": "6557e58f24628a8c54957aebc8b43f9949a2c2d23297c2e57c4c861ff4d3ad3b"
+      "sha256": "e42ee6f5b9f8ff3adea92b2168f66cf1953fbf8dfe90cb004e3dacb01f016483"
     },
     {
       "name": "own-inp",
@@ -1192,6 +1196,7 @@
               "columns": 20,
               "active_cells": 400,
               "area_m2": 10000.0,
+              "area_basis": "projection",
               "huthresh_m": 0.05
             },
             "depth": {
@@ -1394,7 +1399,7 @@
           }
         ]
       },
-      "sha256": "d35b6c814b82dbb0a908208ba3666ce27da7e3d24fe1f413e930f227df71c4da"
+      "sha256": "c204852759af505604dc0bd839f67d6bcd97c95467c10d2167f02878ff59b1d2"
     }
   ]
 }

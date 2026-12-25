@@ -90,6 +90,7 @@ def describe_grid(run: Any, stats: Any) -> dict[str, Any]:
         "columns": run.grid.columns,
         "active_cells": int(run.active.sum()),
         "area_m2": stats.active_area_m2,
+        "area_basis": "projection",
         "huthresh_m": run.huthresh_m,
     }
 

@@ -2,7 +2,9 @@
 
 - Status: accepted (decided 2026-11-13: every product with IMGW-PIB data
   carries the attribution its terms require); amended 2026-11-13 by Nogat ECO-065 and
-  2026-12-13 by Nogat ECO-068 and standard 1.9 (see the amendments)
+  2026-12-13 by Nogat ECO-068 and standard 1.9 (see the amendments), and 2026-12-24 by
+  [ADR-0024](0024-pmaxtp-from-a-document-the-user-brings.md): a PMAXTP depth
+  comes only from a document
 - Date: 2026-11-13
 - Requirements: Nogat DEV §20 and ECO-060 (fields `attribution` and `terms_notice`, the
   file forms of DEV-20.5, the order of the lines); AGI-4.1 (an optional field keeps the

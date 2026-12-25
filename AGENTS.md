@@ -15,10 +15,10 @@ up design rainfall depths (Obserwator), to design a hyetograph shape alone
 
 ## Install
 
-- CLI: `uv tool install git+https://github.com/Daldek/Hydraulik`
-- Library: `uv add git+https://github.com/Daldek/Hydraulik`
+- CLI: `uv tool install git+https://github.com/Daldek/Hydraulik@v0.1.0`
+- Library: `uv add git+https://github.com/Daldek/Hydraulik@v0.1.0`
 - Extras: `model` (rasters and vectors), `sfincs` (read results), `swmm`
-  (pyswmm), `rainfall` (Hydrolog and Obserwator), `all`. Python 3.12 or newer.
+  (pyswmm), `rainfall` (Hydrolog), `all`. Python 3.12 or newer.
 - The engines are not part of the package and are never installed by it; a
   missing one is `missing_dependency` and the hint names how to install it.
 
@@ -99,7 +99,7 @@ Codes come from the shared registry
 
 **Make the design rain of a model**
 
-1. Write a rain table from a Hydrolog shape and a depth, or from a Hydrolog or Obserwator document (add --check to plan, it fetches nothing): `hydraulik rainfall build --hyetograph-type beta --total-mm 40 --duration-min 120 --output ./rain.csv --json`
+1. Write a rain table from a Hydrolog shape and a depth, or from a Hydrolog or Obserwator document (add --check to plan): `hydraulik rainfall build --hyetograph-type beta --total-mm 40 --duration-min 120 --output ./rain.csv --json`
 
 **Prepare the boundary of a model**
 

@@ -19,7 +19,8 @@ follows [Semantic Versioning](https://semver.org/).
   `nogat_interface.py`, and `tests/contract/test_interface_snapshot.py` fails while it
   is stale.
 - Every command declares its `computation_version`, 1 for all of them but `model build`
-  and `model couple` (3) and `model run`, `results read` and `swmm run` (2), see Changed;
+  and `model couple` (4), `model run` and `results read` (3) and `terrain download`,
+  `rainfall build` and `swmm run` (2), see Changed;
   `commands list`, `commands schema` and every result envelope publish it (Nogat
   AGI-2.2, AGI-4.2, CMP-2.9).
 - The recipe that builds SFINCS from its GPL source, `hydraulik/_data/sfincs/build-sfincs.sh`
@@ -62,15 +63,15 @@ follows [Semantic Versioning](https://semver.org/).
 - `hydraulik-terrain/1` has the optional fields `attribution` and `terms_notice`: the
   lines that Kartograf wrote into the `ATTRIBUTION.txt` of each product directory, merged
   (AGI-4.1; the version stays `/1`).
-- The reference corpus (Nogat CMP-2.9, ECO-107): `tests/reference/` holds 94 recorded
-  cases of the ten commands that compute (`terrain download` 7, `rainfall build` 15,
+- The reference corpus (Nogat CMP-2.9, ECO-107): `tests/reference/` holds 95 recorded
+  cases of the ten commands that compute (`terrain download` 7, `rainfall build` 16,
   `boundary build` 14, `boundary read` 6, `model build` 17, `model run` 7, `model
   couple` 6, `results read` 5, `results export` 8, `swmm run` 9), each with its inputs
   and its canonical result or error, and the gate checks them with Szkarpawa's
   `testing.corpus` through an adapter of the catalog (`tests/reference_tool.py`,
   `tests/contract/test_reference_corpus.py`). The canonical form leaves out the lines of
-  DEV §20, the texts of a plan and the wall time; the cases run on the fake engines, the
-  recorded PMAXTP answer and a fixed clock. From now on a change of a result raises the
+  DEV §20, the texts of a plan and the wall time; the cases run on the fake engines and a
+  fixed clock. From now on a change of a result raises the
   command's `computation_version` and records it again in the same commit. The coupled
   runs of `model couple` and a `model run` on SFINCS v2.4.1 form a live corpus,
   `tests/reference_live/`, run by hand with `pytest -m live`.
@@ -138,6 +139,44 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **`rainfall build` names the atlas of a PMAXTP depth.** The result has
+  `depth.edition` (`1996-2025`, the years of the atlas's series) and `depth.fetched_at`,
+  as Obserwator 3.12.1 writes them into the document of `pmaxtp fetch --json`; the plan
+  of `--check` names the edition too. IMGW-PIB replaced the atlas in 2026 and its depths
+  differ from those of 1986-2015. A document without an edition is read as before, with
+  both fields `null` and the warning `pmaxtp_edition_unknown`. The depths, the rain
+  tables and the models of a document do not change. `computation_version` of
+  `rainfall build` is 2.
+- **The curve numbers are those of Hydrograf** ([ADR-0022](decisions/0022-one-rule-of-soil-group-and-curve-number.md)): `model build --landcover` takes
+  Hydrolog's table of the land cover classes of BDOT10k, a copy with its version
+  (`landcover.table.cover_cn_version`). On soil group B arable land goes from 81 to 75,
+  grass 69 to 58, shrubs 56 to 58, orchards 65 to 58, single-family housing 75 to 72, the
+  strips of roads and railways (PTKM) 98 to 89, gravel surfaces 85 to 82, unused land and
+  dumps 86 to 69 and land under technical devices 88 to 69. The classes `wasteland`,
+  `technical` and `road_strip` are new, and `barren` holds pits and spoil heaps only: a
+  `--classes` file that gave them values is to be checked. Manning `n` does not change. A
+  feature without its kind takes the row of its layer; it was not painted before. A layer
+  without the whole column (`RODZAJ`, `MATERIALNAWIERZCHNI`), as in a GeoPackage another
+  program has written, is painted so too, with the warning `landcover_attribute_missing`
+  and an entry of `landcover.unmapped` whose `value` is `null`.
+- **The soil under a mapped wetland is group D** (`OT_OIMK_A`), over `--hsg` and
+  `--default-hsg`; `infiltration.hsg.wetland_cells` and the notice `hsg_wetlands` say how
+  many cells.
+- **`terrain download` fetches the soil groups of the least permeable layer of 0 to 100 cm**,
+  not of the topsoil (0 to 5 cm). Fetch the soil raster again for a new model.
+- **BREAKING: a terrain in a projection that distorts areas by more than 1 %, such as
+  EPSG:3857, is refused** (`unsupported`, reason `area_distorted`; [ADR-0023](decisions/0023-refuse-a-projection-that-distorts-areas.md)), in `model build`
+  and in D-Flow FM models: in Poland such a model had 2.5 times the rain. **Migration:**
+  `gdalwarp -t_srs EPSG:2180 -r bilinear in.tif out.tif`. `grid.area_basis` of `model build`
+  and of the results says that every area is the projection's; `model build` gives
+  `area_scale_min` and `area_scale_max`, the areas of the grid over the true ones.
+- Install commands are exact (Nogat REL-5.1): the hint for a missing extra gives the Git
+  address with the release tag of the running version, or with the installed commit of a
+  development version (`uv sync --all-extras` in a checkout), and `AGENTS.md` names the
+  tag. The extra `rainfall` requires Hydrolog by address at the same tag as before, so
+  pip installs it too
+  ([ADR-0011](decisions/0011-producer-commit-pins.md#errata) erratum 5).
+  `tests/contract/test_install_commands.py` reads every install command.
 - [ADR-0019](decisions/0019-sfincs-only-own-build.md) now permits a SFINCS
   image built by a recipe from the GPL sources at the first rented computation,
   not before; anyone given the image must be offered the corresponding GPL
@@ -260,6 +299,29 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Removed
 
+- **Breaking: Hydraulik no longer fetches a PMAXTP depth**
+  ([ADR-0024](decisions/0024-pmaxtp-from-a-document-the-user-brings.md)). `rainfall build`
+  has no `--latitude`, `--longitude` and `--method`; each is refused (`validation_error`,
+  `details.reason` `removed_option`) with the command that replaces it. The extra
+  `rainfall` no longer installs Obserwator, and the command uses no network.
+  **Migration:** instead of
+
+  ```sh
+  hydraulik rainfall build --latitude 52.23 --longitude 21.01 --probability-percent 10 …
+  ```
+
+  run Obserwator 3.12.1 or newer, installed on its own, and pass its document on:
+
+  ```sh
+  obserwator pmaxtp fetch --latitude 52.23 --longitude 21.01 --json > pmaxtp.json
+  hydraulik rainfall build --pmaxtp pmaxtp.json --probability-percent 10 …
+  ```
+
+  The depths can change: the former call gave those of 1986-2015. In Python,
+  `build_rainfall` has no `latitude`, `longitude` and `method`, and
+  `hydraulik.data.rainfall` no `fetch_pmaxtp`, `PMAXTP_METHODS`, `PMAXTP_DURATIONS_MIN`
+  and `PMAXTP_PROBABILITIES_PERCENT`: the document says what it has. `depth.via` is
+  always `document`.
 - The setting `sfincs.image` (`HYDRAULIK_SFINCS_IMAGE`) with its default
   `deltares/sfincs-cpu:sfincs-v2.4.1`, the Docker run of SFINCS and the Docker kind of
   `SfincsInstall` with its `image` and `rootless`. `docker.exe` serves the D-Flow FM image
@@ -638,6 +700,11 @@ to [ADR-0018](decisions/0018-dflowfm-models-after-the-lagoon-trials.md)). A tool
 
 ### Fixed
 
+- The words of `--default-hsg` of `model build` follow Hydrolog's table of the soil textures
+  ([ADR-0088](https://github.com/Daldek/Hydrolog/blob/develop/docs/decisions/0088-loam-silt-loam-and-silt-are-soil-group-c.md)): loam,
+  silt loam and silt are group C, sandy loam is B. They named loam and silt loam as B.
+- An output directory in Obserwator's data root (`obserwator-data.json`) or in a store of Koga
+  (`koga-store.json`) is refused, like one in a store of Kartograf (Nogat DEV-19.12).
 - The PMAXTP tables keep a fractional probability of the 27 that IMGW-PIB publishes: the key
   `"0.5"` was read as 5 and met `"5"` of the same table ([ADR-0011](decisions/0011-producer-commit-pins.md#errata) erratum 1).
 - SFINCS keeps the name of an observation point only when the name is quoted in

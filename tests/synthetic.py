@@ -398,7 +398,7 @@ def write_catchment(folder: Path) -> dict[str, Path]:
 
     The terrain (1 m cells, EPSG:2180, south-west corner 362000, 504000) falls 2 % to
     the south; grass covers the west half and the asphalt of a car park the east half, a
-    BDOT10k GeoPackage with the layers ``OT_PTTR_A`` and ``OT_PTKM_A``; the soil is
+    BDOT10k GeoPackage with the layers ``OT_PTTR_A`` and ``OT_PTPL_A``; the soil is
     group C (3) everywhere, one raster cell of 100 m. Returns the paths by product:
     ``elevation``, ``landcover`` and ``soil``.
     """
@@ -419,7 +419,10 @@ def write_catchment(folder: Path) -> dict[str, Path]:
         RODZAJ=["roślinność trawiasta"],
     )
     add_layer(
-        landcover, "OT_PTKM_A", [box(west + 50.0, south, west + 100.0, south + 100.0)]
+        landcover,
+        "OT_PTPL_A",
+        [box(west + 50.0, south, west + 100.0, south + 100.0)],
+        MATERIALNAWIERZCHNI=["masa bitumiczna"],
     )
     soil = write_codes(
         folder / "soil.tif",

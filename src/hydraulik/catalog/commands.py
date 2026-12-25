@@ -8,7 +8,13 @@ that they do.
 from __future__ import annotations
 
 from hydraulik._formula_constants import CONSTANTS
-from hydraulik.catalog.spec import CommandSpec, Effects, Example, OptionSpec
+from hydraulik.catalog.spec import (
+    CommandSpec,
+    Effects,
+    Example,
+    OptionSpec,
+    RemovedOption,
+)
 
 __all__ = ["COMMANDS", "COMMAND_PATTERN"]
 
@@ -344,8 +350,9 @@ _TERRAIN_DOWNLOAD = CommandSpec(
         "product and lets it write plain files with its --output-dir into one "
         "sub-directory of --output-dir: elevation (the 1 m terrain model NMT of GUGiK "
         "as one GeoTIFF in EPSG:2180), landcover (the BDOT10k GeoPackage of the county "
-        "or counties of the area) and soil (the hydrologic soil groups of SoilGrids as "
-        "a GeoTIFF: 1 A, 2 B, 3 C, 4 D, 0 no data). The area is --bbox with --crs, or "
+        "or counties of the area) and soil (the hydrologic soil groups of the least "
+        "permeable SoilGrids layer of 0 to 100 cm as a GeoTIFF: 1 A, 2 B, 3 C, 4 D, 0 "
+        "no data). The area is --bbox with --crs, or "
         "--geometry (a vector file). Before the first byte is fetched Kartograf is "
         "asked for its plan of every product, and a conflict in any of them (a file "
         "that exists, a directory inside a store) fails the whole call; --force "
@@ -440,6 +447,7 @@ _TERRAIN_DOWNLOAD = CommandSpec(
     result_schema="hydraulik-terrain/1",
     effects=Effects(read_only=False, writes="replace", idempotent=True, network=True),
     check="terrain download",
+    computation_version=2,
     rules=(
         "Give --bbox with --crs, or --geometry; the elevation is cut to that area and "
         "the BDOT10k counties that it touches are fetched whole (about 100 MB each).",
@@ -495,7 +503,8 @@ _TERRAIN_DOWNLOAD = CommandSpec(
             "osobnego podkatalogu --output-dir: elevation (numeryczny model terenu NMT "
             "GUGiK 1 m jako jeden GeoTIFF w EPSG:2180), landcover (GeoPackage BDOT10k "
             "powiatu lub powiatów obszaru) i soil (grupy hydrologiczne gleby z "
-            "SoilGrids jako GeoTIFF: 1 A, 2 B, 3 C, 4 D, 0 brak danych). Obszarem jest "
+            "najsłabiej przepuszczalnej warstwy SoilGrids do 100 cm jako GeoTIFF: 1 A, "
+            "2 B, 3 C, 4 D, 0 brak danych). Obszarem jest "
             "--bbox z --crs albo --geometry (plik wektorowy). Przed pobraniem "
             "pierwszego bajtu Kartograf podaje swój plan dla każdego produktu, a "
             "konflikt w którymkolwiek (plik istnieje, katalog w magazynie) przerywa "
@@ -763,7 +772,8 @@ _MODEL_BUILD = CommandSpec(
             path_role="input",
             examples=("./data/soil/hsg.tif",),
             description=(
-                "Raster of soil groups (uint8: 1 A to 4 D, 0 no data; nearest cell); "
+                "Raster of soil groups (uint8: 1 A to 4 D, 0 no data; nearest cell; a "
+                "wetland of --landcover is D); "
                 "needs --landcover and --rain, not with --curve-number-raster or "
                 "--retention-mm-raster."
             ),
@@ -773,9 +783,13 @@ _MODEL_BUILD = CommandSpec(
             type="string",
             enum=(
                 ("A", "high infiltration: sand, loamy sand"),
-                ("B", "moderate infiltration: loam, silt loam"),
-                ("C", "slow infiltration: sandy clay loam"),
-                ("D", "very slow infiltration: clay"),
+                ("B", "moderate infiltration: sandy loam"),
+                (
+                    "C",
+                    "slow infiltration: loam, silt loam, silt, sandy clay loam, clay "
+                    "loam, silty clay loam",
+                ),
+                ("D", "very slow infiltration: sandy clay, silty clay, clay"),
             ),
             examples=("C",),
             description=(
@@ -832,12 +846,14 @@ _MODEL_BUILD = CommandSpec(
     result_schema="hydraulik-model/1",
     effects=Effects(read_only=False, writes="replace", idempotent=True),
     check="model build",
-    computation_version=3,
+    computation_version=4,
     rules=(
         "Without --outlet and --water-level-edge the boundary is closed: all the rain "
         "stays in the model.",
         "Land-cover values are literature values that nobody has calibrated: read "
         "`landcover` of the result and change them with --classes.",
+        "Give the terrain in a CRS that keeps areas (Poland: EPSG:2180); one more than "
+        "1 % off, such as EPSG:3857, is refused. Every area is the projection's.",
         "Infiltration is on only with --curve-number-raster, --retention-mm-raster, "
         "or --landcover with --hsg or --default-hsg.",
         "Water levels of --boundary are all time series or all tides, on the datum of "
@@ -918,6 +934,9 @@ _MODEL_BUILD = CommandSpec(
             "Wartości pokrycia terenu pochodzą z literatury i nikt ich nie "
             "skalibrował: sprawdź `landcover` w wyniku, a wartości zmień przez "
             "--classes.",
+            "Podaj teren w układzie, który zachowuje powierzchnie (Polska: EPSG:2180); "
+            "układ z błędem ponad 1 %, np. EPSG:3857, jest odrzucany. Każda "
+            "powierzchnia jest liczona w odwzorowaniu.",
             "Infiltracja działa tylko z --curve-number-raster, --retention-mm-raster "
             "albo z --landcover i --hsg lub --default-hsg.",
             "Poziomy wody z --boundary to same szeregi czasowe albo same pływy, w "
@@ -986,7 +1005,7 @@ _MODEL_RUN = CommandSpec(
     result_schema="hydraulik-run/1",
     effects=Effects(read_only=False, writes="replace", idempotent=True),
     check="model run",
-    computation_version=2,
+    computation_version=3,
     rules=(
         "Read the notices: a flagged balance means the result is not to be trusted.",
         "The output may be the model directory itself; the inputs are copied.",
@@ -1254,7 +1273,7 @@ _MODEL_COUPLE = CommandSpec(
     result_schema="hydraulik-couple/1",
     effects=Effects(read_only=False, writes="replace", idempotent=True),
     check="model couple",
-    computation_version=3,
+    computation_version=4,
     rules=(
         "Run `engines check --require 'model couple'` first: it needs libsfincs and "
         "pyswmm.",
@@ -1397,7 +1416,7 @@ _RESULTS_READ = CommandSpec(
     result_schema="hydraulik-results/1",
     effects=Effects(),
     check=None,
-    computation_version=2,
+    computation_version=3,
     rules=("A flag of the balance is a warning, not an error: read the notices.",),
     examples=(
         Example(
@@ -1693,6 +1712,14 @@ _SWMM_RUN = CommandSpec(
     },
 )
 
+_PMAXTP_BY_DOCUMENT = (
+    "Hydraulik no longer fetches PMAXTP depths",
+    "Run `obserwator pmaxtp fetch --latitude LAT --longitude LON --json > "
+    "pmaxtp.json` (Obserwator 3.12.1 or newer; with --method AMP for the annual "
+    "maxima), then give --pmaxtp pmaxtp.json with --probability-percent.",
+)
+"""Why the options of a point went from ``rainfall build``, and what replaces them."""
+
 _RAINFALL_BUILD = CommandSpec(
     name="rainfall build",
     operation_id="hydraulik_rainfall_build",
@@ -1705,13 +1732,13 @@ _RAINFALL_BUILD = CommandSpec(
         "Design: a Hydrolog hyetograph shape (--hyetograph-type, the options of "
         "`hydrolog precip hyetograph`) with a depth that you give (--total-mm) or "
         "the PMAXTP depth of IMGW-PIB for --duration-min and --probability-percent, "
-        "taken from the document of `obserwator pmaxtp fetch --json` (--pmaxtp, "
-        "offline) or fetched for a point through Obserwator (--latitude and "
-        "--longitude, needs the network); euler_ii is built from the PMAXTP depths "
-        "of every duration at that probability. Document: --hyetograph converts the "
-        "result of `hydrolog precip hyetograph --json` as it is. With --check nothing "
-        "is fetched. Use it for the design storm of one model; it computes no runoff "
-        "(that is Hydrolog) and has no depth for durations that PMAXTP lacks."
+        "taken from the document of `obserwator pmaxtp fetch --json` that you bring "
+        "(--pmaxtp); euler_ii is built from the PMAXTP depths of every duration at "
+        "that probability. The result names the edition of the PMAXTP atlas. Document: "
+        "--hyetograph converts the result of `hydrolog precip hyetograph --json` as it "
+        "is. It works offline and fetches no depth. Use it for the design storm of one "
+        "model; it computes no runoff (that is Hydrolog) and has no depth for "
+        "durations that the document lacks."
     ),
     options=(
         OptionSpec(
@@ -1764,41 +1791,11 @@ _RAINFALL_BUILD = CommandSpec(
             one_of="depth",
             examples=("./pmaxtp.json",),
             description=(
-                "Document of `obserwator pmaxtp fetch --json`: the depth is its "
-                "quantile for --duration-min and --probability-percent. One source of "
-                "the depth only."
+                "Document of `obserwator pmaxtp fetch --json` (Obserwator 3.12.1 or "
+                "newer names the edition of the atlas): the depth is its quantile for "
+                "--duration-min and --probability-percent. One source of the depth "
+                "only."
             ),
-        ),
-        OptionSpec(
-            name="latitude",
-            type="number",
-            unit="deg",
-            min=-90.0,
-            max=90.0,
-            one_of="depth",
-            examples=(52.23,),
-            description=(
-                "Latitude of a point in Poland; the PMAXTP depth is fetched from "
-                "IMGW-PIB (network). Needs --longitude. One source of the depth only."
-            ),
-        ),
-        OptionSpec(
-            name="longitude",
-            type="number",
-            unit="deg",
-            min=-180.0,
-            max=180.0,
-            examples=(21.01,),
-            description="Longitude of the point of --latitude.",
-        ),
-        OptionSpec(
-            name="method",
-            type="string",
-            enum=(
-                ("POT", "peak over threshold (default, recommended)"),
-                ("AMP", "annual maximum precipitation"),
-            ),
-            description="PMAXTP method for a point (--latitude); POT when not given.",
         ),
         OptionSpec(
             name="probability_percent",
@@ -1808,8 +1805,8 @@ _RAINFALL_BUILD = CommandSpec(
             max=99,
             examples=(10,),
             description=(
-                "Probability of exceedance of the PMAXTP depth: 1, 2, 5, 10, 20 or "
-                "50. Required with --pmaxtp and --latitude."
+                "Probability of exceedance of the PMAXTP depth, one the document "
+                "has, for example 1 or 10. Required with --pmaxtp."
             ),
         ),
         OptionSpec(
@@ -1820,7 +1817,7 @@ _RAINFALL_BUILD = CommandSpec(
             examples=(60.0,),
             description=(
                 "Length of the rain, a whole number of steps. Required for a design; "
-                "for PMAXTP one of 15, 30, 45, 60, 90, 120 or 180."
+                "with --pmaxtp a duration the document has."
             ),
         ),
         OptionSpec(
@@ -1830,7 +1827,7 @@ _RAINFALL_BUILD = CommandSpec(
             min=0.0,
             description=(
                 "Length of a step of the table (default 5); for euler_ii a duration "
-                "that PMAXTP gives."
+                "that the document has."
             ),
         ),
         OptionSpec(
@@ -1873,16 +1870,19 @@ _RAINFALL_BUILD = CommandSpec(
             name="check",
             type="boolean",
             default=False,
-            description="Plan without effects and without fetching anything.",
+            description="Plan without effects.",
         ),
     ),
     result_schema="hydraulik-rain/1",
-    effects=Effects(read_only=False, writes="replace", idempotent=True, network=True),
+    effects=Effects(read_only=False, writes="replace", idempotent=True, network=False),
     check="rainfall build",
     rules=(
-        "Take the depth from one source: --total-mm, --pmaxtp or --latitude with "
-        "--longitude; euler_ii needs PMAXTP.",
-        "PMAXTP gives 15, 30, 45, 60, 90, 120 and 180 min at 1, 2, 5, 10, 20 and 50 %.",
+        "Take the depth from one source, --total-mm or --pmaxtp; euler_ii needs "
+        "--pmaxtp.",
+        "For a PMAXTP depth run `obserwator pmaxtp fetch --latitude LAT --longitude "
+        "LON --json > pmaxtp.json` first; Hydraulik fetches none.",
+        "Say in a report which atlas the depth is of (depth.edition): depths of two "
+        "editions are not comparable.",
         "Keep attribution and terms_notice with everything made from a PMAXTP depth: "
         "the PMAXTP terms require them; the table and the model carry them on.",
     ),
@@ -1896,8 +1896,8 @@ _RAINFALL_BUILD = CommandSpec(
         ),
         Example(
             call=(
-                "hydraulik rainfall build --hyetograph-type beta --latitude 52.23 "
-                "--longitude 21.01 --probability-percent 10 --duration-min 60 "
+                "hydraulik rainfall build --hyetograph-type beta --pmaxtp "
+                "./pmaxtp.json --probability-percent 10 --duration-min 60 "
                 "--output ./rain.csv --check --json"
             ),
             result={"schema": "hydraulik-plan/1"},
@@ -1907,7 +1907,6 @@ _RAINFALL_BUILD = CommandSpec(
         "validation_error",
         "not_found",
         "conflict",
-        "source_unavailable",
         "missing_dependency",
         "data_error",
         "io_error",
@@ -1927,25 +1926,31 @@ _RAINFALL_BUILD = CommandSpec(
             "Projekt: kształt hietogramu Hydrologa (--hyetograph-type, opcje "
             "`hydrolog precip hyetograph`) z wysokością podaną (--total-mm) albo "
             "wysokością PMAXTP z IMGW-PIB dla --duration-min i --probability-percent, "
-            "z dokumentu `obserwator pmaxtp fetch --json` (--pmaxtp, bez sieci) albo "
-            "pobraną dla punktu przez Obserwatora (--latitude i --longitude, wymaga "
-            "sieci); euler_ii powstaje z wysokości PMAXTP wszystkich czasów trwania "
-            "przy tym prawdopodobieństwie. Dokument: --hyetograph przelicza wynik "
-            "`hydrolog precip hyetograph --json` bez zmian. Z --check niczego nie "
-            "pobiera. Użyj dla deszczu projektowego jednego modelu; nie liczy odpływu "
-            "(to robi Hydrolog) i nie ma wysokości dla czasów trwania, których PMAXTP "
-            "nie ma."
+            "z przyniesionego dokumentu `obserwator pmaxtp fetch --json` (--pmaxtp); "
+            "euler_ii powstaje z wysokości PMAXTP wszystkich czasów trwania przy tym "
+            "prawdopodobieństwie. Wynik podaje edycję atlasu PMAXTP. Dokument: "
+            "--hyetograph przelicza wynik `hydrolog precip hyetograph --json` bez "
+            "zmian. Działa bez sieci i nie pobiera wysokości. Użyj dla deszczu "
+            "projektowego jednego modelu; nie liczy odpływu (to robi Hydrolog) i nie "
+            "ma wysokości dla czasów trwania, których nie ma w dokumencie."
         ),
         "rules": [
-            "Wysokość weź z jednego źródła: --total-mm, --pmaxtp albo --latitude z "
-            "--longitude; euler_ii wymaga PMAXTP.",
-            "PMAXTP daje 15, 30, 45, 60, 90, 120 i 180 min przy 1, 2, 5, 10, 20 i "
-            "50 %.",
+            "Wysokość weź z jednego źródła, --total-mm albo --pmaxtp; euler_ii "
+            "wymaga --pmaxtp.",
+            "Po wysokość PMAXTP uruchom najpierw `obserwator pmaxtp fetch --latitude "
+            "LAT --longitude LON --json > pmaxtp.json`; Hydraulik jej nie pobiera.",
+            "Podaj w raporcie, z którego atlasu jest wysokość (depth.edition): "
+            "wysokości z dwóch edycji nie są porównywalne.",
             "Zachowaj attribution i terms_notice przy wszystkim, co powstaje z "
             "wysokości PMAXTP: wymaga ich regulamin PMAXTP; tabela i model niosą je "
             "dalej.",
         ],
     },
+    computation_version=2,
+    removed=tuple(
+        RemovedOption(name, *_PMAXTP_BY_DOCUMENT)
+        for name in ("latitude", "longitude", "method")
+    ),
 )
 
 _BOUNDARY_BUILD = CommandSpec(

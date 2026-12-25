@@ -1,6 +1,7 @@
 # ADR-0010: Test against the testing modules of the producers where they build what Hydraulik reads
 
-- Status: accepted (2026-10-24)
+- Status: accepted (2026-10-24); amended by [ADR-0024](0024-pmaxtp-from-a-document-the-user-brings.md)
+  on 2026-12-24: the fake of the PMAXTP call is gone
 - Date: 2026-10-25
 - Requirements: DEV-10.6, [ADR-0006](0006-kartograf-adapter.md), [ADR-0009](0009-network-inflow-of-model-couple.md)
 

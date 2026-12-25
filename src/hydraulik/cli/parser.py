@@ -9,14 +9,16 @@ the CLI and the library report the same errors (AGI-1.2).
 from __future__ import annotations
 
 import argparse
+from collections.abc import Sequence
 from typing import Any, NoReturn
 
 from hydraulik import __version__
 from hydraulik.catalog.commands import COMMANDS
 from hydraulik.catalog.spec import CommandSpec, OptionSpec
+from hydraulik.catalog.validate import refuse_removed
 from hydraulik.exceptions import InvalidInputError
 
-__all__ = ["build_parser", "options_from"]
+__all__ = ["build_parser", "options_from", "parse_arguments"]
 
 
 class _Parser(argparse.ArgumentParser):
@@ -177,6 +179,39 @@ def build_parser() -> argparse.ArgumentParser:
         for option in spec.options:
             _add_option(verb_parser, option)
     return root
+
+
+def parse_arguments(argv: Sequence[str]) -> argparse.Namespace:
+    """Parse a command line, naming the replacement of a removed option.
+
+    Parameters
+    ----------
+    argv : sequence of str
+        Arguments after the program name.
+
+    Returns
+    -------
+    argparse.Namespace
+        The parsed command line.
+
+    Raises
+    ------
+    InvalidInputError
+        On a usage error, among them an option the command does not have (reason
+        ``usage``) or no longer has (``removed_option``).
+    """
+    parser = build_parser()
+    namespace, unknown = parser.parse_known_args(argv)
+    if unknown:
+        command = f"{namespace.group} {getattr(namespace, 'verb', None)}"
+        for spec in COMMANDS:
+            if spec.name == command:
+                for argument in unknown:
+                    flag = argument.partition("=")[0]
+                    if flag.startswith("--"):
+                        refuse_removed(spec, flag[2:].replace("-", "_"))
+        parser.error(f"unrecognized arguments: {' '.join(unknown)}")
+    return namespace
 
 
 def options_from(namespace: argparse.Namespace, spec: CommandSpec) -> dict[str, Any]:

@@ -1,6 +1,6 @@
 {
   "command": "terrain download",
-  "computation_version": 1,
+  "computation_version": 2,
   "cases": [
     {
       "name": "check-three-products",
@@ -135,7 +135,7 @@
               "files": [
                 "$CASE/data/soil/hsg_361500_504000_363000_505500.tif"
               ],
-              "summary": "the hydrologic soil groups of SoilGrids (uint8: 1 A to 4 D, 0 no data) as one GeoTIFF"
+              "summary": "the hydrologic soil groups of the least permeable SoilGrids layer of 0 to 100 cm (uint8: 1 A to 4 D, 0 no data) as one GeoTIFF"
             }
           ],
           "files": [
@@ -209,7 +209,7 @@
           }
         ]
       },
-      "sha256": "dc602d1adb6186dbd8f3a93f737752c2b2fba7ddca68afa506d30b58ec639438"
+      "sha256": "03bbe73bcc00ec2a5f065c90418e641854ef6814004e61313981bfd1ad2f56d1"
     },
     {
       "name": "one-product-failing",
@@ -285,7 +285,7 @@
               "directory": "$CASE/data/soil",
               "status": "failed",
               "files": [],
-              "summary": "the hydrologic soil groups of SoilGrids (uint8: 1 A to 4 D, 0 no data) as one GeoTIFF"
+              "summary": "the hydrologic soil groups of the least permeable SoilGrids layer of 0 to 100 cm (uint8: 1 A to 4 D, 0 no data) as one GeoTIFF"
             }
           ],
           "files": [
@@ -345,7 +345,7 @@
           }
         ]
       },
-      "sha256": "fbd1a8a79fd02dba4cc4c260e39fabe458e2d097223711d7f103c57ebe67af55"
+      "sha256": "86ba281c80512e7bdfff6f273975db0723934370e4cf996534b5261b77e8ee9e"
     },
     {
       "name": "incompatible-kartograf",

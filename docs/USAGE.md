@@ -85,9 +85,23 @@ hydraulik rainfall build --pmaxtp tests/fixtures/rain/pmaxtp_fetch.json --hyetog
 ```
 
 The second call optionally takes the depth for a 60 minute rain of probability
-10 % from the document of `obserwator pmaxtp fetch --json`; with `--latitude`
-and `--longitude` instead of `--pmaxtp`, and with Obserwator installed, it
-fetches the depth for a point (that needs the network).
+10 % from a PMAXTP document. Hydraulik fetches no depth: you get the document of a point
+in Poland from [Obserwator](https://github.com/Daldek/Obserwator), version 3.12.1 or
+newer (`--method AMP` for the annual maxima), and pass its file on:
+
+```sh
+obserwator pmaxtp fetch --latitude 52.23 --longitude 21.01 --json > pmaxtp.json
+hydraulik rainfall build --pmaxtp ./pmaxtp.json --hyetograph-type beta \
+    --probability-percent 10 --duration-min 60 --output ./rain.csv
+```
+
+The result names the atlas the depth is of: `depth.edition` (`1996-2025`, the years of
+its series) and `depth.fetched_at`. IMGW-PIB replaced the atlas in 2026 and the depths
+differ, so say in a report which one you used. A document without an edition gives the
+rain with the warning `pmaxtp_edition_unknown`: Obserwator up to 3.12.0 wrote none and
+gave the depths of 1986-2015. Carrying a depth over by hand gives you no more rights to
+it than its terms do.
+
 An `euler_ii` storm (ATV-DVWK-A 118) is built from the PMAXTP depths of every
 duration at that probability, from the step up to the duration, so it takes no
 `--total-mm`; the duration is a whole number of steps for every shape. A PMAXTP depth
@@ -99,8 +113,6 @@ it. A shape that Hydrolog already computed (`hydrolog precip hyetograph --json`)
 with `--hyetograph FILE`, its own `attribution` and `terms_notice` with it.
 
 ```sh
-hydraulik rainfall build --hyetograph-type euler_ii --latitude 52.23 --longitude 21.01 \
-    --probability-percent 10 --duration-min 60 --output ./rain.csv
 hydraulik rainfall build --hyetograph ./hyetograph.json --output ./rain.csv
 ```
 
@@ -138,7 +150,10 @@ provenance.
 
 ## 5. Build the model
 
-The terrain must be a GeoTIFF in a metric CRS (for Poland EPSG:2180). The grid is
+The terrain must be a GeoTIFF in a metric CRS (for Poland EPSG:2180). A CRS that distorts
+areas by more than 1 %, such as EPSG:3857 of web maps, is refused, because the model would
+get the wrong amount of water; reproject the terrain first (`gdalwarp -t_srs EPSG:2180 -r
+bilinear in.tif out.tif`). Every area in a result is that of the grid, in its projection. The grid is
 aligned to `--dx-m`; a finer terrain is averaged to it, and the grid has at most 25
 million cells. The domain is every cell with elevation, or `--geometry` (a polygon), or
 `--bbox` with `--crs`. A cell of the domain without elevation or Manning `n` is an error.
@@ -183,7 +198,8 @@ hydraulik model build --dem ./data/elevation/nmt.tif --dx-m 5 --rain ./rain.csv 
   literature values that nobody has calibrated for Polish catchments, and `--classes`
   replaces any of them from a CSV.
 - The soil group is the nearest cell of `--hsg`; `--default-hsg` fills the cells it does
-  not cover. Without a soil group infiltration is off. On group A, forest (30) and
+  not cover, and the soil under a wetland of BDOT10k is group D. Without a soil group
+  infiltration is off. On group A, forest (30) and
   shrubs (35) are below the curve number 40 of TR-55, so a cell mostly under them brings
   the notice `outside_applicability`.
 - A roof is ground that the water crosses unless `--building-raise-m` raises the cells
@@ -535,7 +551,7 @@ In a Python project:
 `uv add 'hydraulik @ git+https://github.com/Daldek/Hydraulik@v0.1.0'`.
 Extras: `model` (rasters and
 vectors), `sfincs` (read results), `dflowfm` (D-Flow FM model files),
-`swmm` (pyswmm), `rainfall` (Hydrolog and Obserwator), `all`.
+`swmm` (pyswmm), `rainfall` (Hydrolog), `all`.
 The `swmm` extra works for local use; Hydraulik does not offer a SWMM service to others.
 On macOS, meshkernel (extra `dflowfm`) needs `brew install libomp`; pyswmm's
 OpenMP runtime conflicts with meshkernel if pyswmm is imported first in one
@@ -711,8 +727,8 @@ Generic drivers for any command: `hydraulik.validate_command`,
 - [Obserwator](https://github.com/Daldek/Obserwator) gives design rainfall depths
   (PMAXTP) and gauge series, [Hydrolog](https://github.com/Daldek/Hydrolog) the
   hyetograph shapes and routed hydrographs, Oceanolog the tide and the datum shifts of
-  a gauge; Hydraulik uses the first two as libraries and reads the files of all three
-  (`boundary build`). Koga, the model of the Baltic Sea, writes
+  a gauge; Hydraulik uses Hydrolog as a library and reads the files of all three
+  (`rainfall build`, `boundary build`). Koga, the model of the Baltic Sea, writes
   `hydraulik-boundary/1` itself and runs on Hydraulik's engines.
 - Prefer HydroMT-SFINCS (GPL-3.0) for SFINCS models with subgrid tables or
   quadtree grids, and PCSWMM or D-Flow FM 1D2D when the 1D and 2D models must be

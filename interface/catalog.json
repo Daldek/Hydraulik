@@ -650,7 +650,7 @@
     },
     {
       "check": "model build",
-      "computation_version": 3,
+      "computation_version": 4,
       "description": "Writes a SFINCS model into --output-dir: the elevation rasters on a regular grid of --dx-m cells, the rain of `rainfall build`, the boundaries of `boundary build`, Manning n and the SCS curve number from rasters or the BDOT10k land cover, the outflow and water-level edges and the stations. Use it to make the model for `model run` or `model couple`; not to download data (`terrain download`). Limits: a regular grid of at most 25 million cells, no subgrid or quadtree; nothing is guessed: a domain cell without elevation or Manning n is an error, and a water level on another datum than the terrain is refused. Inputs: docs/USAGE.md §5; land-cover values: docs/LAND_COVER.md.",
       "effects": {
         "destructive": false,
@@ -709,6 +709,7 @@
           "rules": [
             "Bez --outlet i --water-level-edge brzeg jest zamknięty: cały opad zostaje w modelu.",
             "Wartości pokrycia terenu pochodzą z literatury i nikt ich nie skalibrował: sprawdź `landcover` w wyniku, a wartości zmień przez --classes.",
+            "Podaj teren w układzie, który zachowuje powierzchnie (Polska: EPSG:2180); układ z błędem ponad 1 %, np. EPSG:3857, jest odrzucany. Każda powierzchnia jest liczona w odwzorowaniu.",
             "Infiltracja działa tylko z --curve-number-raster, --retention-mm-raster albo z --landcover i --hsg lub --default-hsg.",
             "Poziomy wody z --boundary to same szeregi czasowe albo same pływy, w układzie wysokościowym terenu (nigdy nie przesuwane); pływ bez opadu wymaga --stop; u, v, zasolenie i temperatura są odrzucane.",
             "Przeczytaj uwagi: zastosowane wartości domyślne, luki w liczbach CN i wartości wypełnione w lukach warunków brzegowych."
@@ -978,7 +979,7 @@
           "type": "string"
         },
         {
-          "description": "Raster of soil groups (uint8: 1 A to 4 D, 0 no data; nearest cell); needs --landcover and --rain, not with --curve-number-raster or --retention-mm-raster.",
+          "description": "Raster of soil groups (uint8: 1 A to 4 D, 0 no data; nearest cell; a wetland of --landcover is D); needs --landcover and --rain, not with --curve-number-raster or --retention-mm-raster.",
           "examples": [
             "./data/soil/hsg.tif"
           ],
@@ -996,15 +997,15 @@
               "value": "A"
             },
             {
-              "meaning": "moderate infiltration: loam, silt loam",
+              "meaning": "moderate infiltration: sandy loam",
               "value": "B"
             },
             {
-              "meaning": "slow infiltration: sandy clay loam",
+              "meaning": "slow infiltration: loam, silt loam, silt, sandy clay loam, clay loam, silty clay loam",
               "value": "C"
             },
             {
-              "meaning": "very slow infiltration: clay",
+              "meaning": "very slow infiltration: sandy clay, silty clay, clay",
               "value": "D"
             }
           ],
@@ -1075,6 +1076,7 @@
       "rules": [
         "Without --outlet and --water-level-edge the boundary is closed: all the rain stays in the model.",
         "Land-cover values are literature values that nobody has calibrated: read `landcover` of the result and change them with --classes.",
+        "Give the terrain in a CRS that keeps areas (Poland: EPSG:2180); one more than 1 % off, such as EPSG:3857, is refused. Every area is the projection's.",
         "Infiltration is on only with --curve-number-raster, --retention-mm-raster, or --landcover with --hsg or --default-hsg.",
         "Water levels of --boundary are all time series or all tides, on the datum of the terrain (never shifted); a tide without rain needs --stop; u, v, salinity and temperature are refused.",
         "Read the notices: the defaults applied, the gaps of the curve numbers and the values filled in the gaps of the boundaries."
@@ -1083,7 +1085,7 @@
     },
     {
       "check": "model couple",
-      "computation_version": 3,
+      "computation_version": 4,
       "description": "Couples a SFINCS model directory (`model build`) with a SWMM network (--network table, or your own SI input with --inp) through the SFINCS BMI and pyswmm: every --exchange-interval-s the nodes take water from the cell they lie on (weir and orifice law of Rubinato et al. 2017) and hand back what SWMM floods out of a full node. The volumes are exchanged, not the rates, so the interface adds no mass error; the result books every volume (rain, infiltration, surface, network, outfall, exchange) and flags a residual above 1 %. --mode swmm_flooding (default): the nodes have no surcharge depth, SWMM floods them and the flooded volume returns to the cell; --mode coordinator: the exchange law spills the node itself, with relaxation. It needs the SFINCS shared library of your own build (beside the SFINCS executable, as the recipe installs it, or sfincs.library; sfincs.qext_unit is `ms` for v2.4.1 and `m3s` for newer builds), pyswmm, and refuses before any work when one is missing. The run happens in a process of its own. An optional inflow hydrograph (--inflow, --inflow-node; the table of `time_min,discharge_m3s` that `hydrolog route network` writes for a node) enters one node from outside, as the water of a catchment that the grid does not cover, and has its own term in the balance. Use it to see how a surcharging sewer returns water to the street; for the surface alone use `model run`, for the network alone `swmm run`. It is a screening: the inlet description moves the exchange by 10 to 30 %.",
       "effects": {
         "destructive": false,
@@ -1338,7 +1340,7 @@
     },
     {
       "check": "model run",
-      "computation_version": 2,
+      "computation_version": 3,
       "description": "Copies the model directory (`model build`) to a staging directory, runs the external SFINCS there (the executable of the settings or `sfincs` on PATH, which you built from its GPL source), reads the map, and only when the run succeeded writes sfincs_map.nc, sfincs_his.nc (when the model has observation points) and sfincs.log into --output-dir. The result has the maxima, the flooded areas and the water balance (rain - infiltration - stored = residual): a closed model must close it, with outflow cells the residual is the water that left. Use it for one model; it does not build a model (`model build`) and does not couple a sewer network (`model couple`). The run is stopped after sfincs.timeout_s.",
       "effects": {
         "destructive": false,
@@ -1440,12 +1442,12 @@
     },
     {
       "check": "rainfall build",
-      "computation_version": 1,
-      "description": "Writes the rain table (`time_min,depth_mm`) that `model build` reads. Design: a Hydrolog hyetograph shape (--hyetograph-type, the options of `hydrolog precip hyetograph`) with a depth that you give (--total-mm) or the PMAXTP depth of IMGW-PIB for --duration-min and --probability-percent, taken from the document of `obserwator pmaxtp fetch --json` (--pmaxtp, offline) or fetched for a point through Obserwator (--latitude and --longitude, needs the network); euler_ii is built from the PMAXTP depths of every duration at that probability. Document: --hyetograph converts the result of `hydrolog precip hyetograph --json` as it is. With --check nothing is fetched. Use it for the design storm of one model; it computes no runoff (that is Hydrolog) and has no depth for durations that PMAXTP lacks.",
+      "computation_version": 2,
+      "description": "Writes the rain table (`time_min,depth_mm`) that `model build` reads. Design: a Hydrolog hyetograph shape (--hyetograph-type, the options of `hydrolog precip hyetograph`) with a depth that you give (--total-mm) or the PMAXTP depth of IMGW-PIB for --duration-min and --probability-percent, taken from the document of `obserwator pmaxtp fetch --json` that you bring (--pmaxtp); euler_ii is built from the PMAXTP depths of every duration at that probability. The result names the edition of the PMAXTP atlas. Document: --hyetograph converts the result of `hydrolog precip hyetograph --json` as it is. It works offline and fetches no depth. Use it for the design storm of one model; it computes no runoff (that is Hydrolog) and has no depth for durations that the document lacks.",
       "effects": {
         "destructive": false,
         "idempotent": true,
-        "network": true,
+        "network": false,
         "read_only": false,
         "writes": "replace"
       },
@@ -1453,7 +1455,6 @@
         "validation_error",
         "not_found",
         "conflict",
-        "source_unavailable",
         "missing_dependency",
         "data_error",
         "io_error",
@@ -1472,7 +1473,7 @@
           }
         },
         {
-          "call": "hydraulik rainfall build --hyetograph-type beta --latitude 52.23 --longitude 21.01 --probability-percent 10 --duration-min 60 --output ./rain.csv --check --json",
+          "call": "hydraulik rainfall build --hyetograph-type beta --pmaxtp ./pmaxtp.json --probability-percent 10 --duration-min 60 --output ./rain.csv --check --json",
           "result": {
             "schema": "hydraulik-plan/1"
           }
@@ -1481,10 +1482,11 @@
       "function": "hydraulik.build_rainfall",
       "i18n": {
         "pl": {
-          "description": "Zapisuje tabelę opadu (`time_min,depth_mm`), którą czyta `model build`. Projekt: kształt hietogramu Hydrologa (--hyetograph-type, opcje `hydrolog precip hyetograph`) z wysokością podaną (--total-mm) albo wysokością PMAXTP z IMGW-PIB dla --duration-min i --probability-percent, z dokumentu `obserwator pmaxtp fetch --json` (--pmaxtp, bez sieci) albo pobraną dla punktu przez Obserwatora (--latitude i --longitude, wymaga sieci); euler_ii powstaje z wysokości PMAXTP wszystkich czasów trwania przy tym prawdopodobieństwie. Dokument: --hyetograph przelicza wynik `hydrolog precip hyetograph --json` bez zmian. Z --check niczego nie pobiera. Użyj dla deszczu projektowego jednego modelu; nie liczy odpływu (to robi Hydrolog) i nie ma wysokości dla czasów trwania, których PMAXTP nie ma.",
+          "description": "Zapisuje tabelę opadu (`time_min,depth_mm`), którą czyta `model build`. Projekt: kształt hietogramu Hydrologa (--hyetograph-type, opcje `hydrolog precip hyetograph`) z wysokością podaną (--total-mm) albo wysokością PMAXTP z IMGW-PIB dla --duration-min i --probability-percent, z przyniesionego dokumentu `obserwator pmaxtp fetch --json` (--pmaxtp); euler_ii powstaje z wysokości PMAXTP wszystkich czasów trwania przy tym prawdopodobieństwie. Wynik podaje edycję atlasu PMAXTP. Dokument: --hyetograph przelicza wynik `hydrolog precip hyetograph --json` bez zmian. Działa bez sieci i nie pobiera wysokości. Użyj dla deszczu projektowego jednego modelu; nie liczy odpływu (to robi Hydrolog) i nie ma wysokości dla czasów trwania, których nie ma w dokumencie.",
           "rules": [
-            "Wysokość weź z jednego źródła: --total-mm, --pmaxtp albo --latitude z --longitude; euler_ii wymaga PMAXTP.",
-            "PMAXTP daje 15, 30, 45, 60, 90, 120 i 180 min przy 1, 2, 5, 10, 20 i 50 %.",
+            "Wysokość weź z jednego źródła, --total-mm albo --pmaxtp; euler_ii wymaga --pmaxtp.",
+            "Po wysokość PMAXTP uruchom najpierw `obserwator pmaxtp fetch --latitude LAT --longitude LON --json > pmaxtp.json`; Hydraulik jej nie pobiera.",
+            "Podaj w raporcie, z którego atlasu jest wysokość (depth.edition): wysokości z dwóch edycji nie są porównywalne.",
             "Zachowaj attribution i terms_notice przy wszystkim, co powstaje z wysokości PMAXTP: wymaga ich regulamin PMAXTP; tabela i model niosą je dalej."
           ],
           "summary": "Zapisuje opad projektowy jako tabelę opadu z kształtu Hydrologa i wysokości PMAXTP."
@@ -1545,7 +1547,7 @@
           "unit": "mm"
         },
         {
-          "description": "Document of `obserwator pmaxtp fetch --json`: the depth is its quantile for --duration-min and --probability-percent. One source of the depth only.",
+          "description": "Document of `obserwator pmaxtp fetch --json` (Obserwator 3.12.1 or newer names the edition of the atlas): the depth is its quantile for --duration-min and --probability-percent. One source of the depth only.",
           "examples": [
             "./pmaxtp.json"
           ],
@@ -1557,51 +1559,7 @@
           "type": "string"
         },
         {
-          "description": "Latitude of a point in Poland; the PMAXTP depth is fetched from IMGW-PIB (network). Needs --longitude. One source of the depth only.",
-          "examples": [
-            52.23
-          ],
-          "flag": "--latitude",
-          "max": 90.0,
-          "min": -90.0,
-          "name": "latitude",
-          "one_of": "depth",
-          "required": false,
-          "type": "number",
-          "unit": "deg"
-        },
-        {
-          "description": "Longitude of the point of --latitude.",
-          "examples": [
-            21.01
-          ],
-          "flag": "--longitude",
-          "max": 180.0,
-          "min": -180.0,
-          "name": "longitude",
-          "required": false,
-          "type": "number",
-          "unit": "deg"
-        },
-        {
-          "description": "PMAXTP method for a point (--latitude); POT when not given.",
-          "enum": [
-            {
-              "meaning": "peak over threshold (default, recommended)",
-              "value": "POT"
-            },
-            {
-              "meaning": "annual maximum precipitation",
-              "value": "AMP"
-            }
-          ],
-          "flag": "--method",
-          "name": "method",
-          "required": false,
-          "type": "string"
-        },
-        {
-          "description": "Probability of exceedance of the PMAXTP depth: 1, 2, 5, 10, 20 or 50. Required with --pmaxtp and --latitude.",
+          "description": "Probability of exceedance of the PMAXTP depth, one the document has, for example 1 or 10. Required with --pmaxtp.",
           "examples": [
             10
           ],
@@ -1614,7 +1572,7 @@
           "unit": "percent"
         },
         {
-          "description": "Length of the rain, a whole number of steps. Required for a design; for PMAXTP one of 15, 30, 45, 60, 90, 120 or 180.",
+          "description": "Length of the rain, a whole number of steps. Required for a design; with --pmaxtp a duration the document has.",
           "examples": [
             60.0
           ],
@@ -1626,7 +1584,7 @@
           "unit": "min"
         },
         {
-          "description": "Length of a step of the table (default 5); for euler_ii a duration that PMAXTP gives.",
+          "description": "Length of a step of the table (default 5); for euler_ii a duration that the document has.",
           "flag": "--timestep-min",
           "min": 0.0,
           "name": "timestep_min",
@@ -1680,7 +1638,7 @@
         },
         {
           "default": false,
-          "description": "Plan without effects and without fetching anything.",
+          "description": "Plan without effects.",
           "flag": "--check",
           "name": "check",
           "required": false,
@@ -1692,8 +1650,9 @@
         "schema": "hydraulik-rain/1"
       },
       "rules": [
-        "Take the depth from one source: --total-mm, --pmaxtp or --latitude with --longitude; euler_ii needs PMAXTP.",
-        "PMAXTP gives 15, 30, 45, 60, 90, 120 and 180 min at 1, 2, 5, 10, 20 and 50 %.",
+        "Take the depth from one source, --total-mm or --pmaxtp; euler_ii needs --pmaxtp.",
+        "For a PMAXTP depth run `obserwator pmaxtp fetch --latitude LAT --longitude LON --json > pmaxtp.json` first; Hydraulik fetches none.",
+        "Say in a report which atlas the depth is of (depth.edition): depths of two editions are not comparable.",
         "Keep attribution and terms_notice with everything made from a PMAXTP depth: the PMAXTP terms require them; the table and the model carry them on."
       ],
       "summary": "Write a design rain as a rain table from a Hydrolog shape and a PMAXTP depth."
@@ -1820,7 +1779,7 @@
     },
     {
       "check": null,
-      "computation_version": 2,
+      "computation_version": 3,
       "description": "Reads sfincs_map.nc (and sfincs_his.nc) of a run: the grid, the largest depth and velocity, the area flooded deeper than each threshold, the maximum at each station and the water balance with its flags. Use it on a run that `model run` wrote, or on any regular-grid SFINCS output. It changes nothing. Depths under the wet/dry threshold (huthresh) are not in the map, so a threshold below it is refused. A run forced at its boundary (water-level cells or discharge points) lists it in balance.forcing and raises no residual or gain flag: the water that crossed the boundary is not in the map.",
       "effects": {
         "destructive": false,
@@ -2077,8 +2036,8 @@
     },
     {
       "check": "terrain download",
-      "computation_version": 1,
-      "description": "Starts Kartograf (the `kartograf` program, found like an engine) once for each product and lets it write plain files with its --output-dir into one sub-directory of --output-dir: elevation (the 1 m terrain model NMT of GUGiK as one GeoTIFF in EPSG:2180), landcover (the BDOT10k GeoPackage of the county or counties of the area) and soil (the hydrologic soil groups of SoilGrids as a GeoTIFF: 1 A, 2 B, 3 C, 4 D, 0 no data). The area is --bbox with --crs, or --geometry (a vector file). Before the first byte is fetched Kartograf is asked for its plan of every product, and a conflict in any of them (a file that exists, a directory inside a store) fails the whole call; --force replaces files. It needs a Kartograf that implements the data-output convention (Nogat DEV section 19: its output_dir is a plain target, path_role output): an older one is refused with missing_dependency and `engines check` says so. Poland only. Use it to fetch the inputs of `model build`; it does not read or change the data.",
+      "computation_version": 2,
+      "description": "Starts Kartograf (the `kartograf` program, found like an engine) once for each product and lets it write plain files with its --output-dir into one sub-directory of --output-dir: elevation (the 1 m terrain model NMT of GUGiK as one GeoTIFF in EPSG:2180), landcover (the BDOT10k GeoPackage of the county or counties of the area) and soil (the hydrologic soil groups of the least permeable SoilGrids layer of 0 to 100 cm as a GeoTIFF: 1 A, 2 B, 3 C, 4 D, 0 no data). The area is --bbox with --crs, or --geometry (a vector file). Before the first byte is fetched Kartograf is asked for its plan of every product, and a conflict in any of them (a file that exists, a directory inside a store) fails the whole call; --force replaces files. It needs a Kartograf that implements the data-output convention (Nogat DEV section 19: its output_dir is a plain target, path_role output): an older one is refused with missing_dependency and `engines check` says so. Poland only. Use it to fetch the inputs of `model build`; it does not read or change the data.",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -2119,7 +2078,7 @@
       "function": "hydraulik.download_terrain",
       "i18n": {
         "pl": {
-          "description": "Uruchamia Kartografa (program `kartograf`, znajdowany jak silnik) raz dla każdego produktu i każe mu zapisać zwykłe pliki przez --output-dir do osobnego podkatalogu --output-dir: elevation (numeryczny model terenu NMT GUGiK 1 m jako jeden GeoTIFF w EPSG:2180), landcover (GeoPackage BDOT10k powiatu lub powiatów obszaru) i soil (grupy hydrologiczne gleby z SoilGrids jako GeoTIFF: 1 A, 2 B, 3 C, 4 D, 0 brak danych). Obszarem jest --bbox z --crs albo --geometry (plik wektorowy). Przed pobraniem pierwszego bajtu Kartograf podaje swój plan dla każdego produktu, a konflikt w którymkolwiek (plik istnieje, katalog w magazynie) przerywa całe wywołanie; --force zastępuje pliki. Wymaga Kartografa z konwencją zapisu danych (Nogat DEV, rozdział 19: jego output_dir to zwykły cel, path_role output): starszy jest odrzucany błędem missing_dependency, a `engines check` o tym mówi. Tylko Polska. Użyj do pobrania danych dla `model build`; nie czyta ani nie zmienia danych.",
+          "description": "Uruchamia Kartografa (program `kartograf`, znajdowany jak silnik) raz dla każdego produktu i każe mu zapisać zwykłe pliki przez --output-dir do osobnego podkatalogu --output-dir: elevation (numeryczny model terenu NMT GUGiK 1 m jako jeden GeoTIFF w EPSG:2180), landcover (GeoPackage BDOT10k powiatu lub powiatów obszaru) i soil (grupy hydrologiczne gleby z najsłabiej przepuszczalnej warstwy SoilGrids do 100 cm jako GeoTIFF: 1 A, 2 B, 3 C, 4 D, 0 brak danych). Obszarem jest --bbox z --crs albo --geometry (plik wektorowy). Przed pobraniem pierwszego bajtu Kartograf podaje swój plan dla każdego produktu, a konflikt w którymkolwiek (plik istnieje, katalog w magazynie) przerywa całe wywołanie; --force zastępuje pliki. Wymaga Kartografa z konwencją zapisu danych (Nogat DEV, rozdział 19: jego output_dir to zwykły cel, path_role output): starszy jest odrzucany błędem missing_dependency, a `engines check` o tym mówi. Tylko Polska. Użyj do pobrania danych dla `model build`; nie czyta ani nie zmienia danych.",
           "rules": [
             "Podaj --bbox z --crs albo --geometry; teren jest przycinany do obszaru, a powiaty BDOT10k, których dotyka, są pobierane w całości (ok. 100 MB każdy).",
             "Najpierw uruchom `engines check --require 'terrain download'`: Kartograf musi zapisywać zwykłe pliki przez --output-dir, czego wersje sprzed konwencji zapisu danych nie robią.",

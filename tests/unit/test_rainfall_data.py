@@ -1,10 +1,11 @@
-"""Design rain from Hydrolog and Obserwator: the library routes and their documents.
+"""Design rain from Hydrolog and the documents of Hydrolog and Obserwator.
 
 ``hyetograph_beta.json`` is the output of ``hydrolog precip hyetograph
 --hyetograph-type beta --total-mm 40 --duration-min 60 --timestep-min 10 --json`` as
 Hydrolog prints it, with its ``inputs`` member (Hydrolog v0.14.0, recorded
-2026-12-10); ``pmaxtp_fetch.json`` has the layout that ``obserwator pmaxtp fetch
---json`` prints (Obserwator's own command code made it), with synthetic depths.
+2026-12-10); ``pmaxtp_fetch.json`` is the output of ``obserwator pmaxtp fetch --latitude
+52.23 --longitude 21.01 --json`` of Obserwator 3.12.1, whose command ran on an answer
+with synthetic depths, so the edition it names is not that of the depths.
 """
 
 import json
@@ -14,7 +15,6 @@ from typing import Any
 import pytest
 
 from hydraulik.data.rainfall import (
-    fetch_pmaxtp,
     generate_hyetograph,
     pmaxtp_curve,
     pmaxtp_depth,
@@ -26,7 +26,6 @@ from hydraulik.exceptions import (
     InvalidInputError,
     NoDataError,
     NotFoundError,
-    SourceUnavailableError,
 )
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "rain"
@@ -209,6 +208,7 @@ def test_the_pmaxtp_document_gives_the_depth_of_a_duration_and_a_probability() -
     depth = pmaxtp_depth(pmaxtp, 60.0, 10)
 
     assert (pmaxtp.method, pmaxtp.latitude, pmaxtp.longitude) == ("POT", 52.23, 21.01)
+    assert (pmaxtp.edition, pmaxtp.fetched_at) == ("1996-2025", "2026-12-24T09:58:50Z")
     assert sorted(pmaxtp.quantiles_mm) == [15, 30, 45, 60, 90, 120, 180]
     assert depth.depth_mm == 38.8
     assert (depth.duration_min, depth.probability_percent) == (60, 10)
@@ -246,6 +246,7 @@ def test_prefixed_keys_and_the_bare_result_are_accepted(tmp_path: Path) -> None:
     pmaxtp = read_pmaxtp_document(tmp_path / "p.json")
 
     assert pmaxtp.method == "AMP" and pmaxtp.latitude is None
+    assert pmaxtp.edition is None and pmaxtp.fetched_at is None
     assert pmaxtp_depth(pmaxtp, 60, 10).depth_mm == 40.0
     assert pmaxtp_depth(pmaxtp, 60, 10).upper_bound_mm is None
 
@@ -260,33 +261,6 @@ def test_a_document_without_quantiles_is_a_data_error(
         read_pmaxtp_document(tmp_path / "p.json")
 
     assert caught.value.details["reason"] == "invalid_pmaxtp"
-
-
-def test_the_point_is_fetched_through_the_public_function_of_obserwator(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    import obserwator
-    from obserwator import PMaXTPData, PMaXTPResult
-
-    calls: list[tuple[Any, ...]] = []
-
-    def fake(latitude: float, longitude: float, *, method: str = "POT") -> PMaXTPResult:
-        calls.append((latitude, longitude, method))
-        return PMaXTPResult(
-            method=method,
-            latitude=latitude,
-            longitude=longitude,
-            data=PMaXTPData(ks={"60": {"10": 31.5}}, sg={"60": {"10": 35.0}}),
-        )
-
-    monkeypatch.setattr(obserwator, "fetch_pmaxtp", fake)
-
-    pmaxtp = fetch_pmaxtp(52.1, 21.0, "AMP")
-
-    assert calls == [(52.1, 21.0, "AMP")]
-    assert (pmaxtp.method, pmaxtp.latitude) == ("AMP", 52.1)
-    depth = pmaxtp_depth(pmaxtp, 60, 10)
-    assert (depth.depth_mm, depth.upper_bound_mm, depth.error_mm) == (31.5, 35.0, None)
 
 
 def test_a_fractional_probability_of_the_full_pmaxtp_table_stays_apart_from_a_whole_one(
@@ -304,31 +278,3 @@ def test_a_fractional_probability_of_the_full_pmaxtp_table_stays_apart_from_a_wh
 
     assert pmaxtp.quantiles_mm == {60: {0.5: 70.0, 5: 45.0, 50: 25.0}}
     assert pmaxtp_depth(pmaxtp, 60, 5).depth_mm == 45.0
-
-
-@pytest.mark.parametrize(
-    ("failure", "expected", "reason"),
-    [
-        ("ObserwatorValidationError", InvalidInputError, "out_of_range"),
-        ("ObserwatorConnectionError", SourceUnavailableError, "source_unreachable"),
-        ("ObserwatorDataError", InputDataError, "source_data"),
-    ],
-)
-def test_the_failures_of_obserwator_become_registry_errors(
-    monkeypatch: pytest.MonkeyPatch,
-    failure: str,
-    expected: type[Exception],
-    reason: str,
-) -> None:
-    import obserwator
-
-    def fake(latitude: float, longitude: float, *, method: str = "POT") -> None:
-        raise getattr(obserwator, failure)("it failed")
-
-    monkeypatch.setattr(obserwator, "fetch_pmaxtp", fake)
-
-    with pytest.raises(expected) as caught:
-        fetch_pmaxtp(10.0, 10.0)
-
-    assert caught.value.details["reason"] == reason  # type: ignore[attr-defined]
-    assert "it failed" in str(caught.value)

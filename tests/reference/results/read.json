@@ -1,6 +1,6 @@
 {
   "command": "results read",
-  "computation_version": 2,
+  "computation_version": 3,
   "cases": [
     {
       "name": "one-frame-stations",
@@ -27,6 +27,7 @@
             "columns": 5,
             "active_cells": 20,
             "area_m2": 2000.0,
+            "area_basis": "projection",
             "huthresh_m": 0.05
           },
           "depth": {
@@ -85,7 +86,7 @@
           }
         ]
       },
-      "sha256": "74f9d49568fea3093993ecaeebd9369d51d4db0a644c343fabea936e725e99d8"
+      "sha256": "368e56ddb4d5852b0cc3f819b9556c0bc83402b1625807adff573f89d0b4a0f2"
     },
     {
       "name": "one-frame-thresholds-expected-rain",
@@ -117,6 +118,7 @@
             "columns": 5,
             "active_cells": 20,
             "area_m2": 2000.0,
+            "area_basis": "projection",
             "huthresh_m": 0.05
           },
           "depth": {
@@ -183,7 +185,7 @@
           }
         ]
       },
-      "sha256": "817abef1a5ac8f4392a9b99e246ecf44c85fbe9c9ed5b37f141cc464505e82e2"
+      "sha256": "1925e6b44c6be8b82663e2b38beb31ec99561551c4ad6579de2854950a65f58b"
     },
     {
       "name": "frames-without-stations",
@@ -210,6 +212,7 @@
             "columns": 5,
             "active_cells": 20,
             "area_m2": 2000.0,
+            "area_basis": "projection",
             "huthresh_m": 0.05
           },
           "depth": {
@@ -260,7 +263,7 @@
           }
         ]
       },
-      "sha256": "694470df2026d0bba7439ec19b69508c84537f734199084e4be204952e6d7e5e"
+      "sha256": "580ca7622175db0537c2532231285266577961ac2bcb3823c4b3bd0162ad3c48"
     },
     {
       "name": "coupled-run",
@@ -287,6 +290,7 @@
             "columns": 10,
             "active_cells": 100,
             "area_m2": 10000.0,
+            "area_basis": "projection",
             "huthresh_m": 0.05
           },
           "depth": {
@@ -355,7 +359,7 @@
           }
         ]
       },
-      "sha256": "d933133ba5f38939b33917f584396d9463567f83f3f7859a0456bf245e5a0d16"
+      "sha256": "1eaed27f03dae2c24a96bff141b47071d12f60e8b2685fba0309582cbca19667"
     },
     {
       "name": "missing-run",

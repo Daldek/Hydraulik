@@ -31,6 +31,7 @@ from hydraulik.exceptions import (  # noqa: E402
     InputDataError,
     NotFoundError,
 )
+from hydraulik.model.classes import COVER_VERSION  # noqa: E402
 from hydraulik.model.scs import RETENTION  # noqa: E402
 
 from ..synthetic import (  # noqa: E402
@@ -65,6 +66,11 @@ LANDCOVER_FORMULAS = [
 ]
 """The formulas of the land cover whose notice unreferenced_formula a build with the
 fixture's land cover and soil carries, in order (the fixture has no road)."""
+LANDCOVER_VERSIONS = {
+    **dict.fromkeys(LANDCOVER_FORMULAS, 1),
+    "bdot10k_land_class": 2,
+    "land_class_values": 2,
+}
 
 
 def ground() -> Float:
@@ -93,12 +99,12 @@ def expected_n(*, raised: bool) -> Float:
 
 def expected_cn() -> Float:
     """The composite curve number of every cell: grass B, forest D, a pond, roofs 98."""
-    cn = np.full((4, 8), 69.0)
+    cn = np.full((4, 8), 58.0)
     cn[:, 4:] = 77.0
     cn[3, 4:] = 98.0
     cn[0, 0] = 98.0
-    cn[0, 1] = 0.4 * 69.0 + 0.6 * 98.0
-    cn[0, 2] = 0.6 * 69.0 + 0.4 * 98.0
+    cn[0, 1] = 0.4 * 58.0 + 0.6 * 98.0
+    cn[0, 2] = 0.6 * 58.0 + 0.4 * 98.0
     return cn
 
 
@@ -192,6 +198,7 @@ def test_the_classes_under_each_cell_give_its_manning_n_and_curve_number(
         "path": str(hsg),
         "default": None,
         "default_cells": 0,
+        "wetland_cells": None,
         "cells": {"A": 0, "B": 16, "C": 0, "D": 16},
     }
     assert read_model_array(model, "sfincs.dep", "float32") == pytest.approx(
@@ -211,7 +218,11 @@ def test_the_result_reports_the_areas_the_roads_and_the_buildings(
         {"grass": 350.0, "forest": 300.0, "water": 100.0, "building": 50.0}
     )
     assert report["path"] == str(bdot)
-    assert report["table"] == {"source": "shipped", "overridden": []}
+    assert report["table"] == {
+        "source": "shipped",
+        "overridden": [],
+        "cover_cn_version": COVER_VERSION,
+    }
     assert report["unclassified_percent"] == 0.0
     assert report["buildings"] == {"cells": 2, "share": 0.5, "raise_m": 0.0}
     codes = codes_of(document)
@@ -262,7 +273,7 @@ def test_the_manning_and_curve_number_rasters_are_written_beside_the_model(
         versions = json.loads(manning.tags()["formula_versions"])
         assert versions == {
             RETENTION.name: RETENTION.formula_version,
-            **dict.fromkeys(LANDCOVER_FORMULAS, 1),
+            **LANDCOVER_VERSIONS,
         }
         # north-up: the first row of the file is the northern row of the model
         np.testing.assert_allclose(
@@ -322,6 +333,7 @@ def test_a_class_table_replaces_the_values_it_names(
     assert document.landcover["table"] == {
         "source": str(table),
         "overridden": ["grass"],
+        "cover_cn_version": COVER_VERSION,
     }
 
 
@@ -360,11 +372,37 @@ def test_a_default_group_fills_the_cells_the_soil_raster_does_not_cover(
         "path": str(west),
         "default": "C",
         "default_cells": 16,
+        "wetland_cells": None,
         "cells": {"A": 0, "B": 16, "C": 16, "D": 0},
     }
     notice = next(n for n in filled.notices if n["code"] == "hsg_default")
     assert notice["level"] == "warning" and "16 cells" in notice["message"]
     assert "cn_gaps" not in codes_of(filled)
+
+
+def test_the_soil_under_a_wetland_is_group_d_over_the_raster_and_the_default(
+    tmp_path: Path, dem: Path, rain: Path, bdot: Path, hsg: Path
+) -> None:
+    add_layer(bdot, "OT_OIMK_A", [box(X0, Y0 + 10, X0 + 10, Y0 + 20)])
+
+    raster = build(tmp_path, dem, rain, landcover=bdot, hsg=hsg)
+    alone = build(
+        tmp_path,
+        dem,
+        rain,
+        landcover=bdot,
+        default_hsg="A",
+        output_dir=tmp_path / "alone",
+    )
+
+    s = read_model_array(tmp_path / "model", "sfincs.scs", "float32")
+    assert s[2:, :2] == pytest.approx(storage(78.0), abs=1e-4)  # wet grass, group D
+    assert s[2:, 2:4] == pytest.approx(storage(58.0), abs=1e-4)  # dry grass, group B
+    assert raster.infiltration is not None and alone.infiltration is not None
+    assert raster.infiltration["hsg"]["wetland_cells"] == 4
+    assert raster.infiltration["hsg"]["cells"] == {"A": 0, "B": 12, "C": 0, "D": 20}
+    assert alone.infiltration["hsg"]["cells"] == {"A": 28, "B": 0, "C": 0, "D": 4}
+    assert codes_of(raster)["hsg_wetlands"] == "info"
 
 
 def test_a_default_group_alone_gives_every_cell_that_group(
@@ -373,7 +411,7 @@ def test_a_default_group_alone_gives_every_cell_that_group(
     document = build(tmp_path, dem, rain, landcover=bdot, default_hsg="D")
 
     s = read_model_array(tmp_path / "model", "sfincs.scs", "float32")
-    assert s[3, 0] == pytest.approx(storage(84.0), abs=1e-4)  # grass, group D
+    assert s[3, 0] == pytest.approx(storage(78.0), abs=1e-4)  # grass, group D
     infiltration = document.infiltration
     assert infiltration is not None and "resampling" not in infiltration
     assert infiltration["hsg"]["path"] is None
@@ -571,7 +609,7 @@ def test_the_command_line_takes_the_five_options_and_the_catalog_refuses_a_bad_g
     assert [n["details"]["formula"] for n in unreferenced] == LANDCOVER_FORMULAS
     assert {n["level"] for n in unreferenced} == {"info"}
     assert envelope["formula_versions"] == dict(
-        sorted({RETENTION.name: 1, **dict.fromkeys(LANDCOVER_FORMULAS, 1)}.items())
+        sorted({RETENTION.name: 1, **LANDCOVER_VERSIONS}.items())
     )
 
     code = main([*base, "--default-hsg", "E", "--json"])

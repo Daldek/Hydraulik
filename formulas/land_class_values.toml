@@ -3,12 +3,12 @@ name = "land_class_values"
 title = "Manning n and SCS curve number of a land class and soil group, from Hydraulik's class table"
 function = "hydraulik.model.landcover.class_values"
 family = "classification"
-formula_version = 1
+formula_version = 2
 status = "unreferenced"
-equation = "(n, CN) = T(class, soil group), T the land-class table classes.csv"
+equation = "(n, CN) = T(class, soil group), T the land-class table classes.csv with the curve numbers of cover_cn.csv"
 latex = "(n, CN) = T(\\text{class}, \\text{HSG})"
-validation = "none: literature values for shallow overland flow and TR-55 curve numbers, chosen per class by Hydraulik (ADR-0007), neither reviewed nor calibrated for Polish catchments"
-conventions = ["n for shallow overland flow, several times that of channel and floodplain tables (docs/LAND_COVER.md)", "CN of the antecedent runoff condition II, Ia = 0.2 S, as TR-55 tables them", "a --classes file replaces values of the table; model build takes the shipped value of every value it does not replace", "every table, the shipped one and a --classes file, keeps n from manning_n_min to manning_n_max and CN from curve_number_min to curve_number_max, not decreasing from group A to D (model/classes.py, reason invalid_classes_table)", "the class unclassified, land that no polygon covers, has the values of grass"]
+validation = "none: n are literature values for shallow overland flow, chosen per class by Hydraulik (ADR-0007), and CN those of Hydrolog's table; neither is calibrated for Polish catchments"
+conventions = ["n for shallow overland flow, several times that of channel and floodplain tables (docs/LAND_COVER.md)", "CN of the antecedent runoff condition II, Ia = 0.2 S, as TR-55 tables them", "a --classes file replaces values of the table; model build takes the shipped value of every value it does not replace", "every table, the shipped one and a --classes file, keeps n from manning_n_min to manning_n_max and CN from curve_number_min to curve_number_max, not decreasing from group A to D (model/classes.py, reason invalid_classes_table)", "the class unclassified, land that no polygon covers, has the values of grass", "roofs and roads are painted over the plots with the curve numbers of a paved or an unpaved square, although the curve number of a built-up plot already counts its impervious part (docs/LAND_COVER.md)"]
 assumptions = ["the values of a class fit Polish land of that class; nobody has reviewed or calibrated them (docs/LAND_COVER.md)"]
 notices = ["unreferenced_formula"]
 reference_cases = []
@@ -43,8 +43,14 @@ text = "CN does not fall from group A to D in any class"
 [[sources]]
 citation = "Hydraulik's land-class table, src/hydraulik/_data/landcover/classes.csv (ADR-0007)"
 access = "open"
-locator = "the columns manning_n and cn_a to cn_d, each value with its basis (manning_basis, cn_basis: TR-55 tables 2-2a to 2-2c and 3-1, Kalyanapu et al. 2009, NEH 630 chapter 9); the project's own choice, provisional until it is set (ADR-0021, C4)"
+locator = "the column manning_n with its basis (TR-55 table 3-1, Kalyanapu et al. 2009), the project's own choice, provisional until it is set (ADR-0021, C4); the columns cover_layer and cover_value, the row of cover_cn.csv that gives the curve numbers"
 url = "https://github.com/Daldek/Hydraulik/blob/develop/src/hydraulik/_data/landcover/classes.csv"
+
+[[sources]]
+citation = "Hydrolog, the table cover_cn (its ADR-0086): curve numbers of the land cover classes of BDOT10k, from TR-55 (1986), tables 2-2a to 2-2c"
+access = "open"
+locator = "version 1, copied as src/hydraulik/_data/landcover/cover_cn.csv (ADR-0022)"
+url = "https://github.com/Daldek/Hydrolog/blob/develop/docs/decisions/0086-the-cover-table-of-bdot10k-as-shared-data.md"
 
 [[sources]]
 citation = "Hydraulik ADR-0007: paint BDOT10k classes on a fine grid and average them into each cell (2026-10-25)"
@@ -64,7 +70,7 @@ symbol = "\\text{class}"
 unit = "-"
 kind = "choice"
 description = "A land class of the table."
-choices = ["water", "forest", "shrub", "grass", "arable", "permanent_crops", "barren", "built_up_low", "built_up_dense", "commercial", "industrial", "road_paved", "road_gravel", "road_dirt", "building", "unclassified"]
+choices = ["water", "forest", "shrub", "grass", "arable", "permanent_crops", "barren", "wasteland", "technical", "built_up_low", "built_up_dense", "commercial", "industrial", "road_strip", "road_paved", "road_gravel", "road_dirt", "building", "unclassified"]
 
 [[variables]]
 name = "soil_group"

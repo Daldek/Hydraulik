@@ -366,7 +366,8 @@ class ResultsDocument(_Carrier, _Attributed, Document):
         ``build_revision``, ``status``, ``runtime_s`` and ``average_dt_s`` of the run.
     grid : dict
         ``epsg``, ``dx_m``, ``x0_m``, ``y0_m``, ``rows``, ``columns``,
-        ``active_cells``, ``area_m2`` and ``huthresh_m``.
+        ``active_cells``, ``area_m2``, ``area_basis`` (``projection``: every area of
+        the document is that of the grid, not the true one) and ``huthresh_m``.
     depth : dict
         ``max_depth_m`` and its position, ``max_velocity_ms`` and the flooded area by
         depth threshold.
@@ -496,9 +497,11 @@ class RainDocument(_Carrier, _Attributed, Document):
         Intensity of the heaviest step [mm/h].
     depth : dict or None
         How the depth was found: ``source`` (``given`` or ``pmaxtp``), ``value_mm``
-        and, for PMAXTP, ``via`` (``library`` or ``document``), ``duration_min``,
-        ``probability_percent``, ``method``, the point and the confidence bound
-        and error of the quantile. ``None`` for a document, which carries its depth.
+        and, for PMAXTP, ``via`` (``document``) with its ``path``, ``duration_min``,
+        ``probability_percent``, ``method``, the point, the confidence bound and
+        error of the quantile, the ``edition`` of the atlas (``1996-2025``) and
+        ``fetched_at``, both ``None`` when the document does not name them. ``None``
+        for a document, which carries its depth.
     files : list of dict
         The file written: ``path``, ``size_bytes``, ``sha256``, ``status``.
     """
@@ -586,7 +589,9 @@ class ModelDocument(_Carrier, _Attributed, Document):
     ----------
     grid : dict
         ``epsg``, ``dx_m``, ``x0_m``, ``y0_m``, ``rows``, ``columns``, ``cells``,
-        ``active_cells``, ``area_m2`` and ``outflow_cells``.
+        ``active_cells``, ``area_m2``, ``area_basis`` (``projection``: every area of
+        the document is that of the grid), ``area_scale_min`` and ``area_scale_max``
+        (the areas of the grid over the true ones) and ``outflow_cells``.
     domain : dict
         ``source`` (``dem``, ``bbox`` or ``geometry``) and what describes it.
     elevation : dict
@@ -605,7 +610,8 @@ class ModelDocument(_Carrier, _Attributed, Document):
         and ``resampling`` of a raster, ``gap_cells`` (active cells without a curve
         number), the ``curve_number`` statistics, ``initial_abstraction`` and, from the
         land cover, ``hsg``: ``path`` of the soil raster, ``default`` group,
-        ``default_cells`` it filled and the ``cells`` of each group ``A`` to ``D``.
+        ``default_cells`` it filled, ``wetland_cells`` under a mapped wetland (group
+        D; ``None`` without that layer) and the ``cells`` of each group ``A`` to ``D``.
     rain : dict or None
         ``None`` for a model without rain; otherwise ``path``, ``start`` (UTC, the
         start of the model), ``total_mm``, ``duration_min``, ``timestep_min``,
@@ -620,11 +626,13 @@ class ModelDocument(_Carrier, _Attributed, Document):
         The files written: ``path``, ``size_bytes``, ``sha256``, ``status``.
     landcover : dict or None
         ``None`` without ``--landcover``; otherwise ``path`` of the GeoPackage, the
-        class ``table`` (``source``, ``overridden``), ``layers`` (``missing``), the
-        ``classes`` with their ``area_m2`` and ``percent`` of the domain,
-        ``unclassified_percent``, the ``roads`` painted and skipped, the ``unmapped``
-        attribute values, ``painting_cell_m`` and ``buildings`` (``cells`` that are
-        ``share`` or more under roofs, ``raise_m``).
+        class ``table`` (``source``, ``overridden``, ``cover_cn_version``), ``layers``
+        (``missing``), the ``classes`` with their ``area_m2`` and ``percent`` of the
+        domain, ``unclassified_percent``, the ``roads`` painted and skipped, the
+        ``unmapped`` attribute values (``value`` ``None``: the layer has no column
+        ``field``, and all its features are painted as those without their kind),
+        ``painting_cell_m`` and ``buildings`` (``cells`` that are ``share`` or more
+        under roofs, ``raise_m``).
     boundary : dict or None
         ``None`` without ``--boundary``; otherwise the ``files`` (each its ``path``,
         ``kind``, ``crs``, ``datum`` and ``places`` with their ``boundary`` and

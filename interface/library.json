@@ -82,7 +82,7 @@
     },
     {
       "name": "build_rainfall",
-      "signature": "(*, hyetograph_type: str | None = None, hyetograph: str | os.PathLike[str] | None = None, total_mm: float | None = None, pmaxtp: str | os.PathLike[str] | None = None, latitude: float | None = None, longitude: float | None = None, method: str | None = None, probability_percent: int | None = None, duration_min: float | None = None, timestep_min: float | None = None, alpha: float | None = None, beta: float | None = None, peak_position: float | None = None, output: str | os.PathLike[str], force: bool = False, check: bool = False) -> hydraulik.documents.RainDocument | hydraulik.documents.PlanDocument"
+      "signature": "(*, hyetograph_type: str | None = None, hyetograph: str | os.PathLike[str] | None = None, total_mm: float | None = None, pmaxtp: str | os.PathLike[str] | None = None, probability_percent: int | None = None, duration_min: float | None = None, timestep_min: float | None = None, alpha: float | None = None, beta: float | None = None, peak_position: float | None = None, output: str | os.PathLike[str], force: bool = False, check: bool = False) -> hydraulik.documents.RainDocument | hydraulik.documents.PlanDocument"
     },
     {
       "name": "check_command",

@@ -79,6 +79,7 @@ FORMULA_MODULES: Final[tuple[str, ...]] = (
     "hydraulik.engines.sfincs.boundary",
     "hydraulik.model.build",
     "hydraulik.terrain.grid",
+    "hydraulik.terrain.projection",
     "hydraulik.engines.sfincs.results",
     "hydraulik.coupling.balance",
     "hydraulik.engines.swmm.report",
