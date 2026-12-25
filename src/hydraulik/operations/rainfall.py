@@ -76,7 +76,7 @@ class _Design:
     timestep_min: float
     total_mm: float | None
     pmaxtp_path: Path | None
-    probability_percent: int | None
+    probability_percent: float | None
     parameters: dict[str, float]
 
 
@@ -85,7 +85,7 @@ def _design(
     hyetograph_type: str,
     total_mm: float | None,
     pmaxtp_file: str | os.PathLike[str] | None,
-    probability_percent: int | None,
+    probability_percent: float | None,
     duration_min: float | None,
     timestep_min: float | None,
     alpha: float | None,
@@ -129,7 +129,7 @@ def _design(
         raise _missing(
             "probability_percent",
             "Give the probability of exceedance of the PMAXTP depth [percent], for "
-            "example 1 or 10.",
+            "example 0.2, 1 or 10.",
         )
     parameters = {
         name: value
@@ -198,7 +198,7 @@ def build_rainfall(
     hyetograph_file: str | os.PathLike[str] | None = None,
     total_mm: float | None = None,
     pmaxtp_file: str | os.PathLike[str] | None = None,
-    probability_percent: int | None = None,
+    probability_percent: float | None = None,
     duration_min: float | None = None,
     timestep_min: float | None = None,
     alpha: float | None = None,
@@ -230,7 +230,7 @@ def build_rainfall(
         Depth of the rain [mm]. Exactly one of ``total_mm`` and ``pmaxtp_file``.
     pmaxtp_file : path-like or None, optional
         A PMAXTP document of Obserwator (``obserwator-result/1`` or its ``result``).
-    probability_percent : int or None, optional
+    probability_percent : float or None, optional
         Probability of exceedance of the PMAXTP depth [percent], one the document has;
         required with ``pmaxtp_file``.
     duration_min : float or None, optional

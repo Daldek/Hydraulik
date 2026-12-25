@@ -1,9 +1,12 @@
 """The translation resources of the human-readable output are complete (DEV-2.3)."""
 
 import json
+from pathlib import Path
 
 import pytest
 
+from hydraulik.catalog.dispatch import run_command
+from hydraulik.catalog.envelope import build_envelope
 from hydraulik.cli import main
 from hydraulik.cli.messages import EN, PL, text
 from hydraulik.cli.render import render_envelope
@@ -87,6 +90,30 @@ def test_a_notice_is_told_in_the_language_of_the_output() -> None:
     assert "nie ma czego pokazać" in render_envelope(envelope, "pl")
     assert "nothing to map" not in render_envelope(envelope, "pl")
     assert "nothing to map" in render_envelope(envelope, "en")
+
+
+@pytest.mark.parametrize("named", [True, False])
+def test_what_to_do_about_an_engine_is_told_in_polish(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, named: bool
+) -> None:
+    """Of an engine that no setting names, and of a setting that names no file."""
+    monkeypatch.setenv("PATH", str(tmp_path))
+    if named:
+        for setting in ("SFINCS_EXE", "SFINCS_LIBRARY", "DFLOWFM_EXE", "KARTOGRAF_EXE"):
+            monkeypatch.setenv(f"HYDRAULIK_{setting}", str(tmp_path / "none"))
+    envelope = build_envelope("engines list", run_command("engines list"), check=False)
+
+    told = render_envelope(envelope, "pl")
+
+    missing = [e for e in envelope["result"]["engines"] if not e["found"]]
+    assert {"sfincs", "sfincs-library", "d-flow-fm", "kartograf"} <= {
+        engine["name"] for engine in missing
+    }
+    for engine in missing:
+        assert engine["detail"] not in told
+        assert engine["hint"] not in told
+        assert engine["hint"] in render_envelope(envelope, "en")
+    assert told.count("Hydraulika: bash ") == (1 if named else 3)
 
 
 def test_the_notice_of_a_formula_is_told_in_polish() -> None:

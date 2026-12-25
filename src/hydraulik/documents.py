@@ -100,6 +100,25 @@ class Notice(dict[str, str]):
     polish: str
 
 
+class Bilingual(str):
+    """An English text of a document and its Polish one, which no document carries.
+
+    Attributes
+    ----------
+    polish : str
+        The text for a person who reads Polish (AGI-9.2).
+    """
+
+    __slots__ = ("polish",)
+    polish: str
+
+    def __new__(cls, english: str, polish: str) -> Bilingual:
+        """Return ``english`` with its Polish text."""
+        made = super().__new__(cls, english)
+        made.polish = polish
+        return made
+
+
 def notice(level: str, code: str, message: str, polish: str) -> Notice:
     """Return a notice of the result envelope (AGI-4.2).
 

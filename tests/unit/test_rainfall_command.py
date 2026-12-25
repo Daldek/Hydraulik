@@ -129,6 +129,31 @@ def test_a_pmaxtp_depth_carries_the_pmaxtp_terms_in_the_document_and_the_table(
     assert read_rain_table(out).total_mm == pytest.approx(38.8, abs=1e-3)
 
 
+@pytest.mark.parametrize(("probability", "total_mm"), [("0.2", 68.5), ("10", 38.8)])
+def test_the_command_takes_every_probability_the_document_has(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    probability: str,
+    total_mm: float,
+) -> None:
+    # The tables of IMGW-PIB go down to 0.01 %; a flood hazard map needs 0.2 %
+    document = json.loads((FIXTURES / "pmaxtp_fetch.json").read_text(encoding="utf-8"))
+    document["result"]["data"]["ks"]["60"]["0.2"] = 68.5
+    given = tmp_path / "pmaxtp.json"
+    given.write_text(json.dumps(document), encoding="utf-8")
+
+    code = main(
+        ["rainfall", "build", "--hyetograph-type", "block", "--duration-min", "60"]
+        + ["--probability-percent", probability, "--pmaxtp-file", str(given)]
+        + ["--output", str(tmp_path / "rain.csv"), "--json"]
+    )
+
+    body = json.loads(capsys.readouterr().out)["result"]
+    assert code == 0
+    assert body["total_mm"] == total_mm
+    assert str(body["depth"]["probability_percent"]) == probability
+
+
 def test_an_euler_ii_storm_is_built_from_the_pmaxtp_depths_of_every_duration(
     tmp_path: Path,
 ) -> None:

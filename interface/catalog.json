@@ -2050,21 +2050,21 @@
           "type": "string"
         },
         {
-          "description": "Probability of exceedance of the PMAXTP depth, one the document has, for example 1 or 10. Required with --pmaxtp-file.",
+          "description": "Probability of exceedance of the PMAXTP depth, one the document has, for example 0.2, 1 or 10. Required with --pmaxtp-file.",
           "examples": [
             10
           ],
           "flag": "--probability-percent",
           "i18n": {
             "pl": {
-              "description": "Prawdopodobieństwo przewyższenia wysokości PMAXTP, jedno z podanych w dokumencie, np. 1 albo 10. Wymagane z --pmaxtp-file."
+              "description": "Prawdopodobieństwo przewyższenia wysokości PMAXTP, jedno z podanych w dokumencie, np. 0.2, 1 albo 10. Wymagane z --pmaxtp-file."
             }
           },
-          "max": 99,
-          "min": 1,
+          "max": 99.9,
+          "min": 0.01,
           "name": "probability_percent",
           "required": false,
-          "type": "integer",
+          "type": "number",
           "unit": "%"
         },
         {

@@ -333,7 +333,11 @@ def _call(command: str, args: list[str], scenario: dict[str, Any]) -> int:
             "reason": "resolution_mismatch",
             "message": "the newest edition has cells of 5 m, not 1 m",
         }
-        result = {"schema": "kartograf-download/1", "files": [], "skipped": []}
+        result: dict[str, Any] = {
+            "schema": "kartograf-download/1",
+            "files": [],
+            "skipped": [],
+        }
         print(_envelope(command, result, "failed", items=[unit]))
         return 11
     outcome = scenario.get("outcomes", {}).get(command, "ok")

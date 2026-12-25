@@ -22,7 +22,7 @@ from hydraulik.cli.messages import (
     VALUES_PL,
     text,
 )
-from hydraulik.documents import Notice
+from hydraulik.documents import Bilingual, Notice
 
 __all__ = ["render_envelope", "render_error"]
 
@@ -68,11 +68,14 @@ def _scalar(value: Any, lang: Lang) -> str:
 
 
 def _polish(value: Any) -> Any:
-    """Return a document with the messages of its failed units and blockers in Polish.
+    """Return a document with what it tells a person in Polish.
 
-    Such an entry carries the ``reason`` or the ``code`` of an error and the English
-    ``message`` and ``hint`` of the JSON document.
+    A text with a Polish one (:class:`~hydraulik.documents.Bilingual`) becomes that; a
+    failed unit or a blocker carries the ``reason`` or the ``code`` of an error and the
+    English ``message`` and ``hint`` of the JSON document.
     """
+    if isinstance(value, Bilingual):
+        return value.polish
     if isinstance(value, dict):
         shown = {key: _polish(item) for key, item in value.items()}
         code, reason = value.get("code"), value.get("reason")

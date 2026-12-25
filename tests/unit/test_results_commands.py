@@ -53,6 +53,22 @@ def test_reading_a_run_gives_the_grid_the_maxima_the_balance_and_the_stations(
     assert [s["name"] for s in body["stations"]] == ["outlet"]
 
 
+@pytest.mark.parametrize(("water_m", "level"), [(0.02, "warning"), (0.0, "info")])
+def test_a_rain_held_under_the_wet_dry_threshold_is_a_warning(
+    tmp_path: Path, water_m: float, level: str
+) -> None:
+    # 20 mm on 2,000 m2 stay where they fell: a map without a flood, not a flood of none
+    write_map(
+        tmp_path / "sfincs_map.nc", depth=np.full((4, 5), water_m), rain_m=water_m
+    )
+
+    notices = read_results(run_dir=tmp_path).notices
+
+    (told,) = [entry for entry in notices if entry["code"] == "no_flooding"]
+    assert told["level"] == level
+    assert ("0.05 m" in told["message"] and "40 m3" in told["message"]) == (water_m > 0)
+
+
 def test_the_map_file_itself_names_a_run_too_and_the_station_file_is_optional(
     run: Path,
 ) -> None:
