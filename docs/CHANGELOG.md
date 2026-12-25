@@ -4,7 +4,7 @@ All notable changes to Hydraulik are recorded here. The format follows
 [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) and the project
 follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.2.0] - 2026-12-25
 
 ### Fixed: the spill of `model couple`
 
@@ -377,6 +377,11 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The words of `--default-hsg` of `model build` follow Hydrolog's table of the soil textures
+  ([ADR-0088](https://github.com/Daldek/Hydrolog/blob/develop/docs/decisions/0088-loam-silt-loam-and-silt-are-soil-group-c.md)): loam,
+  silt loam and silt are group C, sandy loam is B. They named loam and silt loam as B.
+- An output directory in Obserwator's data root (`obserwator-data.json`) or in a store of Koga
+  (`koga-store.json`) is refused, like one in a store of Kartograf (Nogat DEV-19.12).
 - `rainfall build --probability-percent` takes every probability of the PMAXTP document,
   also those below 1 % (0.5, 0.2, 0.1 and less). It took whole numbers only, so the rain of
   a flood of 0.2 % (once in 500 years) had to be typed by hand, without its attribution.
@@ -842,11 +847,6 @@ to [ADR-0018](decisions/0018-dflowfm-models-after-the-lagoon-trials.md)). A tool
 
 ### Fixed
 
-- The words of `--default-hsg` of `model build` follow Hydrolog's table of the soil textures
-  ([ADR-0088](https://github.com/Daldek/Hydrolog/blob/develop/docs/decisions/0088-loam-silt-loam-and-silt-are-soil-group-c.md)): loam,
-  silt loam and silt are group C, sandy loam is B. They named loam and silt loam as B.
-- An output directory in Obserwator's data root (`obserwator-data.json`) or in a store of Koga
-  (`koga-store.json`) is refused, like one in a store of Kartograf (Nogat DEV-19.12).
 - The PMAXTP tables keep a fractional probability of the 27 that IMGW-PIB publishes: the key
   `"0.5"` was read as 5 and met `"5"` of the same table ([ADR-0011](decisions/0011-producer-commit-pins.md#errata) erratum 1).
 - SFINCS keeps the name of an observation point only when the name is quoted in

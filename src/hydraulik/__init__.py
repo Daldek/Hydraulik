@@ -11,7 +11,7 @@ exception (AGI-7.1, AGI-7.2), beside ``check_engines``, the old name of
 no file and imports no heavy dependency (AGI-7.3).
 """
 
-__version__ = "0.2.0.dev0"
+__version__ = "0.2.0"
 
 from hydraulik.catalog.dispatch import (
     check_command,
