@@ -25,7 +25,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from hydraulik.attribution import Attribution
-from hydraulik.data.names import height_system
+from hydraulik.data.names import decimal_year, height_system
 from hydraulik.exceptions import InvalidInputError
 from hydraulik.nogat_formulas import Constant, Source, TierBSpec
 
@@ -138,7 +138,8 @@ class Datum:
         ``BSCD2000``) or an older name (``PL-EVRF2007-NH``,
         ``BSCD2000(PL-EVRF2007-NH)``, ``MSL 1986-2005``).
     epoch : str
-        The epoch of the datum, for example ``2000.0``, ``1986-2005`` or ``2023``.
+        The epoch of the datum as a text, for example ``2000.0``, ``1986-2005`` or
+        ``2023``.
 
     Examples
     --------
@@ -170,11 +171,11 @@ class Datum:
         """Whether both are one system of heights at one epoch (Nogat DAT-5.2).
 
         A system has one key under each of its names, so ``PL-EVRF2007-NH`` agrees
-        with ``EPSG:9651``.
+        with ``EPSG:9651``, and the epoch ``2000`` with ``2000.0``.
         """
-        return self.epoch == other.epoch and height_system(self.name) == height_system(
-            other.name
-        )
+        return decimal_year(self.epoch) == decimal_year(other.epoch) and height_system(
+            self.name
+        ) == height_system(other.name)
 
 
 def same_datum(first: Datum | None, second: Datum | None, *, what: str) -> None:
@@ -679,7 +680,8 @@ TIER_B: Final[tuple[TierBSpec, ...]] = (
         function="hydraulik.boundary.adapters.shift_to_datum",
         definition="A water level moved to the datum of an Oceanolog "
         "sealevel-datum document: its shift_m added to every level (or to Z0).",
-        convention="The boundary must lie on the document's series_datum; the shift "
+        convention="The boundary must lie on the system of the levels that the "
+        "document names (series_vertical_crs, or series_datum before); the shift "
         "is Oceanolog's result, applied as it is (datum_shift).",
         source=_PRODUCERS,
     ),

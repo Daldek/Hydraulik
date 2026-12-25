@@ -177,7 +177,8 @@ follows [Semantic Versioning](https://semver.org/).
   `discharge_m3_per_s`; a series, a shift and a boundary file name the system of heights
   as `vertical_crs` with `vertical_epoch` or as before; a PMAXTP document may have its
   older names of the point. The schemas of the results name both forms, the old ones
-  `deprecated`.
+  `deprecated`. Two names of one field with different values are refused
+  (`names_disagree`), and an epoch may be a number (`2000.0`).
 - **Systems of heights are compared by their key** (DAT-5.2): `PL-EVRF2007-NH` is
   `EPSG:9651`, and both spellings of `BSCD2000(…)` are `BSCD2000`. An elevation raster may
   have both systems in its CRS (`EPSG:2180+9651`); two rasters, or a raster and
