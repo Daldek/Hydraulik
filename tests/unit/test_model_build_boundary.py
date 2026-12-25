@@ -338,6 +338,7 @@ def test_check_plans_the_boundary_files_and_the_period_without_writing(
         "sfincs.ind",
         "sfincs.msk",
         "sfincs.dep",
+        "sfincs.rst",
         "sfincs.bnd",
         "sfincs.bzs",
         "sfincs.src",
@@ -400,16 +401,72 @@ def test_rain_on_a_forced_run_is_still_checked_against_the_file(
     assert body["balance"]["flags"] == ["rain_mismatch"]  # no balance_residual
 
 
-def test_a_model_of_the_sea_says_which_land_starts_under_water(
+def test_the_sea_starts_at_its_first_level_and_a_polder_behind_a_dike_dry(
     tmp_path: Path, bay: dict[str, Path]
 ) -> None:
-    document = build(tmp_path, bay)
-
-    below = int(
-        np.count_nonzero(
-            read_model_array(tmp_path / "model", "sfincs.dep", "float32") < 0.0
-        )
+    x, y = np.meshgrid(
+        WEST + 25.0 + 50.0 * np.arange(40), NORTH - 25.0 - 50.0 * np.arange(20)
     )
-    wet = [n for n in document.notices if n["code"] == "starts_wet_below_zero"]
-    assert below > 0 and "zsini" not in read_inp(tmp_path / "model")
-    assert wet[0]["level"] == "warning" and wet[0]["message"].startswith(f"{below} ")
+    bed = toy_bay_bed_m(x, y)
+    bed[14] = 3.0  # a dike across the bay, and south of it a polder
+    bed[15:] = -2.0
+    write_raster(bay["dem"], bed, west=WEST, north=NORTH, cell=50.0)
+    toy = boundary_set()
+    sea_only = replace(
+        toy,
+        places=toy.places[:3],
+        series={"water_level": toy.series["water_level"][:, :3]},
+    )
+    write_boundary_file(tmp_path / "sea.nc", sea_only)
+
+    document = build(tmp_path, bay, boundary_file=[tmp_path / "sea.nc"])
+
+    model = tmp_path / "model"
+    assert read_inp(model)["rstfile"] == "sfincs.rst"
+    # as read_binary_restart_file of SFINCS v2.4.1 reads it: marker, 3, marker,
+    # marker, the levels, marker
+    data = (model / "sfincs.rst").read_bytes()
+    assert np.frombuffer(data[:16], dtype=np.int32).tolist() == [4, 3, 4, 40 * 20 * 4]
+    level = np.frombuffer(data[16:-4], dtype=np.float32).reshape(40, 20).T
+    z = read_model_array(model, "sfincs.dep", "float32")
+    # 0.20, 0.25 and 0.30 m at the points in the west, the middle and the east
+    first = np.repeat([0.20, 0.25, 0.30], [10, 20, 10]).astype(np.float32)
+    sea = z < first
+    sea[:6] = False  # the polder and the dike
+    assert np.all(level[sea] == np.broadcast_to(first, z.shape)[sea])
+    assert np.all(level[~sea] == z[~sea])  # dry, the polder too
+    assert document.boundary is not None
+    assert document.boundary["initial_level"] == {
+        "level_min_m": pytest.approx(0.20),
+        "level_max_m": pytest.approx(0.30),
+        "wet_cells": int(sea.sum()),
+        "dry_cells_below": 200,
+    }
+    _schema().validate(document.to_dict())
+
+
+def test_a_water_level_point_far_from_the_model_is_a_warning(
+    tmp_path: Path, bay: dict[str, Path]
+) -> None:
+    near = build(tmp_path, bay)
+    boundary = boundary_set()
+    swapped = replace(
+        boundary,
+        places=tuple(
+            replace(p, x=p.y, y=p.x) if p.name == "sea_2" else p
+            for p in boundary.places
+        ),
+    )
+    write_boundary_file(tmp_path / "swapped.nc", swapped)
+
+    far = build(
+        tmp_path,
+        bay,
+        boundary_file=[tmp_path / "swapped.nc"],
+        output_dir=tmp_path / "far",
+    )
+
+    assert "boundary_points_far" not in [n["code"] for n in near.notices]
+    warning = next(n for n in far.notices if n["code"] == "boundary_points_far")
+    assert warning["level"] == "warning" and "1 of 3" in warning["message"]
+    assert "sea_2" in warning["message"]
