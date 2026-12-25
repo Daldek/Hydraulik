@@ -560,6 +560,18 @@
             },
             {
               "default": null,
+              "name": "--cross-sections-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--cross-sections-layer",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
               "name": "--crs",
               "required": false,
               "type": "string"
@@ -664,6 +676,20 @@
             },
             {
               "default": null,
+              "name": "--map-interval-min",
+              "required": false,
+              "type": "number",
+              "unit": "min"
+            },
+            {
+              "default": null,
+              "name": "--maxima-interval-min",
+              "required": false,
+              "type": "number",
+              "unit": "min"
+            },
+            {
+              "default": null,
               "name": "--observation-points-file",
               "required": false,
               "type": "string"
@@ -712,6 +738,13 @@
               "name": "--retention-file",
               "required": false,
               "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--series-interval-s",
+              "required": false,
+              "type": "number",
+              "unit": "s"
             },
             {
               "default": null,

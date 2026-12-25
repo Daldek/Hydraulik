@@ -14,6 +14,7 @@ import pytest
 
 from hydraulik import ModelDocument, build_model, run_model
 from hydraulik.data.tables import render_rain_table
+from hydraulik.engines.sfincs.results import read_cross_sections, read_map
 
 from ..synthetic import write_raster
 
@@ -69,3 +70,52 @@ def test_water_collects_at_the_low_edge_and_the_balance_closes(
     # water under huthresh (5 cm) does not move: the heavy rain runs off to the south
     assert by_name["south"]["max_depth_m"] > 0.2
     assert by_name["north"]["max_depth_m"] < 0.06
+
+
+def test_the_discharge_through_a_cross_section_is_the_water_that_crossed_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    geopandas = pytest.importorskip("geopandas")
+    pytest.importorskip("netCDF4")
+    from shapely.geometry import LineString
+
+    monkeypatch.setenv("HYDRAULIK_SFINCS_EXE", str(EXE))
+    ys = Y0 + 100.0 - (np.arange(100) + 0.5)
+    terrain = np.tile((0.02 * (ys - Y0))[:, None], (1, 100))  # 2 % down to the south
+    rain = tmp_path / "rain.csv"
+    rain.write_text(render_rain_table(5.0, [100 / 6] * 6), encoding="utf-8")
+    # the left bank looking south is the east; one line on the edge of the rows, one
+    # along the centres of the row north of it
+    lines = {
+        name: LineString([(X0 + 110.0, Y0 + y), (X0 - 10.0, Y0 + y)])
+        for name, y in (("edge", 50.0), ("centres", 52.5))
+    }
+    geopandas.GeoDataFrame(
+        {"name": list(lines)}, geometry=list(lines.values()), crs="EPSG:2180"
+    ).to_file(tmp_path / "s.gpkg")
+    build_model(
+        dem_file=[write_raster(tmp_path / "d.tif", terrain, west=X0, north=Y0 + 100.0)],
+        dx_m=5.0,
+        rain_file=rain,
+        cross_sections_file=tmp_path / "s.gpkg",
+        map_interval_min=30.0,
+        maxima_interval_min=45.0,
+        series_interval_s=1.0,  # a thin sheet moves in jerks: a minute misses them
+        output_dir=tmp_path / "model",
+    )
+
+    run = run_model(model_dir=tmp_path / "model", output_dir=tmp_path / "run")
+
+    results = run.to_dict()["results"]
+    assert results["balance"]["flags"] == []
+    assert results["stations"] == []
+    surface = read_map(tmp_path / "run" / "sfincs_map.nc")
+    gained = np.nansum(surface.depth_m - surface.rain_m, axis=1) * surface.cell_area_m2
+    crossed = {
+        section.name: float(np.trapezoid(section.discharge_m3s, section.times_s))
+        for section in read_cross_sections(tmp_path / "run" / "sfincs_his.nc")
+    }
+    assert gained[:10].sum() > 200.0  # of the 500 m3 that fell on the north half
+    assert crossed["edge"] == pytest.approx(gained[:10].sum(), rel=0.005)
+    # moved to the north, off the centres of row 10, whose faces it would count twice
+    assert crossed["centres"] == pytest.approx(gained[:11].sum(), rel=0.005)

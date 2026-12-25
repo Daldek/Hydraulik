@@ -66,7 +66,8 @@
               "max_depth_m": 0.10000000149011612,
               "time_of_max_s": 1200.0
             }
-          ]
+          ],
+          "cross_sections": []
         },
         "notices": [
           {
@@ -87,7 +88,7 @@
           }
         ]
       },
-      "sha256": "fbb914556310447a27910e557e1467c52c475528b55c7c6a58f5b26337853e34"
+      "sha256": "7acb7fbdf6d921eadde72c32ed4c7fe503b89ce7ce6cd68143bac5eda655c3fe"
     },
     {
       "name": "one-frame-thresholds-expected-rain",
@@ -158,7 +159,8 @@
               "max_depth_m": 0.10000000149011612,
               "time_of_max_s": 1200.0
             }
-          ]
+          ],
+          "cross_sections": []
         },
         "notices": [
           {
@@ -187,7 +189,7 @@
           }
         ]
       },
-      "sha256": "59f3cd0529816fa5cfc52ce5e596f5199666c3875c9721bd65ef36515c96a2e9"
+      "sha256": "528d9a52b614606b59257724f74861c5701913668231a735884a31a35e271cf6"
     },
     {
       "name": "frames-without-stations",
@@ -245,7 +247,8 @@
             "expected_rain_m3": null,
             "flags": []
           },
-          "stations": []
+          "stations": [],
+          "cross_sections": []
         },
         "notices": [
           {
@@ -266,7 +269,7 @@
           }
         ]
       },
-      "sha256": "2f4d7dac690bbff73e169c9d70c7a29753ca8ab994d5996ec0006e607ddeaf29"
+      "sha256": "2abbcd6382da1d16f0a6ff7f462ff699ba4b8dd46fd0394d0e414cd6e950a99a"
     },
     {
       "name": "coupled-run",
@@ -334,7 +337,8 @@
               "max_depth_m": 0.10000000149011612,
               "time_of_max_s": 1200.0
             }
-          ]
+          ],
+          "cross_sections": []
         },
         "notices": [
           {
@@ -363,7 +367,7 @@
           }
         ]
       },
-      "sha256": "75ce82cf1009b5bb8a022b1ebaddc306d1a15293fca2c68ded9b0ea1f556cab4"
+      "sha256": "1701a5d3abd7da7ab61185a75258986b42c7a570470f92d3f47c3dfe7997a60f"
     },
     {
       "name": "missing-run",

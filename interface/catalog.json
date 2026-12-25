@@ -773,7 +773,7 @@
     },
     {
       "check": "model build",
-      "computation_version": 9,
+      "computation_version": 10,
       "description": "Writes a SFINCS model into --output-dir: the elevation rasters on a regular grid of --dx-m cells, the rain of `rainfall build`, the boundaries of `boundary build`, Manning n and the SCS curve number from rasters or the BDOT10k land cover, the outflow and water-level edges and the stations. Use it to make the model for `model run` or `model couple`; not to download data (`terrain download`). Limits: a regular grid of at most 25 million cells, no subgrid or quadtree; nothing is guessed: a domain cell without elevation or Manning n is an error, and a water level on another datum than the terrain is refused. Inputs: docs/USAGE.md §5; land-cover values: docs/LAND_COVER.md.",
       "effects": {
         "destructive": false,
@@ -1201,6 +1201,76 @@
           "path_role": "input",
           "required": false,
           "type": "string"
+        },
+        {
+          "description": "Lines with a column `name` through which SFINCS writes the discharge; drawn from the left bank to the right one, the flow downstream is positive.",
+          "examples": [
+            "./sections.gpkg"
+          ],
+          "flag": "--cross-sections-file",
+          "i18n": {
+            "pl": {
+              "description": "Linie z kolumną `name`, przez które SFINCS zapisuje przepływ; dla linii narysowanej od lewego do prawego brzegu przepływ w dół rzeki jest dodatni."
+            }
+          },
+          "name": "cross_sections_file",
+          "path_role": "input",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Layer of --cross-sections-file (default: the first).",
+          "flag": "--cross-sections-layer",
+          "i18n": {
+            "pl": {
+              "description": "Warstwa z --cross-sections-file (domyślnie pierwsza)."
+            }
+          },
+          "name": "cross_sections_layer",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Time between two maps of the water depth [min]; default: only the start and the end. The run must be a whole number of intervals.",
+          "flag": "--map-interval-min",
+          "i18n": {
+            "pl": {
+              "description": "Czas między mapami głębokości wody [min]; domyślnie tylko początek i koniec. Przebieg musi mieć całkowitą liczbę odstępów."
+            }
+          },
+          "min": 0.0,
+          "name": "map_interval_min",
+          "required": false,
+          "type": "number",
+          "unit": "min"
+        },
+        {
+          "description": "Time between two maps of the maxima [min], each of its own interval; default: one for the whole run. The run must be a whole number of intervals.",
+          "flag": "--maxima-interval-min",
+          "i18n": {
+            "pl": {
+              "description": "Czas między mapami maksimów [min], każda z własnego odstępu; domyślnie jedna z całego przebiegu. Przebieg musi mieć całkowitą liczbę odstępów."
+            }
+          },
+          "min": 0.0,
+          "name": "maxima_interval_min",
+          "required": false,
+          "type": "number",
+          "unit": "min"
+        },
+        {
+          "description": "Time between two values at the stations and the cross-sections [s], 60 by default; each is that of the moment, not a mean.",
+          "flag": "--series-interval-s",
+          "i18n": {
+            "pl": {
+              "description": "Czas między wartościami na stacjach i w przekrojach [s], domyślnie 60; każda jest z danej chwili, nie średnia."
+            }
+          },
+          "min": 0.0,
+          "name": "series_interval_s",
+          "required": false,
+          "type": "number",
+          "unit": "s"
         },
         {
           "description": "BDOT10k GeoPackage of `terrain download` whose classes give Manning n and, with a soil group, the curve number (checked in hydraulik_manning.tif and hydraulik_curve-number.tif); not with --manning-n or --manning-file.",
@@ -2125,7 +2195,7 @@
     {
       "check": "results export",
       "computation_version": 4,
-      "description": "Writes to --output one map of a run as a GeoTIFF in the CRS of the model (max_depth, max_water_level, max_velocity, final_depth, infiltration) or the series of the stations as a CSV table (stations). Use it to open the result in QGIS or to hand a flood map on. It computes nothing new; for the numbers use `results read`. With --check it plans and writes nothing.",
+      "description": "Writes to --output one map of a run as a GeoTIFF in the CRS of the model (max_depth, max_water_level, max_velocity, final_depth, infiltration) or the series of the stations or of the cross-sections as a CSV table (stations, cross_sections). Use it to open the result in QGIS or to hand a flood map on. It computes nothing new; for the numbers use `results read`. With --check it plans and writes nothing.",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -2155,7 +2225,7 @@
       "function": "hydraulik.export_results",
       "i18n": {
         "pl": {
-          "description": "Zapisuje do --output jedną mapę przebiegu jako GeoTIFF w układzie modelu (max_depth, max_water_level, max_velocity, final_depth, infiltration) albo przebiegi na stacjach jako tabelę CSV (stations). Użyj, aby otworzyć wynik w QGIS lub przekazać mapę zalewu dalej. Niczego nie przelicza; liczby daje `results read`. Z --check tylko planuje i nic nie zapisuje.",
+          "description": "Zapisuje do --output jedną mapę przebiegu jako GeoTIFF w układzie modelu (max_depth, max_water_level, max_velocity, final_depth, infiltration) albo przebiegi na stacjach lub w przekrojach jako tabelę CSV (stations, cross_sections). Użyj, aby otworzyć wynik w QGIS lub przekazać mapę zalewu dalej. Niczego nie przelicza; liczby daje `results read`. Z --check tylko planuje i nic nie zapisuje.",
           "rules": [
             "max_depth i max_water_level nie mają danych tam, gdzie woda nie przekroczyła huthresh."
           ],
@@ -2207,6 +2277,10 @@
             {
               "meaning": "level and depth at the stations in time (CSV)",
               "value": "stations"
+            },
+            {
+              "meaning": "discharge through the cross-sections (CSV)",
+              "value": "cross_sections"
             }
           ],
           "flag": "--variable",
@@ -2214,6 +2288,7 @@
             "pl": {
               "description": "Co zapisać.",
               "enum": {
+                "cross_sections": "przepływ przez przekroje w czasie (CSV)",
                 "final_depth": "głębokość wody w ostatniej chwili wyjścia [m] (GeoTIFF)",
                 "infiltration": "infiltracja od początku do końca [m] (GeoTIFF)",
                 "max_depth": "największa głębokość wody [m] (GeoTIFF)",

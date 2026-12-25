@@ -171,7 +171,8 @@
                 "max_depth_m": 0.0,
                 "time_of_max_s": 0.0
               }
-            ]
+            ],
+            "cross_sections": []
           },
           "files": [
             {
@@ -221,7 +222,7 @@
           }
         ]
       },
-      "sha256": "378df5b42fbb5eed6c96c7b874092bc5245c1945698042961f68b2597014fa5c"
+      "sha256": "1c3243a474f4789d9f3287503dda447d6922efda2b92048acc2cc08842d651d5"
     },
     {
       "name": "missing-engine",

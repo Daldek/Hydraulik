@@ -148,7 +148,8 @@
       "properties": {
         "grid": {"type": "object"},
         "depth": {"type": "object"},
-        "stations": {"type": "array", "items": {"type": "object"}}
+        "stations": {"type": "array", "items": {"type": "object"}},
+        "cross_sections": {"type": "array", "items": {"type": "object"}}
       }
     },
     "network": {

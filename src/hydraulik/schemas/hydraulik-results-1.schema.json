@@ -101,6 +101,20 @@
           "time_of_max_s": {"type": "number"}
         }
       }
+    },
+    "cross_sections": {
+      "type": "array",
+      "description": "The discharge through each cross-section, positive to the left of the direction its line is drawn in.",
+      "items": {
+        "type": "object",
+        "required": ["name", "max_discharge_m3_per_s", "min_discharge_m3_per_s", "time_of_max_s"],
+        "properties": {
+          "name": {"type": "string"},
+          "max_discharge_m3_per_s": {"type": "number"},
+          "min_discharge_m3_per_s": {"type": "number"},
+          "time_of_max_s": {"type": "number"}
+        }
+      }
     }
   }
 }

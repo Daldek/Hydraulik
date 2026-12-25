@@ -89,6 +89,15 @@ class BuildOptions:
         Geometries where water leaves the domain, and their layer.
     observation_points : Path or None
         Station table (``name``, ``x_m``, ``y_m``).
+    cross_sections, cross_sections_layer : Path or None, str or None
+        Lines, each with its ``name``, through which the discharge is written, and
+        their layer.
+    map_interval_min, maxima_interval_min : float or None
+        Minutes between two maps of the depth, and between two maps of the maxima; the
+        whole run when ``None``.
+    series_interval_s : float or None
+        Seconds between two values at the stations and the cross-sections; 60, or the
+        whole of a shorter run, when ``None``.
     landcover : Path or None
         BDOT10k GeoPackage; Manning ``n`` (and, with a soil group, the curve number) are
         painted from its classes.
@@ -126,6 +135,11 @@ class BuildOptions:
     outlet: Path | None = None
     outlet_layer: str | None = None
     observation_points: Path | None = None
+    cross_sections: Path | None = None
+    cross_sections_layer: str | None = None
+    map_interval_min: float | None = None
+    maxima_interval_min: float | None = None
+    series_interval_s: float | None = None
     landcover: Path | None = None
     hsg: Path | None = None
     default_hsg: str | None = None
@@ -155,9 +169,10 @@ class BuildOptions:
             ``sfincs.inp``, the index, mask and elevation files always;
             ``sfincs.precip`` with rain; ``sfincs.man`` for a Manning raster or the land
             cover, ``sfincs.scs`` for a curve number or retention raster or the land
-            cover with a soil group, ``sfincs.obs`` for observation points; the
-            boundary files; with the land cover also :data:`MANNING_RASTER` and, with a
-            soil group, :data:`CURVE_NUMBER_RASTER`.
+            cover with a soil group, ``sfincs.obs`` for observation points,
+            ``sfincs.crs`` for cross-sections; the boundary files; with the land cover
+            also :data:`MANNING_RASTER` and, with a soil group,
+            :data:`CURVE_NUMBER_RASTER`.
 
         Examples
         --------
@@ -178,6 +193,8 @@ class BuildOptions:
             roles.append("curve_number")
         if self.observation_points is not None:
             roles.append("observations")
+        if self.cross_sections is not None:
+            roles.append("cross_sections")
         roles += list(boundary_roles)
         names = [FILES[role] for role in roles]
         if self.landcover is not None:

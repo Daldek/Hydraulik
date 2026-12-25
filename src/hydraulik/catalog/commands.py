@@ -890,6 +890,72 @@ _MODEL_BUILD = CommandSpec(
             ),
         ),
         OptionSpec(
+            name="cross_sections_file",
+            type="string",
+            path_role="input",
+            examples=("./sections.gpkg",),
+            description=(
+                "Lines with a column `name` through which SFINCS writes the discharge; "
+                "drawn from the left bank to the right one, the flow downstream is "
+                "positive."
+            ),
+            pl=(
+                "Linie z kolumną `name`, przez które SFINCS zapisuje przepływ; dla "
+                "linii narysowanej od lewego do prawego brzegu przepływ w dół rzeki "
+                "jest dodatni."
+            ),
+        ),
+        OptionSpec(
+            name="cross_sections_layer",
+            type="string",
+            description="Layer of --cross-sections-file (default: the first).",
+            pl="Warstwa z --cross-sections-file (domyślnie pierwsza).",
+        ),
+        OptionSpec(
+            name="map_interval_min",
+            type="number",
+            unit="min",
+            min=0.0,
+            description=(
+                "Time between two maps of the water depth [min]; default: only the "
+                "start and the end. The run must be a whole number of intervals."
+            ),
+            pl=(
+                "Czas między mapami głębokości wody [min]; domyślnie tylko początek i "
+                "koniec. Przebieg musi mieć całkowitą liczbę odstępów."
+            ),
+        ),
+        OptionSpec(
+            name="maxima_interval_min",
+            type="number",
+            unit="min",
+            min=0.0,
+            description=(
+                "Time between two maps of the maxima [min], each of its own interval; "
+                "default: one for the whole run. The run must be a whole number of "
+                "intervals."
+            ),
+            pl=(
+                "Czas między mapami maksimów [min], każda z własnego odstępu; "
+                "domyślnie jedna z całego przebiegu. Przebieg musi mieć całkowitą "
+                "liczbę odstępów."
+            ),
+        ),
+        OptionSpec(
+            name="series_interval_s",
+            type="number",
+            unit="s",
+            min=0.0,
+            description=(
+                "Time between two values at the stations and the cross-sections [s], "
+                "60 by default; each is that of the moment, not a mean."
+            ),
+            pl=(
+                "Czas między wartościami na stacjach i w przekrojach [s], domyślnie "
+                "60; każda jest z danej chwili, nie średnia."
+            ),
+        ),
+        OptionSpec(
             name="landcover_file",
             type="string",
             path_role="input",
@@ -1017,7 +1083,7 @@ _MODEL_BUILD = CommandSpec(
     result_schema="hydraulik-model/1",
     effects=Effects(read_only=False, writes="replace", idempotent=True),
     check="model build",
-    computation_version=9,
+    computation_version=10,
     rules=(
         "Without --outlet-file and --water-level-edge-file the boundary is closed: "
         "all the rain stays in the model.",
@@ -1726,8 +1792,9 @@ _RESULTS_EXPORT = CommandSpec(
     description=(
         "Writes to --output one map of a run as a GeoTIFF in the CRS of the model "
         "(max_depth, max_water_level, max_velocity, final_depth, infiltration) or the "
-        "series of the stations as a CSV table (stations). Use it to open the result "
-        "in QGIS or to hand a flood map on. It computes nothing new; for the numbers "
+        "series of the stations or of the cross-sections as a CSV table (stations, "
+        "cross_sections). Use it to open the result in QGIS or to hand a flood map "
+        "on. It computes nothing new; for the numbers "
         "use `results read`. With --check it plans and writes nothing."
     ),
     options=(
@@ -1754,6 +1821,7 @@ _RESULTS_EXPORT = CommandSpec(
                 ("final_depth", "water depth at the last output time [m] (GeoTIFF)"),
                 ("infiltration", "infiltration accumulated to the end [m] (GeoTIFF)"),
                 ("stations", "level and depth at the stations in time (CSV)"),
+                ("cross_sections", "discharge through the cross-sections (CSV)"),
             ),
             description="What to export.",
             pl="Co zapisać.",
@@ -1764,6 +1832,7 @@ _RESULTS_EXPORT = CommandSpec(
                 "głębokość wody w ostatniej chwili wyjścia [m] (GeoTIFF)",
                 "infiltracja od początku do końca [m] (GeoTIFF)",
                 "poziom i głębokość na stacjach w czasie (CSV)",
+                "przepływ przez przekroje w czasie (CSV)",
             ),
         ),
         OptionSpec(
@@ -1825,7 +1894,8 @@ _RESULTS_EXPORT = CommandSpec(
             "Zapisuje do --output jedną mapę przebiegu jako GeoTIFF w układzie "
             "modelu (max_depth, max_water_level, max_velocity, final_depth, "
             "infiltration) albo "
-            "przebiegi na stacjach jako tabelę CSV (stations). Użyj, aby otworzyć "
+            "przebiegi na stacjach lub w przekrojach jako tabelę CSV (stations, "
+            "cross_sections). Użyj, aby otworzyć "
             "wynik w QGIS lub przekazać mapę zalewu dalej. Niczego nie przelicza; "
             "liczby daje `results read`. Z --check tylko planuje i nic nie zapisuje."
         ),

@@ -43,6 +43,12 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Cross-sections and output intervals.** `model build --cross-sections-file` takes lines
+  with a column `name`; SFINCS writes the discharge through each, `results read`, `model run`
+  and `model couple` give its extremes in `cross_sections`, and `results export --variable
+  cross_sections` writes the series. `--map-interval-min` and `--maxima-interval-min` write
+  maps in between, and `--series-interval-s` sets the time between two values at the
+  stations and the cross-sections. The result of `model build` has `cross_sections` and `output`.
 - **The highest water level** beside the maximum depth: `depth.max_depth_water_level_m` in
   `results read`, `model run` and `model couple` is that of the deepest cell, and `results
   export --variable max_water_level` maps it, in metres above the datum of the terrain.

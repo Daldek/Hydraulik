@@ -194,6 +194,11 @@ def _prepare(
     outlet_file: str | os.PathLike[str] | None,
     outlet_layer: str | None,
     observation_points_file: str | os.PathLike[str] | None,
+    cross_sections_file: str | os.PathLike[str] | None,
+    cross_sections_layer: str | None,
+    map_interval_min: float | None,
+    maxima_interval_min: float | None,
+    series_interval_s: float | None,
     landcover_file: str | os.PathLike[str] | None,
     hsg_file: str | os.PathLike[str] | None,
     default_hsg: str | None,
@@ -248,6 +253,20 @@ def _prepare(
             "--outlet-layer names a layer of --outlet-file, which was not given",
             "option_not_applicable",
         )
+    if cross_sections_layer is not None and cross_sections_file is None:
+        raise refuse_option(
+            "cross_sections_layer",
+            "--cross-sections-layer names a layer of --cross-sections-file, which was "
+            "not given",
+            "option_not_applicable",
+        )
+    for option, interval in (
+        ("map_interval_min", map_interval_min),
+        ("maxima_interval_min", maxima_interval_min),
+        ("series_interval_s", series_interval_s),
+    ):
+        if interval is not None and interval <= 0:
+            raise refuse_option(option, "the interval must be positive", "out_of_range")
     if manning_n is not None and manning_file is not None:
         raise refuse_option(
             "manning_file",
@@ -349,6 +368,11 @@ def _prepare(
         outlet=_path(outlet_file),
         outlet_layer=outlet_layer,
         observation_points=_path(observation_points_file),
+        cross_sections=_path(cross_sections_file),
+        cross_sections_layer=cross_sections_layer,
+        map_interval_min=map_interval_min,
+        maxima_interval_min=maxima_interval_min,
+        series_interval_s=series_interval_s,
         landcover=_path(landcover_file),
         hsg=_path(hsg_file),
         default_hsg=default_hsg,
@@ -421,6 +445,7 @@ def _input_attribution(options: BuildOptions, *, tags: bool) -> Attribution:
         options.outlet,
         options.water_level_edge,
         options.observation_points,
+        options.cross_sections,
     )
     parts: list[Attribution] = []
     read: set[Path] = set()
@@ -459,6 +484,11 @@ def build_model(
     outlet_file: str | os.PathLike[str] | None = None,
     outlet_layer: str | None = None,
     observation_points_file: str | os.PathLike[str] | None = None,
+    cross_sections_file: str | os.PathLike[str] | None = None,
+    cross_sections_layer: str | None = None,
+    map_interval_min: float | None = None,
+    maxima_interval_min: float | None = None,
+    series_interval_s: float | None = None,
     landcover_file: str | os.PathLike[str] | None = None,
     hsg_file: str | os.PathLike[str] | None = None,
     default_hsg: SoilGroup | None = None,
@@ -537,6 +567,19 @@ def build_model(
         Without an outlet and a water-level edge the boundary is closed.
     observation_points_file : path-like or None, optional
         Station table (``name``, ``x_m``, ``y_m`` in the CRS of the model).
+    cross_sections_file, cross_sections_layer : path-like or None, optional
+        Lines with a column ``name``, and their layer: SFINCS writes the discharge
+        through each to ``sfincs_his.nc``, positive towards the left of the direction
+        the line is drawn in. Drawn from the left bank to the right one, looking
+        downstream, a line counts the flow of its river as positive.
+    map_interval_min, maxima_interval_min : float or None, optional
+        Minutes between two maps of the water depth, and between two maps of the
+        maxima, which the results put together again. The whole run when not given:
+        the depth at the start and at the end, the maxima once. The run must be a whole
+        number of intervals.
+    series_interval_s : float or None, optional
+        Seconds between two values at the stations and the cross-sections, 60 when not
+        given. Each is the flow or the level of that moment, not a mean.
     landcover_file : path-like or None, optional
         BDOT10k GeoPackage (``terrain download`` writes it to ``landcover/``): Manning
         ``n`` and, with a soil group, the curve number are made from its classes
@@ -639,6 +682,11 @@ is required
         outlet_file=outlet_file,
         outlet_layer=outlet_layer,
         observation_points_file=observation_points_file,
+        cross_sections_file=cross_sections_file,
+        cross_sections_layer=cross_sections_layer,
+        map_interval_min=map_interval_min,
+        maxima_interval_min=maxima_interval_min,
+        series_interval_s=series_interval_s,
         landcover_file=landcover_file,
         hsg_file=hsg_file,
         default_hsg=default_hsg,

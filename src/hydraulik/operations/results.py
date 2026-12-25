@@ -26,7 +26,19 @@ _MAPS = (
     "final_depth",
     "infiltration",
 )
-_VARIABLES = (*_MAPS, "stations")
+_TABLES = {
+    "stations": (
+        "station",
+        "Give `model build` observation points (--observation-points-file).",
+    ),
+    "cross_sections": (
+        "cross-section",
+        "Give `model build` cross-sections (--cross-sections-file).",
+    ),
+}
+"""The variables that are a CSV table: what they are of, and how a run gets them."""
+
+_VARIABLES = (*_MAPS, *_TABLES)
 
 
 def read_results(
@@ -102,11 +114,11 @@ def export_results(
     run_dir : path-like
         The directory of a run or its ``sfincs_map.nc``.
     variable : {"max_depth", "max_water_level", "max_velocity", "final_depth", \
-"infiltration", "stations"}
+"infiltration", "stations", "cross_sections"}
         What to export. The maps are GeoTIFF in the CRS of the model, no data outside
         the domain (and, for ``max_depth`` and ``max_water_level``, where the water
         stayed under ``huthresh``); ``stations`` is a CSV table with the level and depth
-        at every output time.
+        at every output time, ``cross_sections`` one with the discharge [m3/s].
     output : path-like
         The file to write; its directory is created when missing.
     force : bool, optional
@@ -127,7 +139,7 @@ def export_results(
     InvalidInputError
         If ``variable`` is unknown.
     NotFoundError
-        If the run has no map, or no station file for ``stations``.
+        If the run has no map, or no stations or cross-sections for their table.
     ConflictError
         If ``output`` exists without ``force`` or lies inside a store.
     MissingDependencyError
@@ -150,15 +162,20 @@ def export_results(
             },
             reason="not_allowed",
         )
-    packages = ("numpy", "netCDF4") + (() if variable == "stations" else ("rasterio",))
+    table = _TABLES.get(variable)
+    packages = ("numpy", "netCDF4") + (("rasterio",) if table is None else ())
     map_path, stations_path = locate_results(run_dir)
-    if variable == "stations" and stations_path is None:
-        raise NotFoundError(
-            f"the run has no station file next to {map_path.name}",
+
+    def missing_series(kind: str, hint: str) -> NotFoundError:
+        return NotFoundError(
+            f"the run has no {kind} series next to {map_path.name}",
             details={"path": str(map_path.parent)},
-            hint="Give `model build` observation points (--observation-points-file).",
+            hint=hint,
             reason="results_missing",
         )
+
+    if table is not None and stations_path is None:
+        raise missing_series(*table)
     plan = plan_file(output, force=force)
     name = Path(output).name
     if check:
@@ -170,23 +187,32 @@ def export_results(
     require_extras(*packages)
     from hydraulik.engines.sfincs.results import (  # numpy: only when exporting
         export_geotiff,
+        read_cross_sections,
         read_map,
         read_stations,
+        write_cross_sections_csv,
         write_stations_csv,
     )
 
     attribution = read_attribution_file(map_path.parent)
     with Writer(plan) as writer:
         staged = writer.staged_path(name)
-        if variable == "stations":
+        if table is not None:
             assert stations_path is not None
-            write_stations_csv(read_stations(stations_path), staged, attribution)
+            if variable == "stations":
+                stations = read_stations(stations_path)
+                write_stations_csv(stations, staged, attribution)
+            else:
+                sections = read_cross_sections(stations_path)
+                write_cross_sections_csv(sections, staged, attribution)
+            if not (stations if variable == "stations" else sections):
+                raise missing_series(*table)
         else:
             export_geotiff(read_map(map_path), variable, staged, attribution)
         records = writer.commit()
     document = ExportDocument(
         variable=variable,
-        format="csv" if variable == "stations" else "geotiff",
+        format="geotiff" if table is None else "csv",
         source=str(map_path),
         files=file_dicts(records),
     )

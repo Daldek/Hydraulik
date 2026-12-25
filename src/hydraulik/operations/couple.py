@@ -594,6 +594,7 @@ def _document(
     from hydraulik.coupling.balance import coupled_balance, lost_flooding_m3
     from hydraulik.engines.sfincs.results import (
         depth_statistics,
+        read_cross_sections,
         read_map,
         read_stations,
         surface_balance,
@@ -601,6 +602,7 @@ def _document(
     from hydraulik.flags import balance_flag
     from hydraulik.operations._results import (
         DEFAULT_THRESHOLDS_M,
+        describe_cross_sections,
         describe_depth,
         describe_grid,
         describe_stations,
@@ -685,6 +687,9 @@ def _document(
             "grid": describe_grid(run, stats),
             "depth": describe_depth(stats),
             "stations": describe_stations(read_stations(his) if his.is_file() else ()),
+            "cross_sections": describe_cross_sections(
+                read_cross_sections(his) if his.is_file() else ()
+            ),
         },
         network={
             "duration_s": swmm["duration_s"],

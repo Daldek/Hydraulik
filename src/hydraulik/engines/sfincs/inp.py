@@ -43,6 +43,7 @@ FILES: Final = {
     "initial_level": "sfincs.rst",
     "precip": "sfincs.precip",
     "observations": "sfincs.obs",
+    "cross_sections": "sfincs.crs",
     "water_level_points": "sfincs.bnd",
     "water_level": "sfincs.bzs",
     "tide": "sfincs.bca",

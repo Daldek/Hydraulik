@@ -184,6 +184,13 @@ raster means no infiltration there, and a warning counts the cells; a curve numb
 TR-55 asks for another procedure there, and one outside 0 to 100, or a negative
 retention, is refused with the reason `outside_physical_range`), `--outlet-file` (lines,
 points or polygons) makes the cells it touches on the edge of the domain outflow cells,
+`--cross-sections-file` (lines with a column `name`) makes SFINCS write the discharge through
+each line. Draw a line from the left bank to the right one, looking downstream, and the flow
+of the river is positive. The value is that of the moment, every minute by default; water in a
+thin sheet moves in jerks, so to add up its volume take `--series-interval-s 1`. `--map-interval-min` writes the water depth
+in between, not only at the start and the end, and `--maxima-interval-min` the maxima of every
+interval, so that a run that breaks off leaves them; the results take the maximum over all.
+The run must be a whole number of either interval.
 `--observation-points-file` (CSV `name,x_m,y_m`) makes SFINCS write the water level at
 stations, `--recession-min` sets how long the model runs after the rain (60).
 
@@ -282,7 +289,7 @@ only when SFINCS finished and its map can be read. `results read` gives the larg
 depth with the highest water level there, the largest velocity, the area flooded deeper
 than each threshold, the maximum at each station and the water balance. `results export`
 writes `max_depth`, `max_water_level` (above the datum of the terrain, for a cross-section
-or a flood line), `max_velocity`, `final_depth` or `infiltration` as a GeoTIFF for QGIS, or the `stations` series as CSV.
+or a flood line), `max_velocity`, `final_depth` or `infiltration` as a GeoTIFF for QGIS, or the series of the `stations` or `cross_sections` as CSV.
 `--output-dir` may be the model directory itself, but not a directory below it, since a
 run copies the model directory.
 

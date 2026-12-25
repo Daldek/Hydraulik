@@ -144,6 +144,23 @@ def describe_stations(stations: Sequence[Any]) -> list[dict[str, Any]]:
     ]
 
 
+def describe_cross_sections(sections: Sequence[Any]) -> list[dict[str, Any]]:
+    """Return the ``cross_sections`` entry of a results document."""
+    import numpy as np
+
+    return [
+        {
+            "name": section.name,
+            "max_discharge_m3_per_s": float(np.nanmax(section.discharge_m3s)),
+            "min_discharge_m3_per_s": float(np.nanmin(section.discharge_m3s)),
+            "time_of_max_s": float(
+                section.times_s[int(np.nanargmax(section.discharge_m3s))]
+            ),
+        }
+        for section in sections
+    ]
+
+
 def summarise(
     map_path: Path,
     stations_path: Path | None,
@@ -180,6 +197,7 @@ def summarise(
     """
     from hydraulik.engines.sfincs.results import (  # numpy: only when results are read
         depth_statistics,
+        read_cross_sections,
         read_map,
         read_stations,
         surface_balance,
@@ -212,6 +230,9 @@ def summarise(
             "flags": list(balance.flags),
         },
         stations=describe_stations(stations),
+        cross_sections=describe_cross_sections(
+            read_cross_sections(stations_path) if stations_path is not None else ()
+        ),
     )
     document.attribute(
         read_attribution_file(map_path.parent) if attribution is None else attribution

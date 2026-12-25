@@ -197,13 +197,14 @@
               "max_velocity",
               "final_depth",
               "infiltration",
-              "stations"
+              "stations",
+              "cross_sections"
             ],
             "reason": "not_allowed"
           }
         }
       },
-      "sha256": "214ea34064c64ab939b295ec03a3917b2b914bb4ebac3f197f3849d9c86ff617"
+      "sha256": "fbf175ce2b0c249d6eab66dfc2ade2bd5a245ceeb29c7bcd2131f41522f5fb23"
     }
   ]
 }
