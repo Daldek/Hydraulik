@@ -8,12 +8,17 @@ The writer produces the files of SFINCS v2.4.1 in binary input mode, the default
   indices ``(m - 1) * nmax + n`` (1-based, ``n`` the row from the south edge, ``m`` the
   column from the west edge), in the order of increasing ``m`` and then ``n``;
 * ``sfincs.msk`` (int8: 1 active, 2 water-level boundary, 3 outflow), ``sfincs.dep``
-  (float32 [m]), ``sfincs.man`` (float32 Manning ``n``) and ``sfincs.scs`` (float32
-  ``S = 1000/CN - 10`` in inches): one value per active cell in that same order;
+  (float32 [m]), ``sfincs.man`` (float32 Manning ``n``) and ``sfincs.scs`` (float32, the
+  SCS retention ``S`` in inches of :mod:`hydraulik.model.scs`): one value per active
+  cell in that same order;
+* ``sfincs.rst``: the water level at the start per active cell, a restart file of
+  flavour 3 (``read_binary_restart_file`` of ``sfincs_initial_conditions.F90``). The
+  ``inifile`` would hold the same numbers, but v2.4.1 reads its name with a variable
+  it never sets (``nchar``);
 * ``sfincs.precip``: ``time [s]`` and ``intensity [mm/h]`` in text. SFINCS extrapolates
   the last segment linearly, so a series that ends falling goes negative and removes
-  water without a warning (extraction note 4): every series ends with a flat segment
-  that reaches ``tstop``;
+  water without a warning (checked on SFINCS v2.4.1): every series ends with a flat
+  segment that reaches ``tstop``;
 * ``sfincs.obs``: ``x y "name"`` of the observation points (SFINCS keeps a name only
   when it is quoted and calls the others ``station_001``, ``station_002``, ...);
 * ``sfincs.bnd``, ``.bzs``, ``.bca``, ``.src`` and ``.dis``: the boundaries
@@ -31,6 +36,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from fractions import Fraction
 from pathlib import Path
 from typing import Final
 
@@ -48,12 +54,15 @@ from hydraulik.engines.sfincs.boundary import (
 from hydraulik.engines.sfincs.inp import FILES
 from hydraulik.engines.tide import delft3d_names
 from hydraulik.exceptions import InvalidInputError, UnsupportedError
+from hydraulik.model.scs import RETENTION
+from hydraulik.nogat_formulas import UNITS, Constant, Source, TierBSpec, convert
 
 __all__ = [
     "FILES",
     "ModelInputs",
     "PrecipSeries",
     "RegularGrid",
+    "TIER_B",
     "active_order",
     "next_to",
     "precip_breakpoints",
@@ -73,10 +82,40 @@ _BOUNDARY_KEYS: Final = {
 """The ``sfincs.inp`` key of each boundary file, by role of :data:`FILES`."""
 
 
-STEP_HOLD_S: Final = 1.0
+_EXTRACTION = Source(
+    citation="Hydraulik, the extraction of SFINCS and SWMM (plan 2026-10-24), "
+    "checked on SFINCS v2.4.1",
+    locator="section 4, precipfile: "
+    "time [s] and intensity [mm/h], linearly interpolated, the last segment extended "
+    "linearly past the last record",
+)
+_INP = Source(
+    citation="Deltares, SFINCS documentation at the tag v2.4.1, docs/input.rst",
+    locator="tref, tstart and tstop as yyyymmdd HHMMSS; the precipitation file in "
+    "mm/h against seconds from tref",
+    url="https://github.com/Deltares/SFINCS/blob/v2.4.1/docs/input.rst",
+)
+_STEP_HOLD = Constant(
+    name="step_hold",
+    value=Fraction(1),
+    unit="s",
+    source=Source(
+        citation="Hydraulik's SFINCS writer, a convention of its own (ADR-0021, "
+        "Inventory, the Tier B row of precipitation)",
+        locator="a block written from its start to this time before its end keeps "
+        "the volume within half of it times the jump of intensity per change of step",
+    ),
+)
+_SECONDS_PER_HOUR = Constant(
+    name="seconds_per_hour",
+    value=UNITS["h"].factor,
+    unit="s/h",
+    source=UNITS["h"].source,
+)
+
+STEP_HOLD_S: Final = float(_STEP_HOLD.value)
 """A block of rain is written from its start to ``STEP_HOLD_S`` before its end, so the
-linear interpolation of SFINCS reproduces the block (the volume is exact to within
-``0.5 * STEP_HOLD_S * |jump|`` per step change)."""
+linear interpolation of SFINCS reproduces the block (Tier B ``precip_breakpoints``)."""
 
 Float = NDArray[np.float64]
 Bool = NDArray[np.bool_]
@@ -161,7 +200,8 @@ class PrecipSeries:
         """float: the depth [mm] SFINCS integrates (trapezoids of the breakpoints)."""
         t = np.asarray(self.times_s, dtype=float)
         i = np.asarray(self.intensity_mm_h, dtype=float)
-        return float(np.sum(0.5 * (i[1:] + i[:-1]) * np.diff(t)) / 3600.0)
+        per_hour = convert(1.0, "h", "s")
+        return float(np.sum(0.5 * (i[1:] + i[:-1]) * np.diff(t)) / per_hour)
 
 
 def precip_breakpoints(
@@ -175,7 +215,7 @@ def precip_breakpoints(
 
     Each step is written at its start and :data:`STEP_HOLD_S` before its end; the rain
     stops with a zero at the end of the last step and a zero at ``tstop_s``, so the
-    series ends flat (extraction note 4).
+    series ends flat.
 
     Parameters
     ----------
@@ -222,7 +262,7 @@ def precip_breakpoints(
             hint="Lengthen the simulation (the recession after the rain).",
             reason="out_of_range",
         )
-    intensity = depth * 3600.0 / timestep_s
+    intensity = depth * convert(1.0, "h", "s") / timestep_s
     times: list[float] = []
     values: list[float] = []
     for index, value in enumerate(intensity):
@@ -272,11 +312,17 @@ class ModelInputs:
         The point sources (``sfincs.src``, ``.dis``); each lies in a regular cell.
     manning : float or ndarray
         Manning ``n`` [s/m^(1/3)], uniform or per cell.
-    curve_number : ndarray or None
-        SCS curve number of each cell (30 to 100); NaN or 100 for no infiltration.
-        ``None`` switches infiltration off.
+    retention_in : ndarray or None
+        SCS potential maximum retention ``S`` of each cell [in] (spec
+        ``scs_retention`` of :mod:`hydraulik.model.scs`), as ``sfincs.scs`` holds it;
+        0 for no infiltration. ``None`` switches infiltration off.
+    initial_level_m : float, ndarray or None
+        The water level at the start [m], uniform (``zsini``) or per cell
+        (``sfincs.rst``): a cell starts at the higher of it and its bed. ``None``
+        leaves it to SFINCS, which takes 0 m, so a bed below 0 m starts under water.
     initial_abstraction : float
-        ``sfacinf``, the share of ``S`` that is the initial abstraction.
+        ``sfacinf``, the share of ``S`` that is the initial abstraction (the ratio of
+        the spec ``scs_retention``).
     observation_points : tuple of (x_m, y_m, name)
         Points whose water level SFINCS writes to ``sfincs_his.nc``.
     huthresh_m : float
@@ -304,8 +350,9 @@ class ModelInputs:
     water_level: WaterLevelForcing | None = None
     discharge: DischargeForcing | None = None
     manning: float | Float = 0.04
-    curve_number: Float | None = None
-    initial_abstraction: float = 0.2
+    retention_in: Float | None = None
+    initial_level_m: float | Float | None = None
+    initial_abstraction: float = RETENTION.constant("initial_abstraction_ratio")
     observation_points: tuple[tuple[float, float, str], ...] = ()
     huthresh_m: float = 0.05
     dtmax_s: float = 60.0
@@ -338,11 +385,12 @@ class ModelInputs:
         InvalidInputError
             If an array has the wrong shape, no cell is active, an outflow or a
             water-level cell is not active, the two overlap, a water-level cell has no
-            regular neighbour, a Manning value or a curve number is out of range, the
-            observation points are outside the grid, ``tref`` is not a UTC instant in
-            whole seconds, a boundary series does not cover the run, the water-level
-            cells come without the water level or the other way round, or a discharge
-            point is not in a regular active cell.
+            regular neighbour, a Manning value is out of range, the observation
+            points are outside the grid, ``tref`` is not a UTC instant in whole
+            seconds, a boundary series does not cover the run, the water-level cells
+            come without the water level or the other way round, or a discharge point
+            is not in a regular active cell. The curve numbers are the spec's to
+            check (:mod:`hydraulik.model.scs`).
         UnsupportedError
             If a constituent of the tide is not named as in Delft3D's table.
         """
@@ -352,10 +400,12 @@ class ModelInputs:
             "active": self.active,
             "outflow": self.outflow,
             "water_level_edge": self.water_level_edge,
-            "curve_number": self.curve_number,
+            "retention_in": self.retention_in,
         }
         if isinstance(self.manning, np.ndarray):
             arrays["manning"] = self.manning
+        if isinstance(self.initial_level_m, np.ndarray):
+            arrays["initial_level_m"] = self.initial_level_m
         for name, array in arrays.items():
             if array is not None and array.shape != shape:
                 raise InvalidInputError(
@@ -393,27 +443,18 @@ class ModelInputs:
                 hint="Fill the gaps of the DEM or shrink the domain.",
                 reason="elevation_gap",
             )
-        if self.curve_number is not None:
-            cn = self.curve_number[self.active & np.isfinite(self.curve_number)]
-            if cn.size and (cn.min() < 30.0 or cn.max() > 100.0):
-                raise InvalidInputError(
-                    "curve numbers must be 30 to 100, "
-                    f"found {cn.min():g} to {cn.max():g}",
-                    details={"option": "curve_number"},
-                    reason="out_of_range",
-                )
         for _, _, name in self.observation_points:
             if not name or '"' in name or "\n" in name:
                 raise InvalidInputError(
                     f"observation point name {name!r} is empty or has a quote",
-                    details={"option": "observation_points", "value": name},
+                    details={"option": "observation_points_file", "value": name},
                     reason="invalid_station_name",
                 )
         for x, y, name in self.observation_points:
             if self.grid.cell_of(x, y) is None:
                 raise InvalidInputError(
                     f"observation point {name} lies outside the grid",
-                    details={"option": "observation_points", "value": name},
+                    details={"option": "observation_points_file", "value": name},
                     reason="outside_grid",
                 )
         self._validate_times()
@@ -493,7 +534,7 @@ class ModelInputs:
         if not cells:
             raise InvalidInputError(
                 "the model has a water level and no water-level cells (msk = 2)",
-                details={"option": "water_level_edge"},
+                details={"option": "water_level_edge_file"},
                 hint="SFINCS would ignore the boundary points; mark the cells of the "
                 "edge where the level applies.",
                 reason="missing_option",
@@ -502,14 +543,14 @@ class ModelInputs:
         if (edge & ~self.active).any():
             raise InvalidInputError(
                 "a water-level cell lies outside the active domain",
-                details={"option": "water_level_edge"},
+                details={"option": "water_level_edge_file"},
                 reason="water_level_edge_outside_domain",
             )
         if self.outflow is not None and (edge & self.outflow).any():
             raise InvalidInputError(
                 f"{int((edge & self.outflow).sum())} cells are both outflow and "
                 "water-level cells",
-                details={"option": "water_level_edge"},
+                details={"option": "water_level_edge_file"},
                 reason="water_level_edge_overlaps_outlet",
             )
         isolated = edge & ~next_to(self.mask() == 1)
@@ -519,7 +560,7 @@ class ModelInputs:
             raise InvalidInputError(
                 f"{int(isolated.sum())} water-level cells have no regular neighbour "
                 "(msk = 1) to pass the level on to",
-                details={"option": "water_level_edge", "x_m": x_m, "y_m": y_m},
+                details={"option": "water_level_edge_file", "x_m": x_m, "y_m": y_m},
                 hint="SFINCS sets the level of a water-level cell only through a "
                 "regular neighbour; leave such cells out.",
                 reason="water_level_edge_isolated",
@@ -717,6 +758,10 @@ def render_inp(inputs: ModelInputs, *, files: dict[str, str]) -> str:
         "mskfile": files["mask"],
         "depfile": files["elevation"],
     }
+    if "initial_level" in files:
+        keys["rstfile"] = files["initial_level"]
+    elif inputs.initial_level_m is not None:
+        keys["zsini"] = float(inputs.initial_level_m)
     if "precip" in files:
         keys["precipfile"] = files["precip"]
     keys.update(
@@ -763,20 +808,22 @@ def planned_files(inputs: ModelInputs) -> dict[str, str]:
     -------
     dict
         A subset of :data:`FILES`: ``sfincs.precip`` only with rain, ``sfincs.man``
-        only for a Manning array, ``sfincs.scs`` only with a curve number,
-        ``sfincs.obs`` only with points, ``sfincs.bnd`` and ``sfincs.bzs`` with a
-        water level, ``sfincs.bca`` with a tide, ``sfincs.src`` and ``sfincs.dis``
-        with a discharge.
+        only for a Manning array, ``sfincs.scs`` only with a retention,
+        ``sfincs.obs`` only with points, ``sfincs.rst`` only for a level per cell,
+        ``sfincs.bnd`` and ``sfincs.bzs`` with a water level, ``sfincs.bca`` with a
+        tide, ``sfincs.src`` and ``sfincs.dis`` with a discharge.
     """
     roles = ["inp", "index", "mask", "elevation"]
     if inputs.precip is not None:
         roles.append("precip")
     if isinstance(inputs.manning, np.ndarray):
         roles.append("manning")
-    if inputs.curve_number is not None:
+    if inputs.retention_in is not None:
         roles.append("curve_number")
     if inputs.observation_points:
         roles.append("observations")
+    if isinstance(inputs.initial_level_m, np.ndarray):
+        roles.append("initial_level")
     if inputs.water_level is not None:
         roles += ["water_level_points", "water_level"]
         if inputs.water_level.constituents:
@@ -784,6 +831,17 @@ def planned_files(inputs: ModelInputs) -> dict[str, str]:
     if inputs.discharge is not None:
         roles += ["discharge_points", "discharge"]
     return {role: FILES[role] for role in roles}
+
+
+def _restart_bytes(level_m: Float, active: Bool) -> bytes:
+    """Return ``sfincs.rst``, the restart file of flavour 3: water levels alone.
+
+    Two records with Fortran's markers of their length: the flavour, and the level of
+    each active cell as float32 in the order of ``sfincs.dep``.
+    """
+    levels = _per_cell(level_m, active).astype(np.float32).tobytes()
+    flavour, whole, length = (np.int32(n).tobytes() for n in (3, 4, len(levels)))
+    return whole + flavour + whole + length + levels + length
 
 
 def write_model(directory: Path, inputs: ModelInputs) -> dict[str, str]:
@@ -823,13 +881,13 @@ def write_model(directory: Path, inputs: ModelInputs) -> dict[str, str]:
             .astype(np.float32)
             .tobytes()
         )
-    if inputs.curve_number is not None:
-        cn = _per_cell(inputs.curve_number, inputs.active)
-        # CN 100 and "no data" mean no storage: S = 0, all rain is runoff.
-        cn = np.where(np.isfinite(cn), np.clip(cn, 1.0, 100.0), 100.0)
-        s_inches = 1000.0 / cn - 10.0
+    if inputs.retention_in is not None:
         (directory / files["curve_number"]).write_bytes(
-            s_inches.astype(np.float32).tobytes()
+            _per_cell(inputs.retention_in, inputs.active).astype(np.float32).tobytes()
+        )
+    if isinstance(inputs.initial_level_m, np.ndarray):
+        (directory / files["initial_level"]).write_bytes(
+            _restart_bytes(inputs.initial_level_m, inputs.active)
         )
     texts: dict[str, str] = {}
     if inputs.precip is not None:
@@ -857,3 +915,53 @@ def write_model(directory: Path, inputs: ModelInputs) -> dict[str, str]:
     for role, text in texts.items():
         (directory / files[role]).write_text(text, encoding="utf-8")
     return files
+
+
+TIER_B: Final = (
+    TierBSpec(
+        name="precip_breakpoints",
+        function="hydraulik.engines.sfincs.model.precip_breakpoints",
+        definition="the depth of each step of a rain table as the intensity "
+        "breakpoints of sfincs.precip: the depth times 3600 over the step in seconds, "
+        "in mm/h, written at the start of the step and step_hold (at most half the "
+        "step) before its end; a zero at the end of the rain, and a zero at tstop "
+        "(or step_hold after the rain when it lasts to tstop)",
+        convention="SFINCS interpolates the records linearly and extends the last "
+        "segment, so every series ends flat; the volume of a block is kept within "
+        "step_hold / 2 times the jump of intensity per change of step; seconds per "
+        "hour by the units table (CMP-4.3)",
+        source=_EXTRACTION,
+        constants=(_STEP_HOLD, _SECONDS_PER_HOUR),
+    ),
+    TierBSpec(
+        name="precip_series_depth",
+        function="hydraulik.engines.sfincs.model.PrecipSeries.depth_mm",
+        definition="the depth SFINCS integrates from the breakpoints: the trapezoids "
+        "(i0 + i1) / 2 (t1 - t0) over 3600, in mm",
+        convention="linear between the breakpoints, as SFINCS reads them; NumPy's "
+        "pairwise sum (CMP-3.6)",
+        source=_EXTRACTION,
+        constants=(_SECONDS_PER_HOUR,),
+    ),
+    TierBSpec(
+        name="precip_file_depth",
+        function="hydraulik.engines.sfincs.inp.precip_depth_mm",
+        definition="the depth a sfincs.precip file gives: the trapezoids of its "
+        "records, time in s and intensity in mm/h, over 3600, in mm",
+        convention="linear between the records; nothing past the last one, since the "
+        "writer ends every series flat; summed by math.fsum, correctly rounded "
+        "(CMP-3.6); seconds per hour by the units table (CMP-4.3)",
+        source=_EXTRACTION,
+        constants=(_SECONDS_PER_HOUR,),
+    ),
+    TierBSpec(
+        name="run_length",
+        function="hydraulik.engines.sfincs.inp.tstop_s",
+        definition="the length of a SFINCS run: tstop minus tstart of sfincs.inp, in "
+        "seconds",
+        convention="both are yyyymmdd HHMMSS on one clock, with no time zone, so the "
+        "difference has no daylight-saving shift",
+        source=_INP,
+    ),
+)
+"""The conventions of the rain SFINCS reads and of the length of its run (CMP-2.2)."""

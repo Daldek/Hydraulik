@@ -1,7 +1,7 @@
 # `hydraulik-boundary/1`: the boundaries of a model
 
 The contract by which a model of the sea (Koga) or a person hands boundary conditions
-to Hydraulik's engines (Nogat plan `2026-12-09-koga`, step H0; ADR-0013). Hydraulik
+to Hydraulik's engines ([ADR-0013](decisions/0013-hydraulik-boundary-contract.md)). Hydraulik
 owns it; the dependency runs one way, from its users to Hydraulik. Producers that keep
 their own formats (Hydrolog, Obserwator, Oceanolog) are read by Hydraulik's adapters
 (`hydraulik.boundary.adapters`) and never write this file themselves. The engines'
@@ -56,6 +56,10 @@ Dimension `station`, one entry per place.
 | `u`, `v` | `m s-1` | `barotropic_sea_water_x_velocity`, `…_y_velocity` | depth-averaged, along the axes of the CRS |
 | `salinity` | `1e-3` | `sea_water_salinity` | depth-averaged |
 | `temperature` | `degree_Celsius` | `sea_water_temperature` | depth-averaged |
+
+A variable has the unit of this table (of `x`, `y`, `amplitude`, `phase` and
+`mean_level`: the unit named with them). A reader refuses a file whose `units` attribute
+says another one and takes other UDUNITS spellings of the same unit (`m3/s`, `metre`).
 
 No other quantity is a quantity of `/1`; a new one is an addition within `/1` that an
 older reader refuses by name, never ignores.

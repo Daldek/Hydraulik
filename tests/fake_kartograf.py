@@ -2,12 +2,15 @@
 
 The program is :mod:`tests.fake_kartograf_program`, started with the interpreter of the
 test, so it works wherever the tests run. ``scenario`` is described in that module.
+:func:`lay_out` writes the directories of ``terrain download`` without the program.
 """
 
 from __future__ import annotations
 
 import json
+import shutil
 import sys
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -16,7 +19,15 @@ import pytest
 
 from hydraulik.engines.detect import EngineStatus, inspect_kartograf
 
+from .fake_kartograf_program import LINES, write_lines
+
 PROGRAM = Path(__file__).with_name("fake_kartograf_program.py")
+COMMANDS = {
+    "elevation": "elevation download",
+    "landcover": "landcover download",
+    "soil": "soil hsg",
+}
+"""The Kartograf command of each product of ``terrain download``."""
 
 
 @dataclass(frozen=True)
@@ -80,3 +91,19 @@ def use(
         "hydraulik.operations.terrain.find_kartograf", lambda settings: (status, words)
     )
     return status
+
+
+def lay_out(folder: Path, payloads: Mapping[str, Path]) -> dict[str, Path]:
+    """Lay the payloads out as a plain write of Kartograf 0.12 leaves them.
+
+    Each product gets its directory in ``folder`` (``elevation``, ``landcover``,
+    ``soil``) with the payload and the ``ATTRIBUTION.txt`` that Kartograf writes beside
+    it (:data:`tests.fake_kartograf_program.LINES`). Returns the data file of each.
+    """
+    placed: dict[str, Path] = {}
+    for product, payload in payloads.items():
+        directory = folder / product
+        directory.mkdir(parents=True, exist_ok=True)
+        placed[product] = Path(shutil.copy2(payload, directory / payload.name))
+        write_lines(directory, LINES[COMMANDS[product]])
+    return placed

@@ -16,6 +16,7 @@ nodes and links instead.
 from __future__ import annotations
 
 import logging
+import math
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -23,6 +24,7 @@ from pathlib import Path
 from types import TracebackType
 from typing import Any
 
+from hydraulik._formula_constants import CONSTANTS
 from hydraulik._optional import require
 from hydraulik.data.tables import Hydrograph
 from hydraulik.engines.swmm import inp as inp_module
@@ -34,6 +36,7 @@ __all__ = [
     "SwmmStepper",
     "SwmmSummary",
     "run_swmm",
+    "stride_inflow_m3s",
 ]
 
 logger = logging.getLogger(__name__)
@@ -109,8 +112,9 @@ class SwmmSummary:
     duration_s : float
         Simulated time [s].
     external_inflow_m3, outflow_m3, flooding_m3 : float
-        Water that entered at nodes (the inflows given to the run), left through the
-        outfalls and flooded out of nodes [m3].
+        Water that entered at nodes as external inflow (the inflows given to the run
+        and the ``[INFLOWS]`` of the input), left through the outfalls and flooded out
+        of nodes [m3].
     final_storage_m3 : float
         Water in nodes and conduits at the end [m3].
     continuity_error_percent : float
@@ -119,6 +123,10 @@ class SwmmSummary:
         Every node.
     links : tuple of SwmmLinkStats
         Every conduit.
+    other_inflow_m3 : float
+        Water that the input itself brings beside the external inflow: dry weather
+        flow, runoff of its subcatchments, groundwater and rain-derived infiltration
+        [m3].
     """
 
     duration_s: float
@@ -129,6 +137,7 @@ class SwmmSummary:
     continuity_error_percent: float
     nodes: tuple[SwmmNodeStats, ...]
     links: tuple[SwmmLinkStats, ...]
+    other_inflow_m3: float = 0.0
 
 
 def _opening_error(report: Path, exc: Exception) -> InputDataError:
@@ -307,14 +316,16 @@ class SwmmStepper:
 
         Positive leaves the network; a backwater from the receiving water is negative.
         """
-        leaving = sum(float(link.flow) for link in self._outfall_in)
-        entering = sum(float(link.flow) for link in self._outfall_out)
-        return leaving - entering
+        return math.fsum(
+            [float(link.flow) for link in self._outfall_in]
+            + [-float(link.flow) for link in self._outfall_out]
+        )
 
     def stored_volume_m3(self) -> float:
         """Return the water in all nodes and conduits now [m3]."""
-        return sum(float(node.volume) for node in self._nodes.values()) + sum(
-            float(link.volume) for link in self._links.values()
+        return math.fsum(
+            [float(node.volume) for node in self._nodes.values()]
+            + [float(link.volume) for link in self._links.values()]
         )
 
     def finish(self) -> SwmmSummary:
@@ -339,6 +350,15 @@ class SwmmStepper:
             continuity_error_percent=float(stats["routing_error"]),
             nodes=nodes,
             links=links,
+            other_inflow_m3=math.fsum(
+                float(stats[name])
+                for name in (
+                    "dry_weather_inflow",
+                    "wet_weather_inflow",
+                    "groundwater_inflow",
+                    "II_inflow",
+                )
+            ),
         )
         self._sim.report()
         self._sim.close()
@@ -379,6 +399,21 @@ class SwmmStepper:
             peak_depth_m=float(stats["peak_depth"]),
             surcharged_hours=float(stats["time_surcharged"]),
         )
+
+
+def stride_inflow_m3s(series: Hydrograph, start_s: float, stride_s: float) -> float:
+    """Return the inflow of a node held for one stride [m3/s].
+
+    The hydrograph at the middle of the stride (Tier B ``swmm_stride_inflow`` of
+    :mod:`hydraulik.data.formulas`).
+
+    Examples
+    --------
+    >>> stride_inflow_m3s(Hydrograph((0.0, 60.0), (0.0, 2.0)), 10.0, 20.0)
+    0.6666666666666666
+    """
+    middle = CONSTANTS["swmm_stride_inflow"]["middle_of_stride"]
+    return series.at(start_s + stride_s * middle)
 
 
 def run_swmm(
@@ -429,9 +464,10 @@ def run_swmm(
                 reason="unknown_node",
             )
         while True:
-            middle = stepper.time_s + stepper.stride_s / 2.0
             for name, series in wanted.items():
-                stepper.add_inflow(name, series.at(middle))
+                stepper.add_inflow(
+                    name, stride_inflow_m3s(series, stepper.time_s, stepper.stride_s)
+                )
             if not stepper.advance():
                 break
         return stepper.finish()

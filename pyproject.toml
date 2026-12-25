@@ -52,12 +52,10 @@ model = [
 sfincs = ["numpy>=1.26", "netcdf4>=1.7"]
 # Run SWMM through pyswmm (the SWMM engine comes with its wheel).
 swmm = ["pyswmm>=2.0"]
-# Design rainfall: Hydrolog hyetographs and Obserwator PMAXTP depths. Both producers
-# are Git tags, not on PyPI, so `[tool.uv.sources]` pins each tag (REL-5.1) and the
-# range is the compatible one of REL-5.2 (ADR-0011, erratum 4).
+# Design rainfall: Hydrolog hyetographs, at its release tag (REL-5.1) by address: it is
+# not on PyPI, and pip does not read `[tool.uv.sources]` (ADR-0011, erratum 5).
 rainfall = [
-    "hydrolog>=0.14.0,<0.15",
-    "obserwator>=3.9.4,<4",
+    "hydrolog @ git+https://github.com/Daldek/Hydrolog@v0.17.1",
 ]
 # Write, run and read D-Flow FM 2D models: the mesh (MeshKernel; shapely cuts it to the
 # domain and its holes), the model files (HYDROLIB-core) and xugrid, which the plan
@@ -94,15 +92,30 @@ dev = [
     "mypy>=1.11",
     "jsonschema>=4.18",
     "types-jsonschema",
+    # The generated range, type and property tests of the formulas (Hypothesis,
+    # Nogat CMP-6.5, CMP-6.9) and their mutation testing (mutmut, CMP-7.1), at the
+    # versions of Nogat's release set (CMP-8.3).
+    "hypothesis>=6.170.15",
+    "mutmut>=3.8.1",
+    # The reference corpus (tests/contract/test_reference_corpus.py, Nogat CMP-2.9)
+    # runs Szkarpawa's corpus helper; its tag below is the one that Hydrolog's pin in
+    # `rainfall` requires, so the two move together.
+    "szkarpawa>=0.7.0,<1",
 ]
 
 [tool.uv.sources]
-# The release tags of the producers (REL-5.1), within the ranges of the extra.
-hydrolog = { git = "https://github.com/Daldek/Hydrolog", tag = "v0.14.0" }
-obserwator = { git = "https://github.com/Daldek/Obserwator", tag = "v3.9.4" }
+# The release tag of Szkarpawa (REL-5.1), within the range of the `dev` group.
+szkarpawa = { git = "https://github.com/Daldek/Szkarpawa", tag = "v0.7.0" }
+
+[tool.uv]
+# The build backends' versions of Nogat's current release set candidate (DEV-6.3).
+build-constraint-dependencies = ["hatchling==1.33.0", "setuptools==84.2.1"]
 
 [tool.hatch.version]
 path = "src/hydraulik/__init__.py"
+
+[tool.hatch.metadata]
+allow-direct-references = true
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/hydraulik"]
@@ -143,8 +156,6 @@ module = [
     "pyswmm.*",
     "hydrolog",
     "hydrolog.*",
-    "obserwator",
-    "obserwator.*",
     "jsonschema",
     "jsonschema.*",
     "hydrolib",
@@ -164,6 +175,7 @@ markers = [
     "live: needs an engine, a data tool or the network; run deliberately (-m live)",
     "slow: more than ~10 s or Docker",
     "db: needs a database (none in this project)",
+    "formula: a test of a formula of the computation standard (Nogat CMP-6.8)",
 ]
 
 [tool.coverage.run]
@@ -171,3 +183,19 @@ source = ["hydraulik"]
 
 [tool.coverage.report]
 fail_under = 80
+
+[tool.mutmut]
+# Mutation testing of the Tier A formula modules (Nogat CMP-7.1), nightly and on demand
+# (.github/workflows/formulas.yml), never in the gate: their `formula` tests, with the
+# Hypothesis profile `gate`. scripts/mutation_scores.py summarises the run. A line whose
+# mutants no test can tell apart carries `# pragma: no mutate` with the reason.
+source_paths = ["src"]
+only_mutate = [
+    "src/hydraulik/model/scs.py",
+    "src/hydraulik/coupling/laws.py",
+    "src/hydraulik/coupling/scheme.py",
+]
+pytest_add_cli_args_test_selection = [
+    "tests/unit/test_formulas_scs.py",
+    "tests/unit/test_formulas_coupling.py",
+]

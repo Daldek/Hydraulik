@@ -15,10 +15,10 @@ up design rainfall depths (Obserwator), to design a hyetograph shape alone
 
 ## Install
 
-- CLI: `uv tool install git+https://github.com/Daldek/Hydraulik`
-- Library: `uv add git+https://github.com/Daldek/Hydraulik`
+- CLI: `uv tool install git+https://github.com/Daldek/Hydraulik@v0.2.0`
+- Library: `uv add git+https://github.com/Daldek/Hydraulik@v0.2.0`
 - Extras: `model` (rasters and vectors), `sfincs` (read results), `swmm`
-  (pyswmm), `rainfall` (Hydrolog and Obserwator), `all`. Python 3.12 or newer.
+  (pyswmm), `rainfall` (Hydrolog), `all`. Python 3.12 or newer.
 - The engines are not part of the package and are never installed by it; a
   missing one is `missing_dependency` and the hint names how to install it.
 
@@ -29,8 +29,9 @@ the command index). There is no MCP server and no REST API.
 
 ## Workflow
 
-1. Discover: `hydraulik commands list --json`, then
-   `hydraulik commands schema --command '<group> <verb>' --json`.
+1. Discover: `hydraulik commands list --json` (the summary
+   `hydraulik-command-list/1`), then
+   `hydraulik commands schema --command '<group> <verb>' --json` (its options).
 2. Check: every command that writes has `--check`; it prints the plan (each
    target with the action `write`, `replace` or `conflict`) and writes nothing.
 3. Run the command. Data is written only to `--output-dir` or `--output`, never
@@ -43,8 +44,10 @@ the command index). There is no MCP server and no REST API.
 `--json` prints exactly one document on stdout, `hydraulik-result/1`:
 `schema`, `tool`, `version`, `command`, `check`, `status` (`ok`, `partial`,
 `failed`, `cancelled`), `result` (the domain document, `hydraulik-<kind>/<n>`),
-and, when present, `items` (per-unit outcomes) and `notices`. Logs go to stderr.
-Exit code 0 is `ok`, 10 `partial`, 11 `failed`, 130 `cancelled`.
+`computation_version` (raised when the command's result for the same input can
+change), `formula_versions` (the version of each formula that gave the result, when
+one did) and, when present, `items` (per-unit outcomes) and `notices`. Logs go
+to stderr. Exit code 0 is `ok`, 10 `partial`, 11 `failed`, 130 `cancelled`.
 
 ## Errors
 

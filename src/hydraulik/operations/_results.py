@@ -40,11 +40,31 @@ _MESSAGES: Final = {
     ),
 }
 
+_MESSAGES_PL: Final = {
+    "balance_residual": (
+        "bilans wody zamkniętego modelu się nie domyka: reszta to {percent:.2f} % opadu"
+    ),
+    "balance_gain": (
+        "modelowi przybyło wody: reszta to {percent:.2f} % opadu, choć woda może "
+        "tylko odpłynąć"
+    ),
+    "rain_mismatch": "opad policzony przez SFINCS różni się od pliku opadu",
+    "time_mismatch": "ostatnia mapa głębokości nie jest z końca przebiegu",
+    "no_rain_output": (
+        "mapa nie ma sumy opadu (storecumprcp było wyłączone): nie ma bilansu"
+    ),
+}
+
 _FORCING: Final = {
     "water_level": "water-level cells",
     "discharge": "discharge points",
 }
 """How the notice of a forced run names what forces it."""
+
+_FORCING_PL: Final = {
+    "water_level": "komórki poziomu wody",
+    "discharge": "miejsca dopływu",
+}
 
 
 def locate_results(run: str | os.PathLike[str]) -> tuple[Path, Path | None]:
@@ -90,6 +110,7 @@ def describe_grid(run: Any, stats: Any) -> dict[str, Any]:
         "columns": run.grid.columns,
         "active_cells": int(run.active.sum()),
         "area_m2": stats.active_area_m2,
+        "area_basis": "projection",
         "huthresh_m": run.huthresh_m,
     }
 
@@ -152,8 +173,9 @@ def summarise(
     -------
     ResultsDocument
         The grid, the depth statistics, the balance and the stations; the notices
-        carry the flags of the balance, and ``boundary_forcing`` says why a run forced
-        at its boundary (``balance.forcing``) has no residual or gain flag.
+        carry the flags of the balance, ``boundary_forcing`` says why a run forced at
+        its boundary (``balance.forcing``) has no residual or gain flag, and
+        ``unreferenced_formula`` names each threshold of the balance that was applied.
     """
     from hydraulik.engines.sfincs.results import (  # numpy: only when results are read
         depth_statistics,
@@ -199,10 +221,12 @@ def summarise(
                 "warning",
                 flag,
                 _MESSAGES[flag].format(percent=balance.residual_percent),
+                _MESSAGES_PL[flag].format(percent=balance.residual_percent),
             )
         )
     if balance.forcing:
         what = " and ".join(_FORCING[name] for name in balance.forcing)
+        what_pl = " i ".join(_FORCING_PL[name] for name in balance.forcing)
         document.notices.append(
             notice(
                 "info",
@@ -210,6 +234,9 @@ def summarise(
                 f"the model is forced at its boundary ({what}): the water that "
                 "crossed it is not in the map, so the residual is no check of the run "
                 "and raises no flag",
+                f"model jest wymuszany na brzegu ({what_pl}): wody, która przez niego "
+                "przeszła, nie ma na mapie, więc reszta bilansu nie sprawdza przebiegu "
+                "i nie daje ostrzeżenia",
             )
         )
     elif balance.open_boundary and not balance.flags:
@@ -219,14 +246,33 @@ def summarise(
                 "open_boundary",
                 "the model has outflow cells: the residual is the water that left "
                 "over them",
+                "model ma komórki odpływu: reszta bilansu to woda, która przez nie "
+                "odpłynęła",
             )
         )
     if stats.max_depth_m == 0.0:
+        # SFINCS lets no water of a cell under huthresh flow, on any slope
+        held = balance.stored_m3 > 0.0 and run.huthresh_m is not None
         document.notices.append(
             notice(
+                "warning",
+                "no_flooding",
+                f"no cell reached the wet/dry threshold of {run.huthresh_m:g} m: "
+                f"{balance.stored_m3:.0f} m3 of water stay in their cells below it and "
+                "do not run off, on any slope, so the run says nothing about the "
+                "runoff of this rain",
+                f"żadna komórka nie osiągnęła progu suchy/mokry {run.huthresh_m:g} m: "
+                f"{balance.stored_m3:.0f} m3 wody zostaje pod nim w swoich komórkach i "
+                "nie spływa, na żadnym spadku, więc przebieg nic nie mówi o odpływie z "
+                "tego opadu",
+            )
+            if held
+            else notice(
                 "info",
                 "no_flooding",
                 "no cell reached the wet/dry threshold: there is nothing to map",
+                "żadna komórka nie osiągnęła progu suchy/mokry: nie ma czego pokazać",
             )
         )
+    document.notices.extend(balance.notices)
     return document

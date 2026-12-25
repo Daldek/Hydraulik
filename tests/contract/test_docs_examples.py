@@ -1,7 +1,8 @@
 """Executable examples of the user documentation (DOC-2.6, DEV-10.4).
 
-``README.md`` holds fenced code blocks and this module runs them, so an example that
-stops working fails the gate. The info string after the opening backticks selects what
+``README.md`` and ``docs/USAGE.md`` hold fenced code blocks and this module runs them,
+so an example that stops working fails the gate. The info string after the opening
+backticks selects what
 happens:
 
 ``bash``
@@ -15,9 +16,9 @@ happens:
     Not executed; it must parse as JSON.
 
 Any other info string (``sh``, ``console``, ``text``, ``toml``) is not executed. Three
-more checks keep the README in step with the code: its Capabilities table lists every
-catalog command with its Python function (AGI-1.1), and ``.env.example`` and the README
-list every environment variable that the settings read (DEV-18.3).
+more checks keep ``docs/USAGE.md`` in step with the code: its Capabilities table lists
+every catalog command with its Python function (AGI-1.1), and ``.env.example`` and
+``docs/USAGE.md`` list every environment variable that the settings read (DEV-18.3).
 """
 
 import json
@@ -115,21 +116,17 @@ def test_json_example_parses(block: Block) -> None:
     json.loads(block.text)
 
 
-def test_readme_has_at_least_one_executed_example() -> None:
-    assert any(b.document == "README.md" for b in BASH)
-
-
 def test_capabilities_table_lists_every_command_with_its_python_function() -> None:
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    table = readme.split("## Capabilities", 1)[1].split("\n## ", 1)[0]
+    usage = (ROOT / "docs/USAGE.md").read_text(encoding="utf-8")
+    table = usage.split("## Capabilities", 1)[1].split("\n## ", 1)[0]
 
     for command in COMMANDS:
         assert f"`{command.name}`" in table, command.name
         assert f"`{command.function}`" in table, command.function
 
 
-def test_readme_lists_every_environment_variable_of_the_settings() -> None:
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+def test_usage_lists_every_environment_variable_of_the_settings() -> None:
+    usage = (ROOT / "docs/USAGE.md").read_text(encoding="utf-8")
 
     for name in ["NOGAT_CONFIG", *(n for spec in SETTINGS for n in spec.env)]:
-        assert name in readme, name
+        assert name in usage, name

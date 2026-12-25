@@ -1,0 +1,889 @@
+{
+  "command": "boundary build",
+  "computation_version": 3,
+  "cases": [
+    {
+      "name": "hydrograph",
+      "options": {
+        "hydrograph_file": "hydrolog_node-hydrograph_J2.csv",
+        "name": "river",
+        "x": 501000.0,
+        "y": 600050.0,
+        "crs": "EPSG:2180",
+        "start": "2026-01-01T00:00:00Z",
+        "output": "river.nc"
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-boundary/1",
+          "kind": "timeSeries",
+          "title": "discharge at river from the Hydrolog hydrograph hydrolog_node-hydrograph_J2.csv",
+          "source": "hydraulik 0.2.0 from hydrolog-hydrograph-csv hydrolog_node-hydrograph_J2.csv",
+          "crs": "EPSG:2180",
+          "datum": null,
+          "quantities": [
+            "discharge"
+          ],
+          "places": [
+            {
+              "name": "river",
+              "boundary": "river",
+              "x": 501000.0,
+              "y": 600050.0,
+              "quantities": [
+                "discharge"
+              ]
+            }
+          ],
+          "boundaries": [
+            {
+              "name": "river",
+              "places": [
+                "river"
+              ]
+            }
+          ],
+          "time": {
+            "start": "2026-01-01T00:00:00Z",
+            "end": "2026-01-01T00:15:00Z",
+            "steps": 4,
+            "step_s": 300.0
+          },
+          "series": {
+            "discharge": {
+              "units": "m3 s-1",
+              "min": 0.0,
+              "max": 1.25,
+              "missing": 0
+            }
+          },
+          "constituents": null,
+          "mean_level_m": null,
+          "history": [
+            "read discharge_m3s of hydrolog_node-hydrograph_J2.csv (hydrolog-hydrograph-csv): 4 instants, minute 0 at 2026-01-01T00:00:00Z"
+          ],
+          "provenance": {
+            "producer": "hydraulik",
+            "version": "0.2.0",
+            "inputs": [
+              {
+                "format": "hydrolog-hydrograph-csv",
+                "name": "hydrolog_node-hydrograph_J2.csv",
+                "sha256": "cd0cf546c64548e65001e9ea8bf5905d56865d25c9b6d71640368468d4dc71c1"
+              }
+            ]
+          },
+          "files": [
+            {
+              "path": "$CASE/river.nc",
+              "content_sha256": "5e1816a6a851b05c33ef5f860c07a0cd119f960e8477c6c1c3e452dd3e3daf04",
+              "status": "written"
+            }
+          ]
+        },
+        "notices": []
+      },
+      "sha256": "5e1c5d9ecf9b22ca3d2c84c26b3360eda6b40f45f261d778e9b2d0e62427ac02"
+    },
+    {
+      "name": "series-sea-level-csv",
+      "options": {
+        "series_file": "obserwator_sea_level_hourly.csv",
+        "name": "sea",
+        "x": 501000.0,
+        "y": 601000.0,
+        "crs": "EPSG:2180",
+        "datum_name": "BSCD2000(DHHN2016)",
+        "datum_epoch": "2000.0",
+        "output": "sea.nc"
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-boundary/1",
+          "kind": "timeSeries",
+          "title": "water_level at sea from the Obserwator series obserwator_sea_level_hourly.csv",
+          "source": "hydraulik 0.2.0 from obserwator-series-csv obserwator_sea_level_hourly.csv",
+          "crs": "EPSG:2180",
+          "datum": {
+            "name": "BSCD2000(DHHN2016)",
+            "epoch": "2000.0"
+          },
+          "quantities": [
+            "water_level"
+          ],
+          "places": [
+            {
+              "name": "sea",
+              "boundary": "sea",
+              "x": 501000.0,
+              "y": 601000.0,
+              "quantities": [
+                "water_level"
+              ]
+            }
+          ],
+          "boundaries": [
+            {
+              "name": "sea",
+              "places": [
+                "sea"
+              ]
+            }
+          ],
+          "time": {
+            "start": "2023-10-01T00:00:00Z",
+            "end": "2023-10-01T05:00:00Z",
+            "steps": 6,
+            "step_s": 3600.0
+          },
+          "series": {
+            "water_level": {
+              "units": "m",
+              "min": 0.061,
+              "max": 0.171,
+              "missing": 1
+            }
+          },
+          "constituents": null,
+          "mean_level_m": null,
+          "history": [
+            "read sea_level [m] of obserwator_sea_level_hourly.csv (obserwator-series-csv) as water_level: 6 instants, 1 missing"
+          ],
+          "provenance": {
+            "producer": "hydraulik",
+            "version": "0.2.0",
+            "inputs": [
+              {
+                "format": "obserwator-series-csv",
+                "name": "obserwator_sea_level_hourly.csv",
+                "sha256": "8bd0892e7dfbeea19e96f54d2820652d1cf095694ec8bb4dde0450172ae67107"
+              }
+            ]
+          },
+          "files": [
+            {
+              "path": "$CASE/sea.nc",
+              "content_sha256": "f6ee6362f25be1b65f10b6d74796f1730a338632da8cf11fa45ddc578fc4d0f8",
+              "status": "written"
+            }
+          ]
+        },
+        "notices": []
+      },
+      "sha256": "9d7470d1814d0d5681108190c59b8e8a0d6ca972d914e4d5fda065848f6ee3af"
+    },
+    {
+      "name": "series-sea-level-json",
+      "options": {
+        "series_file": "obserwator_sea_level_hourly.json",
+        "name": "sea",
+        "x": 501000.0,
+        "y": 601000.0,
+        "crs": "EPSG:2180",
+        "datum_name": "BSCD2000(DHHN2016)",
+        "datum_epoch": "2000.0",
+        "output": "sea.nc"
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-boundary/1",
+          "kind": "timeSeries",
+          "title": "water_level at sea from the Obserwator series obserwator_sea_level_hourly.json",
+          "source": "hydraulik 0.2.0 from obserwator-series-export/1 obserwator_sea_level_hourly.json",
+          "crs": "EPSG:2180",
+          "datum": {
+            "name": "BSCD2000(DHHN2016)",
+            "epoch": "2000.0"
+          },
+          "quantities": [
+            "water_level"
+          ],
+          "places": [
+            {
+              "name": "sea",
+              "boundary": "sea",
+              "x": 501000.0,
+              "y": 601000.0,
+              "quantities": [
+                "water_level"
+              ]
+            }
+          ],
+          "boundaries": [
+            {
+              "name": "sea",
+              "places": [
+                "sea"
+              ]
+            }
+          ],
+          "time": {
+            "start": "2023-10-01T00:00:00Z",
+            "end": "2023-10-01T11:00:00Z",
+            "steps": 12,
+            "step_s": 3600.0
+          },
+          "series": {
+            "water_level": {
+              "units": "m",
+              "min": 0.061,
+              "max": 0.201,
+              "missing": 0
+            }
+          },
+          "constituents": null,
+          "mean_level_m": null,
+          "history": [
+            "read sea_level [m] of obserwator_sea_level_hourly.json (obserwator-series-export/1) as water_level: 12 instants, 0 missing"
+          ],
+          "provenance": {
+            "producer": "hydraulik",
+            "version": "0.2.0",
+            "inputs": [
+              {
+                "format": "obserwator-series-export/1",
+                "name": "obserwator_sea_level_hourly.json",
+                "sha256": "98b9ba5197887d886b09a86a289abd66ead6d3b17a827aedee67835c3f4fab14"
+              }
+            ]
+          },
+          "files": [
+            {
+              "path": "$CASE/sea.nc",
+              "content_sha256": "e281bccaf3628416870fff8d399742c7091d0f1d19959a7b7695e0c55a871578",
+              "status": "written"
+            }
+          ]
+        },
+        "notices": []
+      },
+      "sha256": "85601663cb0be2181c6168530b331b9169cc7cc82e1f108e3bf154ded0a35cca"
+    },
+    {
+      "name": "series-sea-level-shifted",
+      "options": {
+        "series_file": "obserwator_sea_level_hourly.csv",
+        "name": "sea",
+        "x": 501000.0,
+        "y": 601000.0,
+        "crs": "EPSG:2180",
+        "datum_name": "BSCD2000(DHHN2016)",
+        "datum_epoch": "2000.0",
+        "datum_shift_file": "oceanolog_sealevel_datum_shift.json",
+        "output": "sea.nc"
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-boundary/1",
+          "kind": "timeSeries",
+          "title": "water_level at sea from the Obserwator series obserwator_sea_level_hourly.csv",
+          "source": "hydraulik 0.2.0 from obserwator-series-csv obserwator_sea_level_hourly.csv",
+          "crs": "EPSG:2180",
+          "datum": {
+            "name": "PNP Warnemünde (NHN - 4.979 m)",
+            "epoch": "2000.0"
+          },
+          "quantities": [
+            "water_level"
+          ],
+          "places": [
+            {
+              "name": "sea",
+              "boundary": "sea",
+              "x": 501000.0,
+              "y": 601000.0,
+              "quantities": [
+                "water_level"
+              ]
+            }
+          ],
+          "boundaries": [
+            {
+              "name": "sea",
+              "places": [
+                "sea"
+              ]
+            }
+          ],
+          "time": {
+            "start": "2023-10-01T00:00:00Z",
+            "end": "2023-10-01T05:00:00Z",
+            "steps": 6,
+            "step_s": 3600.0
+          },
+          "series": {
+            "water_level": {
+              "units": "m",
+              "min": 5.04,
+              "max": 5.15,
+              "missing": 1
+            }
+          },
+          "constituents": null,
+          "mean_level_m": null,
+          "history": [
+            "read sea_level [m] of obserwator_sea_level_hourly.csv (obserwator-series-csv) as water_level: 6 instants, 1 missing",
+            "water_level shifted by +4.979000 m from BSCD2000(DHHN2016) (epoch 2000.0) to PNP Warnemünde (NHN - 4.979 m) (epoch 2000.0): oceanolog_sealevel_datum_shift.json (oceanolog-sealevel-datum/1, datum_rule shift)"
+          ],
+          "provenance": {
+            "producer": "hydraulik",
+            "version": "0.2.0",
+            "inputs": [
+              {
+                "format": "obserwator-series-csv",
+                "name": "obserwator_sea_level_hourly.csv",
+                "sha256": "8bd0892e7dfbeea19e96f54d2820652d1cf095694ec8bb4dde0450172ae67107"
+              },
+              {
+                "format": "oceanolog-sealevel-datum/1",
+                "name": "oceanolog_sealevel_datum_shift.json",
+                "sha256": "a8324de0a8f3d063bdea599d2f229506f0bfc6d4e50d98d6d7c7d37848292a2d"
+              }
+            ]
+          },
+          "files": [
+            {
+              "path": "$CASE/sea.nc",
+              "content_sha256": "258749ca4fdfe24ed0fc2f1231d37123edac6eaa41d652035933bd22753b1320",
+              "status": "written"
+            }
+          ]
+        },
+        "notices": []
+      },
+      "sha256": "db2d6dc4d8ea13e22854be58666cce8c6dd085545502e354d19c1ae85febf67f"
+    },
+    {
+      "name": "series-discharge-csv",
+      "options": {
+        "series_file": "obserwator_q_daily.csv",
+        "name": "river",
+        "x": 501000.0,
+        "y": 600050.0,
+        "crs": "EPSG:2180",
+        "output": "q.nc"
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-boundary/1",
+          "kind": "timeSeries",
+          "title": "discharge at river from the Obserwator series obserwator_q_daily.csv",
+          "source": "hydraulik 0.2.0 from obserwator-series-csv obserwator_q_daily.csv",
+          "crs": "EPSG:2180",
+          "datum": null,
+          "quantities": [
+            "discharge"
+          ],
+          "places": [
+            {
+              "name": "river",
+              "boundary": "river",
+              "x": 501000.0,
+              "y": 600050.0,
+              "quantities": [
+                "discharge"
+              ]
+            }
+          ],
+          "boundaries": [
+            {
+              "name": "river",
+              "places": [
+                "river"
+              ]
+            }
+          ],
+          "time": {
+            "start": "2023-06-01T12:00:00Z",
+            "end": "2023-06-04T12:00:00Z",
+            "steps": 4,
+            "step_s": 86400.0
+          },
+          "series": {
+            "discharge": {
+              "units": "m3 s-1",
+              "min": 11.8,
+              "max": 13.1,
+              "missing": 1
+            }
+          },
+          "constituents": null,
+          "mean_level_m": null,
+          "history": [
+            "read Q [m3/s] of obserwator_q_daily.csv (obserwator-series-csv) as discharge: 4 instants, 1 missing; daily means placed at 12:00 UTC"
+          ],
+          "provenance": {
+            "producer": "hydraulik",
+            "version": "0.2.0",
+            "inputs": [
+              {
+                "format": "obserwator-series-csv",
+                "name": "obserwator_q_daily.csv",
+                "sha256": "412bfa8bc50e25d3232be1cafd116c10cf90e66d57dc278533ab25eb66092d29"
+              }
+            ]
+          },
+          "files": [
+            {
+              "path": "$CASE/q.nc",
+              "content_sha256": "9fd6e58892fc7bda584d5e5887679b8413a0553cfedcebe318d95f186c641377",
+              "status": "written"
+            }
+          ]
+        },
+        "notices": []
+      },
+      "sha256": "8d3bbfa88c19a383169951665dc83c8778b401ff867b62eb3ca270b0fe40985e"
+    },
+    {
+      "name": "series-discharge-json",
+      "options": {
+        "series_file": "obserwator_q_daily_envelope.json",
+        "name": "river",
+        "x": 501000.0,
+        "y": 600050.0,
+        "crs": "EPSG:2180",
+        "output": "q.nc"
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-boundary/1",
+          "kind": "timeSeries",
+          "title": "discharge at river from the Obserwator series obserwator_q_daily_envelope.json",
+          "source": "hydraulik 0.2.0 from obserwator-series-export/1 obserwator_q_daily_envelope.json",
+          "crs": "EPSG:2180",
+          "datum": null,
+          "quantities": [
+            "discharge"
+          ],
+          "places": [
+            {
+              "name": "river",
+              "boundary": "river",
+              "x": 501000.0,
+              "y": 600050.0,
+              "quantities": [
+                "discharge"
+              ]
+            }
+          ],
+          "boundaries": [
+            {
+              "name": "river",
+              "places": [
+                "river"
+              ]
+            }
+          ],
+          "time": {
+            "start": "2023-06-01T12:00:00Z",
+            "end": "2023-06-04T12:00:00Z",
+            "steps": 4,
+            "step_s": 86400.0
+          },
+          "series": {
+            "discharge": {
+              "units": "m3 s-1",
+              "min": 11.8,
+              "max": 13.1,
+              "missing": 1
+            }
+          },
+          "constituents": null,
+          "mean_level_m": null,
+          "history": [
+            "read Q [m3/s] of obserwator_q_daily_envelope.json (obserwator-series-export/1) as discharge: 4 instants, 1 missing; daily means placed at 12:00 UTC"
+          ],
+          "provenance": {
+            "producer": "hydraulik",
+            "version": "0.2.0",
+            "inputs": [
+              {
+                "format": "obserwator-series-export/1",
+                "name": "obserwator_q_daily_envelope.json",
+                "sha256": "dcac5bfa13192be7adcd80929815a09dd9b2db3faa7cc1b261d28f7830145891"
+              }
+            ]
+          },
+          "files": [
+            {
+              "path": "$CASE/q.nc",
+              "content_sha256": "bce5f7460a237b4703a85e39c539010d9745d378f873a21055af81fb817a9202",
+              "status": "written"
+            }
+          ]
+        },
+        "notices": []
+      },
+      "sha256": "3af495351557ae9dd8f89572eaeb5f947313049f29e7c024f92dfca1329de24c"
+    },
+    {
+      "name": "harmonics",
+      "options": {
+        "harmonics_file": "oceanolog_tide_harmonics.json",
+        "name": "sea",
+        "x": 501000.0,
+        "y": 601000.0,
+        "crs": "EPSG:2180",
+        "datum_epoch": "2000.0",
+        "output": "tide.nc"
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-boundary/1",
+          "kind": "harmonic",
+          "title": "tide at sea from the Oceanolog harmonics oceanolog_tide_harmonics.json",
+          "source": "hydraulik 0.2.0 from oceanolog-tide-harmonics/1 oceanolog_tide_harmonics.json",
+          "crs": "EPSG:2180",
+          "datum": {
+            "name": "BSCD2000(DHHN2016)",
+            "epoch": "2000.0"
+          },
+          "quantities": [
+            "water_level"
+          ],
+          "places": [
+            {
+              "name": "sea",
+              "boundary": "sea",
+              "x": 501000.0,
+              "y": 601000.0,
+              "quantities": [
+                "water_level"
+              ]
+            }
+          ],
+          "boundaries": [
+            {
+              "name": "sea",
+              "places": [
+                "sea"
+              ]
+            }
+          ],
+          "time": null,
+          "series": {},
+          "constituents": [
+            {
+              "name": "M2",
+              "amplitude_m": [
+                0.058206909873492786
+              ],
+              "phase_deg": [
+                159.64644908751248
+              ]
+            },
+            {
+              "name": "2MK5",
+              "amplitude_m": [
+                0.003525250852088804
+              ],
+              "phase_deg": [
+                327.94774001681145
+              ]
+            }
+          ],
+          "mean_level_m": [
+            0.16275215295304382
+          ],
+          "history": [
+            "read 2 constituents and the mean level of oceanolog_tide_harmonics.json (oceanolog-tide-harmonics/1, 2023-10-01T00:00:00Z to 2023-10-02T00:00:00Z)",
+            "the trend of the analysis, +0.00579923 m/day, is not represented and was not applied"
+          ],
+          "provenance": {
+            "producer": "hydraulik",
+            "version": "0.2.0",
+            "inputs": [
+              {
+                "format": "oceanolog-tide-harmonics/1",
+                "name": "oceanolog_tide_harmonics.json",
+                "sha256": "74a0f1d376d3554032afb446fd306d139fb21790fa99b29794e2ab0a7c06b08c"
+              }
+            ]
+          },
+          "files": [
+            {
+              "path": "$CASE/tide.nc",
+              "content_sha256": "0078421dfccf5b81beaf8b97a791175718a1de664d62e157ab3a3bfd7f2a6595",
+              "status": "written"
+            }
+          ]
+        },
+        "notices": []
+      },
+      "sha256": "e8827ea9ac4fec6301b1c12aec8a87e242f4332dc243149a606feaa9065e2c03"
+    },
+    {
+      "name": "harmonics-selected-shifted",
+      "options": {
+        "harmonics_file": "oceanolog_tide_harmonics_envelope.json",
+        "name": "sea",
+        "x": 501000.0,
+        "y": 601000.0,
+        "crs": "EPSG:2180",
+        "datum_epoch": "2000.0",
+        "datum_shift_file": "oceanolog_sealevel_datum.json",
+        "constituents": [
+          "O1",
+          "M2"
+        ],
+        "output": "tide.nc"
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-boundary/1",
+          "kind": "harmonic",
+          "title": "tide at sea from the Oceanolog harmonics oceanolog_tide_harmonics_envelope.json",
+          "source": "hydraulik 0.2.0 from oceanolog-tide-harmonics/1 oceanolog_tide_harmonics_envelope.json",
+          "crs": "EPSG:2180",
+          "datum": {
+            "name": "mean sea level 2023",
+            "epoch": "2023"
+          },
+          "quantities": [
+            "water_level"
+          ],
+          "places": [
+            {
+              "name": "sea",
+              "boundary": "sea",
+              "x": 501000.0,
+              "y": 601000.0,
+              "quantities": [
+                "water_level"
+              ]
+            }
+          ],
+          "boundaries": [
+            {
+              "name": "sea",
+              "places": [
+                "sea"
+              ]
+            }
+          ],
+          "time": null,
+          "series": {},
+          "constituents": [
+            {
+              "name": "O1",
+              "amplitude_m": [
+                0.017318769952092333
+              ],
+              "phase_deg": [
+                149.94895900033978
+              ]
+            },
+            {
+              "name": "M2",
+              "amplitude_m": [
+                0.047516967262937415
+              ],
+              "phase_deg": [
+                165.28357354522797
+              ]
+            }
+          ],
+          "mean_level_m": [
+            0.11767643778402687
+          ],
+          "history": [
+            "read 2 constituents and the mean level of oceanolog_tide_harmonics_envelope.json (oceanolog-tide-harmonics/1, station CMEMS-WarnemuendeTG, 2023-10-01T00:00:00Z to 2023-11-30T23:00:00Z)",
+            "the trend of the analysis, -0.000835318 m/day, is not represented and was not applied",
+            "water_level shifted by -0.146788 m from BSCD2000(DHHN2016) (epoch 2000.0) to mean sea level 2023 (epoch 2023): oceanolog_sealevel_datum.json (oceanolog-sealevel-datum/1, datum_rule reference_years)"
+          ],
+          "provenance": {
+            "producer": "hydraulik",
+            "version": "0.2.0",
+            "inputs": [
+              {
+                "format": "oceanolog-tide-harmonics/1",
+                "name": "oceanolog_tide_harmonics_envelope.json",
+                "sha256": "bf1b3dd07d3e7d879192ccd149daac5f5be87177638992543c3093e57e2472e1"
+              },
+              {
+                "format": "oceanolog-sealevel-datum/1",
+                "name": "oceanolog_sealevel_datum.json",
+                "sha256": "3b647c579378d3ae33b10987da978b185d74820593fe4dfcf1af0aae5d223b52"
+              }
+            ]
+          },
+          "files": [
+            {
+              "path": "$CASE/tide.nc",
+              "content_sha256": "b95a19ad5384cad709e981044cb71b3aa61d1f2c8a3b228340a05bee0e48b96e",
+              "status": "written"
+            }
+          ]
+        },
+        "notices": []
+      },
+      "sha256": "d562973c802bcb7a418c7b7e8d68535e600b053accddbee60edb66f9aaa2b0e2"
+    },
+    {
+      "name": "check-series",
+      "options": {
+        "series_file": "obserwator_sea_level_hourly.csv",
+        "name": "sea",
+        "x": 501000.0,
+        "y": 601000.0,
+        "crs": "EPSG:2180",
+        "datum_name": "BSCD2000(DHHN2016)",
+        "datum_epoch": "2000.0",
+        "datum_shift_file": "oceanolog_sealevel_datum_shift.json",
+        "output": "sea.nc",
+        "check": true
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-plan/1",
+          "output_dir": "$CASE",
+          "force": false,
+          "targets": [
+            {
+              "name": "sea.nc",
+              "path": "$CASE/sea.nc",
+              "action": "write"
+            }
+          ],
+          "conflicts": [],
+          "blockers": []
+        },
+        "notices": []
+      },
+      "sha256": "d755559ff56e33ef4a2865cd727ff73a259fa1052357377b624f44916beb7405"
+    },
+    {
+      "name": "refusal-sea-level-without-datum",
+      "options": {
+        "series_file": "obserwator_sea_level_hourly.csv",
+        "name": "sea",
+        "x": 501000.0,
+        "y": 601000.0,
+        "crs": "EPSG:2180",
+        "output": "sea.nc"
+      },
+      "canonical": {
+        "error": {
+          "code": "validation_error",
+          "details": {
+            "option": "datum_name",
+            "path": "obserwator_sea_level_hourly.csv",
+            "reason": "datum_missing"
+          }
+        }
+      },
+      "sha256": "9fc330db828a18ba7a98e44c8e9ab252b396a45401a83d928064e2302261cb8d"
+    },
+    {
+      "name": "refusal-hydrograph-without-start",
+      "options": {
+        "hydrograph_file": "hydrolog_node-hydrograph_J2.csv",
+        "name": "river",
+        "x": 501000.0,
+        "y": 600050.0,
+        "crs": "EPSG:2180",
+        "output": "river.nc"
+      },
+      "canonical": {
+        "error": {
+          "code": "validation_error",
+          "details": {
+            "option": "start",
+            "reason": "missing_option"
+          }
+        }
+      },
+      "sha256": "004318f1b7498b3417c0d07a7894e10c7cddce5d6abb11fe137e580129a58b6d"
+    },
+    {
+      "name": "refusal-discharge-with-datum",
+      "options": {
+        "series_file": "obserwator_q_daily_envelope.json",
+        "name": "river",
+        "x": 501000.0,
+        "y": 600050.0,
+        "crs": "EPSG:2180",
+        "datum_name": "NAP",
+        "datum_epoch": "2000.0",
+        "output": "q.nc"
+      },
+      "canonical": {
+        "error": {
+          "code": "validation_error",
+          "details": {
+            "option": "datum_name",
+            "path": "obserwator_q_daily_envelope.json",
+            "reason": "option_not_applicable"
+          }
+        }
+      },
+      "sha256": "8cbfb746f0d02b36c916942c48800e1c39b7c458c40da700e88a93b4a885a0da"
+    },
+    {
+      "name": "refusal-unknown-constituent",
+      "options": {
+        "harmonics_file": "oceanolog_tide_harmonics.json",
+        "name": "sea",
+        "x": 501000.0,
+        "y": 601000.0,
+        "crs": "EPSG:2180",
+        "datum_epoch": "2000.0",
+        "constituents": [
+          "S2"
+        ],
+        "output": "tide.nc"
+      },
+      "canonical": {
+        "error": {
+          "code": "validation_error",
+          "details": {
+            "option": "constituents",
+            "value": [
+              "S2"
+            ],
+            "allowed": [
+              "M2",
+              "K1",
+              "3MK7",
+              "2MK5"
+            ],
+            "path": "oceanolog_tide_harmonics.json",
+            "reason": "unknown_constituent"
+          }
+        }
+      },
+      "sha256": "fc8733daa8635707721ede4c964bf90a64317ad5ef113f7b2be18a625498ca5a"
+    },
+    {
+      "name": "refusal-missing-input",
+      "options": {
+        "series_file": "absent.csv",
+        "name": "river",
+        "x": 501000.0,
+        "y": 600050.0,
+        "crs": "EPSG:2180",
+        "output": "q.nc"
+      },
+      "canonical": {
+        "error": {
+          "code": "not_found",
+          "details": {
+            "path": "absent.csv",
+            "reason": "path_missing"
+          }
+        }
+      },
+      "sha256": "86924885510a82d44e2168f7a1c8be59ec06f74a11482b5e9c08afe158e8e2ef"
+    }
+  ]
+}

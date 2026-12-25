@@ -1,15 +1,15 @@
 # ADR-0005: Couple SFINCS and SWMM by exchanging volumes through the BMI, in a process of its own
 
-- Status: accepted (the plan of 2026-10-24 was approved by delegation on that day; the
+- Status: accepted (the
   coupling stays an optional feature, never a requirement of `model build` or `model run`)
 - Date: 2026-10-25
-- Requirements: ECO-041, DEV-13.5, DEV-19; extraction note 3, 4, 6 and 7
+- Requirements: ECO-041, DEV-13.5, DEV-19
 
 ## Context
 
 SWMM computes the sewer network, SFINCS the surface. Water leaves the street through a
 manhole into the network and, when the network surcharges, comes back. The feasibility
-test (extraction note 3) coupled the two through the SFINCS BMI and pyswmm and found the
+test coupled the two through the SFINCS BMI and pyswmm and found the
 settings that are stable. This ADR records how the package carries that over, and what the
 live runs of `model couple` on the real library showed.
 
@@ -78,10 +78,10 @@ return to the cell):
 ## Consequences
 
 - The coupling is a screening: the description of the inlets moves the exchange by 10 to
-  30 % (extraction note 7), and `SLOT` loses 2 to 17 % of the water in pressurised flow.
+  30 %, and `SLOT` loses 2 to 17 % of the water in pressurised flow.
   A continuity error above 5 %, an oscillation (more than 20 sign changes of the exchange
   of a node) and a head spike above the head held for 10 s are notices.
-- It needs a `libsfincs` that the user built (ADR-0003); the weekly live workflow does not
+- It needs a `libsfincs` that the user built ([ADR-0003](0003-engines-are-found-not-bundled.md)); the weekly live workflow does not
   build one yet, so the live tests run on a machine that has it (`HYDRAULIK_SFINCS_LIBRARY`
   and `HYDRAULIK_SFINCS_QEXT_UNIT`). Only Linux was exercised.
 - A model for which `get_sfincs_cell_index` differs from the index file (subgrid, quadtree)

@@ -1,6 +1,9 @@
 # ADR-0001: Plain output only, Hydraulik has no store
 
-- Status: accepted (the plan of 2026-10-24 was approved by delegation on that day)
+- Status: accepted;
+  amended by [ADR-0020](0020-models-root.md) on 2026-12-13: `config show` reports a models
+  root (`HYDRAULIK_ROOT`, `[hydraulik] root`, default `<data_dir>/models`) as its `store`;
+  no command writes there on its own, and „no `--root`” stays
 - Date: 2026-10-24
 - Requirements: DEV §19, DEV-18.2, AGI-3.4, ECO-051
 
@@ -19,7 +22,7 @@ directories, engine results and a few derived files.
 |---|---|
 | A. Plain mode only; every writing command requires `--output-dir` (a directory) or `--output` (one file) | Chosen |
 | B. A default location under `<data_dir>/hydraulik`, as a tool with a store has | Rejected: a hidden place that fills the disk with large model and result files nobody asked for, and the convention's default root belongs to stores |
-| C. A `runs/<id>` directory in the working directory, as the author's spec of 2026-08-20 had | Rejected: tools write no state into the working directory (DEV-18.2) |
+| C. A `runs/<id>` directory in the working directory, as an early spec of 2026-08-20 had | Rejected: tools write no state into the working directory (DEV-18.2) |
 | D. Hydraulik's own versioned store | Rejected: no consumer needs versions of a model; Zen 11, write the rule when a second project needs it |
 
 ## Decision
@@ -39,9 +42,9 @@ lists `files[]`.
 - No `--root`, no `store init`, no marker file of Hydraulik, no `--upgrade` or
   `--plan` options (DEV-19.17 applies to stores only). `--root` is an unknown
   option and `validation_error`.
-- Hydraulik still refuses to write into a store of Kartograf or IMGWTools (now
-  Obserwator, marker `obserwator-store.json`), recognised by the marker file
-  names alone (DEV-19.11, DEV-19.12).
+- Hydraulik still refuses to write into a store of Kartograf, IMGWTools (now
+  Obserwator, markers `obserwator-store.json` and `obserwator-data.json`) or
+  Koga, recognised by the marker file names alone (DEV-19.11, DEV-19.12).
 - A model directory is plain files: `model build` writes it, `model run` reads
   it (`path_role` input) and writes the results into its own `--output-dir`.
 - `config show` reports no store and no credentials (DEV-18.6).

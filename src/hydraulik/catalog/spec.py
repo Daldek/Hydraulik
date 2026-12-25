@@ -3,7 +3,8 @@
 Every operation of Hydraulik is declared once as a :class:`CommandSpec`. The CLI,
 the Python functions behind it, ``AGENTS.md``, ``llms.txt`` and the reference
 documentation are generated from these declarations or tested against them
-(AGI-1.1). :func:`catalog_document` serialises them as ``hydraulik-commands/1``.
+(AGI-1.1). :func:`catalog_document` serialises them as ``hydraulik-commands/1``,
+:func:`command_list_document` as its summary ``hydraulik-command-list/1`` (AGI-2.4).
 """
 
 from __future__ import annotations
@@ -15,17 +16,26 @@ from hydraulik import __version__
 
 __all__ = [
     "COMMANDS_SCHEMA",
+    "COMMAND_LIST_SCHEMA",
     "NO_DEFAULT",
     "TOOL",
     "CommandSpec",
     "Effects",
     "Example",
+    "REMOVED_IN",
     "OptionSpec",
     "catalog_document",
+    "command_list_document",
+    "flag_of",
 ]
 
 TOOL: Final = "hydraulik"
 COMMANDS_SCHEMA: Final = "hydraulik-commands/1"
+COMMAND_LIST_SCHEMA: Final = "hydraulik-command-list/1"
+
+
+REMOVED_IN: Final = "0.3.0"
+"""The version that removes every old name of a command and an option (AGI-3.20)."""
 
 
 class _NoDefault:
@@ -39,6 +49,11 @@ NO_DEFAULT: Final = _NoDefault()
 """An option with no default: the key ``default`` is absent from its declaration."""
 
 OptionType = Literal["string", "integer", "number", "boolean", "array", "object"]
+
+
+def flag_of(name: str) -> str:
+    """Return the CLI flag of an option name: ``--output-dir`` of ``output_dir``."""
+    return "--" + name.replace("_", "-")
 
 
 @dataclass(frozen=True)
@@ -75,6 +90,14 @@ class OptionSpec:
         Short CLI flag, for example ``-o``.
     items : str or None
         Type of the elements of an array option.
+    format : str or None
+        JSON Schema format of a string, for example ``date-time``.
+    pl : str
+        Polish description (AGI-9.1).
+    pl_enum : tuple of str
+        Polish meanings of the values of ``enum``, in their order.
+    old_names : tuple of str
+        Earlier names, taken until :data:`REMOVED_IN` with the notice ``deprecated``.
     """
 
     name: str
@@ -92,11 +115,15 @@ class OptionSpec:
     path_role: Literal["input", "output", "root"] | None = None
     short: str | None = None
     items: Literal["string", "integer", "number"] | None = None
+    format: str | None = None
+    pl: str = ""
+    pl_enum: tuple[str, ...] = ()
+    old_names: tuple[str, ...] = ()
 
     @property
     def flag(self) -> str:
         """str: the CLI flag, for example ``--output-dir``."""
-        return "--" + self.name.replace("_", "-")
+        return flag_of(self.name)
 
     def to_dict(self) -> dict[str, Any]:
         """Return the declaration as an ``option`` of ``hydraulik-commands/1``."""
@@ -116,6 +143,8 @@ class OptionSpec:
             document["max"] = self.max
         if self.pattern:
             document["pattern"] = self.pattern
+        if self.format:
+            document["format"] = self.format
         if self.examples:
             document["examples"] = list(self.examples)
         document["description"] = self.description
@@ -128,6 +157,13 @@ class OptionSpec:
             document["short"] = self.short
         if self.items:
             document["items"] = self.items
+        polish: dict[str, Any] = {"description": self.pl}
+        if self.enum:
+            polish["enum"] = {
+                str(value): meaning
+                for (value, _), meaning in zip(self.enum, self.pl_enum, strict=True)
+            }
+        document["i18n"] = {"pl": polish}
         return document
 
 
@@ -184,6 +220,30 @@ class Example:
 
 
 @dataclass(frozen=True)
+class RemovedOption:
+    """An option a command had, kept only to refuse it with what replaces it.
+
+    It is not part of the catalog: no schema, help text or snapshot names it.
+
+    Attributes
+    ----------
+    name : str
+        The former name in snake_case.
+    why : str
+        One English clause after „<flag> was removed: ”.
+    hint : str
+        The command or the option that replaces it.
+    hint_pl : str
+        The same in Polish.
+    """
+
+    name: str
+    why: str
+    hint: str
+    hint_pl: str
+
+
+@dataclass(frozen=True)
 class CommandSpec:
     """Declaration of one command (AGI-2.2).
 
@@ -218,6 +278,13 @@ class CommandSpec:
         Registry codes the command can raise.
     i18n_pl : dict
         Polish ``summary``, ``description`` and ``rules`` (AGI-9.1).
+    computation_version : int
+        Version of what the command computes, from 1: raised whenever its result or
+        error for the same input and options can change (Nogat CMP-2.9, AGI-2.2).
+    removed : tuple of RemovedOption
+        Options of earlier versions, refused with what replaces them.
+    old_names : tuple of str
+        Earlier names, taken until :data:`REMOVED_IN` with the notice ``deprecated``.
     """
 
     name: str
@@ -234,6 +301,9 @@ class CommandSpec:
     errors: tuple[str, ...]
     i18n_pl: dict[str, Any] = field(default_factory=dict)
     cardinality: Literal["single", "bounded", "unbounded"] = "single"
+    computation_version: int = 1
+    removed: tuple[RemovedOption, ...] = ()
+    old_names: tuple[str, ...] = ()
 
     @property
     def group(self) -> str:
@@ -273,6 +343,19 @@ class CommandSpec:
             ],
             "errors": list(self.errors),
             "i18n": {"pl": self.i18n_pl},
+            "computation_version": self.computation_version,
+        }
+
+    def to_list_entry(self) -> dict[str, Any]:
+        """Return the entry of ``hydraulik-command-list/1`` (AGI-2.4)."""
+        return {
+            "name": self.name,
+            "operation_id": self.operation_id,
+            "summary": self.summary,
+            "read_only": self.effects.read_only,
+            "effects": self.effects.to_dict(),
+            "check": self.check,
+            "computation_version": self.computation_version,
         }
 
 
@@ -294,4 +377,25 @@ def catalog_document(commands: tuple[CommandSpec, ...]) -> dict[str, Any]:
         "tool": TOOL,
         "version": __version__,
         "commands": [command.to_dict() for command in commands],
+    }
+
+
+def command_list_document(commands: tuple[CommandSpec, ...]) -> dict[str, Any]:
+    """Return ``commands`` as the summary ``hydraulik-command-list/1`` (AGI-2.4).
+
+    Parameters
+    ----------
+    commands : tuple of CommandSpec
+        The commands to list.
+
+    Returns
+    -------
+    dict
+        ``{"schema", "tool", "version", "commands"}``, one short entry per command.
+    """
+    return {
+        "schema": COMMAND_LIST_SCHEMA,
+        "tool": TOOL,
+        "version": __version__,
+        "commands": [command.to_list_entry() for command in commands],
     }

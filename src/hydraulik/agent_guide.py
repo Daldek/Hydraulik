@@ -62,7 +62,7 @@ FLOWS: Final[tuple[Flow, ...]] = (
         "Find out what this machine can run",
         (
             (
-                "engines check",
+                "engines list",
                 "List the engines and packages and what each command needs",
             ),
         ),
@@ -84,8 +84,7 @@ FLOWS: Final[tuple[Flow, ...]] = (
             (
                 "rainfall build",
                 "Write a rain table from a Hydrolog shape and a depth, or from a "
-                "Hydrolog or Obserwator document (add --check to plan, it fetches "
-                "nothing)",
+                "Hydrolog or Obserwator document (add --check to plan)",
             ),
         ),
     ),
@@ -126,7 +125,7 @@ FLOWS: Final[tuple[Flow, ...]] = (
         (
             (
                 "model couple",
-                "Run SFINCS and the network together; first `engines check --require "
+                "Run SFINCS and the network together; first `engines list --require "
                 "'model couple'` (add --check to plan)",
             ),
         ),
@@ -206,7 +205,7 @@ def render_llms() -> str:
         The file text.
     """
     entries = (
-        ("README", "README.md", "what the tool is for, install, settings, licences"),
+        ("README", "README.md", "what the tool is for, installation and first use"),
         ("Usage", "docs/USAGE.md", "the tasks of a flood study, command by command"),
         (
             "AGENTS.md",
@@ -215,11 +214,6 @@ def render_llms() -> str:
         ),
         ("CHANGELOG", "docs/CHANGELOG.md", "what changed between versions"),
         ("Decisions", "docs/DECISIONS.md", "why the tool is built the way it is"),
-        (
-            "Extraction note",
-            "docs/plans/2026-10-24-sfincs-swmm-extraction.md",
-            "what earlier SFINCS and SWMM work found",
-        ),
     )
     links = "\n".join(
         f"- [{title}]({RAW}/{path}): {note}" for title, path, note in entries

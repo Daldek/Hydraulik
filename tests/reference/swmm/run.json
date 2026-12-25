@@ -1,0 +1,622 @@
+{
+  "command": "swmm run",
+  "computation_version": 4,
+  "cases": [
+    {
+      "name": "network-inflow",
+      "options": {
+        "network_file": "network.csv",
+        "inflow_file": "inflow.csv",
+        "inflow_node": "J1",
+        "output_dir": "swmm"
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-swmm/1",
+          "engine": {
+            "name": "pyswmm",
+            "version": "2.2.0",
+            "toolkit": "0.17.0"
+          },
+          "source": {
+            "kind": "network",
+            "path": "network.csv",
+            "inflow": {
+              "path": "inflow.csv",
+              "node": "J1",
+              "volume_m3": 30.0,
+              "duration_s": 900.0
+            }
+          },
+          "duration_s": 1500.0,
+          "totals": {
+            "external_inflow_m3": 29.999999999999506,
+            "outflow_m3": 29.918474225992494,
+            "flooding_m3": 0.0,
+            "final_storage_m3": 0.1364052861316844,
+            "continuity_error_percent": -0.18195782988632558
+          },
+          "nodes": [
+            {
+              "name": "J1",
+              "kind": "junction",
+              "max_depth_m": 0.14951219922267603,
+              "max_head_m": 7.894512199222676,
+              "peak_inflow_m3s": 0.05,
+              "peak_flooding_m3s": 0.0,
+              "flooding_volume_m3": 0.0,
+              "flooding_hours": 0.0
+            },
+            {
+              "name": "J2",
+              "kind": "junction",
+              "max_depth_m": 0.14870644330176333,
+              "max_head_m": 7.643706443301764,
+              "peak_inflow_m3s": 0.05037385219471598,
+              "peak_flooding_m3s": 0.0,
+              "flooding_volume_m3": 0.0,
+              "flooding_hours": 0.0
+            },
+            {
+              "name": "J3",
+              "kind": "junction",
+              "max_depth_m": 0.14956758409673457,
+              "max_head_m": 7.394567584096735,
+              "peak_inflow_m3s": 0.050231479143346996,
+              "peak_flooding_m3s": 0.0,
+              "flooding_volume_m3": 0.0,
+              "flooding_hours": 0.0
+            },
+            {
+              "name": "OUT",
+              "kind": "outfall",
+              "max_depth_m": 0.1375003462316547,
+              "max_head_m": 7.137500346231654,
+              "peak_inflow_m3s": 0.05008407114921359,
+              "peak_flooding_m3s": 0.0,
+              "flooding_volume_m3": 0.0,
+              "flooding_hours": 0.0
+            }
+          ],
+          "conduits": [
+            {
+              "name": "C_J1",
+              "peak_flow_m3s": 0.05037385219471598,
+              "peak_velocity_ms": 0.9397125486048478,
+              "peak_depth_m": 0.1484334385059368,
+              "surcharged_hours": 0.0
+            },
+            {
+              "name": "C_J2",
+              "peak_flow_m3s": 0.050231479143346996,
+              "peak_velocity_ms": 0.934319814774432,
+              "peak_depth_m": 0.14883825045019494,
+              "surcharged_hours": 0.0
+            },
+            {
+              "name": "C_J3",
+              "peak_flow_m3s": 0.05008407114921359,
+              "peak_velocity_ms": 0.9644060522377971,
+              "peak_depth_m": 0.14353099206877917,
+              "surcharged_hours": 0.0
+            }
+          ],
+          "files": [
+            {
+              "path": "$CASE/swmm/network.inp",
+              "size_bytes": 1481,
+              "sha256": "39b4cf541fd29ee5533dd85dc8c94ab46b16d6d0b09fdf1749a157f0b102af11",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/swmm/network.rpt",
+              "content_sha256": "18feafe64a3ffa325aa445e12ee5bb41d142a060478c9b44df88ac087b301f81",
+              "status": "written"
+            }
+          ]
+        },
+        "notices": [
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "continuity_check",
+              "formula_version": 1
+            }
+          }
+        ]
+      },
+      "sha256": "03706eba2abc43d266685c7ea859c04de917049cf0ebb4ea0fd5eda99d3ff0d5"
+    },
+    {
+      "name": "network-inflow-options",
+      "options": {
+        "network_file": "network.csv",
+        "inflow_file": "inflow.csv",
+        "inflow_node": "J1",
+        "output_dir": "swmm",
+        "recession_min": 5.0,
+        "routing_step_s": 1.0,
+        "surcharge_method": "SLOT"
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-swmm/1",
+          "engine": {
+            "name": "pyswmm",
+            "version": "2.2.0",
+            "toolkit": "0.17.0"
+          },
+          "source": {
+            "kind": "network",
+            "path": "network.csv",
+            "inflow": {
+              "path": "inflow.csv",
+              "node": "J1",
+              "volume_m3": 30.0,
+              "duration_s": 900.0
+            }
+          },
+          "duration_s": 1200.0,
+          "totals": {
+            "external_inflow_m3": 30.000000000000075,
+            "outflow_m3": 29.701291930721716,
+            "flooding_m3": 0.0,
+            "final_storage_m3": 0.4520026517876388,
+            "continuity_error_percent": -0.5100048755289244
+          },
+          "nodes": [
+            {
+              "name": "J1",
+              "kind": "junction",
+              "max_depth_m": 0.14953930843258886,
+              "max_head_m": 7.894539308432589,
+              "peak_inflow_m3s": 0.05,
+              "peak_flooding_m3s": 0.0,
+              "flooding_volume_m3": 0.0,
+              "flooding_hours": 0.0
+            },
+            {
+              "name": "J2",
+              "kind": "junction",
+              "max_depth_m": 0.14872535078084434,
+              "max_head_m": 7.643725350780845,
+              "peak_inflow_m3s": 0.05038439577073925,
+              "peak_flooding_m3s": 0.0,
+              "flooding_volume_m3": 0.0,
+              "flooding_hours": 0.0
+            },
+            {
+              "name": "J3",
+              "kind": "junction",
+              "max_depth_m": 0.14957753614148278,
+              "max_head_m": 7.394577536141483,
+              "peak_inflow_m3s": 0.05023933146814168,
+              "peak_flooding_m3s": 0.0,
+              "flooding_volume_m3": 0.0,
+              "flooding_hours": 0.0
+            },
+            {
+              "name": "OUT",
+              "kind": "outfall",
+              "max_depth_m": 0.13750779807021854,
+              "max_head_m": 7.137507798070217,
+              "peak_inflow_m3s": 0.05008944138836721,
+              "peak_flooding_m3s": 0.0,
+              "flooding_volume_m3": 0.0,
+              "flooding_hours": 0.0
+            }
+          ],
+          "conduits": [
+            {
+              "name": "C_J1",
+              "peak_flow_m3s": 0.05038439577073925,
+              "peak_velocity_ms": 0.9395298704842646,
+              "peak_depth_m": 0.14844222800933024,
+              "surcharged_hours": 0.0
+            },
+            {
+              "name": "C_J2",
+              "peak_flow_m3s": 0.05023933146814168,
+              "peak_velocity_ms": 0.9341349921572077,
+              "peak_depth_m": 0.14884600194937245,
+              "surcharged_hours": 0.0
+            },
+            {
+              "name": "C_J3",
+              "peak_flow_m3s": 0.05008944138836721,
+              "peak_velocity_ms": 0.9644361181349898,
+              "peak_depth_m": 0.14353939364267723,
+              "surcharged_hours": 0.0
+            }
+          ],
+          "files": [
+            {
+              "path": "$CASE/swmm/network.inp",
+              "size_bytes": 1477,
+              "sha256": "3a5bf3ac67f2dfb251d62adeb6a4d75ca1c1f7c41686630a9efaf165f9aaa551",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/swmm/network.rpt",
+              "content_sha256": "8155367e00c75355fe84f8e6ec7026bc7af01aa4a1d09b0c344e1a0b9e8d1f15",
+              "status": "written"
+            }
+          ]
+        },
+        "notices": [
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "continuity_check",
+              "formula_version": 1
+            }
+          }
+        ]
+      },
+      "sha256": "2782b8989534bfc85334fac0a9f3a9102bd42d8c4acf96dde0a032e47b103ccb"
+    },
+    {
+      "name": "own-inp",
+      "options": {
+        "inp_file": "sewer.inp",
+        "output_dir": "swmm"
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-swmm/1",
+          "engine": {
+            "name": "pyswmm",
+            "version": "2.2.0",
+            "toolkit": "0.17.0"
+          },
+          "source": {
+            "kind": "inp",
+            "path": "sewer.inp"
+          },
+          "duration_s": 1200.0,
+          "totals": {
+            "external_inflow_m3": 0.0,
+            "outflow_m3": 0.0,
+            "flooding_m3": 0.0,
+            "final_storage_m3": 0.00029163251058551517,
+            "continuity_error_percent": 1e-06
+          },
+          "nodes": [
+            {
+              "name": "J1",
+              "kind": "junction",
+              "max_depth_m": 0.0,
+              "max_head_m": 7.745,
+              "peak_inflow_m3s": 0.0,
+              "peak_flooding_m3s": 0.0,
+              "flooding_volume_m3": 0.0,
+              "flooding_hours": 0.0
+            },
+            {
+              "name": "J2",
+              "kind": "junction",
+              "max_depth_m": 0.0,
+              "max_head_m": 7.495000000000001,
+              "peak_inflow_m3s": 0.0,
+              "peak_flooding_m3s": 0.0,
+              "flooding_volume_m3": 0.0,
+              "flooding_hours": 0.0
+            },
+            {
+              "name": "J3",
+              "kind": "junction",
+              "max_depth_m": 0.0,
+              "max_head_m": 7.245,
+              "peak_inflow_m3s": 0.0,
+              "peak_flooding_m3s": 0.0,
+              "flooding_volume_m3": 0.0,
+              "flooding_hours": 0.0
+            },
+            {
+              "name": "OUT",
+              "kind": "outfall",
+              "max_depth_m": 0.0,
+              "max_head_m": 6.999999999999999,
+              "peak_inflow_m3s": 0.0,
+              "peak_flooding_m3s": 0.0,
+              "flooding_volume_m3": 0.0,
+              "flooding_hours": 0.0
+            }
+          ],
+          "conduits": [
+            {
+              "name": "C_J1",
+              "peak_flow_m3s": 0.0,
+              "peak_velocity_ms": 0.0,
+              "peak_depth_m": 3.0480000000000003e-05,
+              "surcharged_hours": 0.0
+            },
+            {
+              "name": "C_J2",
+              "peak_flow_m3s": 0.0,
+              "peak_velocity_ms": 0.0,
+              "peak_depth_m": 3.0480000000000003e-05,
+              "surcharged_hours": 0.0
+            },
+            {
+              "name": "C_J3",
+              "peak_flow_m3s": 0.0,
+              "peak_velocity_ms": 0.0,
+              "peak_depth_m": 3.0480000000000003e-05,
+              "surcharged_hours": 0.0
+            }
+          ],
+          "files": [
+            {
+              "path": "$CASE/swmm/network.inp",
+              "size_bytes": 1481,
+              "sha256": "a8c470ca0462a987348083b6f15fa4b5a8e22dfc74a2dc692c5690c320cbf10a",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/swmm/network.rpt",
+              "content_sha256": "08362b91680e5aca97ff0fad510d5d26c5b764a234e46ec85e81cbd7570d2c3b",
+              "status": "written"
+            }
+          ]
+        },
+        "notices": [
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "continuity_check",
+              "formula_version": 1
+            }
+          }
+        ]
+      },
+      "sha256": "14a939693085fd39461f98da1a3bb178e37c9c1b8b4b3c967a9540c6dd1af3bc"
+    },
+    {
+      "name": "own-inp-inflow",
+      "options": {
+        "inp_file": "sewer.inp",
+        "inflow_file": "inflow.csv",
+        "inflow_node": "J2",
+        "output_dir": "swmm"
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-swmm/1",
+          "engine": {
+            "name": "pyswmm",
+            "version": "2.2.0",
+            "toolkit": "0.17.0"
+          },
+          "source": {
+            "kind": "inp",
+            "path": "sewer.inp",
+            "inflow": {
+              "path": "inflow.csv",
+              "node": "J2",
+              "volume_m3": 30.0,
+              "duration_s": 900.0
+            }
+          },
+          "duration_s": 1200.0,
+          "totals": {
+            "external_inflow_m3": 29.999999999999506,
+            "outflow_m3": 29.811417441379483,
+            "flooding_m3": 0.0,
+            "final_storage_m3": 0.28974899443211544,
+            "continuity_error_percent": -0.3362460756621166
+          },
+          "nodes": [
+            {
+              "name": "J1",
+              "kind": "junction",
+              "max_depth_m": 0.0,
+              "max_head_m": 7.745,
+              "peak_inflow_m3s": 0.0,
+              "peak_flooding_m3s": 0.0,
+              "flooding_volume_m3": 0.0,
+              "flooding_hours": 0.0
+            },
+            {
+              "name": "J2",
+              "kind": "junction",
+              "max_depth_m": 0.14853070392458814,
+              "max_head_m": 7.643530703924589,
+              "peak_inflow_m3s": 0.05,
+              "peak_flooding_m3s": 0.0,
+              "flooding_volume_m3": 0.0,
+              "flooding_hours": 0.0
+            },
+            {
+              "name": "J3",
+              "kind": "junction",
+              "max_depth_m": 0.1495262072547949,
+              "max_head_m": 7.394526207254795,
+              "peak_inflow_m3s": 0.05016280495904535,
+              "peak_flooding_m3s": 0.0,
+              "flooding_volume_m3": 0.0,
+              "flooding_hours": 0.0
+            },
+            {
+              "name": "OUT",
+              "kind": "outfall",
+              "max_depth_m": 0.13746813687832857,
+              "max_head_m": 7.1374681368783275,
+              "peak_inflow_m3s": 0.0500608591688595,
+              "peak_flooding_m3s": 0.0,
+              "flooding_volume_m3": 0.0,
+              "flooding_hours": 0.0
+            }
+          ],
+          "conduits": [
+            {
+              "name": "C_J1",
+              "peak_flow_m3s": 0.0,
+              "peak_velocity_ms": 0.0,
+              "peak_depth_m": 0.07428059708607755,
+              "surcharged_hours": 0.0
+            },
+            {
+              "name": "C_J2",
+              "peak_flow_m3s": 0.05016280495904535,
+              "peak_velocity_ms": 0.9344853316498769,
+              "peak_depth_m": 0.14880019410168138,
+              "surcharged_hours": 0.0
+            },
+            {
+              "name": "C_J3",
+              "peak_flow_m3s": 0.0500608591688595,
+              "peak_velocity_ms": 0.9644131106796778,
+              "peak_depth_m": 0.14349516268007426,
+              "surcharged_hours": 0.0
+            }
+          ],
+          "files": [
+            {
+              "path": "$CASE/swmm/network.inp",
+              "size_bytes": 1481,
+              "sha256": "a8c470ca0462a987348083b6f15fa4b5a8e22dfc74a2dc692c5690c320cbf10a",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/swmm/network.rpt",
+              "content_sha256": "e3c4980578ab01b8c0f4bb6ad4d4cfd3d4ecbcc654473dd60d75f04bfec9cb61",
+              "status": "written"
+            }
+          ]
+        },
+        "notices": [
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "continuity_check",
+              "formula_version": 1
+            }
+          }
+        ]
+      },
+      "sha256": "cad00a13e084b95a832a4750dff858c5b3c60f69ed2b9cfff1c418360c7991a5"
+    },
+    {
+      "name": "check",
+      "options": {
+        "network_file": "network.csv",
+        "inflow_file": "inflow.csv",
+        "inflow_node": "J1",
+        "output_dir": "swmm",
+        "check": true
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-plan/1",
+          "output_dir": "$CASE/swmm",
+          "force": false,
+          "targets": [
+            {
+              "name": "network.inp",
+              "path": "$CASE/swmm/network.inp",
+              "action": "write"
+            },
+            {
+              "name": "network.rpt",
+              "path": "$CASE/swmm/network.rpt",
+              "action": "write"
+            }
+          ],
+          "conflicts": [],
+          "blockers": []
+        },
+        "notices": []
+      },
+      "sha256": "f7e1d4456b11c78720faeba08ea22c101c3b1601b4697e4b6870617a69679df5"
+    },
+    {
+      "name": "refusal-network-without-inflow",
+      "options": {
+        "network_file": "network.csv",
+        "output_dir": "swmm"
+      },
+      "canonical": {
+        "error": {
+          "code": "validation_error",
+          "details": {
+            "option": "inflow_file",
+            "reason": "inflow_required"
+          }
+        }
+      },
+      "sha256": "9c5b7dd65232e0f35b3564124e40f522ec181b498096ea29412500466e29d735"
+    },
+    {
+      "name": "refusal-unknown-node",
+      "options": {
+        "network_file": "network.csv",
+        "inflow_file": "inflow.csv",
+        "inflow_node": "J9",
+        "output_dir": "swmm"
+      },
+      "canonical": {
+        "error": {
+          "code": "validation_error",
+          "details": {
+            "option": "inflow_node",
+            "value": "J9",
+            "allowed": [
+              "J1",
+              "J2",
+              "J3"
+            ],
+            "reason": "unknown_node"
+          }
+        }
+      },
+      "sha256": "1b193dfc07e61d86b9ef88c9bf4e7f38f931b779ed0b7dbb9577648984463300"
+    },
+    {
+      "name": "refusal-inp-with-recession",
+      "options": {
+        "inp_file": "sewer.inp",
+        "recession_min": 5.0,
+        "output_dir": "swmm"
+      },
+      "canonical": {
+        "error": {
+          "code": "validation_error",
+          "details": {
+            "option": "recession_min",
+            "reason": "option_not_applicable"
+          }
+        }
+      },
+      "sha256": "881fb9f29f44f4cd78651f1fd5ffc7641c6121a0afbbb2dd21e6313c90b33838"
+    },
+    {
+      "name": "refusal-missing-network",
+      "options": {
+        "network_file": "absent.csv",
+        "inflow_file": "inflow.csv",
+        "inflow_node": "J1",
+        "output_dir": "swmm"
+      },
+      "canonical": {
+        "error": {
+          "code": "not_found",
+          "details": {
+            "path": "absent.csv",
+            "reason": "path_missing"
+          }
+        }
+      },
+      "sha256": "86924885510a82d44e2168f7a1c8be59ec06f74a11482b5e9c08afe158e8e2ef"
+    }
+  ]
+}

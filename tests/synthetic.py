@@ -54,6 +54,7 @@ def write_map(
     status: float | None = 0.0,
     with_accumulated: bool = True,
     with_rain: bool = True,
+    earlier_max_m: Float | None = None,
     revision: str = "$Rev: v2.4.1 Galibier+",
     average_dt: float = 2.5,
 ) -> None:
@@ -65,7 +66,9 @@ def write_map(
     ``with_rain=False`` leaves out, as SFINCS does for a model without rain.
     ``water_level`` marks the cells with ``msk = 2``; ``inputs`` are more text
     attributes of ``inp``, padded with blanks to 256 characters as SFINCS writes them
-    (``srcfile``, ``precipfile``).
+    (``srcfile``, ``precipfile``). ``earlier_max_m`` adds a frame of the maxima before
+    the last one, as a run with a short ``dtmaxout`` has: its ``hmax`` [m], a ``vmax``
+    of 2 m/s where it is wet and half of the rain and the infiltration.
     """
     shape = (rows, columns)
     mask = np.ones(shape, dtype=np.int32) if active is None else active.astype(np.int32)
@@ -82,7 +85,8 @@ def write_map(
         ds.createDimension("corner_n", rows + 1)
         ds.createDimension("corner_m", columns + 1)
         ds.createDimension("time", 2)
-        ds.createDimension("timemax", 1)
+        frames = 1 if earlier_max_m is None else 2
+        ds.createDimension("timemax", frames)
         ds.createDimension("runtime", 1)
         cx, cy = np.meshgrid(
             x0 + dx * np.arange(columns + 1), y0 + dx * np.arange(rows + 1)
@@ -104,7 +108,9 @@ def write_map(
         h[0] = np.ma.masked_where(mask == 0, np.zeros(shape))
         h[1] = np.ma.masked_where(mask == 0, depth_m)
         if with_accumulated:
-            ds.createVariable("timemax", "f4", ("timemax",))[:] = [end_time_s]
+            ds.createVariable("timemax", "f4", ("timemax",))[:] = [
+                end_time_s / frames * (frame + 1) for frame in range(frames)
+            ]
             maps: list[tuple[str, Any]] = [("vmax", np.where(depth_m > 0, 0.5, 0.0))]
             if with_rain:
                 maps += [
@@ -115,11 +121,22 @@ def write_map(
                 var = ds.createVariable(
                     name, "f4", ("timemax", "n", "m"), fill_value=FILL
                 )
-                var[0] = np.ma.masked_where(mask == 0, values)
+                var[-1] = np.ma.masked_where(mask == 0, values)
+                if earlier_max_m is not None:
+                    var[0] = np.ma.masked_where(
+                        mask == 0,
+                        np.where(earlier_max_m > 0, 2.0, 0.0)
+                        if name == "vmax"
+                        else 0.5 * np.asarray(values),
+                    )
             hmax = ds.createVariable(
                 "hmax", "f4", ("timemax", "n", "m"), fill_value=FILL
             )
-            hmax[0] = np.ma.masked_where((mask == 0) | (depth_m < huthresh), depth_m)
+            hmax[-1] = np.ma.masked_where((mask == 0) | (depth_m < huthresh), depth_m)
+            if earlier_max_m is not None:
+                hmax[0] = np.ma.masked_where(
+                    (mask == 0) | (earlier_max_m < huthresh), earlier_max_m
+                )
         if status is not None:
             ds.createVariable("status", "f4", ("runtime",))[:] = [status]
         ds.createVariable("total_runtime", "f4", ("runtime",))[:] = [1.5]
@@ -213,39 +230,12 @@ FAKE_SFINCS = textwrap.dedent(
     '''
 )
 
-FAKE_DOCKER = textwrap.dedent(
-    '''
-    """A stand-in for the docker command: records its arguments, optionally hangs."""
-    import os
-    import sys
-    import time
-    from pathlib import Path
-
-    log = Path(os.environ["FAKE_DOCKER_LOG"])
-    with log.open("a") as stream:
-        stream.write(" ".join(sys.argv[1:]) + "\\n")
-    if sys.argv[1] == "run":
-        if os.environ.get("FAKE_DOCKER_HANG"):
-            time.sleep(60)
-        print("100% complete,       - s remaining ...", flush=True)
-    '''
-)
-
 
 def fake_sfincs(folder: Path) -> SfincsInstall:
     """Write the fake SFINCS program and return the install that runs it."""
     script = folder / "fake_sfincs.py"
     script.write_text(FAKE_SFINCS, encoding="utf-8")
-    return SfincsInstall("exe", (sys.executable, str(script)), None, "fake")
-
-
-def fake_docker(folder: Path) -> SfincsInstall:
-    """Write the fake docker command and return the Docker install that runs it."""
-    script = folder / "fake_docker.py"
-    script.write_text(FAKE_DOCKER, encoding="utf-8")
-    return SfincsInstall(
-        "docker", (sys.executable, str(script)), "deltares/sfincs-cpu:sfincs-v2.4.1"
-    )
+    return SfincsInstall((sys.executable, str(script)), "fake")
 
 
 def closed_basin() -> ModelInputs:
@@ -259,7 +249,7 @@ def closed_basin() -> ModelInputs:
         precip=precip_breakpoints([5.0] * 6, 600.0, 7200.0),
         tstop_s=7200.0,
         manning=np.full(grid.shape, 0.03),
-        curve_number=np.full(grid.shape, 80.0),
+        retention_in=np.full(grid.shape, 2.5),  # S of CN 80: 1000 / 80 - 10 inches
         observation_points=((55.0, 55.0, "centre"),),
         dtmax_s=10.0,
         dtout_s=7200.0,
@@ -295,12 +285,16 @@ def write_raster(
     west: float = 362000.0,
     north: float = 504020.0,
     cell: float = 1.0,
-    epsg: int | None = 2180,
+    epsg: int | str | None = 2180,
     nodata: float | None = -9999.0,
+    scale: float = 1.0,
+    unit: str | None = None,
 ) -> Path:
     """Write a single-band float32 GeoTIFF; ``values`` is north-up, row 0 at ``north``.
 
-    NaN in ``values`` becomes ``nodata``; ``epsg=None`` writes a raster without a CRS.
+    NaN in ``values`` becomes ``nodata``; ``epsg=None`` writes a raster without a CRS;
+    ``"2180+9651"`` one that names its system of heights too; ``scale`` and ``unit``
+    are what the band declares, the numbers stay as given.
     """
     import rasterio
     from rasterio.transform import from_origin
@@ -319,6 +313,10 @@ def write_raster(
         nodata=nodata,
     ) as target:
         target.write(data.astype("float32"), 1)
+        if scale != 1.0:
+            target.scales = (scale,)
+        if unit is not None:
+            target.units = (unit,)
     return path
 
 
@@ -425,7 +423,7 @@ def write_catchment(folder: Path) -> dict[str, Path]:
 
     The terrain (1 m cells, EPSG:2180, south-west corner 362000, 504000) falls 2 % to
     the south; grass covers the west half and the asphalt of a car park the east half, a
-    BDOT10k GeoPackage with the layers ``OT_PTTR_A`` and ``OT_PTKM_A``; the soil is
+    BDOT10k GeoPackage with the layers ``OT_PTTR_A`` and ``OT_PTPL_A``; the soil is
     group C (3) everywhere, one raster cell of 100 m. Returns the paths by product:
     ``elevation``, ``landcover`` and ``soil``.
     """
@@ -446,7 +444,10 @@ def write_catchment(folder: Path) -> dict[str, Path]:
         RODZAJ=["roślinność trawiasta"],
     )
     add_layer(
-        landcover, "OT_PTKM_A", [box(west + 50.0, south, west + 100.0, south + 100.0)]
+        landcover,
+        "OT_PTPL_A",
+        [box(west + 50.0, south, west + 100.0, south + 100.0)],
+        MATERIALNAWIERZCHNI=["masa bitumiczna"],
     )
     soil = write_codes(
         folder / "soil.tif",

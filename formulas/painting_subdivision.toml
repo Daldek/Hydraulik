@@ -1,0 +1,119 @@
+schema = "nogat-formula-card/1"
+name = "painting_subdivision"
+title = "Cells of the painting grid of the land cover along a side of a cell of the model"
+function = "hydraulik.model.landcover.subdivision"
+family = "classification"
+formula_version = 1
+status = "unreferenced"
+equation = "k = min(k_max, max(1, round(dx / c))), half to even"
+latex = "k = \\min\\left(k_{max}, \\max\\left(1, \\operatorname{round}(dx / c)\\right)\\right)"
+validation = "none: the painting cell matches the accuracy of BDOT10k (ADR-0007); a finer grid gives the same shares at that accuracy"
+conventions = ["round half to even (Python's round): a cell of 2.5 m has two painting cells to a side", "the painting cell is dx / k, about the painting cell c, never finer than dx / k_max"]
+assumptions = []
+notices = ["unreferenced_formula"]
+reference_cases = []
+constraints = []
+oracles = []
+tables = []
+
+[properties]
+units = "homogeneous"
+conservation = []
+symmetries = []
+
+[properties.monotonic]
+
+[[properties.scalings]]
+name = "none_generic"
+
+[properties.scalings.inputs]
+
+[properties.scalings.outputs]
+
+[properties.scalings.tolerance]
+reason = "the count rounds dx by a painting cell in metres, a constant that a change of units converts with dx; the generic check compares no integer (limit rounding does)"
+abs = 0.0
+
+[[properties.limits]]
+name = "rounding"
+text = "dx of 2.5 and 3.5 m round half to even (2 and 4), at least one and at most k_max cells"
+
+[[sources]]
+citation = "Hydraulik ADR-0007: paint BDOT10k classes on a fine grid and average them into each cell (2026-10-25)"
+access = "open"
+locator = "Options, A: the classes painted on a grid of about 1 m, the accuracy of BDOT10k (1 to 3 m), and averaged over the area of each cell; the project's own choice, provisional until it is set (ADR-0021, C4)"
+url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0007-land-cover-classes.md"
+
+[[sources]]
+citation = "Hydraulik, docs/LAND_COVER.md: land cover to Manning n and curve number"
+access = "open"
+locator = "Method, 1"
+url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/LAND_COVER.md"
+
+[[variables]]
+name = "dx_m"
+symbol = "dx"
+unit = "m"
+kind = "real"
+description = "Cell size of the model."
+applicability = "unstated"
+
+[variables.physical]
+low = 0.0
+low_inclusive = false
+test_high = 10000.0
+test_reason = "ten kilometres, coarser than any grid of a flood model"
+
+[variables.typical]
+low = 1.0
+low_inclusive = true
+high = 100.0
+high_inclusive = true
+
+[variables.typical.source]
+citation = "Hydraulik's reference corpus of model build (tests/reference/model) and ADR-0007"
+access = "open"
+locator = "cells of 5 m and 100 m; ADR-0007, Context: the cells of a model are 5 to 25 m"
+url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0007-land-cover-classes.md"
+
+[[constants]]
+name = "painting_cell"
+value = 1.0
+unit = "m"
+symbol = "c"
+
+[constants.source]
+citation = "Hydraulik ADR-0007: paint BDOT10k classes on a fine grid and average them into each cell (2026-10-25)"
+access = "open"
+locator = "Options, A: the classes painted on a grid of about 1 m, the accuracy of BDOT10k (1 to 3 m), and averaged over the area of each cell; the project's own choice, provisional until it is set (ADR-0021, C4)"
+url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0007-land-cover-classes.md"
+
+[[constants]]
+name = "max_subdivision"
+value = 10.0
+unit = "-"
+symbol = "k_{max}"
+
+[constants.source]
+citation = "Hydraulik, docs/LAND_COVER.md: land cover to Manning n and curve number"
+access = "open"
+locator = "Method, 1: at most ten painting cells to a side of a cell; the project's own choice, provisional until it is set (ADR-0021, C4)"
+url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/LAND_COVER.md"
+
+[[outputs]]
+name = "subdivision"
+unit = "-"
+kind = "integer"
+symbol = "k"
+description = "Cells of the painting grid along a side of a cell."
+
+[outputs.physical]
+low = 1.0
+low_inclusive = true
+high = 10.0
+high_inclusive = true
+
+[[traps]]
+name = "class_limit"
+description = "A value exactly at a limit of a published class or table."
+test = "limit rounding: dx of 2.5 and 3.5 m, exactly half a painting cell over a whole number, and 10.5 m beyond k_max"

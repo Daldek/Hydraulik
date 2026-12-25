@@ -5,6 +5,7 @@ from typing import Any
 
 import pytest
 
+from hydraulik.catalog.dispatch import find_command
 from hydraulik.catalog.envelope import build_envelope, exit_code_of
 from hydraulik.cli import main
 from hydraulik.documents import ConfigDocument, PlanDocument
@@ -31,9 +32,13 @@ def test_cli_envelope_validates_against_the_result_schema(
     capsys: pytest.CaptureFixture[str], args: tuple[str, ...]
 ) -> None:
     code, out, _ = _run(capsys, *args)
+    envelope = json.loads(out)
 
-    _nogat.validator("result-1").validate(json.loads(out))
+    _nogat.validator("result-1").validate(envelope)
     assert code == 0
+    # CMP-2.9: a consumer keys a stored result by the command's computation version.
+    command = find_command(envelope["command"])
+    assert envelope["computation_version"] == command.computation_version
 
 
 @pytest.mark.parametrize(
@@ -97,3 +102,21 @@ def test_envelope_of_a_plan_is_marked_as_check() -> None:
 
     _nogat.validator("result-1").validate(envelope)
     assert envelope["check"] is True
+
+
+def test_formula_versions_follow_the_computation_version_sorted_or_are_absent() -> None:
+    document = _document("ok", None)
+    document.formula_versions = {"scs_retention": 1, "exchange_law": 2}
+
+    envelope = build_envelope("model build", document)
+
+    _nogat.validator("result-1").validate(envelope)
+    keys = list(envelope)
+    assert keys[keys.index("computation_version") + 1] == "formula_versions"
+    assert list(envelope["formula_versions"].items()) == [
+        ("exchange_law", 2),
+        ("scs_retention", 1),
+    ]
+    assert "formula_versions" not in build_envelope(
+        "config show", _document("ok", None)
+    )

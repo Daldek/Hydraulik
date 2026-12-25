@@ -1,19 +1,27 @@
 """The land-cover tables of ``model build``: class values and the BDOT10k mapping.
 
-Two tables ship in ``hydraulik/_data/landcover`` and are documented with their sources
-in ``docs/LAND_COVER.md`` (ADR-0007):
+Three tables ship in ``hydraulik/_data/landcover`` and are documented with their sources
+in ``docs/LAND_COVER.md`` (ADR-0007, ADR-0022):
 
+``cover_cn.csv``
+    The SCS curve numbers of the land cover classes of BDOT10k for the hydrologic soil
+    groups A to D: a copy of Hydrolog's table ``cover_cn``, the one table every tool of
+    Nogat takes, at :data:`COVER_VERSION`. Never edit it: change it in Hydrolog and
+    copy it again.
 ``classes.csv``
     The classes of the model, each with a Manning ``n`` for shallow overland flow and
-    the SCS curve number for the hydrologic soil groups A to D.
+    the row of ``cover_cn.csv`` whose curve numbers it has.
 ``mapping.csv``
     Which BDOT10k feature becomes which class: the layer, optionally an attribute and
-    one of its values (``*`` stands for every other value), and the class. The rows are
-    painted in the order of the file, so a later row lies over an earlier one.
+    one of its values (``*`` stands for every other value, a blank for a feature without
+    the attribute), and the class. The rows are painted in the order of the file, so a
+    later row lies over an earlier one.
 
-``--classes FILE`` replaces values of the first table (:func:`load_classes`). This
-module reads text files and imports nothing heavy, so ``model build --check`` can
-validate them.
+``--classes-file FILE`` replaces values of the classes (:func:`load_classes`). The
+tables and the bounds every table keeps are those of the specs ``land_class_values``
+and ``bdot10k_land_class`` (:mod:`hydraulik.model.landcover`), whose constants this
+module reads from :mod:`hydraulik._formula_constants`. This module reads text files and
+imports nothing heavy, so ``model build --check`` can validate them.
 """
 
 from __future__ import annotations
@@ -22,14 +30,16 @@ import csv
 import io
 import unicodedata
 from dataclasses import dataclass, replace
-from importlib import resources
 from pathlib import Path
 from typing import Final
 
+from hydraulik._formula_constants import CONSTANTS
 from hydraulik.exceptions import InputDataError, NotFoundError
 
 __all__ = [
     "BUILDING",
+    "COVER_SHA256",
+    "COVER_VERSION",
     "HSG_LETTERS",
     "OTHER_VALUES",
     "UNCLASSIFIED",
@@ -39,6 +49,7 @@ __all__ = [
     "load_classes",
     "load_mapping",
     "normalise",
+    "shipped_rows",
 ]
 
 HSG_LETTERS: Final = ("A", "B", "C", "D")
@@ -53,8 +64,13 @@ BUILDING: Final = "building"
 OTHER_VALUES: Final = "*"
 """The value of a mapping row that stands for every value the other rows do not name."""
 
-_MANNING_RANGE: Final = (0.001, 1.0)
-_CN_RANGE: Final = (30.0, 100.0)
+COVER_VERSION: Final = 1
+"""The version of Hydrolog's table ``cover_cn`` that ``cover_cn.csv`` copies."""
+
+COVER_SHA256: Final = "f2543cfefa47ae54a523829a33183b5b172daa055cea1b547292032ce486ff36"
+"""The SHA-256 Hydrolog records for the values of that version (its
+``tests/contract/shared_tables.json``)."""
+
 _CN_COLUMNS: Final = ("cn_a", "cn_b", "cn_c", "cn_d")
 _VALUE_COLUMNS: Final = ("manning_n", *_CN_COLUMNS)
 
@@ -119,11 +135,15 @@ class ClassTable:
         ``shipped``, or the path of the file that overrides values.
     overridden : tuple of str
         The classes whose values the override file changed.
+    replaced : frozenset of tuple of str
+        Each value the override file gave, as ``(class, column)``; every other value
+        is the shipped table's.
     """
 
     classes: tuple[LandClass, ...]
     source: str = "shipped"
     overridden: tuple[str, ...] = ()
+    replaced: frozenset[tuple[str, str]] = frozenset()
 
     @property
     def names(self) -> tuple[str, ...]:
@@ -153,8 +173,8 @@ class MappingRow:
         The attribute that decides, or ``None`` when every feature of the layer belongs
         to the class.
     value : str or None
-        The value of the attribute as it is written (``None`` without a field, ``*`` for
-        every other value).
+        The value of the attribute as it is written; ``*`` for every other value,
+        ``None`` for a feature without the attribute (and in a row without a field).
     class_name : str
         The class.
     """
@@ -210,8 +230,9 @@ def _number(text: str, column: str, name: str, source: str, comma: bool) -> floa
 
 
 def _check(item: LandClass, source: str) -> None:
-    """Refuse values outside what SFINCS and the curve-number method allow."""
-    low, high = _MANNING_RANGE
+    """Refuse values outside the bounds of the spec ``land_class_values``."""
+    bounds = CONSTANTS["land_class_values"]
+    low, high = bounds["manning_n_min"], bounds["manning_n_max"]
     if not low <= item.manning_n <= high:
         raise _invalid(
             f"manning_n of {item.name} is {item.manning_n:g}, not in "
@@ -219,7 +240,7 @@ def _check(item: LandClass, source: str) -> None:
             source,
             **{"class": item.name, "column": "manning_n"},
         )
-    low, high = _CN_RANGE
+    low, high = bounds["curve_number_min"], bounds["curve_number_max"]
     curve = item.curve_numbers
     if not all(low <= value <= high for value in curve):
         raise _invalid(
@@ -236,28 +257,44 @@ def _check(item: LandClass, source: str) -> None:
 
 
 def _shipped(name: str) -> str:
-    return (
-        resources.files("hydraulik")
-        .joinpath("_data", "landcover", name)
-        .read_text(encoding="utf-8")
-    )
+    """Return the text of a table beside the package (``hydraulik/_data/landcover``)."""
+    folder = Path(__file__).resolve().parent.parent / "_data" / "landcover"
+    return (folder / name).read_text(encoding="utf-8")
+
+
+def shipped_rows(name: str) -> tuple[dict[str, str], ...]:
+    """Return the rows of a shipped table as written, keyed by its header.
+
+    Parameters
+    ----------
+    name : {"classes.csv", "cover_cn.csv", "mapping.csv"}
+        The table.
+
+    Returns
+    -------
+    tuple of dict
+        Every row, its cells stripped; nothing is checked.
+    """
+    rows, _ = _rows(_shipped(name), "shipped")
+    return tuple(rows)
 
 
 def _shipped_classes() -> ClassTable:
-    rows, _ = _rows(_shipped("classes.csv"), "shipped")
+    covers = {(row["layer"], row["value"]): row for row in shipped_rows("cover_cn.csv")}
     classes = []
-    for row in rows:
-        values = {
-            column: _number(row[column], column, row["class"], "shipped", False)
-            for column in _VALUE_COLUMNS
-        }
+    for row in shipped_rows("classes.csv"):
+        cover = covers[(row["cover_layer"], row["cover_value"])]
+        cn_a, cn_b, cn_c, cn_d = (float(cover[column]) for column in _CN_COLUMNS)
         item = LandClass(
             row["class"],
             row["description"],
-            values["manning_n"],
-            (values["cn_a"], values["cn_b"], values["cn_c"], values["cn_d"]),
+            float(row["manning_n"]),
+            (cn_a, cn_b, cn_c, cn_d),
             row["manning_basis"],
-            row["cn_basis"],
+            f"Hydrolog's cover_cn, version {COVER_VERSION}: "
+            + " ".join(filter(None, (cover["layer"], cover["value"])))
+            + f" is {' '.join(filter(None, (cover['land_cover'], cover['condition'])))}"
+            " of the TR-55 table",
         )
         _check(item, "shipped")
         classes.append(item)
@@ -319,6 +356,7 @@ def load_classes(override: str | Path | None = None) -> ClassTable:
         )
     by_name = {item.name: item for item in table.classes}
     changed: list[str] = []
+    replaced: set[tuple[str, str]] = set()
     for row in rows:
         name = row.get("class", "")
         if name not in by_name:
@@ -347,8 +385,11 @@ def load_classes(override: str | Path | None = None) -> ClassTable:
         _check(item, source)
         by_name[name] = item
         changed.append(name)
+        replaced.update((name, column) for column in values)
     classes = tuple(by_name[item.name] for item in table.classes)
-    return ClassTable(classes, source, tuple(dict.fromkeys(changed)))
+    return ClassTable(
+        classes, source, tuple(dict.fromkeys(changed)), frozenset(replaced)
+    )
 
 
 def load_mapping(table: ClassTable) -> tuple[MappingRow, ...]:

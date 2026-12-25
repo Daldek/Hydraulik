@@ -6,18 +6,27 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pytest
 
 pytest.importorskip("pyswmm")
 pytest.importorskip("netCDF4")
 
-from hydraulik.coupling.coupler import CouplerSettings, ExchangeNode  # noqa: E402
+from hydraulik.coupling.coupler import (  # noqa: E402
+    CouplerSettings,
+    ExchangeNode,
+    NodeResult,
+)
+from hydraulik.coupling.diagnostics import OSCILLATION, SPIKE, SPILL  # noqa: E402
+from hydraulik.coupling.laws import AVAILABLE_WATER, LAW, RELAXATION  # noqa: E402
 from hydraulik.coupling.process import run_worker  # noqa: E402
+from hydraulik.coupling.scheme import INTERVAL  # noqa: E402
 from hydraulik.coupling.worker import (  # noqa: E402
     RESULT_NAME,
     SERIES_COLUMNS,
     SERIES_NAME,
     CoupleJob,
+    _node_summary,
     main,
     run_job,
 )
@@ -96,6 +105,18 @@ def test_a_pipe_that_is_too_small_floods_and_the_water_is_booked_on_both_sides(
     assert abs(swmm["continuity_error_percent"]) < 1.0
     assert (stage / "network.rpt").is_file()
     assert summary["outside"] == [] and node["name"] == "J1"
+    diagnostics = (SPIKE, SPILL, OSCILLATION)
+    assert summary["formula_versions"] == {  # the parent records them (CMP-2.8)
+        spec.name: spec.formula_version
+        for spec in (LAW, RELAXATION, AVAILABLE_WATER, INTERVAL, *diagnostics)
+    }
+    # the thresholds of the diagnostics are provisional: one notice each (CMP-5.1)
+    unreferenced = [
+        n["details"]["formula"]
+        for n in summary["notices"]
+        if n["code"] == "unreferenced_formula"
+    ]
+    assert unreferenced == [spec.name for spec in diagnostics]
 
 
 def test_the_series_has_a_row_for_every_interval_and_node(stage: Path) -> None:
@@ -228,3 +249,25 @@ def test_a_worker_that_leaves_no_result_is_an_engine_failure(
 
     assert caught.value.details["reason"] == "engine_failed"
     assert caught.value.details["returncode"] == 1
+
+
+def test_the_spill_of_a_node_is_what_it_gave_the_surface() -> None:
+    """In the steps SFINCS took, 1.4, 0.6 and 1 s for intervals of 1 s, and in the
+    coordinator's mode, where the exchange law gives the water back."""
+    flooding = NodeResult("J1", 0, head_m=[9.0] * 4, zs_m=[10.0] * 4)
+    flooding.spill_m3s = [0.0, 0.5, -0.2, -0.08]
+    # the net exchange: 0.1 m3/s taken in the second interval beside the spill
+    flooding.exchange_m3s = [0.0, -0.4, 0.2, 0.08]
+    summary, _, _ = _node_summary(
+        flooding, np.array([1.0, 2.0, 3.0, 4.0]), np.array([1.0, 2.4, 3.0, 4.0])
+    )
+    assert summary["spill"]["total_m3"] == pytest.approx(0.70 - 0.12 - 0.08)
+
+    seconds = np.arange(1.0, 21.0)
+    coordinator = NodeResult(
+        "J1", 0, head_m=[11.0] * 20, zs_m=[10.0] * 20, exchange_m3s=[-0.15] * 20
+    )
+    coordinator.spill_m3s = [0.0] * 20
+    summary, _, _ = _node_summary(coordinator, seconds, seconds)
+    assert summary["spill"]["total_m3"] == pytest.approx(3.0)
+    assert summary["spill"]["sustained"] is True

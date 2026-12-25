@@ -1,7 +1,7 @@
 """One ``hydraulik-boundary/1`` file drives a SFINCS and a D-Flow FM model alike.
 
-The files of the two engines are not interchangeable, their inputs are (Nogat plan
-``2026-12-09-koga``, Decision 5). The toy bay of ``hydraulik.testing`` is written once
+The files of the two engines are not interchangeable, their inputs are
+(ADR-0014). The toy bay of ``hydraulik.testing`` is written once
 and built into both models without an engine; both must take the same places, the same
 UTC instants and the same water levels and discharges from it.
 """
@@ -76,7 +76,7 @@ def test_one_boundary_file_gives_both_engines_the_same_places_times_and_values(
     x, y = np.meshgrid(xs, ys)
     sfincs = tmp_path / "sfincs"
     build_model(
-        dem=[
+        dem_file=[
             write_raster(
                 tmp_path / "bay.tif",
                 toy_bay_bed_m(x, y),
@@ -86,8 +86,8 @@ def test_one_boundary_file_gives_both_engines_the_same_places_times_and_values(
             )
         ],
         dx_m=50.0,
-        boundary=[source],
-        water_level_edge=write_vector(
+        boundary_file=[source],
+        water_level_edge_file=write_vector(
             tmp_path / "sea_edge.gpkg",
             LineString([(WEST - 10.0, NORTH - 10.0), (EAST + 10.0, NORTH - 10.0)]),
         ),

@@ -9,6 +9,9 @@ the observation points). Checked on SFINCS v2.4.1 and ``main``:
 * ``h`` (the water depth at each output time) is **not** masked, so the water that
   stays on the surface at the end is exact; ``cumprcp`` and ``cuminf`` are the rain
   and the infiltration accumulated to ``tstop`` (``storecumprcp = 1``);
+* ``hmax`` and ``vmax`` are the maxima **since the last frame** of ``timemax``: SFINCS
+  resets them every ``dtmaxout``, so the maximum of a run is that over all frames;
+  ``cumprcp`` and ``cuminf`` go on, so their last frame is the total;
 * the file carries the grid (``corner_x``, ``corner_y``), the CRS and every input key
   (variable ``inp``), so a result needs nothing else to be read or exported;
 * ``average_dt`` holds the **sum** of the time steps up to v2.4.1, which writes it
@@ -48,11 +51,13 @@ from hydraulik.exceptions import (
     NotFoundError,
     UnsupportedError,
 )
+from hydraulik.flags import Flag, RainCheck, balance_flag, rain_flag, time_flag
+from hydraulik.nogat_formulas import Constant, Source, TierBSpec, convert
 from hydraulik.terrain.grid import write_grid_raster
 
 __all__ = [
-    "BALANCE_WARNING_PERCENT",
     "EXPORT_VARIABLES",
+    "TIER_B",
     "DepthStatistics",
     "MapRun",
     "Station",
@@ -64,9 +69,6 @@ __all__ = [
     "surface_balance",
     "write_stations_csv",
 ]
-
-BALANCE_WARNING_PERCENT: Final = 1.0
-"""Residual [percent of the rain] above which the balance is flagged (spec 6)."""
 
 _RAIN_KEYS: Final = ("precipfile", "amprfile", "netamprfile", "spwfile")
 """The keys of the ``inp`` variable that name a source of rain."""
@@ -304,6 +306,13 @@ def read_map(path: str | Path) -> MapRun:
                 return np.full(grid.shape, np.nan)
             return masked(_filled(dataset[name], -1))
 
+        def highest(name: str) -> Float:
+            found = np.full(grid.shape, np.nan)
+            if name in dataset.variables:
+                for frame in range(dataset[name].shape[0]):
+                    np.fmax(found, _filled(dataset[name], frame), out=found)
+            return masked(found)
+
         huthresh = (
             _scalar_attribute(dataset, "inp", "huthresh")
             if "inp" in dataset.variables
@@ -321,8 +330,8 @@ def read_map(path: str | Path) -> MapRun:
             bed_m=masked(_filled(dataset["zb"])),
             depth_m=depth,
             depth_time_s=float(depth_times[-1]),
-            max_depth_m=last("hmax"),
-            max_velocity_ms=last("vmax"),
+            max_depth_m=highest("hmax"),
+            max_velocity_ms=highest("vmax"),
             rain_m=last("cumprcp"),
             infiltration_m=last("cuminf"),
             end_time_s=end_time,
@@ -479,6 +488,10 @@ class SurfaceBalance:
         forced run; ``rain_mismatch`` (rain differs from the file by more than the
         threshold), ``time_mismatch`` (the last depth map is not at the end of the
         run), ``no_rain_output`` (a run with rain whose map has no accumulated rain).
+        The thresholds are the specs ``balance_residual``, ``rain_check`` and
+        ``time_check`` (:mod:`hydraulik.flags`).
+    notices : tuple of dict
+        ``unreferenced_formula`` of each threshold that was applied.
     """
 
     rain_m3: float
@@ -490,6 +503,7 @@ class SurfaceBalance:
     forcing: tuple[str, ...]
     expected_rain_m3: float | None
     flags: tuple[str, ...]
+    notices: tuple[dict[str, Any], ...] = ()
 
     @property
     def flagged(self) -> bool:
@@ -512,8 +526,8 @@ def surface_balance(
     Returns
     -------
     SurfaceBalance
-        The volumes, the residual and the flags (see :class:`SurfaceBalance`). A run
-        without rain books none.
+        The volumes, the residual, the flags and the notices of their thresholds (see
+        :class:`SurfaceBalance`). A run without rain books none.
     """
     area = run.cell_area_m2
     inside = run.active
@@ -524,8 +538,8 @@ def surface_balance(
     rain = total(run.rain_m) if run.rain_input else 0.0
     infiltration = total(run.infiltration_m)
     stored = total(run.depth_m)
-    residual = rain - infiltration - stored
-    percent = 100.0 * residual / rain if rain > 0.0 else 0.0
+    residual = math.fsum((rain, -infiltration, -stored))
+    percent = float(_PERCENT.value) * residual / rain if rain > 0.0 else 0.0
     open_boundary = bool(run.outflow.any())
     forcing = tuple(
         name
@@ -538,23 +552,26 @@ def surface_balance(
     expected = (
         None
         if expected_rain_mm is None
-        else expected_rain_mm / 1000.0 * float(inside.sum()) * area
+        else convert(expected_rain_mm, "mm", "m") * float(inside.sum()) * area
     )
     flags: list[str] = []
+    notices: list[dict[str, Any]] = []
     rain_output = bool(np.isfinite(run.rain_m[inside]).any())
     if run.rain_input and not rain_output:
         flags.append("no_rain_output")  # storecumprcp was off: nothing to book
     elif run.rain_input:
+        checks: list[Flag | RainCheck] = []
         if rain > 0.0 and not forcing:
-            if not open_boundary and abs(percent) > BALANCE_WARNING_PERCENT:
-                flags.append("balance_residual")
-            if open_boundary and percent < -BALANCE_WARNING_PERCENT:
-                flags.append("balance_gain")
-        limit = BALANCE_WARNING_PERCENT / 100.0 * (expected or 0.0)
-        if expected and abs(rain - expected) > limit:
-            flags.append("rain_mismatch")
-    if math.isfinite(run.end_time_s) and abs(run.depth_time_s - run.end_time_s) > 1.0:
-        flags.append("time_mismatch")
+            checks.append(balance_flag(percent, "yes" if open_boundary else "no"))
+        if expected:
+            checks.append(rain_flag(rain, expected))
+        for check in checks:
+            notices.extend(check.notices)
+            flags.extend(() if check.flag == "none" else (check.flag,))
+    if math.isfinite(run.end_time_s) and math.isfinite(run.depth_time_s):
+        offset = time_flag(run.depth_time_s, run.end_time_s)
+        notices.extend(offset.notices)
+        flags.extend(() if offset.flag == "none" else (offset.flag,))
     return SurfaceBalance(
         rain_m3=rain,
         infiltration_m3=infiltration,
@@ -565,6 +582,7 @@ def surface_balance(
         forcing=forcing,
         expected_rain_m3=expected,
         flags=tuple(flags),
+        notices=tuple(notices),
     )
 
 
@@ -684,7 +702,12 @@ def write_stations_csv(
     """
     extra = attribution or Attribution()
     rows = [
-        (f"{time_s:g}", station.name, f"{level:.4f}", f"{depth:.4f}")
+        (
+            f"{round(float(time_s), 3):.12g}",
+            station.name,
+            f"{level:.4f}",
+            f"{depth:.4f}",
+        )
         for station in stations
         for time_s, level, depth in zip(
             station.times_s, station.level_m, station.depth_m, strict=True
@@ -744,3 +767,110 @@ def export_geotiff(
             **(attribution or Attribution()).to_tags(),
         },
     )
+
+
+_SFINCS_OUTPUT: Final = Source(
+    citation="Deltares. SFINCS documentation, Output: sfincs_map.nc and sfincs_his.nc",
+    locator="zs, h, zb, hmax, vmax, cumprcp, cuminf, timemax, point_zs, point_zb; "
+    "depths under huthresh are not written",
+    url="https://sfincs.readthedocs.io/en/latest/output.html",
+)
+_EXTRACTION: Final = Source(
+    citation="Hydraulik, the extraction of SFINCS and SWMM (unpublished notes, "
+    "2026-10-24)",
+    locator="note 3: the water balance of a run",
+    access="author-provided",
+)
+_PERCENT: Final = Constant(
+    name="percent",
+    value=100.0,
+    unit="% per 1",
+    symbol="100",
+    source=Source(
+        citation="BIPM (2019). The International System of Units (SI), 9th edition, "
+        "version 4.01",
+        locator="section 5.4.7: the symbol % (percent) is the number 0.01",
+        url="https://www.bipm.org/documents/20126/41483022/SI-Brochure-9-EN.pdf",
+    ),
+)
+"""Percent per unit share."""
+
+TIER_B: Final[tuple[TierBSpec, ...]] = (
+    TierBSpec(
+        name="sfincs_map_read",
+        function="hydraulik.engines.sfincs.results.read_map",
+        definition="The arrays of a SFINCS map: the masks (msk > 0 active, 2 water "
+        "level, 3 outflow), the bed, the depth of the last output frame, hmax and "
+        "vmax as the maxima over the timemax frames, and cumprcp and cuminf of the "
+        "last one; average_dt from the "
+        "Average time step line of sfincs.log, else from the map of SFINCS v2.5.0 "
+        "or later.",
+        convention="Fill values and cells outside the domain as NaN (_filled); hmax "
+        "is NaN where the depth stayed under huthresh; SFINCS resets hmax and vmax "
+        "every dtmaxout and lets cumprcp and cuminf go on (numpy.fmax over the "
+        "frames, so a dry frame hides no value); up to v2.4.1 the map's "
+        "average_dt is the sum of the steps, so the log's mean is taken.",
+        source=_SFINCS_OUTPUT,
+    ),
+    TierBSpec(
+        name="sfincs_surface_balance",
+        function="hydraulik.engines.sfincs.results.surface_balance",
+        definition="Part, the volumes: rain, infiltration and the water stored at the "
+        "last frame, each the sum over the active cells of its depth times the cell "
+        "area; residual = rain - infiltration - stored; in percent of the rain; the "
+        "rain of the precipitation file, mm converted to m by the units table, times "
+        "the area of the domain.",
+        convention="Gaps count as no water (numpy.nansum, a pairwise sum, CMP-3.6); "
+        "the residual by math.fsum; a run without rain books none and its percent is "
+        "0.",
+        source=_EXTRACTION,
+        constants=(_PERCENT,),
+    ),
+    TierBSpec(
+        name="sfincs_depth_statistics",
+        function="hydraulik.engines.sfincs.results.depth_statistics",
+        definition="The largest maximum depth and the centre of its cell, the largest "
+        "maximum velocity, the area where the maximum depth reached each threshold "
+        "(0.1 and 0.3 m by default) and the area of the domain, cells counted times "
+        "the cell area.",
+        convention="A cell under huthresh counts as dry (depth 0); the first cell of "
+        "the largest depth in row order; a threshold below huthresh is refused.",
+        source=_SFINCS_OUTPUT,
+    ),
+    TierBSpec(
+        name="sfincs_cell_area",
+        function="hydraulik.engines.sfincs.results.MapRun.cell_area_m2",
+        definition="The area of a cell, dx squared.",
+        convention="Square cells of a regular grid without rotation.",
+        source=_SFINCS_OUTPUT,
+    ),
+    TierBSpec(
+        name="sfincs_station_series",
+        function="hydraulik.engines.sfincs.results.read_stations",
+        definition="The series of each observation point: its level point_zs and its "
+        "depth max(zs - zb, 0) with the bed point_zb of its cell.",
+        convention="Fill values as NaN; a nameless station takes its 1-based number.",
+        source=_SFINCS_OUTPUT,
+    ),
+    TierBSpec(
+        name="sfincs_station_maximum",
+        function="hydraulik.engines.sfincs.results.Station.max_depth_m",
+        definition="The largest depth of a station's series (max_depth_m) and the "
+        "first time it occurs (time_of_max_s).",
+        convention="Gaps left out (numpy.nanmax, numpy.nanargmax); 0 for an empty "
+        "series.",
+        source=_SFINCS_OUTPUT,
+    ),
+    TierBSpec(
+        name="sfincs_stored_volume",
+        function="hydraulik.engines.sfincs.bmi.SfincsSurface.stored_volume_m3",
+        definition="The water on the surface of a coupled run now: the sum over the "
+        "cells of max(zs - zb, 0) times the cell area (SfincsSurface.area_m2, one "
+        "area for every cell of a regular grid).",
+        convention="The levels as the BMI gives them, unmasked; NumPy's pairwise sum "
+        "(CMP-3.6).",
+        source=_EXTRACTION,
+    ),
+)
+"""The Tier B formulas of the module: the conventions of the data read, the balance
+and the depth statistics (CMP-2.2)."""

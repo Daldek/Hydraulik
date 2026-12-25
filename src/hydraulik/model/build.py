@@ -27,7 +27,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Final
 
 import numpy as np
 from numpy.typing import NDArray
@@ -35,9 +35,14 @@ from numpy.typing import NDArray
 from hydraulik._optional import require
 from hydraulik.boundary.forcing import BoundaryFile, check_period, common_span
 from hydraulik.boundary.model import Datum, utc_seconds, utc_text
+from hydraulik.data.names import height_system
 from hydraulik.data.tables import RainTable, read_rain_table, read_station_table
 from hydraulik.documents import notice
-from hydraulik.engines.sfincs.boundary import SfincsForcing, forcing_from_boundaries
+from hydraulik.engines.sfincs.boundary import (
+    SfincsForcing,
+    WaterLevelForcing,
+    forcing_from_boundaries,
+)
 from hydraulik.engines.sfincs.model import (
     ModelInputs,
     RegularGrid,
@@ -45,8 +50,16 @@ from hydraulik.engines.sfincs.model import (
     precip_breakpoints,
 )
 from hydraulik.exceptions import InputDataError, InvalidInputError
-from hydraulik.model.classes import HSG_LETTERS, load_classes
-from hydraulik.model.landcover import BUILDING_SHARE, LandCoverResult, build_landcover
+from hydraulik.model.classes import COVER_VERSION, HSG_LETTERS, load_classes
+from hydraulik.model.landcover import (
+    CLASS_VALUES,
+    RAISE,
+    WETLAND_LAYER,
+    LandCoverResult,
+    build_landcover,
+    raised_elevation,
+    wetland_cells,
+)
 from hydraulik.model.options import (
     CURVE_NUMBER_RASTER,
     DEFAULT_MANNING,
@@ -55,19 +68,26 @@ from hydraulik.model.options import (
     MANNING_RASTER,
     BuildOptions,
 )
+from hydraulik.model.scs import RETENTION, curve_number_from_retention, retention_in
+from hydraulik.nogat_formulas import Source, TierBSpec, convert
 from hydraulik.terrain.grid import (
     Extent,
+    Resampled,
     edge_cells,
     grid_for_extent,
     model_epsg,
     polygon_mask,
     raster_extent,
+    raster_height_system,
     read_geometry,
     resample_codes,
+    resample_elevation,
     resample_raster,
 )
+from hydraulik.terrain.projection import AreaScale, require_true_areas
 
 __all__ = [
+    "TIER_B",
     "BuiltModel",
     "Period",
     "build_inputs",
@@ -152,6 +172,36 @@ def terrain_datum(options: BuildOptions) -> Datum | None:
     return Datum(options.datum_name, options.datum_epoch)
 
 
+def _check_heights(options: BuildOptions) -> None:
+    """Refuse elevation rasters of two systems of heights (Nogat DAT-5.2).
+
+    A raster that names its system in its CRS must agree with the others that do, and
+    with the datum of the terrain when it is stated. One that names none passes: its
+    system is not known.
+    """
+    stated = terrain_datum(options)
+    first = None if stated is None else (height_system(stated.name), "--datum-name")
+    for path in options.dem:
+        system = raster_height_system(path)
+        if system is None:
+            continue
+        if first is None:
+            first = (system, path.name)
+        elif system != first[0]:
+            raise InvalidInputError(
+                f"the heights of {path.name} are in {system}, those of {first[1]} in "
+                f"{first[0]}",
+                details={
+                    "option": "dem_file",
+                    "path": str(path),
+                    "datums": [first[0], system],
+                },
+                hint="Convert the rasters to one system of heights; Hydraulik never "
+                "joins two.",
+                reason="datum_mismatch",
+            )
+
+
 def model_period(
     options: BuildOptions, files: Sequence[BoundaryFile], rain: RainTable | None
 ) -> Period:
@@ -192,7 +242,7 @@ def model_period(
             "--recession-min: the time series of the boundaries set the end of the "
             "model",
             details={"option": "recession_min"},
-            hint="Give --stop to end the model before the end of the series.",
+            hint="Give --end to end the model before the end of the series.",
             reason="option_not_applicable",
         )
     start_default = False
@@ -204,7 +254,7 @@ def model_period(
         start = DEFAULT_START.timestamp()
         start_default = True
     if options.stop is not None:
-        stop = float(math.floor(utc_seconds(options.stop, option="stop")))
+        stop = float(math.floor(utc_seconds(options.stop, option="end")))
     elif span is not None:
         stop = float(math.floor(span[1]))
     elif rain is not None:
@@ -213,21 +263,23 @@ def model_period(
             if options.recession_min is None
             else options.recession_min
         )
-        stop = start + math.ceil(rain.duration_min * 60.0 + recession * 60.0)
+        stop = start + math.ceil(
+            convert(rain.duration_min, "min", "s") + convert(recession, "min", "s")
+        )
     else:
         raise InvalidInputError(
-            "--stop: a model driven by a tide alone needs its end",
-            details={"option": "stop"},
-            hint="Give --stop as an ISO 8601 UTC instant, or a rain or a time-series "
+            "--end: a model driven by a tide alone needs its end",
+            details={"option": "end"},
+            hint="Give --end as an ISO 8601 UTC instant, or a rain or a time-series "
             "boundary that sets the end.",
             reason="missing_option",
         )
     check_period(span, start, stop)
-    if rain is not None and stop - start < rain.duration_min * 60.0:
+    if rain is not None and stop - start < convert(rain.duration_min, "min", "s"):
         raise InvalidInputError(
             f"the rain lasts {rain.duration_min:g} min from the start "
             f"{utc_text(start)}, the model ends at {utc_text(stop)}",
-            details={"option": "stop", "value": utc_text(stop)},
+            details={"option": "end", "value": utc_text(stop)},
             hint="The rain starts with the model; end the model after the rain.",
             reason="out_of_range",
         )
@@ -260,8 +312,10 @@ def _bbox_shape(bbox: tuple[float, float, float, float], crs: str, epsg: int) ->
     return series.to_crs(epsg=epsg).iloc[0]
 
 
-def plan_grid(options: BuildOptions) -> tuple[RegularGrid, Any, dict[str, Any]]:
-    """Return the grid, the shape of the domain and its description.
+def plan_grid(
+    options: BuildOptions,
+) -> tuple[RegularGrid, Any, dict[str, Any], AreaScale]:
+    """Return the grid, the shape of the domain, its description and its area scale.
 
     Parameters
     ----------
@@ -272,16 +326,19 @@ def plan_grid(options: BuildOptions) -> tuple[RegularGrid, Any, dict[str, Any]]:
     -------
     tuple
         The grid, the shape of the domain in the model CRS (``None`` when the domain is
-        the terrain itself) and the ``domain`` entry of the document.
+        the terrain itself), the ``domain`` entry of the document and the areas of the
+        grid over the true ones.
 
     Raises
     ------
     NotFoundError, InputDataError, UnsupportedError, InvalidInputError
         If a raster or a vector file is missing or unusable, the CRS of the first
-        elevation raster is not a metric EPSG CRS, ``--bbox`` is malformed, or the grid
-        is empty or too large.
+        elevation raster is not a metric EPSG CRS or distorts the areas of the grid,
+        two of them have heights in different systems (``datum_mismatch``),
+        ``--bbox`` is malformed, or the grid is empty or too large.
     """
     epsg = model_epsg(options.dem[0])
+    _check_heights(options)
     shape: Any = None
     domain: dict[str, Any] = {"source": "dem"}
     if options.geometry is not None:
@@ -315,7 +372,17 @@ def plan_grid(options: BuildOptions) -> tuple[RegularGrid, Any, dict[str, Any]]:
             max(e[2] for e in extents),
             max(e[3] for e in extents),
         )
-    return grid_for_extent(extent, options.dx_m, epsg), shape, domain
+    grid = grid_for_extent(extent, options.dx_m, epsg)
+    scale = require_true_areas(
+        epsg,
+        (
+            grid.x0_m,
+            grid.y0_m,
+            grid.x0_m + grid.columns * grid.dx_m,
+            grid.y0_m + grid.rows * grid.dx_m,
+        ),
+    )
+    return grid, shape, domain, scale
 
 
 def _statistics(values: Float, where: Bool) -> dict[str, float]:
@@ -328,12 +395,41 @@ def _statistics(values: Float, where: Bool) -> dict[str, float]:
     }
 
 
-def _elevation(paths: tuple[Path, ...], grid: RegularGrid) -> tuple[Float, list[Any]]:
+def _unit_notices(path: Path, layer: Resampled, unit: str) -> list[dict[str, str]]:
+    """Return what became of the unit that the band of a raster declares."""
+    if layer.converted_from is not None:
+        return [
+            notice(
+                "info",
+                "unit_converted",
+                f"{path.name} is in {layer.converted_from}: converted to {unit}",
+                f"{path.name} ma jednostkę {layer.converted_from}: przeliczono na "
+                f"{unit}",
+            )
+        ]
+    if layer.unread_unit is not None:
+        return [
+            notice(
+                "warning",
+                "unit_not_read",
+                f"{path.name} has the unit {layer.unread_unit!r}, which is not known: "
+                f"its values are taken as {unit}",
+                f"{path.name} ma nieznaną jednostkę {layer.unread_unit!r}: wartości "
+                f"przyjęto jako {unit}",
+            )
+        ]
+    return []
+
+
+def _elevation(
+    paths: tuple[Path, ...], grid: RegularGrid, notices: list[dict[str, str]]
+) -> tuple[Float, list[Any]]:
     """Put the elevation rasters on the grid; the first wins where they overlap."""
     merged: Float = np.full(grid.shape, np.nan)
     sources: list[dict[str, Any]] = []
     for path in paths:
-        layer = resample_raster(path, grid)
+        layer = resample_elevation(path, grid)
+        notices.extend(_unit_notices(path, layer, "m"))
         fill = np.isnan(merged) & np.isfinite(layer.values)
         merged[fill] = layer.values[fill]
         sources.append(
@@ -364,7 +460,8 @@ def _soil_groups(
 
     The groups are 0 (A) to 3 (D) and -1 where none is known: the cells that the soil
     raster does not cover, or every cell when there is no raster. ``default_hsg`` fills
-    the cells without a group.
+    the cells without a group. Every cell under a wetland of the land cover is D, also
+    over the raster and the default (ADR-0022).
     """
     if options.hsg is not None:
         codes = resample_codes(options.hsg, grid)
@@ -399,17 +496,40 @@ def _soil_groups(
                 f"{options.hsg.name}: they get group {options.default_hsg} "
                 "(--default-hsg)"
             )
-            notices.append(notice("warning", "hsg_default", message))
+            polish = (
+                f"liczba komórek obszaru bez grupy gleb w {options.hsg.name}: "
+                f"{filled}; dostały grupę {options.default_hsg} (--default-hsg)"
+            )
+            notices.append(notice("warning", "hsg_default", message, polish))
         elif filled:
             message = (
                 f"no soil raster: every cell gets group {options.default_hsg} "
                 "(--default-hsg)"
             )
-            notices.append(notice("info", "hsg_default", message))
+            polish = (
+                f"brak rastra gleb: każda komórka dostała grupę {options.default_hsg} "
+                "(--default-hsg)"
+            )
+            notices.append(notice("info", "hsg_default", message, polish))
+    assert options.landcover is not None  # the operation refuses a soil group alone
+    wetlands = wetland_cells(options.landcover, grid)
+    wet = None if wetlands is None else active & wetlands
+    if wet is not None and wet.any():
+        groups = np.where(wet, HSG_LETTERS.index("D"), groups).astype(np.int8)
+        message = (
+            f"{int(wet.sum())} cells of the domain lie under a wetland of BDOT10k "
+            f"({WETLAND_LAYER}): they get soil group D"
+        )
+        polish = (
+            f"liczba komórek obszaru pod mokradłami BDOT10k ({WETLAND_LAYER}): "
+            f"{int(wet.sum())}; dostały grupę gleb D"
+        )
+        notices.append(notice("info", "hsg_wetlands", message, polish))
     report: dict[str, Any] = {
         "path": None if options.hsg is None else str(options.hsg),
         "default": options.default_hsg,
         "default_cells": filled,
+        "wetland_cells": None if wet is None else int(wet.sum()),
         "cells": {
             letter: int((active & (groups == index)).sum())
             for index, letter in enumerate(HSG_LETTERS)
@@ -423,31 +543,45 @@ def _raise_buildings(
     active: Bool,
     landcover: LandCoverResult,
     raise_m: float,
-    notices: list[dict[str, str]],
+    notices: list[dict[str, Any]],
 ) -> tuple[Float, dict[str, Any]]:
-    """Raise the cells that are mostly under roofs and describe what was done."""
-    roofs = active & (landcover.building_fraction >= BUILDING_SHARE)
-    count = int(roofs.sum())
+    """Raise the cells that are mostly under roofs (``building_raise``) and say so."""
+    raised = raised_elevation(
+        elevation[active], landcover.building_fraction[active], raise_m
+    )
+    share_of_cell = RAISE.constant("building_share")
+    count = raised.roof_cells
     report: dict[str, Any] = {
         "cells": count,
-        "share": BUILDING_SHARE,
+        "share": share_of_cell,
         "raise_m": raise_m,
     }
     if count == 0:
+        notices.extend(raised.notices)
         return elevation, report
-    share = f"{100.0 * BUILDING_SHARE:g} %"
+    share = f"{100.0 * share_of_cell:g} %"
     if raise_m > 0.0:
-        elevation = np.where(roofs, elevation + raise_m, elevation)
+        elevation = elevation.copy()
+        elevation[active] = raised.raised_elevation_m
         message = (
             f"{count} cells are {share} or more under roofs: raised by {raise_m:g} m, "
             "the water runs round them"
+        )
+        polish = (
+            f"liczba komórek zabudowanych w {share} lub więcej: {count}; podniesiono "
+            f"je o {raise_m:g} m, a woda je opływa"
         )
     else:
         message = (
             f"{count} cells are {share} or more under roofs: the buildings are ground "
             "that the water crosses (--building-raise-m 0)"
         )
-    notices.append(notice("info", "landcover_buildings", message))
+        polish = (
+            f"liczba komórek zabudowanych w {share} lub więcej: {count}; budynki są "
+            "gruntem, przez który woda płynie (--building-raise-m 0)"
+        )
+    notices.append(notice("info", "landcover_buildings", message, polish))
+    notices.extend(raised.notices)
     return elevation, report
 
 
@@ -475,7 +609,7 @@ def _water_level_edge(
     if not touched.any():
         raise InvalidInputError(
             "the water-level edge does not touch the domain",
-            details={"option": "water_level_edge", "value": path},
+            details={"option": "water_level_edge_file", "value": path},
             hint="Draw the edge along the side of the domain where the water level of "
             "the boundary applies, in any CRS the file declares.",
             reason="water_level_edge_outside_domain",
@@ -484,7 +618,7 @@ def _water_level_edge(
     if not edge.any():
         raise InvalidInputError(
             "the water-level edge lies inside the domain, not on its edge",
-            details={"option": "water_level_edge", "value": path},
+            details={"option": "water_level_edge_file", "value": path},
             hint="Only a cell at the edge of the domain takes the level of the "
             "boundary.",
             reason="water_level_edge_not_on_edge",
@@ -492,8 +626,8 @@ def _water_level_edge(
     if outflow is not None and (edge & outflow).any():
         raise InvalidInputError(
             f"{int((edge & outflow).sum())} cells of the edge are touched by both "
-            "--outlet and --water-level-edge",
-            details={"option": "water_level_edge", "value": path},
+            "--outlet-file and --water-level-edge-file",
+            details={"option": "water_level_edge_file", "value": path},
             hint="A cell lets the water out or takes the level of the boundary, not "
             "both; draw the two apart.",
             reason="water_level_edge_overlaps_outlet",
@@ -507,7 +641,7 @@ def _water_level_edge(
         raise InvalidInputError(
             "no cell of the water-level edge has a regular neighbour to pass the level "
             "on to",
-            details={"option": "water_level_edge", "value": path},
+            details={"option": "water_level_edge_file", "value": path},
             hint="Draw the edge along one side of the domain.",
             reason="water_level_edge_isolated",
         )
@@ -518,6 +652,8 @@ def _water_level_edge(
                 "water_level_edge_corners",
                 f"{left} cells the water-level edge touches have no regular neighbour "
                 "(msk = 1) and stay regular cells",
+                f"liczba komórek brzegu poziomu wody bez zwykłej komórki obok "
+                f"(msk = 1): {left}; pozostają zwykłymi komórkami",
             )
         )
     report = {
@@ -526,6 +662,127 @@ def _water_level_edge(
         "cells": int(kept.sum()),
     }
     return kept, report
+
+
+def _boundary_level(grid: RegularGrid, level: WaterLevelForcing) -> Float:
+    """Return the level of the nearest boundary point at the start, for every cell."""
+    result: Float = np.full(grid.shape, level.level_m[0, 0])
+    if len(level.points) == 1:
+        return result
+    x = grid.x0_m + (np.arange(grid.columns) + 0.5) * grid.dx_m
+    y = grid.y0_m + (np.arange(grid.rows) + 0.5) * grid.dx_m
+    nearest = np.full(grid.shape, np.inf)
+    for point, value in zip(level.points, level.level_m[0], strict=True):
+        distance = (x[None, :] - point.x_m) ** 2 + (y[:, None] - point.y_m) ** 2
+        closer = distance < nearest
+        nearest[closer] = distance[closer]
+        result[closer] = value
+    return result
+
+
+def _joined(start: Bool, within: Bool) -> Bool:
+    """Return the cells of ``within`` joined to one of ``start`` through cell faces."""
+    # a frame of cells outside, so that no neighbour falls off the grid
+    free = np.pad(within, 1, constant_values=False)
+    columns = free.shape[1]
+    reached = np.pad(start & within, 1, constant_values=False).ravel()
+    free = free.ravel() & ~reached
+    front = np.flatnonzero(reached)
+    while front.size:
+        beside = np.concatenate(
+            [front - 1, front + 1, front - columns, front + columns]
+        )
+        front = np.unique(beside[free[beside]])
+        free[front] = False
+        reached[front] = True
+    result: Bool = reached.reshape(-1, columns)[1:-1, 1:-1]
+    return result
+
+
+def _initial_level(
+    grid: RegularGrid,
+    elevation: Float,
+    active: Bool,
+    edge: Bool | None,
+    level: WaterLevelForcing | None,
+    notices: list[dict[str, str]],
+) -> tuple[float | Float | None, dict[str, Any] | None]:
+    """Return the water level at the start and what it is made of.
+
+    SFINCS starts every cell at the higher of its bed and the level at the start, 0 m
+    when the model does not name one: land below 0 m, a polder of the Żuławy, would
+    start under water. A model without a water level starts dry. One with a water level
+    starts with the first level of the boundary where the sea reaches from the edge,
+    and dry elsewhere, behind a dike too.
+    """
+    if level is None or edge is None:
+        lowest = float(elevation[active].min())
+        return (float(math.floor(lowest)) if lowest < 0.0 else None), None
+    sea = _boundary_level(grid, level)
+    below = active & (elevation < sea)
+    wet = _joined(edge, below)
+    cut_off = int((below & ~wet).sum())
+    low, high = float(level.level_m[0].min()), float(level.level_m[0].max())
+    span = f"{low:.2f} m" if low == high else f"{low:.2f} to {high:.2f} m"
+    span_pl = f"{low:.2f} m" if low == high else f"od {low:.2f} do {high:.2f} m"
+    first = "the mean level of the tide" if level.constituents else "its first level"
+    first_pl = "średnim poziomie pływu" if level.constituents else "pierwszym poziomie"
+    notices.append(
+        notice(
+            "info",
+            "initial_level",
+            f"the water starts at {first} ({span}) in the {int(wet.sum())} cells that "
+            f"it reaches from the edge; {cut_off} other cells below it, behind a dike "
+            "or in a hollow, start dry",
+            f"woda zaczyna przy {first_pl} brzegu ({span_pl}); liczba komórek, do "
+            f"których sięga od brzegu: {int(wet.sum())}; komórki niższe, lecz "
+            f"odcięte wałem albo w zagłębieniu, zaczynają suche: {cut_off}",
+        )
+    )
+    report = {
+        "level_min_m": low,
+        "level_max_m": high,
+        "wet_cells": int(wet.sum()),
+        "dry_cells_below": cut_off,
+    }
+    return np.where(wet, sea, elevation), report
+
+
+def _far_points(
+    grid: RegularGrid,
+    level: WaterLevelForcing | None,
+    notices: list[dict[str, str]],
+) -> None:
+    """Warn of water-level points further from the grid than its diagonal is long."""
+    if level is None:
+        return
+    x = np.asarray([point.x_m for point in level.points])
+    y = np.asarray([point.y_m for point in level.points])
+    east, north = grid.columns * grid.dx_m, grid.rows * grid.dx_m
+    distance = np.hypot(
+        np.maximum(np.maximum(grid.x0_m - x, x - grid.x0_m - east), 0.0),
+        np.maximum(np.maximum(grid.y0_m - y, y - grid.y0_m - north), 0.0),
+    )
+    diagonal = math.hypot(east, north)
+    far = np.flatnonzero(distance > diagonal)
+    if not far.size:
+        return
+    furthest = int(np.argmax(distance))
+    name, away = level.points[furthest].place, distance[furthest] / 1000.0
+    notices.append(
+        notice(
+            "warning",
+            "boundary_points_far",
+            f"{far.size} of {distance.size} water-level points lie further from the "
+            f"model than its diagonal of {diagonal / 1000.0:.1f} km, {name} the "
+            f"furthest at {away:.1f} km: check their coordinates (x is the easting) "
+            "and whether that water level holds at the edge of the model",
+            f"liczba punktów poziomu wody dalej od modelu niż jego przekątna "
+            f"({diagonal / 1000.0:.1f} km): {far.size} z {distance.size}; najdalej "
+            f"leży {name}, {away:.1f} km: sprawdź współrzędne (x to współrzędna "
+            "wschodnia) i to, czy ten poziom wody obowiązuje na brzegu modelu",
+        )
+    )
 
 
 def _period_notices(period: Period, forcing: SfincsForcing) -> list[dict[str, str]]:
@@ -540,6 +797,9 @@ def _period_notices(period: Period, forcing: SfincsForcing) -> list[dict[str, st
                 f"no time series and no --start: the model starts at "
                 f"{utc_text(period.start_s)} and the tide is that of this date "
                 "(--start sets another)",
+                f"brak szeregu czasowego i --start: model zaczyna się "
+                f"{utc_text(period.start_s)}, a pływ jest z tej daty (inną ustawia "
+                "--start)",
             )
         )
     if forcing.filled_values:
@@ -549,6 +809,8 @@ def _period_notices(period: Period, forcing: SfincsForcing) -> list[dict[str, st
                 "boundary_gaps",
                 f"{forcing.filled_values} values of the boundaries were missing inside "
                 "the period and were bridged by linear interpolation in time",
+                f"liczba brakujących wartości warunków brzegowych w okresie modelu: "
+                f"{forcing.filled_values}; uzupełniono je liniowo w czasie",
             )
         )
     return notices
@@ -558,6 +820,7 @@ def _boundary_report(
     files: Sequence[BoundaryFile],
     forcing: SfincsForcing,
     edge: dict[str, Any] | None,
+    initial: dict[str, Any] | None,
     period: Period,
 ) -> dict[str, Any] | None:
     """Return the ``boundary`` entry of the document, ``None`` without a boundary."""
@@ -602,6 +865,7 @@ def _boundary_report(
             for item in files
         ],
         "water_level_edge": edge,
+        "initial_level": initial,
         "tref": utc_text(period.start_s),
         "tstart": utc_text(period.start_s),
         "tstop": utc_text(period.stop_s),
@@ -636,28 +900,34 @@ def build_inputs(
         If a file does not exist.
     InputDataError
         If a raster or a table cannot be read, a domain cell has no elevation (reason
-        ``dem_gaps``) or no Manning ``n`` (``manning_gaps``), a retention is negative
-        (``invalid_retention``), the soil raster holds a code that is no soil group
-        (``invalid_hsg``), or the land cover or the class table cannot be used
-        (``landcover_layers_missing``, ``invalid_classes_table``).
+        ``dem_gaps``) or no Manning ``n`` (``manning_gaps``) or one outside the range
+        of ``--manning-n`` (``out_of_range``), an elevation raster holds the code of a
+        gap that it does not declare (``nodata_undeclared``), a band is in a unit of
+        another quantity (``unit_mismatch``), the soil raster holds a
+        code that is no soil group (``invalid_hsg``), or the land cover or the class
+        table cannot be used (``landcover_layers_missing``,
+        ``invalid_classes_table``).
     UnsupportedError
-        If the CRS of the first elevation raster is not a metric EPSG CRS, or a
-        boundary cannot be written for SFINCS (reasons
+        If the CRS of the first elevation raster is not a metric EPSG CRS or distorts
+        areas by more than 1 % (reason ``area_distorted``), or a boundary cannot be
+        written for SFINCS (reasons
         ``boundary_quantity_unsupported``, ``constituent_unsupported``,
         ``constituents_differ``).
     InvalidInputError
         If the domain holds no cell, the outlet or the water-level edge lies outside
         the domain or not on its edge, a station or a discharge point is outside it,
-        the period cannot be made (:func:`model_period`), or the water levels are of
-        two kinds or on another datum than the terrain.
+        the period cannot be made (:func:`model_period`), the water levels are of two
+        kinds or on another datum than the terrain, or the spec of a formula refuses a
+        curve number or a retention of a cell (:mod:`hydraulik.model.scs`, reason
+        ``outside_physical_range`` or ``precondition_failed``).
     """
     rain = read_rain_table(options.rain) if options.rain is not None else None
     datum = terrain_datum(options)
     period = model_period(options, files, rain)
-    grid, shape, domain = plan_grid(options)
-    elevation, sources = _elevation(options.dem, grid)
-    valid = np.isfinite(elevation)
+    grid, shape, domain, scale = plan_grid(options)
     notices: list[dict[str, str]] = []
+    elevation, sources = _elevation(options.dem, grid, notices)
+    valid = np.isfinite(elevation)
     if shape is None:
         active = valid
     else:
@@ -724,10 +994,30 @@ def build_inputs(
                 f"{int(gaps.sum())} cells of the domain have no Manning n",
                 details={"cells": int(gaps.sum()), **_first_gap(gaps, grid)},
                 hint="Give a Manning raster that covers the domain, or a uniform "
-                "--manning.",
+                "--manning-n.",
                 reason="manning_gaps",
             )
         manning = layer.values
+        low, high = (
+            CLASS_VALUES.constant("manning_n_min"),
+            CLASS_VALUES.constant("manning_n_max"),
+        )
+        strange = active & ((manning < low) | (manning > high))
+        if strange.any():
+            raise InputDataError(
+                f"{int(strange.sum())} cells of the domain have a Manning n outside "
+                f"{low:g} to {high:g} s/m^(1/3)",
+                details={
+                    "path": str(options.manning_raster),
+                    "cells": int(strange.sum()),
+                    "min": low,
+                    "max": high,
+                    "value": float(manning[strange].max()),
+                },
+                hint="The raster holds n, not the Strickler coefficient 1/n; the range "
+                "is that of --manning-n.",
+                reason="out_of_range",
+            )
         roughness = {
             "source": "raster",
             "path": str(options.manning_raster),
@@ -743,10 +1033,13 @@ def build_inputs(
                     "info",
                     "manning_default",
                     f"no Manning option: n = {DEFAULT_MANNING:g} s/m^(1/3) everywhere",
+                    f"nie podano współczynnika Manninga: wszędzie n = "
+                    f"{DEFAULT_MANNING:g} s/m^(1/3)",
                 )
             )
 
     curve_number: Float | None = None
+    storage_in: Float | None = None
     infiltration: dict[str, Any] | None = None
     resampling: str | None = None
     if options.curve_number_raster is not None:
@@ -758,16 +1051,12 @@ def build_inputs(
             "path": str(options.curve_number_raster),
         }
     elif options.retention_mm_raster is not None:
-        layer = resample_raster(options.retention_mm_raster, grid)
-        retention = layer.values
-        if np.nanmin(np.where(active, retention, np.inf)) < 0.0:
-            raise InputDataError(
-                "the retention raster has negative values",
-                details={"path": str(options.retention_mm_raster)},
-                hint="SCS retention S is in mm and not negative.",
-                reason="invalid_retention",
-            )
-        curve_number = 25400.0 / (retention + 254.0)
+        layer = resample_raster(options.retention_mm_raster, grid, unit="mm")
+        notices.extend(_unit_notices(options.retention_mm_raster, layer, "mm"))
+        converted = curve_number_from_retention(layer.values[active])
+        notices.extend(converted.notices)
+        curve_number = np.full(grid.shape, np.nan)
+        curve_number[active] = converted.curve_number
         resampling = layer.resampling
         origin = {
             "source": "retention_mm_raster",
@@ -783,7 +1072,7 @@ def build_inputs(
             **origin,
             **({} if resampling is None else {"resampling": resampling}),
             "gap_cells": int(missing.sum()),
-            "initial_abstraction": 0.2,
+            "initial_abstraction": RETENTION.constant("initial_abstraction_ratio"),
         }
         if missing.all():
             from_soil = origin["source"] == "landcover"
@@ -796,6 +1085,10 @@ def build_inputs(
                 + (", or give --default-hsg." if from_soil else "."),
                 reason="cn_gaps",
             )
+        storage = retention_in(curve_number[active])
+        notices.extend(storage.notices)
+        storage_in = np.full(grid.shape, np.nan)
+        storage_in[active] = storage.retention_in
         infiltration["curve_number"] = _statistics(curve_number, active)
         if soil is not None:
             infiltration["hsg"] = soil
@@ -811,6 +1104,13 @@ def build_inputs(
                         if landcover is not None
                         else ""
                     ),
+                    f"liczba komórek obszaru bez CN: {int(missing.sum())}; nie ma tam "
+                    "infiltracji i cały opad spływa"
+                    + (
+                        " (grupę gleb nadaje im --default-hsg)"
+                        if landcover is not None
+                        else ""
+                    ),
                 )
             )
     elif rain is not None:
@@ -819,17 +1119,22 @@ def build_inputs(
                 "info",
                 "no_infiltration",
                 "land cover without a soil group: infiltration is off and all rain "
-                "becomes runoff (--hsg or --default-hsg switches it on)"
+                "becomes runoff (--hsg-file or --default-hsg switches it on)"
                 if landcover is not None
                 else "no curve number or retention raster: infiltration is off and all "
                 "rain becomes runoff",
+                "pokrycie terenu bez grup gleb: infiltracja jest wyłączona i cały opad "
+                "spływa (włącza ją --hsg-file albo --default-hsg)"
+                if landcover is not None
+                else "brak rastra CN albo retencji: infiltracja jest wyłączona i cały "
+                "opad spływa",
             )
         )
 
     tstop_s = period.tstop_s
     precip = None
     if rain is not None:
-        precip = precip_breakpoints(list(rain.depth_mm), rain.step_min * 60.0, tstop_s)
+        precip = precip_breakpoints(list(rain.depth_mm), rain.step_s, tstop_s)
 
     outflow: Bool | None = None
     outlet: dict[str, Any] | None = None
@@ -839,7 +1144,7 @@ def build_inputs(
         if not touched.any():
             raise InvalidInputError(
                 "the outlet does not touch the domain",
-                details={"option": "outlet", "value": str(options.outlet)},
+                details={"option": "outlet_file", "value": str(options.outlet)},
                 hint="Draw the outlet across the edge of the domain where the water "
                 "leaves, in any CRS the file declares.",
                 reason="outlet_outside_domain",
@@ -848,7 +1153,7 @@ def build_inputs(
         if not outflow.any():
             raise InvalidInputError(
                 "the outlet lies inside the domain, not on its edge",
-                details={"option": "outlet", "value": str(options.outlet)},
+                details={"option": "outlet_file", "value": str(options.outlet)},
                 hint="Only a cell at the edge of the domain can let the water out.",
                 reason="outlet_not_on_edge",
             )
@@ -863,6 +1168,7 @@ def build_inputs(
                 "info",
                 "closed_boundary",
                 "no outlet: the boundary is closed and the water stays in the model",
+                "brak odpływu: brzeg jest zamknięty i woda zostaje w modelu",
             )
         )
     edge, edge_report = _water_level_edge(options, grid, active, outflow, notices)
@@ -877,7 +1183,7 @@ def build_inputs(
         if cell is not None and not active[cell]:
             raise InvalidInputError(
                 f"station {name} lies outside the domain",
-                details={"option": "observation_points", "value": name},
+                details={"option": "observation_points_file", "value": name},
                 hint="Put the stations on cells of the domain.",
                 reason="station_outside_domain",
             )
@@ -888,6 +1194,10 @@ def build_inputs(
         epsg=grid.epsg,
         start_s=period.start_s,
         stop_s=period.stop_s,
+    )
+    _far_points(grid, forcing.water_level, notices)
+    initial_level, initial = _initial_level(
+        grid, elevation, active, edge, forcing.water_level, notices
     )
     inputs = ModelInputs(
         grid=grid,
@@ -901,7 +1211,8 @@ def build_inputs(
         water_level=forcing.water_level,
         discharge=forcing.discharge,
         manning=manning,
-        curve_number=curve_number,
+        retention_in=storage_in,
+        initial_level_m=initial_level,
         observation_points=stations,
         dtout_s=tstop_s,
         dthisout_s=min(60.0, tstop_s),
@@ -919,6 +1230,9 @@ def build_inputs(
             "cells": grid.rows * grid.columns,
             "active_cells": int(active.sum()),
             "area_m2": float(active.sum()) * grid.dx_m * grid.dx_m,
+            "area_basis": "projection",
+            "area_scale_min": round(scale.min, 6),
+            "area_scale_max": round(scale.max, 6),
             "outflow_cells": 0 if outflow is None else int(outflow.sum()),
         },
         "domain": domain,
@@ -940,14 +1254,16 @@ def build_inputs(
             "duration_min": rain.duration_min,
             "timestep_min": rain.step_min,
             "peak_intensity_mm_h": rain.peak_intensity_mm_h,
-            "recession_min": (tstop_s - rain.duration_min * 60.0) / 60.0,
+            "recession_min": convert(
+                tstop_s - convert(rain.duration_min, "min", "s"), "s", "min"
+            ),
             "tstop_s": tstop_s,
         },
         "outlet": outlet,
         "observation_points": [
             {"name": name, "x_m": x_m, "y_m": y_m} for x_m, y_m, name in stations
         ],
-        "boundary": _boundary_report(files, forcing, edge_report, period),
+        "boundary": _boundary_report(files, forcing, edge_report, initial, period),
     }
     if landcover is not None:
         report["landcover"] = {**landcover.report, "buildings": buildings}
@@ -970,6 +1286,128 @@ def build_inputs(
                     "variable": "curve_number",
                     "description": "SCS curve number of the land cover and the soil",
                     "source": options.landcover.name,
+                    "cover_cn_version": str(COVER_VERSION),
                 },
             )
     return BuiltModel(inputs, report, notices, rasters)
+
+
+_ADR_0014: Final = Source(
+    citation="Hydraulik, ADR-0014: SFINCS takes its water level and discharges from "
+    "hydraulik-boundary/1, written by Hydraulik",
+    locator="Decision: Time and Period",
+    url="https://github.com/Daldek/Hydraulik/blob/main/docs/decisions/0014-sfincs-boundaries.md",
+)
+_ADR_0004: Final = Source(
+    citation="Hydraulik, ADR-0004: Write the regular-grid SFINCS model ourselves, "
+    "without hydromt_sfincs",
+    locator="Decision",
+    url="https://github.com/Daldek/Hydraulik/blob/main/docs/decisions/0004-own-regular-grid-writer.md",
+)
+_INVENTORY: Final = Source(
+    citation="Hydraulik, ADR-0021: the formulas of Hydraulik and their reference "
+    "corpus",
+    locator="Inventory, the Tier B row of the grid and its cells",
+    url="https://github.com/Daldek/Hydraulik/blob/main/docs/decisions/0021-formulas-and-reference-corpus.md",
+)
+
+TIER_B: Final[tuple[TierBSpec, ...]] = (
+    TierBSpec(
+        name="sfincs_model_period",
+        function="hydraulik.model.build.model_period",
+        definition="The period of a model: the start given, else the start of the "
+        "common span of the time series, else DEFAULT_START; the stop given, else "
+        "the end of the span, else the end of the rain plus recession_min (60 min "
+        "by default), minutes converted to seconds by the units table.",
+        convention="UTC seconds; a start rounded up and a stop down to whole seconds; "
+        "the rain starts with the model and the model must outlast it.",
+        source=_ADR_0014,
+    ),
+    TierBSpec(
+        name="sfincs_initial_level",
+        function="hydraulik.model.build._initial_level",
+        definition="The water level at the start. With a water-level boundary, per "
+        "cell (sfincs.rst): the first level of the nearest boundary point (of a tide "
+        "its mean level) in the cells whose bed is below it and that are joined to a "
+        "water-level cell (msk = 2) through the faces of such cells; the bed in the "
+        "others, which start dry. Without one, uniform (zsini): the lowest bed of the "
+        "domain rounded down to a whole metre when it lies below 0 m, else not "
+        "written.",
+        convention="SFINCS starts each cell at the higher of its bed and this level, "
+        "and takes 0 m when it is not given.",
+        source=Source(
+            citation="Deltares, SFINCS documentation at the tag v2.4.1, docs/input.rst",
+            locator="Initial water level: zsini, inifile and the restart file; the "
+            "layout of the restart file in source/src/sfincs_initial_conditions.F90, "
+            "read_binary_restart_file, flavour 3",
+            url="https://github.com/Deltares/SFINCS/blob/v2.4.1/docs/input.rst",
+        ),
+    ),
+    TierBSpec(
+        name="boundary_points_distance",
+        function="hydraulik.model.build._far_points",
+        definition="The distance of each water-level point from the rectangle of the "
+        "grid; the warning boundary_points_far when it is longer than the diagonal of "
+        "that rectangle.",
+        convention="A plausibility check: SFINCS takes the level of the two nearest "
+        "points whatever their distance. The model is built.",
+        source=_ADR_0014,
+    ),
+    TierBSpec(
+        name="sfincs_run_length",
+        function="hydraulik.model.build.Period.tstop_s",
+        definition="tstop: the stop minus the start [s].",
+        convention="Seconds from tref, which is the start.",
+        source=_ADR_0014,
+    ),
+    TierBSpec(
+        name="model_grid_extent",
+        function="hydraulik.model.build.plan_grid",
+        definition="The extent the grid covers: the bounds of --geometry or of --bbox "
+        "in the model CRS, else the union of the bounds of the elevation rasters; the "
+        "grid of grid_for_extent on it.",
+        convention="The CRS of the model is that of the first elevation raster.",
+        source=_ADR_0004,
+    ),
+    TierBSpec(
+        name="model_elevation_merge",
+        function="hydraulik.model.build._elevation",
+        definition="The elevation of each cell from the first elevation raster that "
+        "has a finite value there.",
+        convention="The first raster given wins where rasters overlap; a cell without "
+        "a value stays NaN.",
+        source=_INVENTORY,
+    ),
+    TierBSpec(
+        name="domain_statistics",
+        function="hydraulik.model.build._statistics",
+        definition="The minimum, the mean and the maximum of a raster over the finite "
+        "cells of the domain.",
+        convention="Gaps left out; the mean by NumPy's pairwise sum (CMP-3.6).",
+        source=_INVENTORY,
+    ),
+    TierBSpec(
+        name="water_level_cells",
+        function="hydraulik.model.build._water_level_edge",
+        definition="The cells with msk = 2: the edge cells of the domain (edge_cells) "
+        "that the lines of --water-level-edge-file touch, without the outlet cells, "
+        "and of them only those with a regular neighbour (msk = 1) among their four "
+        "neighbours.",
+        convention="A touched cell is every cell the line passes through "
+        "(all_touched); SFINCS passes the level of a msk = 2 cell on to a regular "
+        "neighbour only.",
+        source=_INVENTORY,
+    ),
+    TierBSpec(
+        name="domain_and_outlet_cells",
+        function="hydraulik.model.build.build_inputs",
+        definition="Part: the domain is the cells whose centre lies in --geometry or "
+        "--bbox (or every cell with an elevation without them); the outlet cells (msk "
+        "= 3) are the edge cells of the domain that the lines of --outlet-file touch.",
+        convention="Cell centres for a polygon, every touched cell for a line; a "
+        "domain cell without an elevation is refused (dem_gaps).",
+        source=_INVENTORY,
+    ),
+)
+"""The Tier B formulas of the module: the period, the grid and the cells of a model
+(CMP-2.2)."""

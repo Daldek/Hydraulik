@@ -1,8 +1,8 @@
 # ADR-0002: SWMM network from a table or from the user's own input file
 
-- Status: accepted (the plan of 2026-10-24 was approved by delegation on that day)
+- Status: accepted
 - Date: 2026-10-24
-- Requirements: DEV-11.3, DEV-13.3; extraction note 3, 4 and 7
+- Requirements: DEV-11.3, DEV-13.3
 
 ## Context
 
@@ -47,4 +47,11 @@ number of seconds since it, as for SFINCS `tref`.
 
 ## Errata
 
-None.
+- 2026-12-25: the start of the user's own input is kept in `model couple`, not set to
+  2000-01-01. The coupler counts seconds from the start of the run, whatever its date,
+  while the dates of a `[TIMESERIES]` and the patterns of the dry weather flow need the
+  user's: with the start moved, a dated inflow never entered the network and nothing
+  said so. The water that the input brings itself is booked in the balance
+  (`network_inflow_m3`, notice `network_own_inflow`), and the notice
+  `swmm_subcatchments`, named above, exists since then. A generated network still starts
+  at 2000-01-01.

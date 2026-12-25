@@ -1,6 +1,6 @@
 """The toy bay and its slanted variant with an island on the real D-Flow FM (``live``).
 
-D-Flow FM is found as ``hydraulik engines check`` finds it: ``dflowfm.exe``
+D-Flow FM is found as ``hydraulik engines list`` finds it: ``dflowfm.exe``
 (``HYDRAULIK_DFLOWFM_EXE``), ``dflowfm`` on ``PATH`` or the image of ``dflowfm.image``
 (``HYDRAULIK_DFLOWFM_IMAGE``) in the local Docker; the test skips itself when there is
 none. The environment is read when the module is imported, because the test fixtures

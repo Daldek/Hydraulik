@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Final
 
 import numpy as np
 from numpy.typing import NDArray
@@ -23,8 +23,9 @@ from numpy.typing import NDArray
 from hydraulik._optional import require
 from hydraulik.engines.dflowfm.layout import read_layout, seconds_since
 from hydraulik.exceptions import InputDataError, NotFoundError
+from hydraulik.nogat_formulas import Source, TierBSpec
 
-__all__ = ["DflowfmResults", "StationSeries", "read_results"]
+__all__ = ["TIER_B", "DflowfmResults", "StationSeries", "read_results"]
 
 Float = NDArray[np.float64]
 
@@ -269,3 +270,45 @@ def read_results(directory: str | Path, *, name: str | None = None) -> DflowfmRe
         stations=stations,
         **found,
     )
+
+
+_ADR_0016: Final = Source(
+    citation="Hydraulik, ADR-0016: D-Flow FM 2D models are written with HYDROLIB-core "
+    "and MeshKernel from hydraulik-boundary/1, run with three checks and read per face",
+    locator="Decision: read_results, one frame at a time, per face the highest water "
+    "level, depth and speed",
+    url="https://github.com/Daldek/Hydraulik/blob/main/docs/decisions/0016-dflowfm-model-files.md",
+)
+
+TIER_B: Final[tuple[TierBSpec, ...]] = (
+    TierBSpec(
+        name="dflowfm_map_maxima",
+        function="hydraulik.engines.dflowfm.results.read_results",
+        definition="Per face the maxima over the frames of the map of the water level "
+        "(mesh2d_s1), the depth (mesh2d_waterdepth) and the speed (mesh2d_ucmag, "
+        "else the hypotenuse of mesh2d_ucx and mesh2d_ucy); the times as UTC "
+        "seconds from the CF unit of the time variable.",
+        convention="NaN-aware maxima (numpy.fmax: a gap never hides a value, a face "
+        "without any value stays NaN); fill values read as NaN; every frame, one at "
+        "a time.",
+        source=_ADR_0016,
+    ),
+    TierBSpec(
+        name="dflowfm_station_maximum",
+        function="hydraulik.engines.dflowfm.results.StationSeries.max_water_level_m",
+        definition="The highest water level of a station over the finite values of "
+        "its series.",
+        convention="Gaps left out; NaN when the series has no finite value.",
+        source=_ADR_0016,
+    ),
+    TierBSpec(
+        name="dflowfm_output_span",
+        function="hydraulik.engines.dflowfm.results.DflowfmResults.start_s",
+        definition="The first and the last output time of a run (start_s, end_s): "
+        "the earlier first and the later last time of the map and the history.",
+        convention="UTC seconds.",
+        source=_ADR_0016,
+    ),
+)
+"""The Tier B formulas of the module: the conventions of the results read
+(CMP-2.2)."""

@@ -20,6 +20,9 @@ the SFINCS writer takes. The trailing columns ``attribution`` and ``terms_notice
 rain or hydrograph table carry what the data providers' terms require
 (:mod:`hydraulik.attribution`); the readers take the value columns by name, and the
 commands read the attribution with :func:`hydraulik.attribution.read_csv_attribution`.
+:mod:`hydraulik.data.formulas` declares their conventions (Nogat CMP-2.2), and the
+conversions read the constants of those rows from :mod:`hydraulik._formula_constants`,
+since ``import hydraulik`` loads this module and must not load NumPy.
 """
 
 from __future__ import annotations
@@ -33,6 +36,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
+from hydraulik._formula_constants import CONSTANTS
 from hydraulik.attribution import Attribution
 from hydraulik.exceptions import InputDataError, NotFoundError
 
@@ -52,6 +56,20 @@ __all__ = [
 RAIN_COLUMNS: Final = ("time_min", "depth_mm")
 HYDROGRAPH_COLUMNS: Final = ("time_min", "discharge_m3s")
 STATION_COLUMNS: Final = ("name", "x_m", "y_m")
+
+
+def _overfull(row: Sequence[str], header: Sequence[str]) -> bool:
+    """Tell whether a row has more values than the header has columns.
+
+    A decimal comma splits a number in two, and the columns after it would be read one
+    place off.
+    """
+    return any(cell.strip() for cell in row[len(header) :])
+
+
+_OVERFULL: Final = (
+    "has more values than the header; write decimals with a point (1.5, not 1,5)"
+)
 
 
 def _read_columns(
@@ -87,6 +105,8 @@ def _read_columns(
     for number, row in enumerate(reader, start=2):
         if not any(cell.strip() for cell in row):
             continue
+        if _overfull(row, header):
+            raise fail(_OVERFULL, number)
         try:
             numbers = [float(row[index]) for index in position]
         except (IndexError, ValueError):
@@ -116,19 +136,25 @@ class RainTable:
     depth_mm: tuple[float, ...]
 
     @property
+    def step_s(self) -> float:
+        """float: length of a step [s]."""
+        return self.step_min * CONSTANTS["rain_step_seconds"]["seconds_per_minute"]
+
+    @property
     def duration_min(self) -> float:
         """float: length of the rain [min]."""
         return self.step_min * len(self.depth_mm)
 
     @property
     def total_mm(self) -> float:
-        """float: total depth [mm]."""
-        return float(sum(self.depth_mm))
+        """float: total depth [mm], the correctly rounded sum of the steps."""
+        return math.fsum(self.depth_mm)
 
     @property
     def peak_intensity_mm_h(self) -> float:
         """float: intensity of the heaviest step [mm/h]."""
-        return max(self.depth_mm) * 60.0 / self.step_min
+        per_hour = CONSTANTS["rain_peak_intensity"]["minutes_per_hour"]
+        return max(self.depth_mm) * per_hour / self.step_min
 
 
 def read_rain_table(path: str | Path) -> RainTable:
@@ -149,9 +175,10 @@ def read_rain_table(path: str | Path) -> RainTable:
     NotFoundError
         If the file does not exist.
     InputDataError
-        If a column is missing, a value is not a number, a depth is negative, or the
-        times are not strictly regular from the first step (``time_min`` is the end of
-        each step, so the first value is the step).
+        If a column is missing, a value is not a number, a row has more values than
+        the header (a decimal comma), a depth is negative, or the times are not strictly
+        regular from the first step (``time_min`` is the end of each step, so the first
+        value is the step).
 
     Examples
     --------
@@ -310,8 +337,8 @@ class Hydrograph:
 
     @property
     def volume_m3(self) -> float:
-        """float: the volume under the series [m3] (trapezoids)."""
-        return sum(
+        """float: the volume under the series [m3] (trapezoids, correctly summed)."""
+        return math.fsum(
             0.5 * (a + b) * (t1 - t0)
             for (t0, a), (t1, b) in zip(
                 zip(self.times_s, self.discharge_m3s, strict=True),
@@ -339,8 +366,9 @@ def read_hydrograph(path: str | Path) -> Hydrograph:
     NotFoundError
         If the file does not exist.
     InputDataError
-        If a column is missing, a value is not a number, a discharge is negative or
-        the times do not increase.
+        If a column is missing, a value is not a number, a row has more values than
+        the header (a decimal comma), a discharge is negative or the times do not
+        increase.
 
     Examples
     --------
@@ -366,7 +394,8 @@ def read_hydrograph(path: str | Path) -> Hydrograph:
             details={"path": str(source)},
             reason="invalid_hydrograph",
         )
-    return Hydrograph(tuple(t * 60.0 for t in times), tuple(flows))
+    per_minute = CONSTANTS["hydrograph_minutes_to_seconds"]["seconds_per_minute"]
+    return Hydrograph(tuple(t * per_minute for t in times), tuple(flows))
 
 
 def read_station_table(path: str | Path) -> tuple[tuple[float, float, str], ...]:
@@ -388,8 +417,9 @@ def read_station_table(path: str | Path) -> tuple[tuple[float, float, str], ...]
     NotFoundError
         If the file does not exist.
     InputDataError
-        If a column is missing, a coordinate is not a finite number, a name is empty or
-        has a quote, or a name occurs twice (reason ``invalid_station_table``).
+        If a column is missing, a coordinate is not a finite number, a row has more
+        values than the header (a decimal comma), a name is empty or has a quote, or a
+        name occurs twice (reason ``invalid_station_table``).
 
     Examples
     --------
@@ -432,6 +462,8 @@ def read_station_table(path: str | Path) -> tuple[tuple[float, float, str], ...]
     for number, row in enumerate(reader, start=2):
         if not any(cell.strip() for cell in row):
             continue
+        if _overfull(row, header):
+            raise fail(_OVERFULL, number)
         try:
             name = row[position["name"]].strip()
             x_m = float(row[position["x_m"]])

@@ -1,0 +1,146 @@
+schema = "nogat-formula-card/1"
+name = "rain_check"
+title = "Flag of a SFINCS map whose rain differs from the precipitation file"
+function = "hydraulik.flags.rain_flag"
+family = "classification"
+formula_version = 1
+status = "unreferenced"
+equation = "d = |P - P_f| / P_f; rain_mismatch where d > d_max"
+latex = "\\frac{|P - P_f|}{P_f} > d_{max}"
+validation = "none: SFINCS applies the rain of its file (cumprcp); a difference points at a wrong file or unit; the threshold is the project's own"
+conventions = ["checked only when the run had rain, its map holds the accumulated rain and the file's rain is known and above zero", "the difference must exceed d_max of the file's rain, not equal it"]
+assumptions = []
+notices = ["unreferenced_formula"]
+reference_cases = []
+oracles = []
+tables = []
+
+[properties]
+units = "homogeneous"
+conservation = []
+symmetries = []
+
+[properties.monotonic]
+
+[[properties.scalings]]
+name = "volumes"
+
+[properties.scalings.inputs]
+rain_m3 = 1.0
+expected_rain_m3 = 1.0
+
+[properties.scalings.outputs]
+
+[properties.scalings.tolerance]
+reason = "a power of two scales both volumes and leaves their relative difference exactly; so the flag (no choice is compared)"
+abs = 0.0
+
+[[properties.limits]]
+name = "at_the_limit"
+text = "a difference of exactly d_max raises no flag, more does"
+
+[[sources]]
+citation = "Hydraulik's reader of SFINCS results, hydraulik.engines.sfincs.results (ADR-0004)"
+access = "open"
+locator = "surface_balance: the rain of the map against the precipitation file, with the threshold of the balance"
+
+[[sources]]
+citation = "Hydraulik's feasibility test of the coupling of SFINCS and SWMM (unpublished notes)"
+access = "author-provided"
+locator = "README 7.1: the checks of a run and their thresholds, provisional until it is set (ADR-0021, C4)"
+
+[[variables]]
+name = "rain_m3"
+symbol = "P"
+unit = "m3"
+kind = "real"
+description = "Rain the map holds over the domain (cumprcp)."
+applicability = "unstated"
+
+[variables.physical]
+low = 0.0
+low_inclusive = true
+test_high = 1000000000.0
+test_reason = "a billion m3, 100 mm on 10,000 km2"
+
+[variables.typical]
+low = 100.0
+low_inclusive = true
+high = 1000.0
+high_inclusive = true
+
+[variables.typical.source]
+citation = "Hydraulik ADR-0005: couple SFINCS and SWMM by exchanging volumes through the BMI, in a process of its own (2026-10-25)"
+access = "open"
+locator = "Evidence: the bowl, 60 mm of rain in 30 min on 20 x 20 cells of 5 m (600 m3), one hour"
+url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0005-coupler.md"
+
+[[variables]]
+name = "expected_rain_m3"
+symbol = "P_f"
+unit = "m3"
+kind = "real"
+description = "Rain of the precipitation file over the domain."
+applicability = "unstated"
+
+[variables.physical]
+low = 0.0
+low_inclusive = false
+test_high = 1000000000.0
+test_reason = "a billion m3, 100 mm on 10,000 km2"
+
+[variables.typical]
+low = 100.0
+low_inclusive = true
+high = 1000.0
+high_inclusive = true
+
+[variables.typical.source]
+citation = "Hydraulik ADR-0005: couple SFINCS and SWMM by exchanging volumes through the BMI, in a process of its own (2026-10-25)"
+access = "open"
+locator = "Evidence: the bowl, 60 mm of rain in 30 min on 20 x 20 cells of 5 m (600 m3), one hour"
+url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0005-coupler.md"
+
+[[constraints]]
+name = "finite_difference"
+class = "precondition"
+text = "|P - P_f| / P_f is a finite float64"
+
+[constraints.source]
+citation = "IEEE 754 binary64, the float64 of NumPy: largest finite number 1.8e308"
+access = "open"
+locator = "the quotient of the rain check"
+
+[[constants]]
+name = "rain_tolerance"
+value = 0.01
+unit = "-"
+symbol = "d_{max}"
+
+[constants.source]
+citation = "Hydraulik's reader of SFINCS results, hydraulik.engines.sfincs.results (ADR-0004)"
+access = "open"
+locator = "surface_balance: 1 % of the file's rain, the threshold of the balance; provisional until it is set (ADR-0021, C4)"
+
+[[outputs]]
+name = "rain_difference"
+unit = "-"
+kind = "real"
+symbol = "d"
+description = "Difference of the two as a share of the file's rain."
+
+[outputs.physical]
+low = 0.0
+low_inclusive = true
+
+[[outputs]]
+name = "flag"
+unit = "-"
+kind = "choice"
+description = "The flag the balance gets."
+choices = ["none", "rain_mismatch"]
+
+[[traps]]
+name = "class_limit"
+description = "A value exactly at a limit of a published class or table."
+test = "limit at_the_limit: a map rain of exactly (1 + d_max) P_f and the next float beyond"

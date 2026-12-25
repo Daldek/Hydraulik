@@ -1,9 +1,8 @@
 # ADR-0014: SFINCS takes its water level and discharges from `hydraulik-boundary/1`, written by Hydraulik
 
-- Status: accepted (Nogat plan `2026-12-09-koga`, step H0, approved by the author on 2026-12-10)
+- Status: accepted (2026-12-10)
 - Date: 2026-12-10
-- Requirements: ADR-0003, ADR-0004, ADR-0012, ADR-0013; Nogat plan `2026-12-09-koga`
-  Decisions 4 and 5
+- Requirements: [ADR-0003](0003-engines-are-found-not-bundled.md), [ADR-0004](0004-own-regular-grid-writer.md), [ADR-0012](0012-provider-attribution.md), [ADR-0013](0013-hydraulik-boundary-contract.md)
 
 ## Context
 
@@ -11,10 +10,10 @@ Until H0 a SFINCS model of Hydraulik had rain only, a closed boundary or outflow
 and every time counted from a fixed reference, 2000-01-01. The pilot of Koga (the
 Szczecin Lagoon, its level anchored on a gauge) and the child models of a sea model need
 a water level along the open edge of the model and the discharges of rivers, handed over
-as `hydraulik-boundary/1` (ADR-0013). SFINCS reads a water level from `sfincs.bnd`
+as `hydraulik-boundary/1` ([ADR-0013](0013-hydraulik-boundary-contract.md)). SFINCS reads a water level from `sfincs.bnd`
 (points), `sfincs.bzs` (their series) and `sfincs.bca` (their tidal constituents) on the
 cells whose mask is 2, and a discharge from `sfincs.src` and `sfincs.dis` (point
-sources). `hydromt_sfincs` writes these files, but it is GPL-3.0 (ADR-0004). The facts
+sources). `hydromt_sfincs` writes these files, but it is GPL-3.0 ([ADR-0004](0004-own-regular-grid-writer.md)). The facts
 below were read in the sources of SFINCS v2.4.1 (`source/src/`); they have not been
 checked on a run yet, because no SFINCS exists on the machine where this was written.
 
@@ -23,7 +22,7 @@ checked on a run yet, because no SFINCS exists on the machine where this was wri
 | Option | Verdict |
 |---|---|
 | A. Hydraulik writes `bnd`, `bzs`, `bca`, `src` and `dis` from a `BoundarySet`; the places of the file are the `bnd` points and SFINCS interpolates them onto the mask-2 cells, which `--water-level-edge` chooses as `--outlet` chooses its cells | Chosen |
-| B. `hydromt_sfincs` | Rejected: GPL-3.0 (ADR-0004) |
+| B. `hydromt_sfincs` | Rejected: GPL-3.0 ([ADR-0004](0004-own-regular-grid-writer.md)) |
 | C. Hydraulik interpolates the level onto every mask-2 cell and writes one `bnd` point per cell | Rejected: SFINCS already weights the two nearest points of each cell (`sfincs_boundaries.f90` 537-585); the file's own places stay what the model reports |
 | D. The mean level of a tide as the `A0` line of `bca` | Rejected: SFINCS v2.4.1 never sets the frequency of `A0` (`astro.f90` 79-92), so the mean level goes into `bzs` |
 
@@ -71,12 +70,12 @@ Option A, in `hydraulik.engines.sfincs.boundary` and `model build --boundary` (r
   `balance.forcing`, raise no `balance_residual` or `balance_gain` flag and say why
   (`boundary_forcing`).
 - The attribution and terms of every boundary file go into the model's `ATTRIBUTION.txt`
-  (ADR-0012).
+  ([ADR-0012](0012-provider-attribution.md)).
 
 ## Consequences
 
 - A SFINCS model and a D-Flow FM model can be written from the same boundary file; their
-  files are not interchangeable, their inputs are (plan Decision 5).
+  files are not interchangeable, their inputs are.
 - `ModelInputs` takes a `tref`; the constant `TREF` is gone.
 - `hydraulik-model/1` gains `boundary` and `elevation.datum`, and its `rain` may be null;
   `hydraulik-results/1` and `hydraulik-couple/1` gain `balance.forcing`. The versions

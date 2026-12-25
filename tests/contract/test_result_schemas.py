@@ -49,17 +49,28 @@ def test_schema_is_a_valid_json_schema_whose_title_matches_its_file(name: str) -
 
 
 def test_every_result_schema_of_the_catalog_has_a_file_or_is_vendored() -> None:
-    vendored = {"hydraulik-commands/1"}  # commands-1 of Nogat, AGI-4.1
+    # commands-1 and command-list-1 of Nogat, AGI-4.1
+    vendored = {"hydraulik-commands/1", "hydraulik-command-list/1"}
 
     for command in COMMANDS:
         schema = command.result_schema
         assert schema in vendored or schema.replace("/", "-") in _names(), schema
 
 
-def test_config_document_validates() -> None:
-    Draft202012Validator(_schema("hydraulik-config-1")).validate(
-        show_config().to_dict()
-    )
+@pytest.mark.parametrize("exists", [False, True])
+def test_config_document_validates(
+    exists: bool, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = tmp_path / "models"
+    if exists:
+        (root / "kamiennik").mkdir(parents=True)
+        (root / "kamiennik" / "sfincs.inp").write_text("tref = 0\n", encoding="utf-8")
+    monkeypatch.setenv("HYDRAULIK_ROOT", str(root))
+
+    document = show_config().to_dict()
+
+    Draft202012Validator(_schema("hydraulik-config-1")).validate(document)
+    assert document["store"]["exists"] is exists
 
 
 @pytest.mark.parametrize("fmt", ["agents", "llms", "agents-md-block"])
@@ -88,17 +99,17 @@ def test_rain_document_validates_for_a_given_and_a_pmaxtp_depth(tmp_path: Any) -
     )
     pmaxtp = build_rainfall(
         hyetograph_type="block",
-        pmaxtp=fixture / "pmaxtp_fetch.json",
+        pmaxtp_file=fixture / "pmaxtp_fetch.json",
         probability_percent=10,
         duration_min=60.0,
         output=tmp_path / "b.csv",
     )
     converted = build_rainfall(
-        hyetograph=fixture / "hyetograph_beta.json", output=tmp_path / "c.csv"
+        hyetograph_file=fixture / "hyetograph_beta.json", output=tmp_path / "c.csv"
     )
     euler = build_rainfall(
         hyetograph_type="euler_ii",
-        pmaxtp=fixture / "pmaxtp_fetch.json",
+        pmaxtp_file=fixture / "pmaxtp_fetch.json",
         probability_percent=10,
         duration_min=60.0,
         timestep_min=15.0,
@@ -116,22 +127,22 @@ def test_boundary_documents_of_build_and_read_validate(tmp_path: Any) -> None:
     validator = Draft202012Validator(_schema("hydraulik-boundary-1"))
     place: dict[str, Any] = {"name": "sea", "x": 501000.0, "y": 601000.0}
     series = build_boundary(
-        hydrograph=fixture / "hydrolog_node-hydrograph_J2.csv",
+        hydrograph_file=fixture / "hydrolog_node-hydrograph_J2.csv",
         start="2026-01-01T00:00:00Z",
         crs="EPSG:2180",
         output=tmp_path / "river.nc",
         **place,
     )
     harmonic = build_boundary(
-        harmonics=fixture / "oceanolog_tide_harmonics_envelope.json",
+        harmonics_file=fixture / "oceanolog_tide_harmonics_envelope.json",
         datum_epoch="2000.0",
-        datum_shift=fixture / "oceanolog_sealevel_datum.json",
+        datum_shift_file=fixture / "oceanolog_sealevel_datum.json",
         crs="EPSG:4326",
         output=tmp_path / "tide.nc",
         **{**place, "x": 12.103, "y": 54.18},
     )
-    read = read_boundary(boundary=tmp_path / "tide.nc")
-    bay = read_boundary(boundary=write_boundary(tmp_path / "bay.nc"))
+    read = read_boundary(boundary_file=tmp_path / "tide.nc")
+    bay = read_boundary(boundary_file=write_boundary(tmp_path / "bay.nc"))
 
     for document in (series, harmonic, read, bay):
         validator.validate(document.to_dict())
@@ -145,8 +156,8 @@ def test_swmm_document_validates(tmp_path: Any) -> None:
     )
 
     document = run_network(
-        network=fixture / "network_chain.csv",
-        inflow=tmp_path / "q.csv",
+        network_file=fixture / "network_chain.csv",
+        inflow_file=tmp_path / "q.csv",
         inflow_node="J1",
         output_dir=tmp_path / "swmm",
     )
@@ -179,15 +190,15 @@ def test_model_document_validates_with_every_optional_input(tmp_path: Any) -> No
     validator = Draft202012Validator(_schema("hydraulik-model-1"))
 
     minimal = build_model(
-        dem=[ground], dx_m=5.0, rain=rain, output_dir=tmp_path / "minimal"
+        dem_file=[ground], dx_m=5.0, rain_file=rain, output_dir=tmp_path / "minimal"
     )
     full = build_model(
-        dem=[ground],
+        dem_file=[ground],
         dx_m=5.0,
-        rain=rain,
-        curve_number_raster=cn,
-        outlet=outlet,
-        observation_points=stations,
+        rain_file=rain,
+        curve_number_file=cn,
+        outlet_file=outlet,
+        observation_points_file=stations,
         bbox=[362000.0, 504000.0, 362040.0, 504020.0],
         crs="EPSG:2180",
         output_dir=tmp_path / "full",
@@ -201,6 +212,8 @@ def test_model_document_validates_with_every_optional_input(tmp_path: Any) -> No
         RODZAJ=["inne"],  # a value the mapping lacks: an entry of `unmapped`
     )
     add_layer(bdot, "OT_BUBD_A", [box(362000.0, 504000.0, 362010.0, 504010.0)])
+    # no column of the kind: an entry of `unmapped` with the value null
+    add_layer(bdot, "OT_PTNZ_A", [box(362030.0, 504000.0, 362040.0, 504010.0)])
     soil = write_codes(
         tmp_path / "hsg.tif",
         np.array([[2]], dtype=np.uint8),
@@ -209,17 +222,21 @@ def test_model_document_validates_with_every_optional_input(tmp_path: Any) -> No
         cell=20.0,
     )
     painted = build_model(
-        dem=[ground],
+        dem_file=[ground],
         dx_m=5.0,
-        rain=rain,
-        landcover=bdot,
-        hsg=soil,
+        rain_file=rain,
+        landcover_file=bdot,
+        hsg_file=soil,
         default_hsg="C",
         building_raise_m=3.0,
         output_dir=tmp_path / "painted",
     )
     without_soil = build_model(
-        dem=[ground], dx_m=5.0, rain=rain, landcover=bdot, output_dir=tmp_path / "bare"
+        dem_file=[ground],
+        dx_m=5.0,
+        rain_file=rain,
+        landcover_file=bdot,
+        output_dir=tmp_path / "bare",
     )
 
     for document in (minimal, full, painted, without_soil):

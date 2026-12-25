@@ -71,19 +71,17 @@ from hydraulik.engines.dflowfm.mesh import (
     crs_attributes,
 )
 from hydraulik.exceptions import InvalidInputError
+from hydraulik.nogat_formulas import Constant, Source, TierBSpec
+from hydraulik.terrain.projection import require_true_areas
 
-__all__ = ["DflowfmInputs", "WrittenModel", "write_model"]
+__all__ = ["TIER_B", "DflowfmInputs", "WrittenModel", "write_model"]
 
 Float = NDArray[np.float64]
 
 _MODEL_NAME: Final = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,58}")
 """D-Flow FM refuses an MDU name longer than 59 characters (``setmd_ident``)."""
 
-_MAX_USER_STEP_S: Final = 300
 _MAX_TIME_STEP_S: Final = 30.0
-_ALONG_OUTLINE: Final = 0.5
-"""A water-level line must follow the outline of the mesh for this share of its
-length; elsewhere D-Flow FM opens no boundary."""
 _MAX_LEVELS: Final = 10
 """The most times the refinement may halve a base cell."""
 
@@ -418,9 +416,8 @@ def _latitude(crs: Any, outline: Float) -> float:
 def _user_step_s(map_interval_s: float, his_interval_s: float) -> float:
     """Return ``DtUser``: D-Flow FM writes its output at the end of a user step."""
     common = math.gcd(int(map_interval_s), int(his_interval_s))
-    return float(
-        max(d for d in range(1, min(common, _MAX_USER_STEP_S) + 1) if common % d == 0)
-    )
+    largest = min(common, int(_USER_STEP_MAX.value))
+    return float(max(d for d in range(1, largest + 1) if common % d == 0))
 
 
 def _initial_level(inputs: DflowfmInputs, plan: BoundaryPlan, start_s: float) -> float:
@@ -443,7 +440,7 @@ def _initial_level(inputs: DflowfmInputs, plan: BoundaryPlan, start_s: float) ->
                     line.source, "water_level", index, np.array([start_s])
                 )
                 levels[key] = float(values[0])
-    return sum(levels.values()) / len(levels) if levels else 0.0
+    return math.fsum(levels.values()) / len(levels) if levels else 0.0
 
 
 def _planned_files(
@@ -507,10 +504,10 @@ def _check_places(
     edges: dict[str, int] = {}
     for line in plan.lines:
         count, along_m = geometry.outline_along(
-            line.x_m, line.y_m, 0.5 * inputs.cell_size_m
+            line.x_m, line.y_m, float(_EDGE_TOLERANCE.value) * inputs.cell_size_m
         )
         length_m = float(np.hypot(np.diff(line.x_m), np.diff(line.y_m)).sum())
-        if along_m < _ALONG_OUTLINE * length_m:
+        if along_m < float(_ALONG_OUTLINE.value) * length_m:
             raise InvalidInputError(
                 f"the {line.what} line {line.boundary} runs along the outline of the "
                 f"mesh for {along_m:.0f} m of its {length_m:.0f} m; D-Flow FM opens a "
@@ -564,7 +561,8 @@ def write_model(directory: str | Path, inputs: DflowfmInputs) -> WrittenModel:
         (``mesh_not_orthogonal``, :data:`~hydraulik.engines.dflowfm.mesh.MAX_COS_PHI`).
     UnsupportedError
         If the CRS is geographic (``geographic_crs_unsupported``) or not metric
-        (``crs_not_supported``), or a boundary holds a quantity or a constituent the
+        (``crs_not_supported``), distorts areas by more than 1 % (``area_distorted``),
+        or a boundary holds a quantity or a constituent the
         writer cannot drive.
     MissingDependencyError
         If the extra ``dflowfm`` is not installed.
@@ -572,6 +570,9 @@ def write_model(directory: str | Path, inputs: DflowfmInputs) -> WrittenModel:
     inputs.validate()
     epsg, crs = projected_crs(inputs.crs)
     outline = np.asarray(inputs.domain, dtype=np.float64)
+    min_x, min_y = (float(value) for value in outline.min(axis=0))
+    max_x, max_y = (float(value) for value in outline.max(axis=0))
+    require_true_areas(epsg, (min_x, min_y, max_x, max_y), extra="dflowfm")
     plan = plan_boundaries(
         inputs.boundaries,
         epsg=epsg,
@@ -733,3 +734,108 @@ def _write_mdu(
     model.output.wrimap_velocity_magnitude = True
     model.filepath = folder / files["mdu"]
     model.save(recurse=True)
+
+
+_ADR_0017: Final = Source(
+    citation="Hydraulik, ADR-0017: A D-Flow FM mesh covers a domain with holes, is "
+    "refined in zones by size and keeps the faces whose centre lies in the water",
+    locator="Context: the outline edges within half a cell of a line, under the half "
+    "of its length that write_model asks of a water-level line",
+    url="https://github.com/Daldek/Hydraulik/blob/main/docs/decisions/0017-dflowfm-mesh-holes-and-zones.md",
+)
+_ADR_0018: Final = Source(
+    citation="Hydraulik, ADR-0018: A D-Flow FM mesh never merges faces, and a model "
+    "takes an initial level, a discharge across a line and the attribution of its "
+    "inputs",
+    locator="Decision: DflowfmInputs.initial_water_level_m is [geometry] WaterLevIni",
+    url="https://github.com/Daldek/Hydraulik/blob/main/docs/decisions/0018-dflowfm-models-after-the-lagoon-trials.md",
+)
+_MANUAL: Final = "Deltares. D-Flow Flexible Mesh User Manual, Delft3D FM Suite 2D3D"
+_MANUAL_URL: Final = (
+    "https://content.oss.deltares.nl/delft3dfm2d3d/D-Flow_FM_User_Manual.pdf"
+)
+_USER_STEP_MAX: Final = Constant(
+    name="user_step_max",
+    value=300.0,
+    unit="s",
+    source=Source(
+        citation="Hydraulik, ADR-0021: the formulas of Hydraulik and their reference "
+        "corpus",
+        locator="Inventory, the Tier B row of the time axis: DtUser, the largest "
+        "divisor up to 300 s of both output intervals",
+        url="https://github.com/Daldek/Hydraulik/blob/main/docs/decisions/0021-formulas-and-reference-corpus.md",
+    ),
+)
+"""The largest user time step ``DtUser`` of a model [s]."""
+_EDGE_TOLERANCE: Final = Constant(
+    name="edge_tolerance", value=0.5, unit="cell", source=_ADR_0017
+)
+"""How far the middle of an outline edge may lie from a boundary line [cells]."""
+_ALONG_OUTLINE: Final = Constant(
+    name="along_outline", value=0.5, unit="-", source=_ADR_0017
+)
+"""The share of a boundary line's length that must run along the outline."""
+
+TIER_B: Final[tuple[TierBSpec, ...]] = (
+    TierBSpec(
+        name="dflowfm_user_step",
+        function="hydraulik.engines.dflowfm.model._user_step_s",
+        definition="DtUser: the largest divisor, up to user_step_max, of the greatest "
+        "common divisor of the map and the history output intervals (whole "
+        "seconds).",
+        convention="D-Flow FM writes its output at the end of a user step, so every "
+        "output time is a multiple of DtUser.",
+        source=Source(
+            citation=_MANUAL,
+            locator="the [time] keywords of the MDU: DtUser, MapInterval, HisInterval",
+            url=_MANUAL_URL,
+        ),
+        constants=(_USER_STEP_MAX,),
+    ),
+    TierBSpec(
+        name="dflowfm_initial_level",
+        function="hydraulik.engines.dflowfm.model._initial_level",
+        definition="WaterLevIni: the level given, else the mean over the places of "
+        "the water-level lines of their level at the start (the mean level Z0 of a "
+        "tide), else 0.",
+        convention="Each place once, its gaps bridged; the mean of math.fsum over "
+        "the places (CMP-3.6); 0 is D-Flow FM's default.",
+        source=_ADR_0018,
+    ),
+    TierBSpec(
+        name="dflowfm_places_on_mesh",
+        function="hydraulik.engines.dflowfm.model._check_places",
+        definition="A point source or a station must lie in a face of the mesh "
+        "(mesh_contains); a boundary line must run along the outline, the outline "
+        "edges within edge_tolerance of a cell of it adding up to along_outline of "
+        "its length.",
+        convention="D-Flow FM opens a boundary only where a .pli line meets the "
+        "outline and would otherwise open nothing without an error.",
+        source=_ADR_0017,
+        constants=(_EDGE_TOLERANCE, _ALONG_OUTLINE),
+    ),
+    TierBSpec(
+        name="dflowfm_polygon",
+        function="hydraulik.engines.dflowfm.model._is_polygon",
+        definition="Points are a polygon when they are three or more distinct finite "
+        "vertices whose shoelace area, half the absolute sum of x_i y_(i+1) - "
+        "y_i x_(i+1), is positive.",
+        convention="Closed or not, in either orientation.",
+        source=_ADR_0017,
+    ),
+    TierBSpec(
+        name="dflowfm_latitude",
+        function="hydraulik.engines.dflowfm.model._latitude",
+        definition="AngLat: the latitude (WGS 84) of the centre of the bounding box "
+        "of the domain, rounded to four decimals.",
+        convention="Coriolis at one latitude for the whole model; the transform is "
+        "pyproj's (delegated).",
+        source=Source(
+            citation=_MANUAL,
+            locator="the [geometry] keyword AngLat, the latitude for Coriolis",
+            url=_MANUAL_URL,
+        ),
+    ),
+)
+"""The Tier B formulas of the module: the MDU conventions and the checks of the
+places (CMP-2.2)."""

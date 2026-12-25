@@ -1,0 +1,208 @@
+{
+  "command": "results export",
+  "computation_version": 2,
+  "cases": [
+    {
+      "name": "max-depth",
+      "options": {
+        "run_dir": "run",
+        "variable": "max_depth",
+        "output": "depth.tif"
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-export/1",
+          "variable": "max_depth",
+          "format": "geotiff",
+          "source": "run/sfincs_map.nc",
+          "files": [
+            {
+              "path": "$CASE/depth.tif",
+              "content_sha256": "d0327adf86aeecc47da3054738ac8214004704c8791036347621e84350ab6324",
+              "status": "written"
+            }
+          ]
+        },
+        "notices": []
+      },
+      "sha256": "09f7f6dd5b535e7d75e0f47e07fd108be724a12a98cce84bc51b187878169da1"
+    },
+    {
+      "name": "max-velocity",
+      "options": {
+        "run_dir": "run",
+        "variable": "max_velocity",
+        "output": "velocity.tif"
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-export/1",
+          "variable": "max_velocity",
+          "format": "geotiff",
+          "source": "run/sfincs_map.nc",
+          "files": [
+            {
+              "path": "$CASE/velocity.tif",
+              "content_sha256": "078d846dd290b2e9941854d850058af8b92c54c7c6bbe4332beb5e1facc3e07b",
+              "status": "written"
+            }
+          ]
+        },
+        "notices": []
+      },
+      "sha256": "548e0d2f6a8991af0bbf212134ed167c5e50d80b97cdc1b36a1db1bf07116ec5"
+    },
+    {
+      "name": "final-depth",
+      "options": {
+        "run_dir": "run",
+        "variable": "final_depth",
+        "output": "final.tif"
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-export/1",
+          "variable": "final_depth",
+          "format": "geotiff",
+          "source": "run/sfincs_map.nc",
+          "files": [
+            {
+              "path": "$CASE/final.tif",
+              "content_sha256": "9913bb01ff7f711d1addb70910cb102ab68e45c4bf6c5a66e433384a64fbb939",
+              "status": "written"
+            }
+          ]
+        },
+        "notices": []
+      },
+      "sha256": "bb2602e9c6a1db79b1fef29436a3a4625036ac3a20128a1d3f8abb2c2b5b1c3c"
+    },
+    {
+      "name": "infiltration",
+      "options": {
+        "run_dir": "run",
+        "variable": "infiltration",
+        "output": "infiltration.tif"
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-export/1",
+          "variable": "infiltration",
+          "format": "geotiff",
+          "source": "run/sfincs_map.nc",
+          "files": [
+            {
+              "path": "$CASE/infiltration.tif",
+              "content_sha256": "65dbad1c08a86b35e37347cc08b7b41c1b6bb39908f1504307b945e09abfbb3c",
+              "status": "written"
+            }
+          ]
+        },
+        "notices": []
+      },
+      "sha256": "d81622307dc4a903718ca830614065d7d4b151e23361eb84893ee20cee9a5876"
+    },
+    {
+      "name": "stations",
+      "options": {
+        "run_dir": "run",
+        "variable": "stations",
+        "output": "stations.csv"
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-export/1",
+          "variable": "stations",
+          "format": "csv",
+          "source": "run/sfincs_map.nc",
+          "files": [
+            {
+              "path": "$CASE/stations.csv",
+              "content_sha256": "6b290732cc37af87fa743e445ba6f5e89e4eda0d98c3f0b07024e78efe3442da",
+              "status": "written"
+            }
+          ]
+        },
+        "notices": []
+      },
+      "sha256": "43cf1af2733eb49939310f7384539edaaa01ab54c49323f2b21a321dbadc6dbe"
+    },
+    {
+      "name": "check",
+      "options": {
+        "run_dir": "run",
+        "variable": "max_depth",
+        "output": "depth.tif",
+        "check": true
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-plan/1",
+          "output_dir": "$CASE",
+          "force": false,
+          "targets": [
+            {
+              "name": "depth.tif",
+              "path": "$CASE/depth.tif",
+              "action": "write"
+            }
+          ],
+          "conflicts": [],
+          "blockers": []
+        },
+        "notices": []
+      },
+      "sha256": "f6f626b17f94cdfb545651295ecfa930236ede513941220d4503decf5b09cdbe"
+    },
+    {
+      "name": "refusal-stations-without-his",
+      "options": {
+        "run_dir": "run-without-stations",
+        "variable": "stations",
+        "output": "stations.csv"
+      },
+      "canonical": {
+        "error": {
+          "code": "not_found",
+          "details": {
+            "path": "run-without-stations",
+            "reason": "results_missing"
+          }
+        }
+      },
+      "sha256": "c2e01a0f27801d16cb47444fbc0cfd251b6361654bd40bac9f90823b735b402d"
+    },
+    {
+      "name": "refusal-unknown-variable",
+      "options": {
+        "run_dir": "run",
+        "variable": "max_level",
+        "output": "level.tif"
+      },
+      "canonical": {
+        "error": {
+          "code": "validation_error",
+          "details": {
+            "option": "variable",
+            "value": "max_level",
+            "allowed": [
+              "max_depth",
+              "max_velocity",
+              "final_depth",
+              "infiltration",
+              "stations"
+            ],
+            "reason": "not_allowed"
+          }
+        }
+      },
+      "sha256": "b06f30a0d22eeb0f9d4bff24c76642237b5dc583084316a2a71800782e4baa45"
+    }
+  ]
+}

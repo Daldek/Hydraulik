@@ -6,22 +6,19 @@ import dataclasses
 import os
 import time
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Final, Literal
 
+from hydraulik._formula_versions import record
 from hydraulik.attribution import (
     ATTRIBUTION_NAME,
     Attribution,
     read_attribution_file,
     read_csv_attribution,
 )
-from hydraulik.coupling.coupler import CouplerSettings, ExchangeNode
-from hydraulik.coupling.laws import (
-    DEFAULT_NODE_AREA_M2,
-    RUBINATO_ORIFICE_COEFFICIENT,
-    RUBINATO_WEIR_COEFFICIENT,
-    Inlet,
-)
+from hydraulik.catalog.old_names import takes_old_names
+from hydraulik.coupling.coupler import CouplerSettings, ExchangeNode, Inlet
 from hydraulik.data.tables import Hydrograph, read_hydrograph
 from hydraulik.documents import CoupleDocument, PlanDocument, notice
 from hydraulik.engines.detect import detect_sfincs_library
@@ -55,13 +52,14 @@ from hydraulik.operations._support import (
     extra_version,
     file_dicts,
     missing_extras,
+    old_name_notices,
     refuse_option,
+    refuse_output_in_model,
     require_extras,
     stage_model,
     unknown_inflow_node,
     write_attribution,
 )
-from hydraulik.operations.swmm import CONTINUITY_WARNING_PERCENT
 from hydraulik.output import Writer, plan_directory
 from hydraulik.settings import load_settings
 
@@ -69,7 +67,9 @@ __all__ = ["couple_model"]
 
 INP_NAME: Final = "network.inp"
 REPORT_NAME: Final = "network.rpt"
-SERIES_NAME: Final = "coupling.csv"
+SERIES_NAME: Final = "hydraulik_coupling.csv"
+OLD_SERIES_NAME: Final = "coupling.csv"
+"""The name of :data:`SERIES_NAME` before 0.2.0 (DEV-19.21)."""
 JOB_NAME: Final = "coupling-job.json"
 """The job file, in staging only."""
 
@@ -80,17 +80,12 @@ and surveyed rims differ by centimetres to decimetres)."""
 DEFAULT_COORDINATOR_RELAXATION: Final = 0.1
 """Under-relaxation of the coordinator mode (README 3.9 of the feasibility test)."""
 
-OSCILLATION_FLIPS: Final = 20
-"""More sign changes than this of the exchange of one node are called an oscillation."""
-
 _PACKAGES = ("numpy", "netCDF4", "pyswmm")
 Mode = Literal["swmm_flooding", "coordinator"]
 Surcharge = Literal["EXTRAN", "SLOT"]
 
 _SWMM_KEYS = (
     "FLOW_ROUTING",
-    "START_DATE",
-    "START_TIME",
     "END_DATE",
     "END_TIME",
     "REPORT_START_DATE",
@@ -100,8 +95,9 @@ _SWMM_KEYS = (
     "MIN_SURFAREA",
 )
 """The ``[OPTIONS]`` that a coupling sets in your SWMM input (the junction ``SurDepth``
-too): the exchange needs a fixed step of at most one stride and a clock that matches
-SFINCS."""
+too): the exchange needs a fixed step of at most one stride and a run as long as that of
+SFINCS. The start is yours, since the dates of the ``[TIMESERIES]`` and the patterns of
+the dry weather flow count from it."""
 
 
 @dataclass(frozen=True)
@@ -121,15 +117,14 @@ class _Job:
     surcharge: str | None
     patched: tuple[str, ...]
     outputs: tuple[str, ...]
+    own_inflows: tuple[str, ...]
     inflow: Hydrograph | None
     inflow_path: Path | None
     inflow_node: str | None
 
 
-def _clock(seconds: float) -> tuple[str, str]:
-    from datetime import timedelta
-
-    moment = SWMM_START + timedelta(seconds=seconds)
+def _clock(start: datetime, seconds: float) -> tuple[str, str]:
+    moment = start + timedelta(seconds=seconds)
     return moment.strftime("%m/%d/%Y"), moment.strftime("%H:%M:%S")
 
 
@@ -137,8 +132,11 @@ def _patch_user_inp(
     text: str, *, duration_s: float, routing_step_s: float, area_m2: float, mode: Mode
 ) -> str:
     """Set what a coupling needs in the user's SWMM input; everything else is theirs."""
-    start_date, start_time = _clock(0.0)
-    end_date, end_time = _clock(duration_s)
+    start = inp_module.start_time(text) or SWMM_START
+    start_date, start_time = _clock(start, 0.0)
+    # SWMM rounds its length down from days, so a run that starts off midnight may end a
+    # second early; the coupler stops at the end of the SFINCS run
+    end_date, end_time = _clock(start, duration_s + 1.0)
     patched = inp_module.patch_options(
         text,
         {
@@ -161,10 +159,10 @@ def _patch_user_inp(
 
 def _prepare(
     *,
-    model: str | os.PathLike[str],
-    network: str | os.PathLike[str] | None,
-    inp: str | os.PathLike[str] | None,
-    inflow: str | os.PathLike[str] | None,
+    model_dir: str | os.PathLike[str],
+    network_file: str | os.PathLike[str] | None,
+    inp_file: str | os.PathLike[str] | None,
+    inflow_file: str | os.PathLike[str] | None,
     inflow_node: str | None,
     exchange_interval_s: int | None,
     mode: Mode | None,
@@ -177,24 +175,24 @@ def _prepare(
     surcharge_method: Surcharge | None,
 ) -> _Job:
     """Read the sources and check the combination of options."""
-    if (network is None) == (inp is None):
+    if (network_file is None) == (inp_file is None):
         raise InvalidInputError(
-            "give exactly one of --network and --inp",
-            details={"option": "network" if network is None else "inp"},
-            hint="--network is a network table, --inp your own SWMM input (CMS).",
-            reason="missing_option" if network is None else "exclusive_options",
+            "give exactly one of --network-file and --inp-file",
+            details={"option": "network_file" if network_file is None else "inp_file"},
+            hint="--network-file is a network table, --inp-file your own SWMM input.",
+            reason="missing_option" if network_file is None else "exclusive_options",
         )
-    if inp is not None and surcharge_method is not None:
+    if inp_file is not None and surcharge_method is not None:
         raise refuse_option(
             "surcharge_method",
             "applies to a network table; your SWMM input keeps its own",
             "option_not_applicable",
             "Set SURCHARGE_METHOD in the SWMM input file.",
         )
-    if (inflow is None) != (inflow_node is None):
+    if (inflow_file is None) != (inflow_node is None):
         raise refuse_option(
-            "inflow_node" if inflow_node is None else "inflow",
-            "--inflow and --inflow-node go together",
+            "inflow_node" if inflow_node is None else "inflow_file",
+            "--inflow-file and --inflow-node go together",
             "missing_option",
             "The hydrograph enters at one node: name it with --inflow-node.",
         )
@@ -219,6 +217,7 @@ def _prepare(
             "the interval is a whole number of s, at least 1",
             "out_of_range",
         )
+    default = Inlet()
     settings = CouplerSettings(
         interval_s=interval,
         mode=chosen_mode,
@@ -227,15 +226,15 @@ def _prepare(
             DEFAULT_RIM_TOLERANCE_M if rim_tolerance_m is None else rim_tolerance_m
         ),
         inlet=Inlet(
-            DEFAULT_NODE_AREA_M2 if node_area_m2 is None else node_area_m2,
-            RUBINATO_WEIR_COEFFICIENT if weir_coefficient is None else weir_coefficient,
-            RUBINATO_ORIFICE_COEFFICIENT
+            default.area_m2 if node_area_m2 is None else node_area_m2,
+            default.weir_coefficient if weir_coefficient is None else weir_coefficient,
+            default.orifice_coefficient
             if orifice_coefficient is None
             else orifice_coefficient,
         ),
     )
 
-    folder = Path(model)
+    folder = Path(model_dir)
     sfincs_inp = read_inp(folder)
     if sfincs_inp.get("outputformat", "bin") != "net":
         raise UnsupportedError(
@@ -246,18 +245,18 @@ def _prepare(
             reason="output_format",
         )
     duration_s = tstop_s(sfincs_inp)
-    chosen = Path(network if network is not None else inp)  # type: ignore[arg-type]
+    chosen = Path(network_file if network_file is not None else inp_file)  # type: ignore[arg-type]
     if not chosen.is_file():
         raise NotFoundError(
             f"SWMM source not found: {chosen}",
             details={"path": str(chosen)},
             reason="path_missing",
         )
-    hydrograph = read_hydrograph(Path(inflow)) if inflow is not None else None
+    hydrograph = read_hydrograph(Path(inflow_file)) if inflow_file is not None else None
     patched: tuple[str, ...] = ()
     no_coordinates: list[str] = []
     surcharge: str | None
-    if network is not None:
+    if network_file is not None:
         table = read_network_table(chosen)
         if inflow_node is not None and inflow_node not in {
             j.name for j in table.junctions
@@ -341,16 +340,23 @@ def _prepare(
         surcharge,
         patched,
         outputs,
+        inp_module.own_inflows(text) if kind == "inp" else (),
         hydrograph,
-        None if inflow is None else Path(inflow),
+        None if inflow_file is None else Path(inflow_file),
         inflow_node,
     )
 
 
 def _notices(
-    job: _Job, summary: dict[str, Any], balance: dict[str, Any]
+    job: _Job,
+    summary: dict[str, Any],
+    balance: dict[str, Any],
+    formulas: list[dict[str, Any]],
 ) -> list[dict[str, str]]:
-    """Return the notices of a finished run."""
+    """Return the notices of a finished run; add those of its specs to ``formulas``."""
+    from hydraulik.coupling.diagnostics import OSCILLATION, SPIKE
+    from hydraulik.flags import CONTINUITY, continuity_flag
+
     found: list[dict[str, str]] = []
     percent = balance["total_error_percent"]
     messages = {
@@ -369,8 +375,24 @@ def _notices(
             "the map has no accumulated rain (storecumprcp was off): no balance"
         ),
     }
+    polish = {
+        "balance_residual": (
+            f"bilans wody przebiegu sprzężonego się nie domyka: reszta to "
+            f"{percent:.2f} % wody, która dopłynęła; sprawdź sfincs.qext_unit i "
+            "sfincs.log, zanim użyjesz wyniku"
+        ),
+        "balance_gain": (
+            f"przebiegowi sprzężonemu przybyło wody: reszta to {percent:.2f} %, choć "
+            "woda może tylko odpłynąć; sprawdź sfincs.qext_unit"
+        ),
+        "rain_mismatch": "opad policzony przez SFINCS różni się od pliku opadu",
+        "time_mismatch": "ostatnia mapa głębokości nie jest z końca przebiegu",
+        "no_rain_output": (
+            "mapa nie ma sumy opadu (storecumprcp było wyłączone): nie ma bilansu"
+        ),
+    }
     for flag in balance["flags"]:
-        found.append(notice("warning", flag, messages[flag]))
+        found.append(notice("warning", flag, messages[flag], polish[flag]))
     if balance["forcing"]:
         found.append(
             notice(
@@ -380,6 +402,9 @@ def _notices(
                 + " and ".join(balance["forcing"])
                 + "): the water that crossed it is in neither part of the run, so the "
                 "residual is no check of the coupling and raises no flag",
+                "model jest wymuszany na brzegu (balance.forcing): wody, która przez "
+                "niego przeszła, nie ma w żadnej części przebiegu, więc reszta bilansu "
+                "nie sprawdza sprzężenia i nie daje ostrzeżenia",
             )
         )
     series = job.inflow
@@ -390,31 +415,40 @@ def _notices(
                 "inflow_cut",
                 f"the hydrograph lasts {series.times_s[-1]:g} s but the run "
                 f"{job.duration_s:g} s: the rest of it did not enter the network",
+                f"hydrogram trwa {series.times_s[-1]:g} s, a przebieg "
+                f"{job.duration_s:g} s: reszta nie wpłynęła do sieci",
             )
         )
     swmm = summary["swmm"]
     error = swmm["continuity_error_percent"]
-    if abs(error) > CONTINUITY_WARNING_PERCENT:
+    continuity = continuity_flag(error)
+    formulas.extend(continuity.notices)
+    if continuity.flag == "continuity_error":
         found.append(
             notice(
                 "warning",
                 "continuity_error",
                 f"SWMM's flow routing continuity error is {error:.2f} %, above "
-                f"{CONTINUITY_WARNING_PERCENT:g} %: read {REPORT_NAME} before using "
-                "the result",
+                f"{CONTINUITY.constant('continuity_limit'):g} %: read {REPORT_NAME} "
+                "before using the result",
+                f"błąd ciągłości przepływu w SWMM to {error:.2f} %, powyżej "
+                f"{CONTINUITY.constant('continuity_limit'):g} %: przeczytaj "
+                f"{REPORT_NAME}, zanim użyjesz wyniku",
             )
         )
-    swinging = [
-        n["name"] for n in summary["nodes"] if n["sign_flips"] > OSCILLATION_FLIPS
-    ]
+    swinging = summary["exchange_oscillation"]
     if swinging:
+        limit = OSCILLATION.constant("sign_change_limit")
         found.append(
             notice(
                 "warning",
                 "exchange_oscillation",
-                f"the exchange changes direction more than {OSCILLATION_FLIPS} times "
-                f"at {', '.join(swinging[:5])}: a limit cycle; shorten "
+                f"the exchange changes direction more than {limit:g} times at "
+                f"{', '.join(swinging[:5])}: a limit cycle; shorten "
                 "--exchange-interval-s or lower --relaxation",
+                f"wymiana zmienia kierunek więcej niż {limit:g} razy w węzłach "
+                f"{', '.join(swinging[:5])}: to cykl graniczny; skróć "
+                "--exchange-interval-s albo zmniejsz --relaxation",
             )
         )
     spiking = [n["name"] for n in summary["nodes"] if n["numerical_spike"]]
@@ -424,8 +458,13 @@ def _notices(
                 "warning",
                 "numerical_spike",
                 f"the head at {', '.join(spiking[:5])} has a spike above the head held "
-                "for 10 s: SWMM makes such spikes at the onset of pressurised "
-                "flow; use held_max_head_m of the node, not max_head_m",
+                f"for {SPIKE.constant('hold'):g} s: SWMM makes such spikes at the "
+                "onset of pressurised flow; use held_max_head_m of the node, not "
+                "max_head_m",
+                f"wysokość w węzłach {', '.join(spiking[:5])} ma skok ponad tę, która "
+                f"trwała {SPIKE.constant('hold'):g} s: SWMM daje takie skoki na "
+                "początku przepływu pod ciśnieniem; użyj held_max_head_m węzła, a nie "
+                "max_head_m",
             )
         )
     capped = [n["name"] for n in summary["nodes"] if n["capped_steps"] > 0]
@@ -436,6 +475,8 @@ def _notices(
                 "exchange_capped",
                 f"the water taken from the surface was cut to what stood in the cell "
                 f"at {', '.join(capped[:5])}",
+                f"wodę pobraną z powierzchni ograniczono do tej, która stała w "
+                f"komórce, w węzłach {', '.join(capped[:5])}",
             )
         )
     if job.outside:
@@ -445,6 +486,8 @@ def _notices(
                 "nodes_outside_domain",
                 f"{len(job.outside)} node(s) lie outside the active domain and "
                 f"exchange nothing: {', '.join(job.outside[:5])}",
+                f"liczba węzłów poza aktywnym obszarem modelu: {len(job.outside)}; "
+                f"niczego nie wymieniają: {', '.join(job.outside[:5])}",
             )
         )
     if job.no_coordinates:
@@ -455,6 +498,9 @@ def _notices(
                 f"{len(job.no_coordinates)} junction(s) of the SWMM input have no "
                 f"[COORDINATES] and exchange nothing: "
                 f"{', '.join(job.no_coordinates[:5])}",
+                f"liczba węzłów pliku SWMM bez [COORDINATES]: "
+                f"{len(job.no_coordinates)}; niczego nie wymieniają: "
+                f"{', '.join(job.no_coordinates[:5])}",
             )
         )
     if balance["lost_flooding_m3"] > 0.0:
@@ -464,6 +510,8 @@ def _notices(
                 "flooding_lost",
                 f"{balance['lost_flooding_m3']:.1f} m3 flooded out of nodes that have "
                 "no cell on the surface and did not return to it",
+                f"{balance['lost_flooding_m3']:.1f} m3 wypłynęło z węzłów, które nie "
+                "mają komórki na powierzchni, i na nią nie wróciło",
             )
         )
     if job.settings.mode == "coordinator" and job.surcharge == "EXTRAN":
@@ -473,6 +521,34 @@ def _notices(
                 "coordinator_extran",
                 "the coordinator mode with SURCHARGE_METHOD EXTRAN diverges when the "
                 "network is pressurised; use SLOT (it loses 2 to 17 % of the water)",
+                "tryb coordinator z SURCHARGE_METHOD EXTRAN jest rozbieżny, gdy sieć "
+                "pracuje pod ciśnieniem; użyj SLOT (gubi od 2 do 17 % wody)",
+            )
+        )
+    if job.own_inflows:
+        sections = ", ".join(f"[{name}]" for name in job.own_inflows)
+        own_m3 = _own_inflow_m3(job, summary)
+        found.append(
+            notice(
+                "info",
+                "network_own_inflow",
+                f"your SWMM input brought {own_m3:.1f} m3 into the network by its "
+                f"{sections}: balance.network_inflow_m3 counts them",
+                f"plik SWMM wprowadził do sieci {own_m3:.1f} m3 z sekcji {sections}: "
+                "obejmuje je balance.network_inflow_m3",
+            )
+        )
+    if "SUBCATCHMENTS" in job.own_inflows:
+        found.append(
+            notice(
+                "warning",
+                "swmm_subcatchments",
+                "your SWMM input has [SUBCATCHMENTS]: their runoff comes on top of the "
+                "rain that SFINCS puts on the same ground, so that rain counts twice; "
+                "take them out where the domain of the model covers them",
+                "plik SWMM ma sekcję [SUBCATCHMENTS]: ich odpływ dochodzi do opadu, "
+                "który SFINCS daje na ten sam teren, więc ten opad liczy się dwa razy; "
+                "usuń te, które leżą w obszarze modelu",
             )
         )
     if job.kind == "inp":
@@ -483,9 +559,26 @@ def _notices(
                 "your SWMM input was run with these options set for the coupling, and "
                 f"SurDepth of every junction: {', '.join(job.patched[:-1])}; the copy "
                 f"is {INP_NAME}",
+                "plik SWMM uruchomiono z opcjami ustawionymi dla sprzężenia oraz z "
+                f"SurDepth każdego węzła: {', '.join(job.patched[:-1])}; kopia to "
+                f"{INP_NAME}",
             )
         )
     return found
+
+
+def _own_inflow_m3(job: _Job, summary: dict[str, Any]) -> float:
+    """Return the water that the user's SWMM input brought into the network itself.
+
+    SWMM counts the ``[INFLOWS]`` of the input and what the coupler gives as one
+    external inflow, and the dry weather flow and the runoff apart.
+    """
+    if not job.own_inflows:
+        return 0.0
+    swmm = summary["swmm"]
+    return float(
+        swmm["external_inflow_m3"] - summary["lateral_m3"] + swmm["other_inflow_m3"]
+    )
 
 
 def _document(
@@ -498,13 +591,15 @@ def _document(
     elapsed_s: float,
 ) -> CoupleDocument:
     """Read the map of the run, book the water and build the result document."""
-    from hydraulik.coupling.balance import BALANCE_WARNING_PERCENT, coupled_balance
+    from hydraulik._formulas import merged_notices
+    from hydraulik.coupling.balance import coupled_balance, lost_flooding_m3
     from hydraulik.engines.sfincs.results import (
         depth_statistics,
         read_map,
         read_stations,
         surface_balance,
     )
+    from hydraulik.flags import balance_flag
     from hydraulik.operations._results import (
         DEFAULT_THRESHOLDS_M,
         describe_depth,
@@ -522,7 +617,6 @@ def _document(
     returned_to_surface = (
         summary["flooded_m3"] if job.settings.mode == "swmm_flooding" else 0.0
     )
-    lost = max(swmm["flooding_m3"] - returned_to_surface, 0.0)
     coupled = coupled_balance(
         rain_m3=surface.rain_m3,
         inflow_m3=0.0,
@@ -533,18 +627,19 @@ def _document(
         exchanged_m3=summary["exchanged_m3"],
         outfall_gross_inflow_m3=summary["outfall_gross_inflow_m3"],
         pending_m3=summary["pending_m3"],
-        lost_flooding_m3=lost if lost > 1e-9 else 0.0,
-        network_inflow_m3=summary["network_inflow_m3"],
+        lost_flooding_m3=lost_flooding_m3(swmm["flooding_m3"], returned_to_surface),
+        network_inflow_m3=summary["network_inflow_m3"] + _own_inflow_m3(job, summary),
     )
     flags = [f for f in surface.flags if f not in ("balance_residual", "balance_gain")]
-    percent = coupled.total_error_percent
+    formulas = list(surface.notices)
     # A run forced at its boundary (msk = 2 cells, a srcfile) takes or gives water
     # that the map does not hold, so its residual is no check of the coupling.
-    checked = not surface.forcing
-    if checked and not surface.open_boundary and abs(percent) > BALANCE_WARNING_PERCENT:
-        flags.append("balance_residual")
-    if checked and surface.open_boundary and percent < -BALANCE_WARNING_PERCENT:
-        flags.append("balance_gain")
+    if not surface.forcing:
+        residual = balance_flag(
+            coupled.total_error_percent, "yes" if surface.open_boundary else "no"
+        )
+        formulas.extend(residual.notices)
+        flags.extend(() if residual.flag == "none" else (residual.flag,))
     balance = {
         **dataclasses.asdict(coupled),
         "open_boundary": surface.open_boundary,
@@ -611,16 +706,19 @@ def _document(
         elapsed_s=elapsed_s,
         files=[],
     )
-    document.notices.extend(_notices(job, summary, balance))
+    document.notices.extend(_notices(job, summary, balance, formulas))
+    document.notices.extend(summary.get("notices", []))
+    document.notices.extend(merged_notices(formulas))
     return document
 
 
+@takes_old_names("model couple")
 def couple_model(
     *,
-    model: str | os.PathLike[str],
-    network: str | os.PathLike[str] | None = None,
-    inp: str | os.PathLike[str] | None = None,
-    inflow: str | os.PathLike[str] | None = None,
+    model_dir: str | os.PathLike[str],
+    network_file: str | os.PathLike[str] | None = None,
+    inp_file: str | os.PathLike[str] | None = None,
+    inflow_file: str | os.PathLike[str] | None = None,
     inflow_node: str | None = None,
     exchange_interval_s: int | None = None,
     mode: Mode | None = None,
@@ -638,21 +736,23 @@ def couple_model(
     """Run SFINCS and a SWMM network together; they exchange water every interval.
 
     The nodes of the network exchange water with the SFINCS cell they lie on. The
-    coupling runs in a process of its own with the SFINCS library (``libsfincs``, built
-    by you with ``--enable-shared``) and pyswmm; the files of the run are written to
+    coupling runs in a process of its own with the SFINCS library of your own build
+    (``libsfincs``, ``--enable-shared``; beside the SFINCS executable or in
+    ``sfincs.library``, ADR-0019) and pyswmm; the files of the run are written to
     staging and reach ``output_dir`` only when it succeeded.
 
     Parameters
     ----------
-    model : path-like
+    model_dir : path-like
         The SFINCS model directory (``model build``), a regular grid.
-    network, inp : path-like or None, optional
+    network_file, inp_file : path-like or None, optional
         A network table, or your own SWMM input in SI units; exactly one. The
         coordinates of the nodes are in the CRS of the model; the rim of a node must be
-        within ``rim_tolerance_m`` of the bed of its cell. Your SWMM input is run with a
-        fixed routing step, a clock that matches the model and the ``SurDepth`` of the
-        mode (a notice lists them).
-    inflow : path-like or None, optional
+        within ``rim_tolerance_m`` of the bed of its cell. Your SWMM input is run from
+        its own start for as long as the model, with a fixed routing step and the
+        ``SurDepth`` of the mode (a notice lists them); the water it brings itself is
+        in the balance.
+    inflow_file : path-like or None, optional
         Hydrograph table (``time_min``, ``discharge_m3s``; the table of a node of
         ``hydrolog route network``): water that comes from outside the model, for
         example from a catchment that the grid does not cover, and enters
@@ -660,8 +760,8 @@ def couple_model(
         the rain table; what lies beyond the end of the run is cut (a notice).
     inflow_node : str or None, optional
         The node that receives the inflow: a junction of a network table, any node of
-        your SWMM input. It need not lie on the model. ``inflow`` and ``inflow_node``
-        go together.
+        your SWMM input. It need not lie on the model. ``inflow_file`` and
+        ``inflow_node`` go together.
     exchange_interval_s : int or None, optional
         The exchange interval [s], a whole number; 1 when not given.
     mode : {"swmm_flooding", "coordinator"} or None, optional
@@ -673,15 +773,17 @@ def couple_model(
     rim_tolerance_m : float or None, optional
         Largest difference between a rim and its bed [m]; 0.1 when not given.
     node_area_m2, weir_coefficient, orifice_coefficient : float or None, optional
-        The exchange law (Rubinato et al. 2017): the node area (also SWMM's
-        ``MIN_SURFAREA``), ``C_w`` and ``C_o``; 1.167, 0.54 and 0.167 when not given.
+        The exchange law (spec ``exchange_law``, Rubinato et al. 2017): the node area
+        (also SWMM's ``MIN_SURFAREA``), ``C_w`` and ``C_o``; the defaults of the spec
+        when not given.
     routing_step_s : float or None, optional
         SWMM's fixed routing step [s], at most 1; 0.5 when not given.
     surcharge_method : {"EXTRAN", "SLOT"} or None, optional
         Network table only: ``EXTRAN`` in ``swmm_flooding`` mode, ``SLOT`` in
         ``coordinator`` mode when not given.
     output_dir : path-like
-        Directory for the results; created when missing.
+        Directory for the results; created when missing. It may be the model directory
+        itself, not a directory below it.
     force : bool, optional
         Replace files that exist.
     check : bool, optional
@@ -693,22 +795,24 @@ def couple_model(
         ``hydraulik-couple/1`` with the water balance, the surface and network results
         and the exchange of every node, or the ``hydraulik-plan/1`` of ``check``. The
         attribution of the model and of the inflow table is in the document and in
-        the ``ATTRIBUTION.txt`` of ``output_dir``.
+        the ``ATTRIBUTION.txt`` of ``output_dir``. A notice (``old_file_name``) names a
+        ``coupling.csv`` left there by an earlier version.
 
     Raises
     ------
     InvalidInputError
         If the options do not go together, an inflow node is not in the network
-        (``unknown_node``), no node lies on the domain (``no_exchange_nodes``) or a rim
-        differs from its bed (``rim_mismatch``).
+        (``unknown_node``), no node lies on the domain (``no_exchange_nodes``), a rim
+        differs from its bed (``rim_mismatch``) or ``output_dir`` lies below
+        ``model_dir`` (``output_inside_model``).
     NotFoundError
         If the model or the network does not exist.
     UnsupportedError
         If the model is not a regular grid in binary input mode, or the SWMM input is
         not in SI units.
     MissingDependencyError
-        If the SFINCS library (``sfincs.library``) or pyswmm, numpy or netCDF4 is
-        missing; this is checked before any work.
+        If the SFINCS library (beside the SFINCS executable or ``sfincs.library``) or
+        pyswmm, numpy or netCDF4 is missing; this is checked before any work.
     EngineError
         If SFINCS or SWMM fails, or the run exceeds ``sfincs.timeout_s``.
     ConflictError
@@ -716,16 +820,16 @@ def couple_model(
 
     Examples
     --------
-    >>> couple_model(model="no-such-model", network="n.csv", output_dir="out")
+    >>> couple_model(model_dir="no-such-model", network_file="n.csv", output_dir="out")
     Traceback (most recent call last):
         ...
-    hydraulik.exceptions.NotFoundError: sfincs.inp not found: no-such-model/sfincs.inp
+    hydraulik.exceptions.NotFoundError: sfincs.inp not found: no-such-model
     """
     job = _prepare(
-        model=model,
-        network=network,
-        inp=inp,
-        inflow=inflow,
+        model_dir=model_dir,
+        network_file=network_file,
+        inp_file=inp_file,
+        inflow_file=inflow_file,
         inflow_node=inflow_node,
         exchange_interval_s=exchange_interval_s,
         mode=mode,
@@ -737,6 +841,7 @@ def couple_model(
         routing_step_s=routing_step_s,
         surcharge_method=surcharge_method,
     )
+    refuse_output_in_model(job.folder, output_dir)
     attribution = Attribution.of(
         read_attribution_file(job.folder),
         Attribution()
@@ -829,6 +934,8 @@ def couple_model(
             timeout_s=float(settings.value("sfincs.timeout_s")),
             threads=None if threads is None else int(threads),
         )
+        for name, version in summary.get("formula_versions", {}).items():
+            record(str(name), int(version))  # the run recorded in its own process
         document = _document(
             job,
             summary,
@@ -840,4 +947,7 @@ def couple_model(
         document.attribute(attribution)
         write_attribution(writer, attribution)
         document.files = file_dicts(writer.commit())
+    document.notices.extend(
+        old_name_notices(plan.directory, {OLD_SERIES_NAME: SERIES_NAME}, names)
+    )
     return document

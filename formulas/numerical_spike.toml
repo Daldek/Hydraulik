@@ -1,0 +1,174 @@
+schema = "nogat-formula-card/1"
+name = "numerical_spike"
+title = "Head held at a node for the hold time, and the spikes of SWMM above it"
+function = "hydraulik.coupling.diagnostics.numerical_spike"
+family = "classification"
+formula_version = 1
+status = "unreferenced"
+equation = "H_T = max_t min_{t - T <= s <= t} H(s); numerical_spike where max H - H_T > dH"
+latex = "H_T = \\max_t \\min_{t - T \\le s \\le t} H(s), \\quad \\max H - H_T > \\Delta H"
+validation = "none: README 7.1 of the feasibility test chose the hold against one measured peak (2 to 4 % lower at 10 s); the tolerance is the project's own"
+conventions = ["the hold window is closed: [t - T, t]", "a record shorter than T holds its minimum, the value held for all of it", "the excess of the raw maximum over the held one must exceed dH, not equal it"]
+assumptions = []
+notices = ["unreferenced_formula"]
+reference_cases = []
+oracles = []
+tables = []
+
+[properties]
+units = "homogeneous"
+conservation = []
+symmetries = []
+
+[properties.monotonic]
+
+[[properties.scalings]]
+name = "heads"
+
+[properties.scalings.inputs]
+head_m = 1.0
+
+[properties.scalings.outputs]
+held_max_head_m = 1.0
+
+[properties.scalings.tolerance]
+reason = "a power of two keeps the order of the heads and scales each exactly; the flag compares the excess with dH in metres, which the generic check, comparing no choice, leaves out"
+abs = 0.0
+
+[[properties.limits]]
+name = "spikes_and_plateaus"
+text = "a one-second spike does not raise the held head and is flagged; a plateau as long as T is held; a record shorter than T holds its minimum"
+
+[[sources]]
+citation = "Hydraulik's feasibility test of the coupling of SFINCS and SWMM (unpublished notes)"
+access = "author-provided"
+locator = "README 7.1: the diagnostics of a coupled run and their thresholds, provisional until it is set (ADR-0021, C4)"
+
+[[sources]]
+citation = "Hydraulik ADR-0005: couple SFINCS and SWMM by exchanging volumes through the BMI, in a process of its own (2026-10-25)"
+access = "open"
+locator = "Consequences: a continuity error above 5 %, an oscillation (more than 20 sign changes of the exchange of a node) and a head spike above the head held for 10 s are notices"
+url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0005-coupler.md"
+
+[[variables]]
+name = "times_s"
+symbol = "t"
+unit = "s"
+kind = "real_array"
+description = "End of each exchange interval."
+applicability = "unstated"
+gaps_allowed = false
+dims = 1
+min_length = 1
+
+[variables.physical]
+low = 0.0
+low_inclusive = true
+test_high = 31622400.0
+test_reason = "a year of a leap year, longer than any coupled run"
+
+[variables.typical]
+low = 1.0
+low_inclusive = true
+high = 3600.0
+high_inclusive = true
+
+[variables.typical.source]
+citation = "Hydraulik's live corpus of model couple on SFINCS v2.4.1 (tests/reference_live/model/couple.json): the bowl of ADR-0005, one hour"
+access = "open"
+locator = "the ends of the intervals, 1 to 3600 s"
+
+[[variables]]
+name = "head_m"
+symbol = "H"
+unit = "m"
+kind = "real_array"
+description = "Head of the node at the end of each interval."
+applicability = "unstated"
+gaps_allowed = false
+dims = 1
+min_length = 1
+
+[variables.physical]
+test_low = -11000.0
+test_high = 9000.0
+test_reason = "beyond the Earth's surface: the Challenger Deep about -11000 m, Everest about 8849 m"
+
+[variables.typical]
+low = -2.0
+low_inclusive = true
+high = 2500.0
+high_inclusive = true
+
+[variables.typical.source]
+citation = "Główny Urząd Statystyczny, Rocznik Statystyczny Rzeczypospolitej Polskiej, dział Terytorium"
+access = "open"
+locator = "the extreme points of Poland: Rysy 2499 m, the depression at Raczki Elbląskie -1.8 m; a head lies near the ground of its node"
+
+[[constraints]]
+name = "one_time_per_value"
+class = "precondition"
+text = "a time for every value"
+
+[constraints.source]
+citation = "Hydraulik's coupler, hydraulik.coupling.coupler"
+access = "open"
+locator = "one value per exchange interval, at the end of each interval"
+
+[[constraints]]
+name = "increasing_times"
+class = "precondition"
+text = "the times rise from value to value"
+
+[constraints.source]
+citation = "Hydraulik's coupler, hydraulik.coupling.coupler"
+access = "open"
+locator = "one value per exchange interval, at the end of each interval"
+
+[[constants]]
+name = "hold"
+value = 10.0
+unit = "s"
+symbol = "T"
+
+[constants.source]
+citation = "Hydraulik's feasibility test of the coupling of SFINCS and SWMM (unpublished notes)"
+access = "author-provided"
+locator = "README 7.1: 5 s is too short (a spike lasts 5 to 10 s), 30 s cuts real short peaks by about 20 %, 10 s by 2 to 4 %; provisional until it is set (ADR-0021, C4)"
+
+[[constants]]
+name = "spike_tolerance"
+value = 0.05
+unit = "m"
+symbol = "\\Delta H"
+
+[constants.source]
+citation = "Hydraulik's feasibility test of the coupling of SFINCS and SWMM (unpublished notes)"
+access = "author-provided"
+locator = "README 7.1: the diagnostics of a coupled run and their thresholds, provisional until it is set (ADR-0021, C4)"
+
+[[outputs]]
+name = "held_max_head_m"
+unit = "m"
+kind = "real"
+symbol = "H_T"
+description = "The highest head held without interruption for T."
+
+[outputs.physical]
+
+[[outputs]]
+name = "flag"
+unit = "-"
+kind = "choice"
+description = "The notice the result gets."
+choices = ["none", "numerical_spike"]
+
+[[traps]]
+name = "class_limit"
+description = "A value exactly at a limit of a published class or table."
+test = "limit spikes_and_plateaus: a plateau exactly T long"
+
+[[traps]]
+name = "gap_propagation"
+description = "A gap (NaN) that propagates through a sum, a convolution or a moving window."
+test = "type case head_m-nan_element: a gap is refused"

@@ -9,7 +9,15 @@ from __future__ import annotations
 
 from typing import Final, Literal
 
-__all__ = ["EN", "PL", "reason_text", "text"]
+__all__ = [
+    "DETAILS_PL",
+    "EN",
+    "NOTICES_PL",
+    "PL",
+    "REASONS_PL",
+    "VALUES_PL",
+    "text",
+]
 
 EN: Final[dict[str, str]] = {
     "status.ok": "ok",
@@ -22,7 +30,43 @@ EN: Final[dict[str, str]] = {
     "hint.label": "Hint",
     "notices.header": "Notices",
     "items.header": "Units",
-    "usage.header": "usage",
+    "level.warning": "Warning",
+    "value.true": "yes",
+    "value.false": "no",
+    "value.empty": "(none)",
+    "old_name.line": (
+        "'{old}' is the old name of '{new}'; version {version} removes it."
+    ),
+    "help.usage": "usage: ",
+    "help.program": (
+        "Build SFINCS flood models, run the engines and couple them with a SWMM sewer "
+        "network."
+    ),
+    "help.root_usage": "[general options] <group> <command> [options]",
+    "help.group_usage": "<command> [options]",
+    "help.options_word": "[options]",
+    "help.groups": "groups of commands",
+    "help.group_word": "<group>",
+    "help.verb_word": "<command>",
+    "help.group": "The commands of the group {group}.",
+    "help.verbs": "commands",
+    "help.options": "options",
+    "help.general": "general options",
+    "help.help": "show this help and exit",
+    "help.version": "show the version and exit",
+    "help.json": "print one JSON document (hydraulik-result/1) on stdout",
+    "help.lang": (
+        "language of the help and the output for people (pl by default, or the setting "
+        "lang); JSON is always English"
+    ),
+    "help.verbose": "log debug messages on stderr",
+    "help.quiet": "log errors only on stderr",
+    "help.values": "Values:",
+    "help.required": "Required.",
+    "help.default": "Default:",
+    "help.old_names": "Old names, still taken (deprecated):",
+    "help.old_name": "{old}: use {new}; version {version} removes it",
+    "help.examples": "examples:",
 }
 
 PL: Final[dict[str, str]] = {
@@ -36,23 +80,73 @@ PL: Final[dict[str, str]] = {
     "hint.label": "Wskazówka",
     "notices.header": "Uwagi",
     "items.header": "Jednostki",
-    "usage.header": "użycie",
+    "level.warning": "Uwaga",
+    "value.true": "tak",
+    "value.false": "nie",
+    "value.empty": "(brak)",
+    "old_name.line": "„{old}” to dawna nazwa „{new}”; usunie ją wersja {version}.",
+    "help.usage": "użycie: ",
+    "help.program": (
+        "Buduje modele powodziowe SFINCS, uruchamia silniki i sprzęga je z siecią "
+        "kanalizacyjną SWMM."
+    ),
+    "help.root_usage": "[opcje ogólne] <grupa> <polecenie> [opcje]",
+    "help.group_usage": "<polecenie> [opcje]",
+    "help.options_word": "[opcje]",
+    "help.groups": "grupy poleceń",
+    "help.group_word": "<grupa>",
+    "help.verb_word": "<polecenie>",
+    "help.group": "Polecenia grupy {group}.",
+    "help.verbs": "polecenia",
+    "help.options": "opcje",
+    "help.general": "opcje ogólne",
+    "help.help": "pokaż tę pomoc i zakończ",
+    "help.version": "pokaż wersję i zakończ",
+    "help.json": "wypisz jeden dokument JSON (hydraulik-result/1) na stdout",
+    "help.lang": (
+        "język pomocy i wyjścia dla ludzi (domyślnie pl albo ustawienie lang); JSON "
+        "jest zawsze po angielsku"
+    ),
+    "help.verbose": "zapisuj na stderr komunikaty diagnostyczne (debug)",
+    "help.quiet": "zapisuj na stderr tylko błędy",
+    "help.values": "Wartości:",
+    "help.required": "Wymagana.",
+    "help.default": "Domyślnie:",
+    "help.old_names": "Dawne nazwy, jeszcze przyjmowane (deprecated):",
+    "help.old_name": "{old}: użyj {new}; usunie ją wersja {version}",
+    "help.examples": "przykłady:",
 }
 
-# Polish explanation of the reasons (details.reason) that users meet most often.
+# Polish explanation of the reasons (details.reason); the title of the code stands for
+# one that has none.
 REASONS_PL: Final[dict[str, str]] = {
     "output_exists": "Plik wynikowy już istnieje; użyj --force, aby go zastąpić.",
     "duplicate_output_name": "Dwa pliki wynikowe miałyby tę samą nazwę.",
     "output_in_store": "Katalog należy do magazynu innego narzędzia Nogat.",
+    "output_inside_model": (
+        "Katalog wyników leży w katalogu modelu, który przebieg kopiuje; podaj sam "
+        "katalog modelu albo katalog obok niego."
+    ),
     "missing_option": "Brakuje wymaganej opcji.",
     "unknown_option": "Nieznana opcja.",
+    "removed_option": "Ta opcja została usunięta; wskazówka podaje, co ją zastępuje.",
     "unknown_command": "Nieznane polecenie; zobacz `hydraulik commands list`.",
     "wrong_type": "Wartość ma zły typ.",
     "not_allowed": "Wartość spoza dozwolonego zbioru.",
     "out_of_range": "Wartość poza dozwolonym zakresem.",
+    "outside_physical_range": (
+        "Wartość poza zakresem fizycznym wzoru; zobacz docs/FORMULAS.md."
+    ),
+    "precondition_failed": (
+        "Wartości nie spełniają warunku wzoru, bez którego wynik nie istnieje; "
+        "zobacz docs/FORMULAS.md."
+    ),
     "exclusive_options": "Opcje wykluczają się wzajemnie.",
     "usage": "Błędne wywołanie polecenia.",
-    "engine_missing": "Nie znaleziono silnika; zobacz `hydraulik engines check`.",
+    "missing_value": "Opcja wymaga wartości.",
+    "repeated_option": "Opcja przyjmuje jedną wartość, a podano ją więcej razy.",
+    "unexpected_argument": "Słowo nie należy do żadnej opcji.",
+    "engine_missing": "Nie znaleziono silnika; zobacz `hydraulik engines list`.",
     "engine_failed": "Silnik zakończył pracę błędem.",
     "invalid_settings_file": "Plik ustawień nie jest poprawnym TOML.",
     "unknown_setting": "Nieznane ustawienie.",
@@ -68,7 +162,7 @@ REASONS_PL: Final[dict[str, str]] = {
     "invalid_inp": "Plik wejściowy jest niepoprawny.",
     "output_format": "Model nie zapisuje wyników w formacie NetCDF.",
     "unknown_node": "Sieć nie ma takiego węzła.",
-    "inflow_required": "Tabela sieci nie ma własnego dopływu; podaj --inflow.",
+    "inflow_required": "Tabela sieci nie ma własnego dopływu; podaj --inflow-file.",
     "option_not_applicable": "Opcja nie dotyczy wybranego źródła lub kształtu.",
     "invalid_network_table": "Tabela sieci jest niepoprawna.",
     "invalid_hydrograph": "Tabela hydrogramu jest niepoprawna.",
@@ -84,10 +178,6 @@ REASONS_PL: Final[dict[str, str]] = {
     "pmaxtp_no_data": (
         "PMAXTP nie ma wysokości dla tego czasu trwania i prawdopodobieństwa."
     ),
-    "source_unreachable": (
-        "IMGW-PIB nie odpowiada; podaj wysokość opadu ręcznie (--total-mm)."
-    ),
-    "source_data": "Nie udało się odczytać odpowiedzi źródła danych.",
     "hydrolog_failed": "Hydrolog nie policzył hietogramu.",
     "invalid_bbox": (
         "Prostokąt --bbox to min_x,min_y,max_x,max_y, minima poniżej maksimów."
@@ -98,6 +188,11 @@ REASONS_PL: Final[dict[str, str]] = {
     "crs_missing": "Plik nie ma układu współrzędnych; przypisz go danym.",
     "crs_not_supported": (
         "Model wymaga układu rzutowanego w metrach z kodem EPSG (dla Polski EPSG:2180)."
+    ),
+    "area_distorted": (
+        "Układ współrzędnych zniekształca tu powierzchnie o ponad 1 %, więc model "
+        "miałby złą ilość wody; przelicz teren do EPSG:2180: "
+        "gdalwarp -t_srs EPSG:2180 -r bilinear wejscie.tif wyjscie.tif."
     ),
     "raster_unreadable": (
         "GDAL nie odczytał rastra; podaj GeoTIFF z układem współrzędnych."
@@ -111,11 +206,16 @@ REASONS_PL: Final[dict[str, str]] = {
         "Siatka miałaby ponad 25 mln komórek; zwiększ --dx-m lub zmniejsz obszar."
     ),
     "dem_gaps": "Część obszaru nie ma wysokości; podaj rastry pokrywające cały obszar.",
+    "nodata_undeclared": (
+        "Raster wysokości ma kod braku danych, którego nie deklaruje (na przykład "
+        "-9999); zadeklaruj go: gdal_translate -a_nodata -9999 wejscie.tif "
+        "wyjscie.tif."
+    ),
+    "unit_mismatch": "Pasmo rastra ma jednostkę innej wielkości niż oczekiwana.",
     "manning_gaps": (
         "Część obszaru nie ma współczynnika Manninga; raster musi pokrywać obszar."
     ),
     "cn_gaps": "Raster infiltracji nie pokrywa żadnej komórki obszaru.",
-    "invalid_retention": "Retencja SCS S jest w mm i nie może być ujemna.",
     "invalid_hsg": (
         "Raster gleb ma kod, który nie jest grupą hydrologiczną: oczekiwane są 1 (A) "
         "do 4 (D) i 0 dla braku danych."
@@ -130,20 +230,20 @@ REASONS_PL: Final[dict[str, str]] = {
         "Plik nie ma warstw pokrycia terenu BDOT10k (OT_PT*_A); podaj GeoPackage "
         "z `terrain download`."
     ),
-    "outlet_outside_domain": "Odpływ (--outlet) nie dotyka obszaru modelu.",
+    "outlet_outside_domain": "Odpływ (--outlet-file) nie dotyka obszaru modelu.",
     "outlet_not_on_edge": (
         "Odpływ leży wewnątrz obszaru; woda może wypłynąć tylko brzegiem."
     ),
     "station_outside_domain": "Stacja leży poza obszarem modelu.",
     "water_level_edge_outside_domain": (
-        "Brzeg poziomu wody (--water-level-edge) nie dotyka obszaru modelu."
+        "Brzeg poziomu wody (--water-level-edge-file) nie dotyka obszaru modelu."
     ),
     "water_level_edge_not_on_edge": (
         "Brzeg poziomu wody leży wewnątrz obszaru; poziom przyjmują tylko komórki "
         "brzegowe."
     ),
     "water_level_edge_overlaps_outlet": (
-        "Ta sama komórka byłaby odpływem (--outlet) i brzegiem poziomu wody; "
+        "Ta sama komórka byłaby odpływem (--outlet-file) i brzegiem poziomu wody; "
         "rozdziel je."
     ),
     "water_level_edge_isolated": (
@@ -228,7 +328,7 @@ REASONS_PL: Final[dict[str, str]] = {
     ),
     "datum_mismatch": (
         "Poziomy wody są na różnych układach wysokościowych; przenieś jeden jawnie "
-        "(--datum-shift z wynikiem `oceanolog sealevel datum`)."
+        "(--datum-shift-file z wynikiem `oceanolog sealevel datum`)."
     ),
     "datum_without_water_level": (
         "Układ wysokościowy dotyczy tylko poziomu wody, a plik go nie ma."
@@ -263,7 +363,119 @@ REASONS_PL: Final[dict[str, str]] = {
     "boundary_kind_unsupported": (
         "Ta wersja nie czyta tego rodzaju warunku brzegowego (timeSeriesProfile, qh)."
     ),
+    "ambiguous_model": "W katalogu jest kilka modeli D-Flow FM; wskaż jeden plik .mdu.",
+    "bathymetry_gap": "Próbki batymetrii nie obejmują wszystkich punktów siatki.",
+    "boundary_off_edge": "Linia brzegowa nie leży na brzegu siatki modelu.",
+    "check_without_inject": (
+        "--check wymaga --inject: samo wypisanie tekstu nie zmienia plików."
+    ),
+    "duplicate_node": "Nazwy węzłów sieci się powtarzają.",
+    "elevation_gap": "Aktywna komórka modelu nie ma wysokości.",
+    "field_missing": "Warstwa nie ma pola, które wskazano.",
+    "geographic_crs_unsupported": (
+        "Model D-Flow FM wymaga układu rzutowanego, a podano geograficzny (stopnie)."
+    ),
+    "image_missing": "Instalacja D-Flow FM w Dockerze wymaga nazwy obrazu.",
+    "inject_needs_block": "--inject działa tylko z --format agents-md-block.",
+    "invalid_domain": "Obszar modelu nie jest jednym poprawnym poligonem.",
+    "invalid_his": "Plik wyników w punktach (his) nie ma oczekiwanego układu.",
+    "invalid_map": "Mapa wyników nie ma oczekiwanego układu.",
+    "invalid_mdu": "Plik .mdu ma niepoprawną wartość.",
+    "invalid_precip": "Nie odczytano wiersza pliku opadu modelu.",
+    "invalid_rain": "Opad wymaga dodatniego kroku czasu i nieujemnych wysokości.",
+    "invalid_stage_series": (
+        "Szereg poziomów wylotu jest niepoprawny: czas musi rosnąć, a kroki być "
+        "dodatnie."
+    ),
+    "invalid_station_name": "Nazwa punktu obserwacji jest pusta albo ma cudzysłów.",
+    "invalid_time_units": (
+        "Jednostka czasu pliku nie ma postaci „<jednostka> since <data>”."
+    ),
+    "invalid_zone": (
+        "Strefa zagęszczenia siatki musi być poligonem z dodatnim rozmiarem."
+    ),
+    "mdu_missing": "W katalogu nie ma modelu D-Flow FM (.mdu).",
+    "mesh_interpolation": (
+        "Interpolacja dna zwróciła wartości dla innych węzłów siatki."
+    ),
+    "mesh_not_orthogonal": "Siatka nie jest dość ortogonalna dla D-Flow FM.",
+    "no_check_mode": "To polecenie niczego nie zapisuje, więc nie ma planu (--check).",
+    "no_places": "Szereg nie ma żadnego miejsca.",
+    "not_a_directory": "--output-dir musi wskazywać katalog, a nie plik.",
+    "outflow_outside_domain": (
+        "Komórka odpływu leży poza aktywnym obszarem albo żadna komórka nie jest "
+        "aktywna."
+    ),
+    "output_missing": "Przebieg nie utworzył zapowiedzianego pliku.",
+    "output_size_mismatch": (
+        "Zapisany plik ma inny rozmiar niż oczekiwany; wynik nie trafił na miejsce."
+    ),
+    "output_unwritable": (
+        "Nie można zapisać w katalogu wyników; sprawdź uprawnienia i wolne miejsce."
+    ),
+    "outside_grid": "Punkt obserwacji leży poza siatką modelu.",
+    "previous_run": "Katalog ma wyniki wcześniejszego przebiegu.",
+    "settings_file_missing": "Nie ma wskazanego pliku ustawień.",
+    "shape_mismatch": (
+        "Wymiary danych nie zgadzają się z siatką albo z listą chwil i miejsc."
+    ),
+    "unplanned_output": "Przebieg próbował zapisać plik, którego nie było w planie.",
+    "unsafe_output_name": "Nazwa pliku wynikowego jest niedozwolona.",
+    "pattern_mismatch": "Wartość nie ma wymaganej postaci.",
 }
+
+DETAILS_PL: Final[dict[str, str]] = {
+    "allowed": "dozwolone",
+    "bbox": "prostokąt",
+    "cells": "komórki",
+    "code": "kod",
+    "command": "polecenie",
+    "crs": "układ współrzędnych",
+    "directory": "katalog",
+    "engine": "silnik",
+    "exit_code": "kod wyjścia",
+    "expected": "oczekiwano",
+    "extra": "dodatek",
+    "extras": "dodatki",
+    "files": "pliki",
+    "flag": "opcja",
+    "limit": "granica",
+    "line": "wiersz",
+    "max": "najwięcej",
+    "min": "najmniej",
+    "missing": "brakuje",
+    "module": "pakiet",
+    "modules": "pakiety",
+    "name": "nazwa",
+    "node": "węzeł",
+    "option": "opcja",
+    "options": "opcje",
+    "path": "ścieżka",
+    "paths": "ścieżki",
+    "setting": "ustawienie",
+    "source": "źródło",
+    "value": "wartość",
+}
+"""How the output for people names the keys of ``details``; the others stay keys."""
+
+VALUES_PL: Final[dict[str, str]] = {
+    "a number": "liczba",
+    "a whole number": "liczba całkowita",
+    "comma-separated integer values": "liczby całkowite po przecinku",
+    "comma-separated number values": "liczby po przecinku",
+    "comma-separated string values": "teksty po przecinku",
+    "no value": "opcja bez wartości",
+}
+"""The words of ``details.expected`` in Polish."""
+
+NOTICES_PL: Final[dict[str, str]] = {
+    "outside_applicability": "{formula}: wartości poza zakresem stosowania wzoru",
+    "unreferenced_formula": (
+        "{formula}: wzór nie ma przypadku odniesienia ani niezależnego sprawdzenia "
+        "(CMP-5.1)"
+    ),
+}
+"""The notices of the formulas, by their code; the fields are of ``details``."""
 
 
 def text(key: str, lang: Literal["pl", "en"]) -> str:
@@ -287,23 +499,3 @@ def text(key: str, lang: Literal["pl", "en"]) -> str:
     'Błąd'
     """
     return (PL if lang == "pl" else EN).get(key) or EN[key]
-
-
-def reason_text(reason: str | None, lang: Literal["pl", "en"]) -> str | None:
-    """Return the Polish explanation of a ``details.reason``, or ``None``.
-
-    Parameters
-    ----------
-    reason : str or None
-        The reason of an error document.
-    lang : {"pl", "en"}
-        Language; English has no table because the message is English already.
-
-    Returns
-    -------
-    str or None
-        The explanation, or ``None`` when there is none.
-    """
-    if lang != "pl" or reason is None:
-        return None
-    return REASONS_PL.get(reason)

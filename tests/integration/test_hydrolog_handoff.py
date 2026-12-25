@@ -31,7 +31,10 @@ def test_the_table_of_any_node_runs_through_the_sewer_with_its_volume_and_peak(
     table = HYDROLOG / "out" / f"hydrolog_node-hydrograph_{node['id']}.csv"
 
     document = run_network(
-        network=NETWORK, inflow=table, inflow_node="J1", output_dir=tmp_path / "swmm"
+        network_file=NETWORK,
+        inflow_file=table,
+        inflow_node="J1",
+        output_dir=tmp_path / "swmm",
     )
 
     body = document.to_dict()
@@ -45,4 +48,4 @@ def test_the_table_of_any_node_runs_through_the_sewer_with_its_volume_and_peak(
     assert totals["outflow_m3"] == pytest.approx(node["volume_m3"], rel=0.05)
     inlet = next(n for n in body["nodes"] if n["name"] == "J1")
     assert inlet["peak_inflow_m3s"] == pytest.approx(node["peak_m3s"], rel=0.02)
-    assert document.notices == []
+    assert [n["code"] for n in document.notices] == ["unreferenced_formula"]

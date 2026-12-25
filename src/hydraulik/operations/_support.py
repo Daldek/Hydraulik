@@ -6,15 +6,17 @@ import importlib.metadata
 import importlib.util
 import os
 import shutil
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Final
 
+from hydraulik._install import install_command
 from hydraulik.attribution import (
     ATTRIBUTION_NAME,
     Attribution,
     read_attribution_file,
 )
+from hydraulik.documents import notice
 from hydraulik.exceptions import InvalidInputError, MissingDependencyError
 from hydraulik.output import STAGING_DIR, FileRecord, Writer
 
@@ -27,6 +29,7 @@ __all__ = [
     "extra_version",
     "file_dicts",
     "missing_extras",
+    "old_name_notices",
     "refuse_option",
     "require_extras",
     "stage_model",
@@ -43,7 +46,6 @@ EXTRAS: Final[dict[str, tuple[str, str]]] = {
     "pyproj": ("pyproj", "model"),
     "pyswmm": ("pyswmm", "swmm"),
     "hydrolog": ("hydrolog", "rainfall"),
-    "obserwator": ("obserwator", "rainfall"),
     "hydrolib.core": ("hydrolib-core", "dflowfm"),
     "meshkernel": ("meshkernel", "dflowfm"),
     "xugrid": ("xugrid", "dflowfm"),
@@ -107,7 +109,7 @@ def extra_blocker(module: str) -> dict[str, str]:
     return blocker(
         "extra_missing",
         f"{module} is not installed (extra [{extra}] of Hydraulik)",
-        f"Install it: uv add 'hydraulik[{extra}]'",
+        f"Install it: {install_command(extra)}",
     )
 
 
@@ -118,7 +120,7 @@ def require_extras(*modules: str) -> None:
     ------
     MissingDependencyError
         If any package cannot be imported; ``details.extras`` lists the extras and the
-        hint gives one ``uv add`` command.
+        hint gives one command that installs them.
     """
     missing = missing_extras(modules)
     if not missing:
@@ -127,8 +129,7 @@ def require_extras(*modules: str) -> None:
     raise MissingDependencyError(
         f"not installed: {', '.join(missing)}",
         details={"modules": missing, "extras": extras},
-        hint="Install them: uv add "
-        + " ".join(f"'hydraulik[{extra}]'" for extra in extras),
+        hint=f"Install them: {install_command(*extras)}",
         reason="extra_missing",
     )
 
@@ -136,6 +137,44 @@ def require_extras(*modules: str) -> None:
 def file_dicts(records: Iterable[FileRecord]) -> list[dict[str, object]]:
     """Return the ``files[]`` entries of the written files (DEV-19.19)."""
     return [record.to_dict() for record in records]
+
+
+def old_name_notices(
+    directory: Path, renamed: Mapping[str, str], written: Iterable[str]
+) -> list[dict[str, str]]:
+    """Return an ``info`` notice for each file of the directory left under an old name.
+
+    The writer never deletes anything (Nogat DEV §19), so a file that an earlier
+    version wrote under its old name stays beside the one written under the new name;
+    the notice keeps a script that still reads the old name from taking it unknowingly.
+
+    Parameters
+    ----------
+    directory : Path
+        The output directory, after the commit.
+    renamed : mapping of str to str
+        Old name to new name of the files the command writes.
+    written : iterable of str
+        The names this run wrote.
+
+    Returns
+    -------
+    list of dict
+        One ``old_file_name`` notice per old file beside its newly written successor.
+    """
+    names = set(written)
+    return [
+        notice(
+            "info",
+            "old_file_name",
+            f"{old} in {directory} was left as it was: it is the name before 0.2.0 "
+            f"of {new}, which this run wrote",
+            f"zostawiono plik {old} w {directory}: to nazwa pliku {new} sprzed wersji "
+            "0.2.0, a ten przebieg zapisał nową",
+        )
+        for old, new in renamed.items()
+        if new in names and (directory / old).is_file()
+    ]
 
 
 def refuse_option(
@@ -214,6 +253,41 @@ def unknown_inflow_node(
         ),
         reason="unknown_node",
     )
+
+
+def refuse_output_in_model(model: Path, output_dir: str | os.PathLike[str]) -> None:
+    """Refuse an output directory below the model directory, before any effect.
+
+    The run is staged inside the output directory and starts with a copy of the model
+    directory, so the copy would copy itself until the path is too long. The model
+    directory itself is allowed: :func:`stage_model` leaves its staging out.
+
+    Parameters
+    ----------
+    model : Path
+        The model directory.
+    output_dir : path-like
+        The output directory, which may not exist yet.
+
+    Raises
+    ------
+    InvalidInputError
+        If the output directory lies in a directory that would be copied, a link to
+        one too (reason ``output_inside_model``).
+    """
+    target = Path(output_dir).resolve()
+    source = model.resolve()
+    if target == source:
+        return
+    copied = [entry.resolve() for entry in source.iterdir() if entry.is_dir()]
+    if any(target.is_relative_to(folder) for folder in (source, *copied)):
+        raise refuse_option(
+            "output_dir",
+            f"{target} lies inside the model directory {source}, which the run copies",
+            "output_inside_model",
+            "Give the model directory itself or a directory beside it, for example "
+            f"{source.with_name(source.name + '-run')}.",
+        )
 
 
 def stage_model(model: Path, staging: Path, outputs: Iterable[str]) -> None:

@@ -13,12 +13,19 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Final
 
 from hydraulik._optional import require
 from hydraulik.exceptions import InputDataError, InvalidInputError, UnsupportedError
+from hydraulik.nogat_formulas import Source, TierBSpec
 
-__all__ = ["RefinementZone", "projected_crs", "read_domain", "read_refinement_zones"]
+__all__ = [
+    "TIER_B",
+    "RefinementZone",
+    "projected_crs",
+    "read_domain",
+    "read_refinement_zones",
+]
 
 Ring = tuple[tuple[float, float], ...]
 """The vertices of a polygon ring (x_m, y_m), closed or not."""
@@ -270,3 +277,24 @@ def read_refinement_zones(
         for part in getattr(shape, "geoms", (shape,)):
             zones.append(RefinementZone(_ring(part.exterior.coords), size_m))
     return tuple(zones)
+
+
+TIER_B: Final[tuple[TierBSpec, ...]] = (
+    TierBSpec(
+        name="dflowfm_refinement_levels",
+        function="hydraulik.engines.dflowfm.domain.RefinementZone.levels",
+        definition="The refinement levels of a zone: ceil(log2(cell_size_m / size_m)), "
+        "at least 0, a level being one halving of the base cell.",
+        convention="A ratio within 1e-9 of a power of two takes that power, so a zone "
+        "of exactly a halved size takes no extra level.",
+        source=Source(
+            citation="Hydraulik, ADR-0017: A D-Flow FM mesh covers a domain with "
+            "holes, is refined in zones by size and keeps the faces whose centre lies "
+            "in the water",
+            locator="Decision: a zone of size s halves the base cells "
+            "ceil(log2(cell_size_m / s)) times",
+            url="https://github.com/Daldek/Hydraulik/blob/main/docs/decisions/0017-dflowfm-mesh-holes-and-zones.md",
+        ),
+    ),
+)
+"""The Tier B formulas of the module: the refinement levels of a zone (CMP-2.2)."""

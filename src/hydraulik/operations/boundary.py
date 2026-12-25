@@ -13,6 +13,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final
 
+from hydraulik.catalog.old_names import takes_old_names
 from hydraulik.documents import BoundaryDocument, PlanDocument
 from hydraulik.exceptions import InvalidInputError
 from hydraulik.operations._support import (
@@ -30,13 +31,13 @@ if TYPE_CHECKING:
 __all__ = ["build_boundary", "read_boundary"]
 
 _INPUTS: Final = ("hydrograph", "series", "harmonics")
-"""The options of the input group, one of which is given."""
+"""The inputs; the option of each is its name with ``_file``, and one is given."""
 
 _PACKAGES: Final = ("numpy", "netCDF4", "pyproj")
 """What reading and writing a boundary file needs (the extras ``model``, ``sfincs``)."""
 
 _NOT_FOR: Final[dict[str, tuple[str, ...]]] = {
-    "hydrograph": ("datum_name", "datum_epoch", "datum_shift", "constituents"),
+    "hydrograph": ("datum_name", "datum_epoch", "datum_shift_file", "constituents"),
     "series": ("start", "constituents"),
     "harmonics": ("start", "datum_name"),
 }
@@ -51,14 +52,14 @@ _WHY_NOT: Final[dict[str, str]] = {
 _HINT_NOT: Final[dict[str, str]] = {
     "hydrograph": "A discharge has no datum; --start is the UTC instant of minute 0.",
     "series": "The series carries its own UTC instants; --constituents is for "
-    "--harmonics.",
+    "--harmonics-file.",
     "harmonics": "The document names its datum (series_datum) and has no time; give "
     "only its epoch with --datum-epoch.",
 }
 
 
 def _input(hydrograph: object, series: object, harmonics: object) -> str:
-    """Return the name of the one input option given, or refuse the combination."""
+    """Return the one input given, or refuse the combination."""
     given = [
         name
         for name, value in zip(_INPUTS, (hydrograph, series, harmonics), strict=True)
@@ -66,16 +67,18 @@ def _input(hydrograph: object, series: object, harmonics: object) -> str:
     ]
     if not given:
         raise refuse_option(
-            "hydrograph",
-            "is required here, or --series or --harmonics",
+            "hydrograph_file",
+            "is required here, or --series-file or --harmonics-file",
             "missing_option",
-            "Give one producer's file: a Hydrolog hydrograph (--hydrograph), an "
-            "Obserwator series (--series) or Oceanolog harmonics (--harmonics).",
+            "Give one producer's file: a Hydrolog hydrograph (--hydrograph-file), an "
+            "Obserwator series (--series-file) or Oceanolog harmonics "
+            "(--harmonics-file).",
         )
     if len(given) > 1:
+        options = [f"{name}_file" for name in given]
         raise InvalidInputError(
-            f"Options {', '.join(given)} exclude each other (group input)",
-            details={"option": given[0], "options": given, "group": "input"},
+            f"Options {', '.join(options)} exclude each other (group input)",
+            details={"option": options[0], "options": options, "group": "input"},
             hint="Give one producer's file per boundary file.",
             reason="exclusive_options",
         )
@@ -92,7 +95,7 @@ def _check_options(source: str, given: dict[str, object]) -> None:
     if source == "hydrograph" and given["start"] is None:
         raise refuse_option(
             "start",
-            "is required with --hydrograph",
+            "is required with --hydrograph-file",
             "missing_option",
             "Give the UTC instant of minute 0 of the hydrograph, for example "
             "2026-01-01T00:00:00Z.",
@@ -100,7 +103,10 @@ def _check_options(source: str, given: dict[str, object]) -> None:
     if source == "harmonics" and given["datum_epoch"] is None:
         raise refuse_option(
             "datum_epoch",
-            "is required with --harmonics: the epoch of the document's series_datum",
+            (
+                "is required with --harmonics-file: the epoch of the document's "
+                "series_datum"
+            ),
             "datum_missing",
             "Give the epoch of the gauge's datum, for example 2000.0.",
         )
@@ -164,11 +170,12 @@ def _document(boundary: BoundarySet, files: list[dict[str, Any]]) -> BoundaryDoc
     return document
 
 
+@takes_old_names("boundary build")
 def build_boundary(
     *,
-    hydrograph: str | os.PathLike[str] | None = None,
-    series: str | os.PathLike[str] | None = None,
-    harmonics: str | os.PathLike[str] | None = None,
+    hydrograph_file: str | os.PathLike[str] | None = None,
+    series_file: str | os.PathLike[str] | None = None,
+    harmonics_file: str | os.PathLike[str] | None = None,
     name: str,
     x: float,
     y: float,
@@ -176,7 +183,7 @@ def build_boundary(
     start: str | None = None,
     datum_name: str | None = None,
     datum_epoch: str | None = None,
-    datum_shift: str | os.PathLike[str] | None = None,
+    datum_shift_file: str | os.PathLike[str] | None = None,
     constituents: list[str] | None = None,
     output: str | os.PathLike[str],
     force: bool = False,
@@ -190,19 +197,20 @@ def build_boundary(
     exported (``obserwator-series-csv`` or ``obserwator-series-export/1``, a water
     level or a discharge) or the tidal constituents of Oceanolog
     (``oceanolog-tide-harmonics/1``, a harmonic water level). Water levels on different
-    datums are never mixed; only an explicit ``datum_shift`` (the result of
+    datums are never mixed; only an explicit ``datum_shift_file`` (the result of
     ``oceanolog sealevel datum``) moves a level to another datum. The contract is
     ``docs/BOUNDARY.md``.
 
     Parameters
     ----------
-    hydrograph : path-like or None, optional
+    hydrograph_file : path-like or None, optional
         A node hydrograph of ``hydrolog route network`` (``time_min``,
-        ``discharge_m3s``). One of ``hydrograph``, ``series`` and ``harmonics``.
-    series : path-like or None, optional
+        ``discharge_m3s``). One of ``hydrograph_file``, ``series_file`` and
+        ``harmonics_file``.
+    series_file : path-like or None, optional
         The CSV or JSON of ``obserwator series export``: ``sea_level`` [m] becomes a
         water level, ``Q`` [m3/s] a discharge.
-    harmonics : path-like or None, optional
+    harmonics_file : path-like or None, optional
         The result of ``oceanolog tide harmonics`` with one analysis; its mean level
         and constituents are on the document's ``series_datum``.
     name : str
@@ -213,16 +221,16 @@ def build_boundary(
         ``EPSG:<code>`` of ``x`` and ``y``.
     start : str or None, optional
         The UTC instant (ISO 8601) of minute 0 of a hydrograph; required with
-        ``hydrograph``, refused otherwise.
+        ``hydrograph_file``, refused otherwise.
     datum_name, datum_epoch : str or None, optional
         The datum of an Obserwator ``sea_level`` series and its epoch (Obserwator's
-        exports name none). With ``harmonics`` only ``datum_epoch`` applies (required):
-        the document names its ``series_datum``. A discharge takes neither.
-    datum_shift : path-like or None, optional
+        exports name none). With ``harmonics_file`` only ``datum_epoch`` applies
+        (required): the document names its ``series_datum``. A discharge takes neither.
+    datum_shift_file : path-like or None, optional
         The result of ``oceanolog sealevel datum`` (``oceanolog-sealevel-datum/1``)
         that moves the water level to its ``datum``.
     constituents : list of str or None, optional
-        The constituents to keep, as the harmonics name them (``harmonics`` only);
+        The constituents to keep, as the harmonics name them (``harmonics_file`` only);
         the significant ones when not given.
     output : path-like
         The ``.nc`` file to write (exactly one file).
@@ -261,21 +269,21 @@ def build_boundary(
     Examples
     --------
     >>> build_boundary(
-    ...     hydrograph="q.csv", name="river", x=501000.0, y=600050.0,
+    ...     hydrograph_file="q.csv", name="river", x=501000.0, y=600050.0,
     ...     crs="EPSG:2180", output="q.nc",
     ... )
     Traceback (most recent call last):
         ...
-    hydraulik.exceptions.InvalidInputError: --start: is required with --hydrograph
+    hydraulik.exceptions.InvalidInputError: --start: is required with --hydrograph-file
     """
-    source = _input(hydrograph, series, harmonics)
+    source = _input(hydrograph_file, series_file, harmonics_file)
     _check_options(
         source,
         {
             "start": start,
             "datum_name": datum_name,
             "datum_epoch": datum_epoch,
-            "datum_shift": datum_shift,
+            "datum_shift_file": datum_shift_file,
             "constituents": constituents,
         },
     )
@@ -286,7 +294,11 @@ def build_boundary(
             hint="Name the boundary file <name>.nc.",
             reason="not_allowed",
         )
-    path = {"hydrograph": hydrograph, "series": series, "harmonics": harmonics}[source]
+    path = {
+        "hydrograph": hydrograph_file,
+        "series": series_file,
+        "harmonics": harmonics_file,
+    }[source]
     assert path is not None
     plan = plan_file(output, force=force)
     file_name = Path(output).name
@@ -302,7 +314,7 @@ def build_boundary(
             start=start,
             datum_name=datum_name,
             datum_epoch=datum_epoch,
-            datum_shift=datum_shift,
+            datum_shift=datum_shift_file,
             constituents=constituents,
         )
 
@@ -331,12 +343,13 @@ def build_boundary(
     return _document(boundary, file_dicts(records))
 
 
-def read_boundary(*, boundary: str | os.PathLike[str]) -> BoundaryDocument:
+@takes_old_names("boundary read")
+def read_boundary(*, boundary_file: str | os.PathLike[str]) -> BoundaryDocument:
     """Describe a ``hydraulik-boundary/1`` file: its places, datum, time and series.
 
     Parameters
     ----------
-    boundary : path-like
+    boundary_file : path-like
         The NetCDF file, written by ``boundary build`` or by another producer of the
         contract (Koga).
 
@@ -361,4 +374,4 @@ def read_boundary(*, boundary: str | os.PathLike[str]) -> BoundaryDocument:
     require_extras(*_PACKAGES)
     from hydraulik.boundary.netcdf import read_boundary_file
 
-    return _document(read_boundary_file(boundary), [])
+    return _document(read_boundary_file(boundary_file), [])

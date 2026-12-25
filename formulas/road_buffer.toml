@@ -1,0 +1,107 @@
+schema = "nogat-formula-card/1"
+name = "road_buffer"
+title = "Distance by which a BDOT10k road line is buffered: half the width of its surface"
+function = "hydraulik.model.landcover.road_buffer_m"
+family = "empirical"
+formula_version = 1
+status = "unreferenced"
+equation = "b = w / 2, w = w_0 where BDOT10k gives no width"
+latex = "b = \\frac{w}{2}, \\quad w = w_0 \\text{ without a width}"
+validation = "none: the width of the surface is the paved width of BDOT10k; nobody has compared the painted roads with a survey"
+conventions = ["a width that BDOT10k leaves empty, writes as zero or negative, or that is no number is a gap", "only roads on the ground are buffered: bridges, tunnels and the conventional lines of crossings are not painted", "the buffer is flat at the ends of a line"]
+assumptions = []
+notices = ["unreferenced_formula"]
+reference_cases = []
+no_traps_reason = "half a width or of w_0: no denominator, root, logarithm or exponential; a gap takes w_0 (limit gap_takes_the_default)"
+constraints = []
+traps = []
+oracles = []
+tables = []
+
+[properties]
+units = "homogeneous"
+conservation = []
+symmetries = []
+
+[properties.monotonic]
+
+[[properties.scalings]]
+name = "measured_widths"
+
+[properties.scalings.inputs]
+surface_width_m = 1.0
+
+[properties.scalings.outputs]
+buffer_m = 1.0
+
+[properties.scalings.tolerance]
+reason = "a power of two scales half a width exactly, but for subnormal widths; a gap takes w_0, which the drawn widths, without gaps, never need"
+abs = 1e-300
+
+[[properties.limits]]
+name = "gap_takes_the_default"
+text = "a road without a width is buffered by half of w_0"
+
+[[sources]]
+citation = "Hydraulik ADR-0007: paint BDOT10k classes on a fine grid and average them into each cell (2026-10-25)"
+access = "open"
+locator = "Decision: roads on the ground are buffered by half the width of their surface, 5 m where it is missing"
+url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0007-land-cover-classes.md"
+
+[[sources]]
+citation = "Hydraulik, docs/LAND_COVER.md: land cover to Manning n and curve number"
+access = "open"
+locator = "Method, 2"
+url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/LAND_COVER.md"
+
+[[variables]]
+name = "surface_width_m"
+symbol = "w"
+unit = "m"
+kind = "real_array"
+description = "Width of the surface of each road (SZEROKOSCNAWIERZCHNI), a gap where BDOT10k gives none."
+applicability = "unstated"
+gaps_allowed = true
+dims = 1
+min_length = 0
+
+[variables.physical]
+low = 0.0
+low_inclusive = false
+test_high = 100.0
+test_reason = "a hundred metres, wider than the surface of any road"
+
+[variables.typical]
+low = 2.0
+low_inclusive = true
+high = 5.0
+high_inclusive = true
+
+[variables.typical.source]
+citation = "Hydraulik's tests of the land cover (tests/unit/test_landcover.py) and ADR-0007"
+access = "open"
+locator = "roads of 2 and 4 m, and the width w_0 that a road without one gets"
+
+[[constants]]
+name = "default_width"
+value = 5.0
+unit = "m"
+symbol = "w_0"
+
+[constants.source]
+citation = "Hydraulik ADR-0007: paint BDOT10k classes on a fine grid and average them into each cell (2026-10-25)"
+access = "open"
+locator = "Decision: 5 m where the width is missing; the project's own choice, provisional until it is set (ADR-0021, C4)"
+url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0007-land-cover-classes.md"
+
+[[outputs]]
+name = "buffer_m"
+unit = "m"
+kind = "real_array"
+symbol = "b"
+description = "Distance each line is buffered by, flat at its ends."
+gaps_allowed = false
+
+[outputs.physical]
+low = 0.0
+low_inclusive = true

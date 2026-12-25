@@ -1,12 +1,14 @@
-"""Finding the engines: settings, PATH, Docker and the Python package of SWMM."""
+"""Finding the engines: settings, PATH, the SFINCS build, Docker and pyswmm."""
 
 import importlib.metadata
 import importlib.util
+import shlex
 import sys
 from pathlib import Path
 
 import pytest
 
+from hydraulik._install import install_command
 from hydraulik.engines import detect
 from hydraulik.settings import Settings, load_settings
 
@@ -25,9 +27,21 @@ def _script(path: Path, body: str) -> str:
     return str(path)
 
 
+_LIBRARY = "libsfincs.dylib" if sys.platform == "darwin" else "libsfincs.so"
+"""The SFINCS library that ``make install`` puts in ``<prefix>/lib``."""
 _ROOTLESS = ["name=seccomp,profile=builtin", "name=rootless", "name=cgroupns"]
 """The security options that ``docker info`` lists for a rootless daemon."""
 _ROOTFUL = ["name=apparmor", "name=seccomp,profile=builtin", "name=cgroupns"]
+
+
+def _build(prefix: Path, *, library: bool = True) -> str:
+    """Lay out a SFINCS build as ``make install`` does; return its executable."""
+    (prefix / "bin").mkdir(parents=True)
+    exe = _script(prefix / "bin" / "sfincs", 'print("Build-Revision: $Rev: v2.4.1")')
+    if library:
+        (prefix / "lib").mkdir()
+        (prefix / "lib" / _LIBRARY).write_bytes(b"")
+    return exe
 
 
 @posix_only
@@ -43,7 +57,8 @@ def test_sfincs_executable_from_the_setting_reports_the_banner_version(
         "setting",
         "v9.9.9 Fake",
     )
-    assert install is not None and install.kind == "exe" and install.command == (exe,)
+    assert install is not None and install.command == (exe,)
+    assert install.version == "v9.9.9 Fake"
 
 
 @posix_only
@@ -71,91 +86,106 @@ def test_a_setting_that_names_a_missing_file_is_not_replaced_by_another(
     assert status.hint is not None and "HYDRAULIK_SFINCS_EXE" in status.hint
 
 
-def test_nothing_found_says_that_hydraulik_installs_nothing(
+def test_without_an_executable_the_hint_is_the_recipe_and_nothing_else(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("PATH", str(tmp_path))
 
-    status, install = detect.detect_sfincs(
-        _settings(tmp_path, **{"docker.exe": "no-such-docker-command"})
-    )
+    status, install = detect.detect_sfincs(_settings(tmp_path))
 
     assert not status.found and install is None
-    assert status.hint is not None and "never installs" in status.hint
+    assert status.hint is not None
+    script = str(detect.sfincs_recipe_dir() / "build-sfincs.sh")
+    assert f"bash {shlex.quote(script)} --prefix DIR" in status.hint
+    assert "HYDRAULIK_SFINCS_EXE to DIR/bin/sfincs" in status.hint
+    rest = status.hint.replace(script, "").lower()
+    for elsewhere in ("docker", "image", "pull", "download", "http"):
+        assert elsewhere not in rest
 
 
 @posix_only
-@pytest.mark.parametrize(
-    ("info", "rootless"),
-    [(_ROOTLESS, True), (_ROOTFUL, False), (None, False)],
-    ids=["rootless", "rootful", "info-fails"],
-)
-def test_a_docker_image_that_is_present_is_found_without_being_pulled(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    info: list[str] | None,
-    rootless: bool,
-) -> None:
-    docker = _script(
-        tmp_path / "docker",
-        "import json, sys\n"
-        f"info = {info!r}\n"
-        "if sys.argv[1:3] == ['image', 'inspect']:\n"
-        "    sys.exit(0)\n"
-        "if sys.argv[1:2] == ['info'] and info is not None:\n"
-        "    print(json.dumps(info))\n"
-        "    sys.exit(0)\n"
-        "sys.exit(9)",
-    )
-    monkeypatch.setenv("PATH", str(tmp_path / "empty"))
-
-    status, install = detect.detect_sfincs(
-        _settings(tmp_path, **{"docker.exe": docker})
-    )
-
-    assert (status.found, status.via, status.version) == (True, "docker", "v2.4.1")
-    assert install is not None and install.image == "deltares/sfincs-cpu:sfincs-v2.4.1"
-    assert install.rootless is rootless
-    assert ("rootless Docker" in status.detail) is rootless
-
-
-@posix_only
-def test_a_docker_image_that_is_absent_is_reported_with_the_pull_command(
+def test_an_image_in_the_local_docker_never_stands_in_for_sfincs(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    calls = tmp_path / "calls.txt"
     docker = _script(
         tmp_path / "docker",
-        'import sys\nsys.stderr.write("no such image")\nsys.exit(1)',
+        "import sys\n"
+        f"open({str(calls)!r}, 'a').write(' '.join(sys.argv[1:]) + '\\n')\n"
+        "sys.exit(0)",
     )
-    monkeypatch.setenv("PATH", str(tmp_path / "empty"))
+    monkeypatch.setenv("PATH", str(tmp_path))
 
     status, install = detect.detect_sfincs(
         _settings(tmp_path, **{"docker.exe": docker})
     )
 
     assert not status.found and install is None
-    assert "no such image" in status.detail
-    assert status.hint is not None and "docker pull" in status.hint
+    assert not calls.exists()
 
 
-def test_library_is_found_only_when_the_setting_names_an_existing_file(
+@posix_only
+def test_the_library_is_found_beside_the_executable_of_the_build(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    exe = _build(tmp_path / "sfincs-v2.4.1")
+    library = str((tmp_path / "sfincs-v2.4.1" / "lib" / _LIBRARY).resolve())
+    links = tmp_path / "links"
+    links.mkdir()
+    (links / "sfincs").symlink_to(exe)
+    monkeypatch.setenv("PATH", str(links))
+
+    from_setting = detect.detect_sfincs_library(
+        _settings(tmp_path, **{"sfincs.exe": exe})
+    )
+    through_link = detect.detect_sfincs_library(_settings(tmp_path))
+
+    for status in (from_setting, through_link):
+        assert (status.found, status.via, status.location) == (
+            True,
+            "executable",
+            library,
+        )
+        assert "qext unit m3s" in status.detail
+
+
+@posix_only
+def test_the_library_setting_wins_and_a_missing_file_is_not_replaced(
     tmp_path: Path,
 ) -> None:
-    library = tmp_path / "libsfincs.so"
-    library.write_bytes(b"")
+    exe = _build(tmp_path / "sfincs")
+    own = tmp_path / "elsewhere" / _LIBRARY
+    own.parent.mkdir()
+    own.write_bytes(b"")
 
-    unset = detect.detect_sfincs_library(_settings(tmp_path))
+    named = detect.detect_sfincs_library(
+        _settings(tmp_path, **{"sfincs.exe": exe, "sfincs.library": str(own)})
+    )
     missing = detect.detect_sfincs_library(
-        _settings(tmp_path, **{"sfincs.library": str(tmp_path / "gone.so")})
-    )
-    found = detect.detect_sfincs_library(
-        _settings(tmp_path, **{"sfincs.library": str(library)})
+        _settings(tmp_path, **{"sfincs.exe": exe, "sfincs.library": str(own) + ".gone"})
     )
 
-    assert not unset.found and unset.hint is not None
-    assert "enable-shared" in unset.hint
+    assert (named.found, named.via) == (True, "setting")
+    assert named.location == str(own.resolve())
     assert not missing.found and "does not exist" in missing.detail
-    assert found.found and found.location == str(library.resolve())
+
+
+@posix_only
+def test_a_build_without_the_library_names_the_recipe(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    exe = _build(tmp_path / "sfincs", library=False)
+    monkeypatch.setenv("PATH", str(tmp_path / "empty"))
+
+    without = detect.detect_sfincs_library(_settings(tmp_path, **{"sfincs.exe": exe}))
+    nothing = detect.detect_sfincs_library(_settings(tmp_path))
+
+    assert not without.found and exe in without.detail
+    assert not nothing.found
+    for status in (without, nothing):
+        assert status.hint is not None
+        assert str(detect.sfincs_recipe_dir() / "build-sfincs.sh") in status.hint
+        assert "HYDRAULIK_SFINCS_QEXT_UNIT=ms" in status.hint
 
 
 def test_swmm_is_found_when_pyswmm_is_installed() -> None:
@@ -173,7 +203,7 @@ def test_swmm_missing_names_the_extra(monkeypatch: pytest.MonkeyPatch) -> None:
     status = detect.detect_swmm()
 
     assert not status.found
-    assert status.hint is not None and "hydraulik[swmm]" in status.hint
+    assert status.hint == f"Install it: {install_command('swmm')}"
 
 
 def _fake_kartograf(folder: Path) -> str:

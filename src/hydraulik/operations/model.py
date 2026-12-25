@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 
 from hydraulik.attribution import ATTRIBUTION_NAME, read_attribution_file
+from hydraulik.catalog.old_names import takes_old_names
 from hydraulik.documents import PlanDocument, RunDocument
 from hydraulik.engines.detect import detect_sfincs
 from hydraulik.engines.sfincs.inp import (
@@ -24,6 +25,7 @@ from hydraulik.operations._support import (
     extra_blocker,
     file_dicts,
     missing_extras,
+    refuse_output_in_model,
     require_extras,
     stage_model,
     write_attribution,
@@ -36,9 +38,10 @@ __all__ = ["run_model"]
 logger = logging.getLogger(__name__)
 
 
+@takes_old_names("model run")
 def run_model(
     *,
-    model: str | os.PathLike[str],
+    model_dir: str | os.PathLike[str],
     output_dir: str | os.PathLike[str],
     force: bool = False,
     check: bool = False,
@@ -52,13 +55,13 @@ def run_model(
 
     Parameters
     ----------
-    model : path-like
+    model_dir : path-like
         The model directory (``hydraulik model build``), with ``sfincs.inp``.
     output_dir : path-like
         Directory for ``sfincs_map.nc``, ``sfincs_his.nc`` (when the model has
         observation points) and ``sfincs.log``, and the ``ATTRIBUTION.txt`` of the
         model when it has one; created when missing. It may be the model directory
-        itself.
+        itself, not a directory below it.
     force : bool, optional
         Replace result files that exist.
     check : bool, optional
@@ -74,7 +77,9 @@ def run_model(
     Raises
     ------
     NotFoundError
-        If ``model`` has no ``sfincs.inp``.
+        If ``model_dir`` has no ``sfincs.inp``.
+    InvalidInputError
+        If ``output_dir`` lies below ``model_dir`` (reason ``output_inside_model``).
     UnsupportedError
         If the model does not write NetCDF output (``outputformat = net``).
     MissingDependencyError
@@ -87,12 +92,12 @@ def run_model(
 
     Examples
     --------
-    >>> run_model(model="no-such-model", output_dir="out")
+    >>> run_model(model_dir="no-such-model", output_dir="out")
     Traceback (most recent call last):
         ...
-    hydraulik.exceptions.NotFoundError: sfincs.inp not found: no-such-model/sfincs.inp
+    hydraulik.exceptions.NotFoundError: sfincs.inp not found: no-such-model
     """
-    folder = Path(model)
+    folder = Path(model_dir)
     inp = read_inp(folder)
     if inp.get("outputformat", "bin") != "net":
         raise UnsupportedError(
@@ -101,6 +106,7 @@ def run_model(
             hint="Set outputformat = net in sfincs.inp; Hydraulik reads NetCDF.",
             reason="output_format",
         )
+    refuse_output_in_model(folder, output_dir)
     outputs = planned_outputs(inp)
     attribution = read_attribution_file(folder)
     names = outputs + attribution_names(attribution, output_dir)
@@ -120,7 +126,7 @@ def run_model(
         where = (
             "SFINCS is not available"
             if install is None
-            else f"{install.kind} {status.location} ({version})"
+            else f"SFINCS {status.location} ({version})"
         )
         return PlanDocument.from_write_plan(
             plan,
@@ -185,7 +191,7 @@ def run_model(
         records = writer.commit()
     document = RunDocument(
         engine={
-            "kind": install.kind,
+            "kind": "exe",
             "location": status.location,
             "version": status.version,
             "build_revision": results.engine["build_revision"],

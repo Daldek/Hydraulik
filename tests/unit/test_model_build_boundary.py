@@ -56,12 +56,12 @@ def bay(tmp_path: Path) -> dict[str, Path]:
 
 
 def build(tmp_path: Path, bay: dict[str, Path], **options: Any) -> ModelDocument:
-    options.setdefault("boundary", [bay["series"]])
-    options.setdefault("water_level_edge", bay["edge"])
+    options.setdefault("boundary_file", [bay["series"]])
+    options.setdefault("water_level_edge_file", bay["edge"])
     options.setdefault("output_dir", tmp_path / "model")
     for key, value in DATUM.items():
         options.setdefault(key, value)
-    document = build_model(dem=[bay["dem"]], dx_m=50.0, **options)
+    document = build_model(dem_file=[bay["dem"]], dx_m=50.0, **options)
     assert isinstance(document, ModelDocument)
     return document
 
@@ -129,7 +129,9 @@ def test_a_time_series_boundary_drives_the_sea_edge_and_the_river_for_its_span(
 def test_a_tide_writes_bca_and_its_mean_level_and_starts_at_the_default_date(
     tmp_path: Path, bay: dict[str, Path]
 ) -> None:
-    document = build(tmp_path, bay, boundary=[bay["tide"]], stop="2000-01-01T12:00:00Z")
+    document = build(
+        tmp_path, bay, boundary_file=[bay["tide"]], end="2000-01-01T12:00:00Z"
+    )
 
     boundary = document.boundary
     assert boundary is not None
@@ -147,7 +149,7 @@ def test_a_tide_writes_bca_and_its_mean_level_and_starts_at_the_default_date(
     assert (
         reason_of(
             lambda: build(
-                tmp_path, bay, boundary=[bay["tide"]], output_dir=tmp_path / "x"
+                tmp_path, bay, boundary_file=[bay["tide"]], output_dir=tmp_path / "x"
             )
         )
         == "missing_option"
@@ -158,7 +160,7 @@ def test_an_explicit_period_must_lie_inside_the_span_of_the_series(
     tmp_path: Path, bay: dict[str, Path]
 ) -> None:
     document = build(
-        tmp_path, bay, start="2026-01-01T06:00:00Z", stop="2026-01-01T18:00:00Z"
+        tmp_path, bay, start="2026-01-01T06:00:00Z", end="2026-01-01T18:00:00Z"
     )
 
     assert document.boundary is not None
@@ -181,7 +183,7 @@ def test_rain_and_a_boundary_start_together_and_the_rain_has_its_attribution(
     rain = tmp_path / "rain.csv"
     rain.write_text(render_rain_table(10.0, [2.0] * 6), encoding="utf-8")
 
-    document = build(tmp_path, bay, rain=rain)
+    document = build(tmp_path, bay, rain_file=rain)
 
     assert document.rain is not None
     assert document.rain["start"] == "2026-01-01T00:00:00Z"
@@ -191,7 +193,11 @@ def test_rain_and_a_boundary_start_together_and_the_rain_has_its_attribution(
     assert (
         reason_of(
             lambda: build(
-                tmp_path, bay, rain=rain, recession_min=30.0, output_dir=tmp_path / "x"
+                tmp_path,
+                bay,
+                rain_file=rain,
+                recession_min=30.0,
+                output_dir=tmp_path / "x",
             )
         )
         == "option_not_applicable"
@@ -237,21 +243,23 @@ def test_boundaries_that_sfincs_cannot_take_are_refused(
     write_boundary_file(outside, replace(toy, places=(*toy.places[:3], river)))
 
     assert (
-        reason_of(lambda: build(tmp_path, bay, boundary=[bay["series"], bay["tide"]]))
+        reason_of(
+            lambda: build(tmp_path, bay, boundary_file=[bay["series"], bay["tide"]])
+        )
         == "mixed_water_level_kinds"
     )
     assert (
         reason_of(
             lambda: build(
-                tmp_path, bay, boundary=[unknown], stop="2000-01-02T00:00:00Z"
+                tmp_path, bay, boundary_file=[unknown], end="2000-01-02T00:00:00Z"
             )
         )
         == "constituent_unsupported"
     )
-    assert reason_of(lambda: build(tmp_path, bay, boundary=[with_u])) == (
+    assert reason_of(lambda: build(tmp_path, bay, boundary_file=[with_u])) == (
         "boundary_quantity_unsupported"
     )
-    assert reason_of(lambda: build(tmp_path, bay, boundary=[outside])) == (
+    assert reason_of(lambda: build(tmp_path, bay, boundary_file=[outside])) == (
         "source_outside_domain"
     )
     assert not (tmp_path / "model").exists()
@@ -274,21 +282,25 @@ def test_the_options_of_the_rain_and_the_boundaries_go_together(
 
     assert (
         reason_of(
-            lambda: build_model(dem=[bay["dem"]], dx_m=50.0, output_dir=tmp_path / "m")
+            lambda: build_model(
+                dem_file=[bay["dem"]], dx_m=50.0, output_dir=tmp_path / "m"
+            )
         )
         == "missing_option"
     )  # neither rain nor a boundary
-    assert reason_of(lambda: build(tmp_path, bay, water_level_edge=None)) == (
+    assert reason_of(lambda: build(tmp_path, bay, water_level_edge_file=None)) == (
         "missing_option"
     )
-    assert reason_of(lambda: build(tmp_path, bay, boundary=[river_only])) == (
+    assert reason_of(lambda: build(tmp_path, bay, boundary_file=[river_only])) == (
         "option_not_applicable"
     )
     assert (
-        reason_of(lambda: build(tmp_path, bay, boundary=[bay["series"], bay["series"]]))
+        reason_of(
+            lambda: build(tmp_path, bay, boundary_file=[bay["series"], bay["series"]])
+        )
         == "duplicate_boundary"
     )
-    river = build(tmp_path, bay, boundary=[river_only], water_level_edge=None)
+    river = build(tmp_path, bay, boundary_file=[river_only], water_level_edge_file=None)
     assert river.boundary is not None and river.boundary["water_level_edge"] is None
     assert "closed_boundary" in [n["code"] for n in river.notices]
 
@@ -300,13 +312,13 @@ def test_check_plans_the_boundary_files_and_the_period_without_writing(
         [
             "model",
             "build",
-            "--dem",
+            "--dem-file",
             str(bay["dem"]),
             "--dx-m",
             "50",
-            "--boundary",
+            "--boundary-file",
             str(bay["series"]),
-            "--water-level-edge",
+            "--water-level-edge-file",
             str(bay["edge"]),
             "--datum-name",
             "PL-EVRF2007-NH",
@@ -326,6 +338,7 @@ def test_check_plans_the_boundary_files_and_the_period_without_writing(
         "sfincs.ind",
         "sfincs.msk",
         "sfincs.dep",
+        "sfincs.rst",
         "sfincs.bnd",
         "sfincs.bzs",
         "sfincs.src",
@@ -337,11 +350,11 @@ def test_check_plans_the_boundary_files_and_the_period_without_writing(
     )
     assert not (tmp_path / "model").exists()
     planned = build_model(
-        dem=[bay["dem"]],
+        dem_file=[bay["dem"]],
         dx_m=50.0,
-        boundary=[bay["tide"]],
-        water_level_edge=bay["edge"],
-        stop="2000-01-01T12:00:00Z",
+        boundary_file=[bay["tide"]],
+        water_level_edge_file=bay["edge"],
+        end="2000-01-01T12:00:00Z",
         output_dir=tmp_path / "tide",
         check=True,
         **DATUM,
@@ -369,7 +382,7 @@ def test_a_run_forced_at_its_boundary_raises_no_residual_flag_and_says_why(
         with_rain=False,
     )
 
-    document = read_results(run=run)
+    document = read_results(run_dir=run)
     body = document.to_dict()
 
     assert body["balance"]["forcing"] == ["water_level", "discharge"]
@@ -382,7 +395,78 @@ def test_rain_on_a_forced_run_is_still_checked_against_the_file(
 ) -> None:
     run = _forced_run(tmp_path, inputs={"precipfile": "sfincs.precip"})
 
-    body = read_results(run=run, expected_rain_mm=60.0).to_dict()
+    body = read_results(run_dir=run, expected_rain_mm=60.0).to_dict()
 
     assert body["balance"]["forcing"] == ["water_level"]
     assert body["balance"]["flags"] == ["rain_mismatch"]  # no balance_residual
+
+
+def test_the_sea_starts_at_its_first_level_and_a_polder_behind_a_dike_dry(
+    tmp_path: Path, bay: dict[str, Path]
+) -> None:
+    x, y = np.meshgrid(
+        WEST + 25.0 + 50.0 * np.arange(40), NORTH - 25.0 - 50.0 * np.arange(20)
+    )
+    bed = toy_bay_bed_m(x, y)
+    bed[14] = 3.0  # a dike across the bay, and south of it a polder
+    bed[15:] = -2.0
+    write_raster(bay["dem"], bed, west=WEST, north=NORTH, cell=50.0)
+    toy = boundary_set()
+    sea_only = replace(
+        toy,
+        places=toy.places[:3],
+        series={"water_level": toy.series["water_level"][:, :3]},
+    )
+    write_boundary_file(tmp_path / "sea.nc", sea_only)
+
+    document = build(tmp_path, bay, boundary_file=[tmp_path / "sea.nc"])
+
+    model = tmp_path / "model"
+    assert read_inp(model)["rstfile"] == "sfincs.rst"
+    # as read_binary_restart_file of SFINCS v2.4.1 reads it: marker, 3, marker,
+    # marker, the levels, marker
+    data = (model / "sfincs.rst").read_bytes()
+    assert np.frombuffer(data[:16], dtype=np.int32).tolist() == [4, 3, 4, 40 * 20 * 4]
+    level = np.frombuffer(data[16:-4], dtype=np.float32).reshape(40, 20).T
+    z = read_model_array(model, "sfincs.dep", "float32")
+    # 0.20, 0.25 and 0.30 m at the points in the west, the middle and the east
+    first = np.repeat([0.20, 0.25, 0.30], [10, 20, 10]).astype(np.float32)
+    sea = z < first
+    sea[:6] = False  # the polder and the dike
+    assert np.all(level[sea] == np.broadcast_to(first, z.shape)[sea])
+    assert np.all(level[~sea] == z[~sea])  # dry, the polder too
+    assert document.boundary is not None
+    assert document.boundary["initial_level"] == {
+        "level_min_m": pytest.approx(0.20),
+        "level_max_m": pytest.approx(0.30),
+        "wet_cells": int(sea.sum()),
+        "dry_cells_below": 200,
+    }
+    _schema().validate(document.to_dict())
+
+
+def test_a_water_level_point_far_from_the_model_is_a_warning(
+    tmp_path: Path, bay: dict[str, Path]
+) -> None:
+    near = build(tmp_path, bay)
+    boundary = boundary_set()
+    swapped = replace(
+        boundary,
+        places=tuple(
+            replace(p, x=p.y, y=p.x) if p.name == "sea_2" else p
+            for p in boundary.places
+        ),
+    )
+    write_boundary_file(tmp_path / "swapped.nc", swapped)
+
+    far = build(
+        tmp_path,
+        bay,
+        boundary_file=[tmp_path / "swapped.nc"],
+        output_dir=tmp_path / "far",
+    )
+
+    assert "boundary_points_far" not in [n["code"] for n in near.notices]
+    warning = next(n for n in far.notices if n["code"] == "boundary_points_far")
+    assert warning["level"] == "warning" and "1 of 3" in warning["message"]
+    assert "sea_2" in warning["message"]

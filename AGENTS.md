@@ -15,10 +15,10 @@ up design rainfall depths (Obserwator), to design a hyetograph shape alone
 
 ## Install
 
-- CLI: `uv tool install git+https://github.com/Daldek/Hydraulik`
-- Library: `uv add git+https://github.com/Daldek/Hydraulik`
+- CLI: `uv tool install git+https://github.com/Daldek/Hydraulik@v0.2.0`
+- Library: `uv add git+https://github.com/Daldek/Hydraulik@v0.2.0`
 - Extras: `model` (rasters and vectors), `sfincs` (read results), `swmm`
-  (pyswmm), `rainfall` (Hydrolog and Obserwator), `all`. Python 3.12 or newer.
+  (pyswmm), `rainfall` (Hydrolog), `all`. Python 3.12 or newer.
 - The engines are not part of the package and are never installed by it; a
   missing one is `missing_dependency` and the hint names how to install it.
 
@@ -29,8 +29,9 @@ the command index). There is no MCP server and no REST API.
 
 ## Workflow
 
-1. Discover: `hydraulik commands list --json`, then
-   `hydraulik commands schema --command '<group> <verb>' --json`.
+1. Discover: `hydraulik commands list --json` (the summary
+   `hydraulik-command-list/1`), then
+   `hydraulik commands schema --command '<group> <verb>' --json` (its options).
 2. Check: every command that writes has `--check`; it prints the plan (each
    target with the action `write`, `replace` or `conflict`) and writes nothing.
 3. Run the command. Data is written only to `--output-dir` or `--output`, never
@@ -43,8 +44,10 @@ the command index). There is no MCP server and no REST API.
 `--json` prints exactly one document on stdout, `hydraulik-result/1`:
 `schema`, `tool`, `version`, `command`, `check`, `status` (`ok`, `partial`,
 `failed`, `cancelled`), `result` (the domain document, `hydraulik-<kind>/<n>`),
-and, when present, `items` (per-unit outcomes) and `notices`. Logs go to stderr.
-Exit code 0 is `ok`, 10 `partial`, 11 `failed`, 130 `cancelled`.
+`computation_version` (raised when the command's result for the same input can
+change), `formula_versions` (the version of each formula that gave the result, when
+one did) and, when present, `items` (per-unit outcomes) and `notices`. Logs go
+to stderr. Exit code 0 is `ok`, 10 `partial`, 11 `failed`, 130 `cancelled`.
 
 ## Errors
 
@@ -59,11 +62,11 @@ Codes come from the shared registry
 
 ## Commands
 
-- `commands list` (`hydraulik.list_commands`): List every command of Hydraulik with its options, effects and errors. Details: `hydraulik commands schema --command 'commands list'`.
+- `commands list` (`hydraulik.list_commands`): List every command of Hydraulik with its summary, effects and plan command. Details: `hydraulik commands schema --command 'commands list'`.
 - `commands schema` (`hydraulik.command_schema`): Describe one command of Hydraulik: options, result, effects and errors. Details: `hydraulik commands schema --command 'commands schema'`.
 - `commands guide` (`hydraulik.render_guide`): Render AGENTS.md, llms.txt or the block for another repository's AGENTS.md. Details: `hydraulik commands schema --command 'commands guide'`.
 - `config show` (`hydraulik.show_config`): Show every setting of Hydraulik with its value and where the value came from. Details: `hydraulik commands schema --command 'config show'`.
-- `engines check` (`hydraulik.check_engines`): Report the engines and packages Hydraulik can use on this machine. Details: `hydraulik commands schema --command 'engines check'`.
+- `engines list` (`hydraulik.list_engines`): Report the engines and packages Hydraulik can use on this machine. Details: `hydraulik commands schema --command 'engines list'`.
 - `terrain download` (`hydraulik.download_terrain`): Download the terrain, land cover and soil groups of an area (Kartograf). Details: `hydraulik commands schema --command 'terrain download'`.
 - `rainfall build` (`hydraulik.build_rainfall`): Write a design rain as a rain table from a Hydrolog shape and a PMAXTP depth. Details: `hydraulik commands schema --command 'rainfall build'`.
 - `boundary build` (`hydraulik.build_boundary`): Write a producer's series or harmonics as a boundary file of a model. Details: `hydraulik commands schema --command 'boundary build'`.
@@ -88,7 +91,7 @@ Codes come from the shared registry
 
 **Find out what this machine can run**
 
-1. List the engines and packages and what each command needs: `hydraulik engines check --json`
+1. List the engines and packages and what each command needs: `hydraulik engines list --json`
 
 **Fetch the data of a model**
 
@@ -96,30 +99,30 @@ Codes come from the shared registry
 
 **Make the design rain of a model**
 
-1. Write a rain table from a Hydrolog shape and a depth, or from a Hydrolog or Obserwator document (add --check to plan, it fetches nothing): `hydraulik rainfall build --hyetograph-type beta --total-mm 40 --duration-min 120 --output ./rain.csv --json`
+1. Write a rain table from a Hydrolog shape and a depth, or from a Hydrolog or Obserwator document (add --check to plan): `hydraulik rainfall build --hyetograph-type beta --total-mm 40 --duration-min 120 --output ./rain.csv --json`
 
 **Prepare the boundary of a model**
 
-1. Write a sea level, tide or river discharge of Obserwator, Oceanolog or Hydrolog as a hydraulik-boundary/1 file (add --check to plan): `hydraulik boundary build --series ./sea_level.csv --name sea --x 501000 --y 601000 --crs EPSG:2180 --datum-name PL-EVRF2007-NH --datum-epoch 2000.0 --output ./sea.nc --json`
-2. Check its places, datum and period before a model takes it: `hydraulik boundary read --boundary ./sea.nc --json`
+1. Write a sea level, tide or river discharge of Obserwator, Oceanolog or Hydrolog as a hydraulik-boundary/1 file (add --check to plan): `hydraulik boundary build --series-file ./sea_level.csv --name sea --x 501000 --y 601000 --crs EPSG:2180 --datum-name PL-EVRF2007-NH --datum-epoch 2000.0 --output ./sea.nc --json`
+2. Check its places, datum and period before a model takes it: `hydraulik boundary read --boundary-file ./sea.nc --json`
 
 **Build a model from your terrain**
 
-1. Write the model directory from elevation rasters, the rain table and the boundaries of hydraulik-boundary/1 (add --check to plan): `hydraulik model build --dem ./nmt_1m.tif --dx-m 5 --rain ./rain.csv --output-dir ./model --json`
+1. Write the model directory from elevation rasters, the rain table and the boundaries of hydraulik-boundary/1 (add --check to plan): `hydraulik model build --dem-file ./nmt_1m.tif --dx-m 5 --rain-file ./rain.csv --output-dir ./model --json`
 
 **Run a model and read the result**
 
-1. Run SFINCS on a model directory (add --check to plan): `hydraulik model run --model ./model --output-dir ./run --json`
-2. Read the maxima, flooded areas and water balance: `hydraulik results read --run ./run --json`
-3. Write a flood map as a GeoTIFF: `hydraulik results export --run ./run --variable max_depth --output ./hmax.tif --json`
+1. Run SFINCS on a model directory (add --check to plan): `hydraulik model run --model-dir ./model --output-dir ./run --json`
+2. Read the maxima, flooded areas and water balance: `hydraulik results read --run-dir ./run --json`
+3. Write a flood map as a GeoTIFF: `hydraulik results export --run-dir ./run --variable max_depth --output ./hmax.tif --json`
 
 **Couple a model with a sewer network**
 
-1. Run SFINCS and the network together; first `engines check --require 'model couple'` (add --check to plan): `hydraulik model couple --model ./model --network ./network.csv --output-dir ./coupled --json`
+1. Run SFINCS and the network together; first `engines list --require 'model couple'` (add --check to plan): `hydraulik model couple --model-dir ./model --network-file ./network.csv --output-dir ./coupled --json`
 
 **Run a sewer network on its own**
 
-1. Run a network table or a SWMM input with an inflow hydrograph (add --check to plan): `hydraulik swmm run --network ./network.csv --inflow ./inflow.csv --inflow-node J1 --output-dir ./swmm --json`
+1. Run a network table or a SWMM input with an inflow hydrograph (add --check to plan): `hydraulik swmm run --network-file ./network.csv --inflow-file ./inflow.csv --inflow-node J1 --output-dir ./swmm --json`
 
 ## Things not to do
 

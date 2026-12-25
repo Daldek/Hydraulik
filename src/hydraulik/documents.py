@@ -21,6 +21,7 @@ from hydraulik.attribution import Attribution
 
 __all__ = [
     "BoundaryDocument",
+    "CommandListDocument",
     "CommandsDocument",
     "ConfigDocument",
     "CoupleDocument",
@@ -83,7 +84,38 @@ def to_jsonable(value: object) -> Any:
     return str(value)
 
 
-def notice(level: str, code: str, message: str) -> dict[str, str]:
+class Notice(dict[str, str]):
+    """A notice of the envelope and its Polish text, which no document carries.
+
+    Attributes
+    ----------
+    polish : str
+        The message for a person who reads Polish (AGI-9.2).
+    """
+
+    polish: str
+
+
+class Bilingual(str):
+    """An English text of a document and its Polish one, which no document carries.
+
+    Attributes
+    ----------
+    polish : str
+        The text for a person who reads Polish (AGI-9.2).
+    """
+
+    __slots__ = ("polish",)
+    polish: str
+
+    def __new__(cls, english: str, polish: str) -> Bilingual:
+        """Return ``english`` with its Polish text."""
+        made = super().__new__(cls, english)
+        made.polish = polish
+        return made
+
+
+def notice(level: str, code: str, message: str, polish: str) -> Notice:
     """Return a notice of the result envelope (AGI-4.2).
 
     Parameters
@@ -94,18 +126,22 @@ def notice(level: str, code: str, message: str) -> dict[str, str]:
         Short identifier in snake_case, for example ``balance_residual``.
     message : str
         One English sentence.
+    polish : str
+        The same in Polish, for the command line without ``--json``.
 
     Returns
     -------
-    dict
-        ``{"level", "code", "message"}``.
+    Notice
+        ``{"level", "code", "message"}``, with ``polish`` as an attribute.
 
     Examples
     --------
-    >>> notice("warning", "dem_gaps", "12 cells have no elevation")["level"]
-    'warning'
+    >>> notice("info", "no_flooding", "nothing to map", "nie ma czego pokazać")
+    {'level': 'info', 'code': 'no_flooding', 'message': 'nothing to map'}
     """
-    return {"level": level, "code": code, "message": message}
+    made = Notice(level=level, code=code, message=message)
+    made.polish = polish
+    return made
 
 
 class Document:
@@ -113,9 +149,20 @@ class Document:
 
     A subclass is a dataclass with a class attribute ``SCHEMA``
     (``hydraulik-<kind>/<n>``); its fields are the keys of the document.
+
+    Attributes
+    ----------
+    formula_versions : dict of str to int
+        The ``formula_version`` of each Tier A formula that gave the result, by the
+        name of its spec (Nogat CMP-2.8); :func:`hydraulik.run_command` records it
+        and the envelope carries it. Not a key of the document.
+    notices : list of dict
+        The notices of the envelope (AGI-4.2). Not a key of the document.
     """
 
     SCHEMA: ClassVar[str]
+    formula_versions: dict[str, int]
+    notices: list[dict[str, Any]]
 
     def to_dict(self) -> dict[str, Any]:
         """Return the document as a JSON-compatible dictionary, ``schema`` first.
@@ -152,9 +199,10 @@ class _Carrier:
     """Mixin for the envelope parts a document carries besides its own keys."""
 
     def __post_init__(self) -> None:
-        self.notices: list[dict[str, str]] = []
+        self.notices: list[dict[str, Any]] = []
         self.items: list[dict[str, Any]] = []
         self.status = "ok"
+        self.formula_versions: dict[str, int] = {}
 
 
 @dataclass
@@ -178,6 +226,28 @@ class _Attributed:
         """Set both lists from an :class:`~hydraulik.attribution.Attribution`."""
         self.attribution = list(attribution.lines)
         self.terms_notice = list(attribution.notice)
+
+
+@dataclass
+class CommandListDocument(_Carrier, Document):
+    """``hydraulik-command-list/1``: the summary of the command catalog (AGI-2.4).
+
+    Attributes
+    ----------
+    tool : str
+        ``hydraulik``.
+    version : str
+        Package version.
+    commands : list of dict
+        One entry per command as in the vendored ``command-list-1`` schema: name,
+        ``operation_id``, summary, ``read_only``, effects, plan command and
+        computation version.
+    """
+
+    SCHEMA: ClassVar[str] = "hydraulik-command-list/1"
+    tool: str
+    version: str
+    commands: list[dict[str, Any]]
 
 
 @dataclass
@@ -209,11 +279,13 @@ class ConfigDocument(_Carrier, Document):
     config_file : dict
         ``path``, ``source`` and ``exists`` of the settings file looked for.
     settings : list of dict
-        ``key``, ``value``, ``source``, ``env`` and ``description`` of each setting.
+        ``key``, ``value``, ``source`` (``option``, ``env``, ``file``, ``default``),
+        ``name`` (the variable or the table, else ``None``), ``env`` and
+        ``description`` of each setting.
     credentials : list
         Credentials the tool reads; always empty for Hydraulik.
     store : dict or None
-        The store root; always ``None`` for Hydraulik (ADR-0001).
+        The models root ``{root, source, name, exists, size_bytes}`` (ADR-0020).
     """
 
     SCHEMA: ClassVar[str] = "hydraulik-config/1"
@@ -334,7 +406,8 @@ class ResultsDocument(_Carrier, _Attributed, Document):
         ``build_revision``, ``status``, ``runtime_s`` and ``average_dt_s`` of the run.
     grid : dict
         ``epsg``, ``dx_m``, ``x0_m``, ``y0_m``, ``rows``, ``columns``,
-        ``active_cells``, ``area_m2`` and ``huthresh_m``.
+        ``active_cells``, ``area_m2``, ``area_basis`` (``projection``: every area of
+        the document is that of the grid, not the true one) and ``huthresh_m``.
     depth : dict
         ``max_depth_m`` and its position, ``max_velocity_ms`` and the flooded area by
         depth threshold.
@@ -363,8 +436,8 @@ class RunDocument(_Carrier, _Attributed, Document):
     Attributes
     ----------
     engine : dict
-        ``kind`` (``exe`` or ``docker``), ``location`` and ``version`` of the SFINCS
-        that ran.
+        ``kind`` (always ``exe``: the SFINCS executable you built), ``location`` and
+        ``version`` of the SFINCS that ran.
     elapsed_s : float
         Wall time of the run [s].
     results : dict
@@ -464,9 +537,11 @@ class RainDocument(_Carrier, _Attributed, Document):
         Intensity of the heaviest step [mm/h].
     depth : dict or None
         How the depth was found: ``source`` (``given`` or ``pmaxtp``), ``value_mm``
-        and, for PMAXTP, ``via`` (``library`` or ``document``), ``duration_min``,
-        ``probability_percent``, ``method``, the point and the confidence bound
-        and error of the quantile. ``None`` for a document, which carries its depth.
+        and, for PMAXTP, ``via`` (``document``) with its ``path``, ``duration_min``,
+        ``probability_percent``, ``method``, the point, the confidence bound and
+        error of the quantile, the ``edition`` of the atlas (``1996-2025``) and
+        ``fetched_at``, both ``None`` when the document does not name them. ``None``
+        for a document, which carries its depth.
     files : list of dict
         The file written: ``path``, ``size_bytes``, ``sha256``, ``status``.
     """
@@ -554,7 +629,9 @@ class ModelDocument(_Carrier, _Attributed, Document):
     ----------
     grid : dict
         ``epsg``, ``dx_m``, ``x0_m``, ``y0_m``, ``rows``, ``columns``, ``cells``,
-        ``active_cells``, ``area_m2`` and ``outflow_cells``.
+        ``active_cells``, ``area_m2``, ``area_basis`` (``projection``: every area of
+        the document is that of the grid), ``area_scale_min`` and ``area_scale_max``
+        (the areas of the grid over the true ones) and ``outflow_cells``.
     domain : dict
         ``source`` (``dem``, ``bbox`` or ``geometry``) and what describes it.
     elevation : dict
@@ -573,7 +650,8 @@ class ModelDocument(_Carrier, _Attributed, Document):
         and ``resampling`` of a raster, ``gap_cells`` (active cells without a curve
         number), the ``curve_number`` statistics, ``initial_abstraction`` and, from the
         land cover, ``hsg``: ``path`` of the soil raster, ``default`` group,
-        ``default_cells`` it filled and the ``cells`` of each group ``A`` to ``D``.
+        ``default_cells`` it filled, ``wetland_cells`` under a mapped wetland (group
+        D; ``None`` without that layer) and the ``cells`` of each group ``A`` to ``D``.
     rain : dict or None
         ``None`` for a model without rain; otherwise ``path``, ``start`` (UTC, the
         start of the model), ``total_mm``, ``duration_min``, ``timestep_min``,
@@ -587,22 +665,26 @@ class ModelDocument(_Carrier, _Attributed, Document):
     files : list of dict
         The files written: ``path``, ``size_bytes``, ``sha256``, ``status``.
     landcover : dict or None
-        ``None`` without ``--landcover``; otherwise ``path`` of the GeoPackage, the
-        class ``table`` (``source``, ``overridden``), ``layers`` (``missing``), the
-        ``classes`` with their ``area_m2`` and ``percent`` of the domain,
-        ``unclassified_percent``, the ``roads`` painted and skipped, the ``unmapped``
-        attribute values, ``painting_cell_m`` and ``buildings`` (``cells`` that are
-        ``share`` or more under roofs, ``raise_m``).
+        ``None`` without ``--landcover-file``; otherwise ``path`` of the GeoPackage, the
+        class ``table`` (``source``, ``overridden``, ``cover_cn_version``), ``layers``
+        (``missing``), the ``classes`` with their ``area_m2`` and ``percent`` of the
+        domain, ``unclassified_percent``, the ``roads`` painted and skipped, the
+        ``unmapped`` attribute values (``value`` ``None``: the layer has no column
+        ``field``, and all its features are painted as those without their kind),
+        ``painting_cell_m`` and ``buildings`` (``cells`` that are ``share`` or more
+        under roofs, ``raise_m``).
     boundary : dict or None
-        ``None`` without ``--boundary``; otherwise the ``files`` (each its ``path``,
-        ``kind``, ``crs``, ``datum`` and ``places`` with their ``boundary`` and
-        ``quantities``), the ``water_level_edge`` (``path``, ``layer``, ``cells`` with
-        ``msk = 2``; ``None`` without a water level), ``tref``, ``tstart`` and
+        ``None`` without ``--boundary-file``; otherwise the ``files`` (each its
+        ``path``, ``kind``, ``crs``, ``datum`` and ``places`` with their ``boundary``
+        and ``quantities``), the ``water_level_edge`` (``path``, ``layer``, ``cells``
+        with ``msk = 2``; ``None`` without a water level), the ``initial_level``
+        (``level_min_m``, ``level_max_m``, ``wet_cells``, ``dry_cells_below``; ``None``
+        without a water level), ``tref``, ``tstart`` and
         ``tstop`` (UTC), the ``water_level_points`` of ``sfincs.bnd`` and the
         ``discharge_points`` of ``sfincs.src`` (each its ``path``, ``place``,
-        ``boundary``, ``x_m`` and ``y_m`` in the CRS of the model), the
-        ``constituents`` of ``sfincs.bca`` (Delft3D's names) and ``filled_values``,
-        the values missing inside the period that were bridged in time.
+        ``boundary``, ``x_m`` and ``y_m`` in the CRS of the model), the ``constituents``
+        of ``sfincs.bca`` (Delft3D's names) and ``filled_values``, the values missing
+        inside the period that were bridged in time.
     """
 
     SCHEMA: ClassVar[str] = "hydraulik-model/1"
@@ -676,7 +758,7 @@ class CoupleDocument(_Carrier, _Attributed, Document):
 
 
 @dataclass
-class TerrainDocument(_Carrier, Document):
+class TerrainDocument(_Carrier, _Attributed, Document):
     """``hydraulik-terrain/1``: terrain, land cover and soil groups from Kartograf.
 
     Attributes
@@ -698,8 +780,12 @@ class TerrainDocument(_Carrier, Document):
         The units that plain mode left out, ``id`` (with the product in front),
         ``reason`` and ``message`` (DEV-19.4).
     sources : list of dict
-        ``product``, ``provider``, ``licence``, ``attribution`` and ``url`` of the
-        data; plain files carry no sidecar, so the terms are named here.
+        ``product``, ``provider``, ``licence``, ``attribution`` (the provider's line
+        of Nogat DEV §20 in the ``ATTRIBUTION.txt`` of the product directory, G or SG;
+        empty when Kartograf wrote none) and ``url`` of the data.
+    attribution, terms_notice : list of str
+        The lines of the ``ATTRIBUTION.txt`` that Kartograf wrote into the product
+        directories, merged (Nogat DEV-20.4).
     """
 
     SCHEMA: ClassVar[str] = "hydraulik-terrain/1"

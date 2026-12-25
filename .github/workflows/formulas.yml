@@ -1,0 +1,50 @@
+# Formulas (Nogat CMP-6.9, CMP-7.1, CMP-9.3), nightly and on demand, never in
+# the gate: the formula tests (marker `formula`) with the Hypothesis profiles
+# `ci` (1,000 examples) and `nightly` (20,000), then the mutation testing of the
+# Tier A formula modules (`[tool.mutmut]` of pyproject.toml: their formula
+# tests with the profile `gate`). scripts/mutation_scores.py writes the mutants
+# and the score of each module into the job summary and fails on a surviving
+# mutant, one that no `# pragma: no mutate` with its reason explains. Linux and
+# Python 3.12 only. Actions are pinned by commit SHA; Dependabot updates them
+# (.github/dependabot.yml).
+name: Formulas
+
+on:
+  schedule:
+    - cron: "0 2 * * *"   # nightly, 02:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  formulas:
+    name: formula tests and mutation testing
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884  # v10.3.0
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - id: sync
+        run: uv sync --locked --all-extras
+      - name: Formula tests, profile ci
+        # -m replaces the default `-m 'not live'` of the pytest settings.
+        env:
+          HYPOTHESIS_PROFILE: ci
+        run: uv run --no-sync pytest tests -m "formula and not live" -q
+      - name: Formula tests, profile nightly
+        if: ${{ !cancelled() && steps.sync.outcome == 'success' }}
+        env:
+          HYPOTHESIS_PROFILE: nightly
+        run: uv run --no-sync pytest tests -m "formula and not live" -q
+      - name: Mutation testing
+        if: ${{ !cancelled() && steps.sync.outcome == 'success' }}
+        shell: bash
+        env:
+          HYPOTHESIS_PROFILE: gate
+        run: |
+          uv run --no-sync mutmut run
+          uv run --no-sync scripts/mutation_scores.py | tee -a "$GITHUB_STEP_SUMMARY"

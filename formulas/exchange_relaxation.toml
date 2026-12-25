@@ -1,0 +1,153 @@
+schema = "nogat-formula-card/1"
+name = "exchange_relaxation"
+title = "Under-relaxation of the exchange discharge"
+function = "hydraulik.coupling.laws.relax"
+family = "scheme"
+formula_version = 1
+status = "oracle only"
+equation = "Q = w Q_new + (1 - w) Q_previous"
+latex = "Q = w\\,Q_{new} + (1 - w)\\,Q_{previous}"
+validation = "none"
+conventions = ["w is the option --relaxation; 1 (no relaxation) in swmm_flooding and 0.1 in coordinator unless given", "the volume handed to the other model is that of the relaxed discharge, so the relaxation keeps the water balance (coupling_interval)"]
+assumptions = []
+notices = []
+reference_cases = []
+constraints = []
+constants = []
+tables = []
+
+[properties]
+units = "homogeneous"
+conservation = []
+symmetries = []
+
+[properties.monotonic]
+new_m3s = 1
+previous_m3s = 1
+
+[[properties.scalings]]
+name = "discharge"
+
+[properties.scalings.inputs]
+new_m3s = 1.0
+previous_m3s = 1.0
+
+[properties.scalings.outputs]
+relaxed_m3s = 1.0
+
+[properties.scalings.tolerance]
+reason = "a power of two scales the products and the sum exactly in binary, but for subnormal discharges"
+abs = 1e-300
+
+[[properties.limits]]
+name = "no_relaxation"
+text = "w = 1 gives the new discharge"
+
+[[properties.limits]]
+name = "exact_rational"
+text = "the relaxed discharge equals w Q_new + (1 - w) Q_previous in exact rational arithmetic"
+
+[[sources]]
+citation = "Hydraulik ADR-0005: couple SFINCS and SWMM by exchanging volumes through the BMI, in a process of its own (2026-10-25)"
+access = "open"
+locator = "Decision, the loop"
+url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0005-coupler.md"
+
+[[sources]]
+citation = "Hydraulik's feasibility test of the coupling of SFINCS and SWMM (unpublished notes, README)"
+access = "author-provided"
+locator = "README 2.5 and 3.9: the relaxation of the coordinator, 0.1"
+
+[[variables]]
+name = "new_m3s"
+symbol = "Q_{new}"
+unit = "m3/s"
+kind = "real"
+description = "Discharge the law gives in this interval."
+applicability = "unstated"
+
+[variables.physical]
+test_low = -1000.0
+test_high = 1000.0
+test_reason = "a thousand m3/s through one node, beyond any manhole"
+
+[variables.typical]
+low = -0.5
+low_inclusive = true
+high = 0.6
+high_inclusive = true
+
+[variables.typical.source]
+citation = "Hydraulik's tests and live runs of model couple: the bowl of ADR-0005 (20 x 20 cells of 5 m, a manhole of 1.167 m2 whose rim is the bed, 2 m deep) and the networks of tests/unit"
+access = "open"
+locator = "the live runs of the bowl: up to 0.54 m3/s into the manhole, and the law spills up to 0.16 m3/s in coordinator"
+
+[[variables]]
+name = "previous_m3s"
+symbol = "Q_{previous}"
+unit = "m3/s"
+kind = "real"
+description = "Discharge used in the previous interval."
+applicability = "unstated"
+
+[variables.physical]
+test_low = -1000.0
+test_high = 1000.0
+test_reason = "a thousand m3/s through one node, beyond any manhole"
+
+[variables.typical]
+low = -0.5
+low_inclusive = true
+high = 0.6
+high_inclusive = true
+
+[variables.typical.source]
+citation = "Hydraulik's tests and live runs of model couple: the bowl of ADR-0005 (20 x 20 cells of 5 m, a manhole of 1.167 m2 whose rim is the bed, 2 m deep) and the networks of tests/unit"
+access = "open"
+locator = "the live runs of the bowl: up to 0.54 m3/s into the manhole, and the law spills up to 0.16 m3/s in coordinator"
+
+[[variables]]
+name = "weight"
+symbol = "w"
+unit = "-"
+kind = "real"
+description = "Weight of the new discharge; 1 is no relaxation."
+applicability = "unstated"
+
+[variables.physical]
+low = 0.0
+low_inclusive = false
+high = 1.0
+high_inclusive = true
+
+[variables.typical]
+low = 0.1
+low_inclusive = true
+high = 1.0
+high_inclusive = true
+
+[variables.typical.source]
+citation = "Hydraulik ADR-0005: couple SFINCS and SWMM by exchanging volumes through the BMI, in a process of its own (2026-10-25)"
+access = "open"
+locator = "Decision, two ways to spill: 1 in swmm_flooding, 0.1 in coordinator, the defaults of --relaxation"
+url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0005-coupler.md"
+
+[[outputs]]
+name = "relaxed_m3s"
+unit = "m3/s"
+kind = "real"
+symbol = "Q"
+description = "Discharge used in this interval."
+
+[outputs.physical]
+
+[[traps]]
+name = "stability_bound"
+description = "The stability bound of a numerical scheme (a Courant number, Muskingum's 2KX <= dt <= 2K(1-X))."
+test = "w = 0 would freeze the exchange and w above 1 over-relax it: the range cases weight-physical_low and weight-physical_high_beyond are refused"
+
+[[oracles]]
+kind = "exact"
+description = "w Q_new + (1 - w) Q_previous in exact rational arithmetic (fractions)"
+test = "tests/unit/test_formulas_coupling.py (limit exact_rational)"
+conventions = []

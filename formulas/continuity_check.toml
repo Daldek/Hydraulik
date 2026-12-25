@@ -1,0 +1,99 @@
+schema = "nogat-formula-card/1"
+name = "continuity_check"
+title = "Notice of a SWMM run whose flow-routing continuity error is too large"
+function = "hydraulik.flags.continuity_flag"
+family = "classification"
+formula_version = 1
+status = "unreferenced"
+equation = "continuity_error where |e| > e_max"
+latex = "|e| > e_{max}"
+validation = "none: SWMM reports the error of its own routing; the threshold is the project's own"
+conventions = ["the error of the flow routing, the last continuity error of SWMM's report", "the error must exceed e_max, either sign, not equal it"]
+assumptions = []
+notices = ["unreferenced_formula"]
+reference_cases = []
+constraints = []
+oracles = []
+tables = []
+
+[properties]
+units = "homogeneous"
+conservation = []
+symmetries = []
+
+[properties.monotonic]
+
+[[properties.scalings]]
+name = "no_dimensional_input"
+
+[properties.scalings.inputs]
+
+[properties.scalings.outputs]
+
+[properties.scalings.tolerance]
+reason = "a percent and a choice have no unit: a change of units changes no input; the generic check compares no choice"
+abs = 0.0
+
+[[properties.limits]]
+name = "at_the_limit"
+text = "an error of exactly e_max, either sign, gives no notice, the next float beyond does"
+
+[[sources]]
+citation = "Hydraulik ADR-0005: couple SFINCS and SWMM by exchanging volumes through the BMI, in a process of its own (2026-10-25)"
+access = "open"
+locator = "Consequences: a continuity error above 5 % is a notice"
+url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0005-coupler.md"
+
+[[sources]]
+citation = "Hydraulik's feasibility test of the coupling of SFINCS and SWMM (unpublished notes)"
+access = "author-provided"
+locator = "README 7.1: the checks of a run and their thresholds, provisional until it is set (ADR-0021, C4)"
+
+[[variables]]
+name = "continuity_error_percent"
+symbol = "e"
+unit = "%"
+kind = "real"
+description = "SWMM's own flow-routing continuity error."
+applicability = "unstated"
+
+[variables.physical]
+test_low = -1000.0
+test_high = 1000.0
+test_reason = "ten times all the water of the run"
+
+[variables.typical]
+low = -3.0
+low_inclusive = true
+high = 12.0
+high_inclusive = true
+
+[variables.typical.source]
+citation = "Hydraulik's live corpus of model couple on SFINCS v2.4.1 (tests/reference_live/model/couple.json) and ADR-0005"
+access = "open"
+locator = "-0.48 to 11.3 % in the live runs; -2.3 % with SLOT (ADR-0005, Evidence)"
+url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0005-coupler.md"
+
+[[constants]]
+name = "continuity_limit"
+value = 5.0
+unit = "%"
+symbol = "e_{max}"
+
+[constants.source]
+citation = "Hydraulik ADR-0005: couple SFINCS and SWMM by exchanging volumes through the BMI, in a process of its own (2026-10-25)"
+access = "open"
+locator = "Consequences: above 5 %; provisional until it is set (ADR-0021, C4)"
+url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0005-coupler.md"
+
+[[outputs]]
+name = "flag"
+unit = "-"
+kind = "choice"
+description = "The notice the result gets."
+choices = ["none", "continuity_error"]
+
+[[traps]]
+name = "class_limit"
+description = "A value exactly at a limit of a published class or table."
+test = "limit at_the_limit: errors of exactly e_max and -e_max and the next floats beyond"

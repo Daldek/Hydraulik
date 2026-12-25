@@ -1,0 +1,171 @@
+{
+  "source": "Nogat DEVELOPMENT_STANDARDS 1.9 (tag std-1.9), section 20: the table of provider lines (DEV-20.4) and the terms lines (DEV-20.7), every text byte for byte, a placeholder <name> written {name}; 'former' and 'processed_former' are the older wordings that DEV-20.4 reads as the text or the processed text of the row (an L of standards 1.2 to 1.5, a CP „Dane ČHMÚ zostały przetworzone (…)”)",
+  "lines": [
+    {
+      "code": "S",
+      "text": "Źródłem pochodzenia danych jest Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy",
+      "order": 1,
+      "processed_code": "P",
+      "processed": "Dane Instytutu Meteorologii i Gospodarki Wodnej – Państwowego Instytutu Badawczego zostały przetworzone"
+    },
+    {
+      "code": "PS",
+      "text": "Źródłem pochodzenia danych jest Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy, dane pochodzą ze strony https://klimat.imgw.pl/opady-maksymalne",
+      "order": 2,
+      "processed_code": "PP",
+      "processed": "Dane Instytutu Meteorologii i Gospodarki Wodnej – Państwowego Instytutu Badawczego pochodzące ze strony https://klimat.imgw.pl/opady-maksymalne zostały przetworzone"
+    },
+    {
+      "code": "M",
+      "text": "„Modele probabilistyczne opadów maksymalnych o określonym czasie trwania i prawdopodobieństwie przewyższenia – Projekt PMAXTP”, red. Bogdan Ozga-Zieliński, Instytut Meteorologii i Gospodarki Wodnej – Państwowy Instytut Badawczy, Warszawa 2022",
+      "order": 3
+    },
+    {
+      "code": "C",
+      "text": "Źródło danych: Český hydrometeorologický ústav (ČHMÚ), https://opendata.chmi.cz, licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+      "order": 4,
+      "processed_code": "CP",
+      "processed": "Dane ČHMÚ zostały przetworzone",
+      "processed_former": [
+        "Dane ČHMÚ zostały przetworzone ({changes})"
+      ]
+    },
+    {
+      "code": "L",
+      "text": "Źródło danych: {authors} ({year}). {title} (Version {version}) [Dataset]. Zenodo. https://doi.org/{doi}, licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+      "former": [
+        "Źródło danych: CAMELS-PL {version} (Brzezińska i in., {year}), https://doi.org/{doi}, licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)"
+      ],
+      "order": 5,
+      "processed_code": "LP",
+      "processed": "Dane CAMELS-PL zostały przetworzone"
+    },
+    {
+      "code": "E",
+      "text": "We acknowledge the E-OBS dataset and the data providers in the ECA&D project (https://www.ecad.eu). Cornes, R., G. van der Schrier, E.J.M. van den Besselaar, and P.D. Jones. 2018: An Ensemble Version of the E-OBS Temperature and Precipitation Datasets, J. Geophys. Res. Atmos., 123. doi:10.1029/2017JD028200",
+      "order": 6
+    },
+    {
+      "code": "D",
+      "text": "Źródło danych: G2DC-PL+ (Piniewski i in., 2020), https://doi.org/10.4121/uuid:a3bed3b8-e22a-4b68-8d75-7b87109c9feb, CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)",
+      "order": 7
+    },
+    {
+      "code": "W",
+      "text": "Źródło danych: Państwowy Instytut Geologiczny – Państwowy Instytut Badawczy (PIG-PIB), Monitoring Wód Podziemnych państwowej służby geologicznej (wytworzono {period}, pozyskano {date}), licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+      "order": 8,
+      "processed_code": "WP",
+      "processed": "Dane PIG-PIB zostały przetworzone"
+    },
+    {
+      "code": "CM",
+      "text": "Generated using E.U. Copernicus Marine Service Information; https://doi.org/10.48670/moi-00032",
+      "order": 9
+    },
+    {
+      "code": "H",
+      "text": "Źródło danych: Sveriges meteorologiska och hydrologiska institut (SMHI), https://opendata.smhi.se, licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+      "order": 10,
+      "processed_code": "HP",
+      "processed": "Dane SMHI zostały przetworzone"
+    },
+    {
+      "code": "Y",
+      "text": "Źródło danych: Suomen ympäristökeskus (Syke), Hydrologiarajapinta, licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+      "order": 11,
+      "processed_code": "YP",
+      "processed": "Dane Syke zostały przetworzone"
+    },
+    {
+      "code": "F",
+      "text": "Źródło danych: Ilmatieteen laitos (FMI), https://opendata.fmi.fi, licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+      "order": 12,
+      "processed_code": "FP",
+      "processed": "Dane FMI zostały przetworzone"
+    },
+    {
+      "code": "G",
+      "text": "Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, {products} (wytworzono {period}, pozyskano {date}); dane przetworzone",
+      "order": 13
+    },
+    {
+      "code": "SG",
+      "text": "Źródło: ISRIC – World Soil Information, SoilGrids, licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); dane przetworzone",
+      "order": 14
+    },
+    {
+      "code": "Z",
+      "text": "Źródło: Český úřad zeměměřický a katastrální (ČÚZK), {products} (pozyskano {date}), licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); dane przetworzone",
+      "order": 15
+    },
+    {
+      "code": "MM",
+      "text": "Źródło: Maanmittauslaitos, {products} (pozyskano {date}), licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); dane przetworzone",
+      "order": 16
+    },
+    {
+      "code": "MR",
+      "text": "Źródło: Maa- ja Ruumiamet, Haldus- ja asustusjaotus (stan na {validity}, pozyskano {date}), dane otwarte (https://geoportaal.maaruum.ee/est/ruumiandmed/haldus-ja-asustusjaotus-p119.html); dane przetworzone",
+      "order": 17
+    },
+    {
+      "code": "RC",
+      "text": "Źródło: VĮ Registrų centras, {products} (pozyskano {date}), licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); dane przetworzone",
+      "order": 18
+    },
+    {
+      "code": "VZ",
+      "text": "Źródło: Valsts zemes dienests (VZD), {products} (pozyskano {date}), licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); dane przetworzone",
+      "order": 19
+    },
+    {
+      "code": "GU",
+      "text": "Źródło: Geodetický a kartografický ústav Bratislava (GKÚ), {products} (pozyskano {date}), licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); dane przetworzone",
+      "order": 20
+    },
+    {
+      "code": "OM",
+      "text": "Generated using E.U. Copernicus Marine Service Information; {dois}",
+      "order": 21
+    },
+    {
+      "code": "CS",
+      "text": "Contains modified Copernicus Climate Change Service information {year}. Neither the European Commission nor ECMWF is responsible for any use that may be made of the Copernicus information or data it contains",
+      "order": 22
+    },
+    {
+      "code": "CD",
+      "text": "Źródło danych: {citation} (Accessed on {accessed}), licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+      "order": 23
+    },
+    {
+      "code": "EH",
+      "text": "Źródło danych: {citation}, Sveriges meteorologiska och hydrologiska institut (SMHI), licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+      "order": 24,
+      "processed_code": "EP",
+      "processed": "Dane E-HYPE zostały przetworzone"
+    }
+  ],
+  "terms": [
+    {
+      "code": "RD",
+      "text": "Regulamin danych IMGW-PIB: https://danepubliczne.imgw.pl/regulations"
+    },
+    {
+      "code": "RH",
+      "text": "Regulamin serwisu hydrologicznego IMGW-PIB: https://hydro.imgw.pl/#/regulamin"
+    },
+    {
+      "code": "RK",
+      "text": "Regulamin danych PMAXTP: https://klimat.imgw.pl/opady-maksymalne"
+    },
+    {
+      "code": "RE",
+      "text": "Regulamin danych E-OBS: https://www.ecad.eu/documents/ECAD_datapolicy.pdf"
+    },
+    {
+      "code": "RW",
+      "text": "Regulamin danych PIG-PIB: https://www.pgi.gov.pl/rejestry-i-bazy-danych-geologicznych/zasady-korzystania-z-isp.html"
+    }
+  ]
+}

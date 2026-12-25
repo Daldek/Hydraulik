@@ -1,7 +1,9 @@
 """Resolution of the settings: precedence, sources and validation (DEV-18.1)."""
 
+import os
 from pathlib import Path
 
+import platformdirs
 import pytest
 
 from hydraulik.exceptions import InputDataError, InvalidInputError, NotFoundError
@@ -67,11 +69,11 @@ def test_shared_key_reads_the_nogat_variable_and_table_after_its_own(
 def test_a_key_that_is_not_shared_ignores_the_nogat_table_and_variable(
     tmp_path: Path,
 ) -> None:
-    path = _file(tmp_path, '[nogat]\nlog_level = "debug"\n')
+    path = _file(tmp_path, '[nogat]\nroot = "/srv/models"\n')
 
-    settings = load_settings(environ={"NOGAT_LOG_LEVEL": "debug"}, config_file=path)
+    settings = load_settings(environ={"NOGAT_ROOT": "/srv/models"}, config_file=path)
 
-    assert settings.source("log_level") == "default"
+    assert settings.source("root") == "default"
 
 
 def test_empty_environment_variable_counts_as_unset(tmp_path: Path) -> None:
@@ -190,10 +192,114 @@ def test_document_lists_every_setting_with_source_and_environment_names(
     by_key = {item["key"]: item for item in document["settings"]}
     assert [item["key"] for item in document["settings"]] == [s.key for s in SETTINGS]
     assert by_key["sfincs.exe"]["value"] == "/opt/sfincs"
-    assert by_key["sfincs.exe"]["source"] == "env:HYDRAULIK_SFINCS_EXE"
+    assert (
+        by_key["sfincs.exe"]["source"],
+        by_key["sfincs.exe"]["name"],
+    ) == ("env", "HYDRAULIK_SFINCS_EXE")
     assert by_key["lang"]["env"] == ["HYDRAULIK_LANG", "NOGAT_LANG"]
     assert document["credentials"] == []
-    assert document["store"] is None
+    assert document["store"]["root"] == by_key["root"]["value"]
+
+
+def test_data_dir_reads_its_variables_then_its_tables_then_the_default(
+    tmp_path: Path,
+) -> None:
+    both = _file(tmp_path, '[hydraulik]\ndata_dir = "/own"\n[nogat]\ndata_dir = "/n"\n')
+    (tmp_path / "shared").mkdir()
+    shared = _file(tmp_path / "shared", '[nogat]\ndata_dir = "/shared"\n')
+    env = {"HYDRAULIK_DATA_DIR": "/a", "NOGAT_DATA_DIR": "/b"}
+
+    def resolved(environ: dict[str, str], path: Path) -> tuple[object, str]:
+        settings = load_settings(environ=environ, config_file=path)
+        return settings.value("data_dir"), settings.source("data_dir")
+
+    assert resolved(env, both) == (str(Path("/a")), "env:HYDRAULIK_DATA_DIR")
+    assert resolved({"NOGAT_DATA_DIR": "/b"}, both) == (
+        str(Path("/b")),
+        "env:NOGAT_DATA_DIR",
+    )
+    assert resolved({}, both) == (str(Path("/own")), "file:[hydraulik]")
+    assert resolved({}, shared) == (str(Path("/shared")), "file:[nogat]")
+    assert resolved({}, tmp_path / "absent.toml") == (
+        str(platformdirs.user_data_path("nogat")),
+        "default",
+    )
+
+
+def test_root_reads_its_variable_then_its_table_then_data_dir_models(
+    tmp_path: Path,
+) -> None:
+    path = _file(tmp_path, '[hydraulik]\nroot = "/file/models"\n')
+    (tmp_path / "shared").mkdir()
+    shared = _file(tmp_path / "shared", '[nogat]\nroot = "/ignored"\n')
+
+    def resolved(environ: dict[str, str], path: Path) -> tuple[object, str]:
+        settings = load_settings(environ=environ, config_file=path)
+        return settings.value("root"), settings.source("root")
+
+    assert resolved({"HYDRAULIK_ROOT": "/env"}, path) == (
+        str(Path("/env")),
+        "env:HYDRAULIK_ROOT",
+    )
+    assert resolved({"NOGAT_ROOT": "/ignored"}, path) == (
+        str(Path("/file/models")),
+        "file:[hydraulik]",
+    )
+    assert resolved({"NOGAT_DATA_DIR": "/data"}, shared) == (
+        str(Path("/data") / "models"),
+        "default",
+    )
+
+
+def test_a_leading_tilde_is_expanded_in_data_dir_and_root(tmp_path: Path) -> None:
+    path = _file(tmp_path, '[hydraulik]\nroot = "~/models"\n')
+
+    settings = load_settings(environ={"NOGAT_DATA_DIR": "~/data"}, config_file=path)
+
+    assert settings.value("data_dir") == str(Path.home() / "data")
+    assert settings.value("root") == str(Path.home() / "models")
+
+
+@pytest.mark.parametrize(
+    ("environ", "text", "source", "name"),
+    [
+        ({}, "", "default", None),
+        ({"HYDRAULIK_ROOT": "{root}"}, "", "env", "HYDRAULIK_ROOT"),
+        ({}, '[hydraulik]\nroot = "{root}"\n', "file", "[hydraulik]"),
+    ],
+)
+def test_store_names_the_source_of_the_root(
+    tmp_path: Path, environ: dict[str, str], text: str, source: str, name: str | None
+) -> None:
+    root = tmp_path / "models"
+    path = _file(tmp_path, text.replace("{root}", root.as_posix()))
+    env = {k: v.replace("{root}", str(root)) for k, v in environ.items()}
+    env["NOGAT_DATA_DIR"] = str(tmp_path)
+
+    store = load_settings(environ=env, config_file=path).as_document()["store"]
+
+    assert store == {
+        "root": str(root),
+        "source": source,
+        "name": name,
+        "exists": False,
+        "size_bytes": None,
+    }
+
+
+def test_store_size_counts_a_hard_linked_file_once(tmp_path: Path) -> None:
+    root = tmp_path / "models"
+    (root / "a" / "b").mkdir(parents=True)
+    (root / "a" / "sfincs.inp").write_bytes(b"x" * 100)
+    (root / "a" / "b" / "rain.csv").write_bytes(b"y" * 7)
+    os.link(root / "a" / "sfincs.inp", root / "a" / "b" / "linked.inp")
+    (root / "empty").mkdir()
+
+    store = load_settings(
+        environ={"HYDRAULIK_ROOT": str(root)}, config_file=tmp_path / "absent.toml"
+    ).as_document()["store"]
+
+    assert (store["exists"], store["size_bytes"]) == (True, 107)
 
 
 def test_every_variable_is_listed_in_env_example() -> None:

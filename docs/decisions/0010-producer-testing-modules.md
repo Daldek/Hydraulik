@@ -1,8 +1,9 @@
 # ADR-0010: Test against the testing modules of the producers where they build what Hydraulik reads
 
-- Status: accepted (delegated approval of the plan, 2026-10-24)
+- Status: accepted (2026-10-24); amended by [ADR-0024](0024-pmaxtp-from-a-document-the-user-brings.md)
+  on 2026-12-24: the fake of the PMAXTP call is gone
 - Date: 2026-10-25
-- Requirements: DEV-10.6, ADR-0006, ADR-0009
+- Requirements: DEV-10.6, [ADR-0006](0006-kartograf-adapter.md), [ADR-0009](0009-network-inflow-of-model-couple.md)
 
 ## Context
 
@@ -24,7 +25,7 @@ and a `pmaxtp_fetch.json`).
   one and goes through `rainfall build --hietogram`. The recorded fixtures stay: they prove what
   one Hydrolog commit wrote; the builders prove what the pinned Hydrolog writes.
 - **The module imports `hydrolog.testing` and does not skip.** It skipped while the `rainfall`
-  extra pinned Hydrolog v0.7.0; ADR-0011 moved the pin to the commit of `feature/routing-network`,
+  extra pinned Hydrolog v0.7.0; [ADR-0011](0011-producer-commit-pins.md) moved the pin to the commit of `feature/routing-network`,
   which has the module, so a pin without it fails the gate.
 - **The hand-written hydrograph tables of the SWMM and coupling tests stay.** They are inputs in
   Hydraulik's own table format and several are wrong on purpose for Hydrolog (a negative discharge,
@@ -33,7 +34,7 @@ and a `pmaxtp_fetch.json`).
 - **The Kartograf fake stays.** `tests/fake_kartograf_program.py` models the protocol of the program
   (`commands schema`, `--check` plans, error documents and exit codes, `files[]`), not the content of
   a store. `kartograf.testing` builds versioned stores, sidecars and project files, which Hydraulik
-  never reads (ADR-0001, ADR-0006) and cannot import (Kartograf is not a dependency).
+  never reads ([ADR-0001](0001-plain-output-only.md), [ADR-0006](0006-kartograf-adapter.md)) and cannot import (Kartograf is not a dependency).
 - **The IMGWTools fake and `pmaxtp_fetch.json` stay.** `fetch_pmaxtp` is faked at the function
   boundary of a network call, and `imgwtools.testing` builds a fixture store from recorded HTTP
   answers (`build_fixture_store`); it has no builder of the `imgw-result/1` envelope of `imgw pmaxtp

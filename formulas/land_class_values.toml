@@ -1,0 +1,157 @@
+schema = "nogat-formula-card/1"
+name = "land_class_values"
+title = "Manning n and SCS curve number of a land class and soil group, from Hydraulik's class table"
+function = "hydraulik.model.landcover.class_values"
+family = "classification"
+formula_version = 2
+status = "unreferenced"
+equation = "(n, CN) = T(class, soil group), T the land-class table classes.csv with the curve numbers of cover_cn.csv"
+latex = "(n, CN) = T(\\text{class}, \\text{HSG})"
+validation = "none: n are literature values for shallow overland flow, chosen per class by Hydraulik (ADR-0007), and CN those of Hydrolog's table; neither is calibrated for Polish catchments"
+conventions = ["n for shallow overland flow, several times that of channel and floodplain tables (docs/LAND_COVER.md)", "CN of the antecedent runoff condition II, Ia = 0.2 S, as TR-55 tables them", "a --classes-file file replaces values of the table; model build takes the shipped value of every value it does not replace", "every table, the shipped one and a --classes-file file, keeps n from manning_n_min to manning_n_max and CN from curve_number_min to curve_number_max, not decreasing from group A to D (model/classes.py, reason invalid_classes_table)", "the class unclassified, land that no polygon covers, has the values of grass", "roofs and roads are painted over the plots with the curve numbers of a paved or an unpaved square, although the curve number of a built-up plot already counts its impervious part (docs/LAND_COVER.md)"]
+assumptions = ["the values of a class fit Polish land of that class; nobody has reviewed or calibrated them (docs/LAND_COVER.md)"]
+notices = ["unreferenced_formula"]
+reference_cases = []
+no_traps_reason = "a lookup of categorical keys: no numeric class limit and no series"
+constraints = []
+traps = []
+oracles = []
+tables = []
+
+[properties]
+units = "homogeneous"
+conservation = []
+symmetries = []
+
+[properties.monotonic]
+
+[[properties.scalings]]
+name = "no_dimensional_input"
+
+[properties.scalings.inputs]
+
+[properties.scalings.outputs]
+
+[properties.scalings.tolerance]
+reason = "the inputs have no unit (classes, soil groups, a percent): a change of units changes no input"
+abs = 0.0
+
+[[properties.limits]]
+name = "groups_in_order"
+text = "CN does not fall from group A to D in any class"
+
+[[sources]]
+citation = "Hydraulik's land-class table, src/hydraulik/_data/landcover/classes.csv (ADR-0007)"
+access = "open"
+locator = "the column manning_n with its basis (TR-55 table 3-1, Kalyanapu et al. 2009), the project's own choice, provisional until it is set (ADR-0021, C4); the columns cover_layer and cover_value, the row of cover_cn.csv that gives the curve numbers"
+url = "https://github.com/Daldek/Hydraulik/blob/develop/src/hydraulik/_data/landcover/classes.csv"
+
+[[sources]]
+citation = "Hydrolog, the table cover_cn (its ADR-0086): curve numbers of the land cover classes of BDOT10k, from TR-55 (1986), tables 2-2a to 2-2c"
+access = "open"
+locator = "version 1, copied as src/hydraulik/_data/landcover/cover_cn.csv (ADR-0022)"
+url = "https://github.com/Daldek/Hydrolog/blob/develop/docs/decisions/0086-the-cover-table-of-bdot10k-as-shared-data.md"
+
+[[sources]]
+citation = "Hydraulik ADR-0007: paint BDOT10k classes on a fine grid and average them into each cell (2026-10-25)"
+access = "open"
+locator = "Decision: the tables ship with the package; a --classes-file file replaces values and never adds classes"
+url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0007-land-cover-classes.md"
+
+[[sources]]
+citation = "Hydraulik, docs/LAND_COVER.md: land cover to Manning n and curve number"
+access = "open"
+locator = "The classes, Sources"
+url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/LAND_COVER.md"
+
+[[variables]]
+name = "class_name"
+symbol = "\\text{class}"
+unit = "-"
+kind = "choice"
+description = "A land class of the table."
+choices = ["water", "forest", "shrub", "grass", "arable", "permanent_crops", "barren", "wasteland", "technical", "built_up_low", "built_up_dense", "commercial", "industrial", "road_strip", "road_paved", "road_gravel", "road_dirt", "building", "unclassified"]
+
+[[variables]]
+name = "soil_group"
+symbol = "\\text{HSG}"
+unit = "-"
+kind = "choice"
+description = "Hydrologic soil group."
+choices = ["A", "B", "C", "D"]
+
+[[constants]]
+name = "manning_n_min"
+value = 0.001
+unit = "s/m^(1/3)"
+
+[constants.source]
+citation = "Hydraulik ADR-0021: formulas and their reference corpus, the class tables and thresholds unreferenced until their values are set (2026-12-13)"
+access = "open"
+locator = "Inventory, own Tier A (tables): the checks of a table, n 0.001 to 1 s/m^(1/3); the project's own choice, provisional until it is set (ADR-0021, C4)"
+url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0021-formulas-and-reference-corpus.md"
+
+[[constants]]
+name = "manning_n_max"
+value = 1.0
+unit = "s/m^(1/3)"
+
+[constants.source]
+citation = "Hydraulik ADR-0021: formulas and their reference corpus, the class tables and thresholds unreferenced until their values are set (2026-12-13)"
+access = "open"
+locator = "Inventory, own Tier A (tables): the checks of a table, n 0.001 to 1 s/m^(1/3); the project's own choice, provisional until it is set (ADR-0021, C4)"
+url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0021-formulas-and-reference-corpus.md"
+
+[[constants]]
+name = "curve_number_min"
+value = 30.0
+unit = "-"
+
+[constants.source]
+citation = "USDA-SCS (1986). Urban Hydrology for Small Watersheds, Technical Release 55, 2nd ed. (210-VI-TR-55, June 1986)"
+access = "open"
+locator = "table 2-2c, footnote 4, p. 2-7: actual curve number is less than 30; use CN = 30 for runoff computations"
+url = "http://caee.webhost.utexas.edu/prof/maidment/CE365KSpr15/Docs/TR55Manual.pdf"
+
+[[constants]]
+name = "curve_number_max"
+value = 100.0
+unit = "-"
+
+[constants.source]
+citation = "USDA-NRCS (2004). National Engineering Handbook, Part 630 Hydrology, Chapter 10: Estimation of Direct Runoff from Storm Rainfall (210-VI-NEH, July 2004)"
+access = "open"
+locator = "table 10-1, p. 10-6: CN 100 is S = 0"
+url = "https://www.hydrocad.net/neh/630ch10.pdf"
+
+[[outputs]]
+name = "manning_n"
+unit = "s/m^(1/3)"
+kind = "real"
+symbol = "n"
+description = "Manning n of the class for shallow overland flow."
+
+[outputs.physical]
+low = 0.001
+low_inclusive = true
+high = 1.0
+high_inclusive = true
+
+[outputs.physical.source]
+citation = "Hydraulik ADR-0021: formulas and their reference corpus, the class tables and thresholds unreferenced until their values are set (2026-12-13)"
+access = "open"
+locator = "Inventory, own Tier A (tables): the checks of a table, n 0.001 to 1 s/m^(1/3); the project's own choice, provisional until it is set (ADR-0021, C4)"
+url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0021-formulas-and-reference-corpus.md"
+
+[[outputs]]
+name = "curve_number"
+unit = "-"
+kind = "real"
+symbol = "CN"
+description = "Curve number of the class for the soil group, ARC II."
+
+[outputs.physical]
+low = 30.0
+low_inclusive = true
+high = 100.0
+high_inclusive = true

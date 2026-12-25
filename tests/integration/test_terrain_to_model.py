@@ -4,11 +4,12 @@
 (``tests/fake_kartograf_program``), which writes a real GeoTIFF, a BDOT10k-like
 GeoPackage and a raster of soil groups for a catchment of 100 m x 100 m
 (``tests.synthetic.write_catchment``: grass in the west half, the asphalt of a car
-park in the east half, soil group C, a 2 % fall to the south). Every later step is the
+park in the east half, soil group C, a 2 % fall to the south), each with the
+``ATTRIBUTION.txt`` that Kartograf 0.12 writes beside it. Every later step is the
 real command, called through the command line: ``rainfall build``, ``model build`` with
 the downloaded land cover and soil groups, then ``model run`` and ``results export``.
 
-The first test needs no engine and runs in the gate. The second runs the model on the
+The first two tests need no engine and run in the gate. The third runs the model on the
 real SFINCS (marker ``live``; set ``HYDRAULIK_SFINCS_EXE``): the infiltration of every
 cell must be the SCS equation of the curve number that the land cover and the soil gave
 it, which checks the whole chain from the polygons of BDOT10k to the numbers of SFINCS.
@@ -31,6 +32,7 @@ import rasterio  # noqa: E402
 from hydraulik.cli import main  # noqa: E402
 
 from ..fake_kartograf import install, use  # noqa: E402
+from ..fake_kartograf_program import LINES  # noqa: E402
 from ..synthetic import read_model_array, write_catchment  # noqa: E402
 
 EXE = os.environ.get("HYDRAULIK_SFINCS_EXE")
@@ -61,8 +63,13 @@ def call(
 
 
 def product(files: list[dict[str, Any]], name: str) -> Path:
-    """The path of the file that ``terrain download`` put into the folder ``name``."""
-    (path,) = [Path(f["path"]) for f in files if Path(f["path"]).parent.name == name]
+    """The data file that ``terrain download`` put into the folder ``name``."""
+    (path,) = [
+        Path(f["path"])
+        for f in files
+        if Path(f["path"]).parent.name == name
+        and Path(f["path"]).name != "ATTRIBUTION.txt"
+    ]
     return path
 
 
@@ -114,11 +121,11 @@ def make_model(
         capsys,
         "model",
         "build",
-        *("--dem", str(product(files, "elevation"))),
-        *("--landcover", str(product(files, "landcover"))),
-        *("--hsg", str(product(files, "soil"))),
-        *("--dx-m", "5", "--rain", str(rain)),
-        *("--observation-points", str(stations)),
+        *("--dem-file", str(product(files, "elevation"))),
+        *("--landcover-file", str(product(files, "landcover"))),
+        *("--hsg-file", str(product(files, "soil"))),
+        *("--dx-m", "5", "--rain-file", str(rain)),
+        *("--observation-points-file", str(stations)),
         *("--recession-min", "120", "--output-dir", str(model)),
     )
     assert planned["result"]["conflicts"] == []
@@ -153,19 +160,42 @@ def test_the_downloaded_files_build_a_model_whose_cells_follow_the_land_cover(
     z = read_model_array(chain.model, "sfincs.dep", "float32")
     # row 0 is the south, column 0 the west: grass in columns 0 to 9, asphalt after
     assert n[:, :10] == pytest.approx(0.15) and n[:, 10:] == pytest.approx(0.011)
-    assert s[:, :10] == pytest.approx(1000.0 / 79.0 - 10.0, abs=1e-4)  # grass, group C
+    assert s[:, :10] == pytest.approx(1000.0 / 71.0 - 10.0, abs=1e-4)  # grass, group C
     assert s[:, 10:] == pytest.approx(1000.0 / 98.0 - 10.0, abs=1e-4)  # asphalt
     assert z[0, 0] == pytest.approx(0.02 * 2.5, abs=1e-4)  # the south edge is lowest
     assert z[19, 0] == pytest.approx(0.02 * 97.5, abs=1e-4)
     assert {Path(f["path"]).name for f in result["files"]} >= {
         "sfincs.inp",
-        "manning.tif",
-        "curve_number.tif",
+        "hydraulik_manning.tif",
+        "hydraulik_curve-number.tif",
     }
-    with rasterio.open(chain.model / "curve_number.tif") as curve:
+    with rasterio.open(chain.model / "hydraulik_curve-number.tif") as curve:
         values = curve.read(1)  # north-up
-        assert values[:, :10] == pytest.approx(79.0)
+        assert values[:, :10] == pytest.approx(71.0)
         assert values[:, 10:] == pytest.approx(98.0)
+
+
+def test_the_model_carries_the_lines_of_gugik_and_soilgrids_that_kartograf_wrote(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    chain = make_model(tmp_path, monkeypatch, capsys)
+
+    g = (
+        "Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, NMT, BDOT10k "
+        "(wytworzono 2025, pozyskano 2026-12-12 – 2026-12-13); dane przetworzone"
+    )
+    (sg,) = LINES["soil hsg"]
+    downloaded = chain.downloaded["result"]
+    assert downloaded["attribution"] == [g, sg]
+    assert [s["attribution"] for s in downloaded["sources"]] == [
+        *LINES["elevation download"],
+        *LINES["landcover download"],
+        sg,
+    ]
+    lines = (chain.model / "ATTRIBUTION.txt").read_text(encoding="utf-8")
+    assert lines.splitlines() == [g, sg]
+    assert chain.built["result"]["attribution"] == [g, sg]
+    assert chain.built["result"]["terms_notice"] == []
 
 
 @pytest.mark.live
@@ -179,11 +209,17 @@ def test_the_model_runs_on_sfincs_and_every_half_infiltrates_by_the_scs_equation
     run = tmp_path / "run"
 
     ran = call(
-        capsys, "model", "run", "--model", str(chain.model), "--output-dir", str(run)
+        capsys,
+        "model",
+        "run",
+        "--model-dir",
+        str(chain.model),
+        "--output-dir",
+        str(run),
     )
     call(
         capsys,
-        *("results", "export", "--run", str(run), "--variable", "infiltration"),
+        *("results", "export", "--run-dir", str(run), "--variable", "infiltration"),
         *("--output", str(tmp_path / "infiltration.tif")),
     )
 
@@ -200,7 +236,7 @@ def test_the_model_runs_on_sfincs_and_every_half_infiltrates_by_the_scs_equation
     with rasterio.open(tmp_path / "infiltration.tif") as raster:
         infiltrated_mm = 1000.0 * raster.read(1, masked=True).filled(np.nan)
     west, east = infiltrated_mm[:, :10].mean(), infiltrated_mm[:, 10:].mean()
-    for curve_number, found in ((79.0, west), (98.0, east)):
+    for curve_number, found in ((71.0, west), (98.0, east)):
         storage = 25400.0 / curve_number - 254.0  # S [mm]
         runoff = (RAIN_MM - 0.2 * storage) ** 2 / (RAIN_MM + 0.8 * storage)
         assert found == pytest.approx(RAIN_MM - runoff, abs=0.1)

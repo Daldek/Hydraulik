@@ -1,0 +1,387 @@
+[
+  {
+    "formula": "exchange_law",
+    "case_id": "usbr-wmm-a9-2-spill-a0.25-dh0.20",
+    "source": {
+      "citation": "U.S. Department of the Interior, Bureau of Reclamation (2001). Water Measurement Manual: A Water Resources Technical Publication, 3rd ed. (1997), revised reprint 2001",
+      "locator": "appendix, table A9-2: discharge of fully contracted standard submerged rectangular orifices in ft3/s, Q = 0.61 A (2 g Δh)^0.5 (chapter 9, section 5, eq. 9-1b); A = 0.25 ft2, Δh = 0.20 ft: Q = .547",
+      "url": "https://www.usbr.gov/tsc/techreferences/mands/wmm/appendix/A9_2.pdf",
+      "access": "open"
+    },
+    "inputs": {
+      "surface_depth_m": 0.3048,
+      "head_above_rim_m": 0.36576,
+      "node_area_m2": 0.02322576,
+      "weir_coefficient": 0.54,
+      "orifice_coefficient": 0.61
+    },
+    "expected": {
+      "discharge_m3s": -0.015489315085824
+    },
+    "printed_precision": {
+      "discharge_m3s": 0.000028316846592
+    },
+    "intermediate_rounding": [
+      {
+        "step": "the table is computed with g = 32.2 ft/s2, the law with the standard gravity 9.806 65 m/s2 (32.174 ft/s2): the printed Q is sqrt(32.2 / 32.174) = 1.000 40 times the law's",
+        "effect": {
+          "discharge_m3s": 0.0000063
+        }
+      }
+    ],
+    "conventions": [
+      "US customary units in the source, SI here by the exact factors of NIST SP 811: 0.3048 m/ft, 0.09290304 m2/ft2 and 0.028316846592 m3/s per ft3/s, the printed precision likewise",
+      "the orifice of the table is the opening of the node: its area A is node_area_m2 and its coefficient 0.61 the orifice_coefficient",
+      "the node spills through its opening, a submerged orifice: the surface stands 1 ft (0.3048 m) over the rim and the node's head Δh above the surface, so the law gives Q = -Q_o(Δh); the weir coefficient, Hydraulik's default 0.54, does not enter",
+      "Q printed to 0.001 ft3/s; Δh of 0.2 ft or more, below which the source does not use the equation (chapter 9, section 5), and above the 1 cm of the law's linear branch"
+    ],
+    "status": "single_source"
+  },
+  {
+    "formula": "exchange_law",
+    "case_id": "usbr-wmm-a9-2-spill-a0.75-dh0.25",
+    "source": {
+      "citation": "U.S. Department of the Interior, Bureau of Reclamation (2001). Water Measurement Manual: A Water Resources Technical Publication, 3rd ed. (1997), revised reprint 2001",
+      "locator": "appendix, table A9-2: discharge of fully contracted standard submerged rectangular orifices in ft3/s, Q = 0.61 A (2 g Δh)^0.5 (chapter 9, section 5, eq. 9-1b); A = 0.75 ft2, Δh = 0.25 ft: Q = 1.84",
+      "url": "https://www.usbr.gov/tsc/techreferences/mands/wmm/appendix/A9_2.pdf",
+      "access": "open"
+    },
+    "inputs": {
+      "surface_depth_m": 0.3048,
+      "head_above_rim_m": 0.381,
+      "node_area_m2": 0.06967728,
+      "weir_coefficient": 0.54,
+      "orifice_coefficient": 0.61
+    },
+    "expected": {
+      "discharge_m3s": -0.05210299772928
+    },
+    "printed_precision": {
+      "discharge_m3s": 0.00028316846592
+    },
+    "intermediate_rounding": [
+      {
+        "step": "the table is computed with g = 32.2 ft/s2, the law with the standard gravity 9.806 65 m/s2 (32.174 ft/s2): the printed Q is sqrt(32.2 / 32.174) = 1.000 40 times the law's",
+        "effect": {
+          "discharge_m3s": 0.000021
+        }
+      }
+    ],
+    "conventions": [
+      "US customary units in the source, SI here by the exact factors of NIST SP 811: 0.3048 m/ft, 0.09290304 m2/ft2 and 0.028316846592 m3/s per ft3/s, the printed precision likewise",
+      "the orifice of the table is the opening of the node: its area A is node_area_m2 and its coefficient 0.61 the orifice_coefficient",
+      "the node spills through its opening, a submerged orifice: the surface stands 1 ft (0.3048 m) over the rim and the node's head Δh above the surface, so the law gives Q = -Q_o(Δh); the weir coefficient, Hydraulik's default 0.54, does not enter",
+      "Q printed to 0.01 ft3/s; Δh of 0.2 ft or more, below which the source does not use the equation (chapter 9, section 5), and above the 1 cm of the law's linear branch"
+    ],
+    "status": "single_source"
+  },
+  {
+    "formula": "exchange_law",
+    "case_id": "usbr-wmm-a9-2-spill-a1.0-dh0.50",
+    "source": {
+      "citation": "U.S. Department of the Interior, Bureau of Reclamation (2001). Water Measurement Manual: A Water Resources Technical Publication, 3rd ed. (1997), revised reprint 2001",
+      "locator": "appendix, table A9-2: discharge of fully contracted standard submerged rectangular orifices in ft3/s, Q = 0.61 A (2 g Δh)^0.5 (chapter 9, section 5, eq. 9-1b); A = 1.0 ft2, Δh = 0.50 ft: Q = 3.46",
+      "url": "https://www.usbr.gov/tsc/techreferences/mands/wmm/appendix/A9_2.pdf",
+      "access": "open"
+    },
+    "inputs": {
+      "surface_depth_m": 0.3048,
+      "head_above_rim_m": 0.4572,
+      "node_area_m2": 0.09290304,
+      "weir_coefficient": 0.54,
+      "orifice_coefficient": 0.61
+    },
+    "expected": {
+      "discharge_m3s": -0.09797628920832
+    },
+    "printed_precision": {
+      "discharge_m3s": 0.00028316846592
+    },
+    "intermediate_rounding": [
+      {
+        "step": "the table is computed with g = 32.2 ft/s2, the law with the standard gravity 9.806 65 m/s2 (32.174 ft/s2): the printed Q is sqrt(32.2 / 32.174) = 1.000 40 times the law's",
+        "effect": {
+          "discharge_m3s": 0.000040
+        }
+      }
+    ],
+    "conventions": [
+      "US customary units in the source, SI here by the exact factors of NIST SP 811: 0.3048 m/ft, 0.09290304 m2/ft2 and 0.028316846592 m3/s per ft3/s, the printed precision likewise",
+      "the orifice of the table is the opening of the node: its area A is node_area_m2 and its coefficient 0.61 the orifice_coefficient",
+      "the node spills through its opening, a submerged orifice: the surface stands 1 ft (0.3048 m) over the rim and the node's head Δh above the surface, so the law gives Q = -Q_o(Δh); the weir coefficient, Hydraulik's default 0.54, does not enter",
+      "Q printed to 0.01 ft3/s; Δh of 0.2 ft or more, below which the source does not use the equation (chapter 9, section 5), and above the 1 cm of the law's linear branch"
+    ],
+    "status": "single_source"
+  },
+  {
+    "formula": "exchange_law",
+    "case_id": "usbr-wmm-a9-2-spill-a1.5-dh0.65",
+    "source": {
+      "citation": "U.S. Department of the Interior, Bureau of Reclamation (2001). Water Measurement Manual: A Water Resources Technical Publication, 3rd ed. (1997), revised reprint 2001",
+      "locator": "appendix, table A9-2: discharge of fully contracted standard submerged rectangular orifices in ft3/s, Q = 0.61 A (2 g Δh)^0.5 (chapter 9, section 5, eq. 9-1b); A = 1.5 ft2, Δh = 0.65 ft: Q = 5.92",
+      "url": "https://www.usbr.gov/tsc/techreferences/mands/wmm/appendix/A9_2.pdf",
+      "access": "open"
+    },
+    "inputs": {
+      "surface_depth_m": 0.3048,
+      "head_above_rim_m": 0.50292,
+      "node_area_m2": 0.13935456,
+      "weir_coefficient": 0.54,
+      "orifice_coefficient": 0.61
+    },
+    "expected": {
+      "discharge_m3s": -0.16763573182464
+    },
+    "printed_precision": {
+      "discharge_m3s": 0.00028316846592
+    },
+    "intermediate_rounding": [
+      {
+        "step": "the table is computed with g = 32.2 ft/s2, the law with the standard gravity 9.806 65 m/s2 (32.174 ft/s2): the printed Q is sqrt(32.2 / 32.174) = 1.000 40 times the law's",
+        "effect": {
+          "discharge_m3s": 0.000068
+        }
+      }
+    ],
+    "conventions": [
+      "US customary units in the source, SI here by the exact factors of NIST SP 811: 0.3048 m/ft, 0.09290304 m2/ft2 and 0.028316846592 m3/s per ft3/s, the printed precision likewise",
+      "the orifice of the table is the opening of the node: its area A is node_area_m2 and its coefficient 0.61 the orifice_coefficient",
+      "the node spills through its opening, a submerged orifice: the surface stands 1 ft (0.3048 m) over the rim and the node's head Δh above the surface, so the law gives Q = -Q_o(Δh); the weir coefficient, Hydraulik's default 0.54, does not enter",
+      "Q printed to 0.01 ft3/s; Δh of 0.2 ft or more, below which the source does not use the equation (chapter 9, section 5), and above the 1 cm of the law's linear branch"
+    ],
+    "status": "single_source"
+  },
+  {
+    "formula": "exchange_law",
+    "case_id": "usbr-wmm-a9-2-spill-a2.0-dh0.80",
+    "source": {
+      "citation": "U.S. Department of the Interior, Bureau of Reclamation (2001). Water Measurement Manual: A Water Resources Technical Publication, 3rd ed. (1997), revised reprint 2001",
+      "locator": "appendix, table A9-2: discharge of fully contracted standard submerged rectangular orifices in ft3/s, Q = 0.61 A (2 g Δh)^0.5 (chapter 9, section 5, eq. 9-1b); A = 2.0 ft2, Δh = 0.80 ft: Q = 8.76",
+      "url": "https://www.usbr.gov/tsc/techreferences/mands/wmm/appendix/A9_2.pdf",
+      "access": "open"
+    },
+    "inputs": {
+      "surface_depth_m": 0.3048,
+      "head_above_rim_m": 0.54864,
+      "node_area_m2": 0.18580608,
+      "weir_coefficient": 0.54,
+      "orifice_coefficient": 0.61
+    },
+    "expected": {
+      "discharge_m3s": -0.24805557614592
+    },
+    "printed_precision": {
+      "discharge_m3s": 0.00028316846592
+    },
+    "intermediate_rounding": [
+      {
+        "step": "the table is computed with g = 32.2 ft/s2, the law with the standard gravity 9.806 65 m/s2 (32.174 ft/s2): the printed Q is sqrt(32.2 / 32.174) = 1.000 40 times the law's",
+        "effect": {
+          "discharge_m3s": 0.000100
+        }
+      }
+    ],
+    "conventions": [
+      "US customary units in the source, SI here by the exact factors of NIST SP 811: 0.3048 m/ft, 0.09290304 m2/ft2 and 0.028316846592 m3/s per ft3/s, the printed precision likewise",
+      "the orifice of the table is the opening of the node: its area A is node_area_m2 and its coefficient 0.61 the orifice_coefficient",
+      "the node spills through its opening, a submerged orifice: the surface stands 1 ft (0.3048 m) over the rim and the node's head Δh above the surface, so the law gives Q = -Q_o(Δh); the weir coefficient, Hydraulik's default 0.54, does not enter",
+      "Q printed to 0.01 ft3/s; Δh of 0.2 ft or more, below which the source does not use the equation (chapter 9, section 5), and above the 1 cm of the law's linear branch"
+    ],
+    "status": "single_source"
+  },
+  {
+    "formula": "exchange_law",
+    "case_id": "usbr-wmm-a9-2-cap-a0.25-dh0.41",
+    "source": {
+      "citation": "U.S. Department of the Interior, Bureau of Reclamation (2001). Water Measurement Manual: A Water Resources Technical Publication, 3rd ed. (1997), revised reprint 2001",
+      "locator": "appendix, table A9-2: discharge of fully contracted standard submerged rectangular orifices in ft3/s, Q = 0.61 A (2 g Δh)^0.5 (chapter 9, section 5, eq. 9-1b); A = 0.25 ft2, Δh = 0.41 ft: Q = 0.784",
+      "url": "https://www.usbr.gov/tsc/techreferences/mands/wmm/appendix/A9_2.pdf",
+      "access": "open"
+    },
+    "inputs": {
+      "surface_depth_m": 0.429768,
+      "head_above_rim_m": 0.3048,
+      "node_area_m2": 0.02322576,
+      "weir_coefficient": 0.54,
+      "orifice_coefficient": 0.61
+    },
+    "expected": {
+      "discharge_m3s": 0.022200407728128
+    },
+    "printed_precision": {
+      "discharge_m3s": 0.000028316846592
+    },
+    "intermediate_rounding": [
+      {
+        "step": "the table is computed with g = 32.2 ft/s2, the law with the standard gravity 9.806 65 m/s2 (32.174 ft/s2): the printed Q is sqrt(32.2 / 32.174) = 1.000 40 times the law's",
+        "effect": {
+          "discharge_m3s": 0.0000090
+        }
+      }
+    ],
+    "conventions": [
+      "US customary units in the source, SI here by the exact factors of NIST SP 811: 0.3048 m/ft, 0.09290304 m2/ft2 and 0.028316846592 m3/s per ft3/s, the printed precision likewise",
+      "the orifice of the table is the opening of the node: its area A is node_area_m2 and its coefficient 0.61 the orifice_coefficient",
+      "the surface flows into the surcharged node through its opening, a submerged orifice: the node's head stands 1 ft (0.3048 m) over the rim and the surface Δh above it, so the orifice caps the weir reduced by Villemonte's factor and the law gives Q = Q_o(Δh); the weir coefficient is Hydraulik's default 0.54",
+      "the surface stands deeper over the rim than the free weir was tested (0.062 D, D the diameter of the node): the result carries outside_applicability of free_weir_tested_depth",
+      "Q printed to 0.001 ft3/s; Δh of 0.2 ft or more, below which the source does not use the equation (chapter 9, section 5), and above the 1 cm of the law's linear branch"
+    ],
+    "status": "single_source"
+  },
+  {
+    "formula": "exchange_law",
+    "case_id": "usbr-wmm-a9-2-cap-a0.5-dh0.28",
+    "source": {
+      "citation": "U.S. Department of the Interior, Bureau of Reclamation (2001). Water Measurement Manual: A Water Resources Technical Publication, 3rd ed. (1997), revised reprint 2001",
+      "locator": "appendix, table A9-2: discharge of fully contracted standard submerged rectangular orifices in ft3/s, Q = 0.61 A (2 g Δh)^0.5 (chapter 9, section 5, eq. 9-1b); A = 0.5 ft2, Δh = 0.28 ft: Q = 1.30",
+      "url": "https://www.usbr.gov/tsc/techreferences/mands/wmm/appendix/A9_2.pdf",
+      "access": "open"
+    },
+    "inputs": {
+      "surface_depth_m": 0.390144,
+      "head_above_rim_m": 0.3048,
+      "node_area_m2": 0.04645152,
+      "weir_coefficient": 0.54,
+      "orifice_coefficient": 0.61
+    },
+    "expected": {
+      "discharge_m3s": 0.0368119005696
+    },
+    "printed_precision": {
+      "discharge_m3s": 0.00028316846592
+    },
+    "intermediate_rounding": [
+      {
+        "step": "the table is computed with g = 32.2 ft/s2, the law with the standard gravity 9.806 65 m/s2 (32.174 ft/s2): the printed Q is sqrt(32.2 / 32.174) = 1.000 40 times the law's",
+        "effect": {
+          "discharge_m3s": 0.000015
+        }
+      }
+    ],
+    "conventions": [
+      "US customary units in the source, SI here by the exact factors of NIST SP 811: 0.3048 m/ft, 0.09290304 m2/ft2 and 0.028316846592 m3/s per ft3/s, the printed precision likewise",
+      "the orifice of the table is the opening of the node: its area A is node_area_m2 and its coefficient 0.61 the orifice_coefficient",
+      "the surface flows into the surcharged node through its opening, a submerged orifice: the node's head stands 1 ft (0.3048 m) over the rim and the surface Δh above it, so the orifice caps the weir reduced by Villemonte's factor and the law gives Q = Q_o(Δh); the weir coefficient is Hydraulik's default 0.54",
+      "the surface stands deeper over the rim than the free weir was tested (0.062 D, D the diameter of the node): the result carries outside_applicability of free_weir_tested_depth",
+      "Q printed to 0.01 ft3/s; Δh of 0.2 ft or more, below which the source does not use the equation (chapter 9, section 5), and above the 1 cm of the law's linear branch"
+    ],
+    "status": "single_source"
+  },
+  {
+    "formula": "exchange_law",
+    "case_id": "usbr-wmm-a9-2-cap-a1.25-dh0.33",
+    "source": {
+      "citation": "U.S. Department of the Interior, Bureau of Reclamation (2001). Water Measurement Manual: A Water Resources Technical Publication, 3rd ed. (1997), revised reprint 2001",
+      "locator": "appendix, table A9-2: discharge of fully contracted standard submerged rectangular orifices in ft3/s, Q = 0.61 A (2 g Δh)^0.5 (chapter 9, section 5, eq. 9-1b); A = 1.25 ft2, Δh = 0.33 ft: Q = 3.52",
+      "url": "https://www.usbr.gov/tsc/techreferences/mands/wmm/appendix/A9_2.pdf",
+      "access": "open"
+    },
+    "inputs": {
+      "surface_depth_m": 0.405384,
+      "head_above_rim_m": 0.3048,
+      "node_area_m2": 0.1161288,
+      "weir_coefficient": 0.54,
+      "orifice_coefficient": 0.61
+    },
+    "expected": {
+      "discharge_m3s": 0.09967530000384
+    },
+    "printed_precision": {
+      "discharge_m3s": 0.00028316846592
+    },
+    "intermediate_rounding": [
+      {
+        "step": "the table is computed with g = 32.2 ft/s2, the law with the standard gravity 9.806 65 m/s2 (32.174 ft/s2): the printed Q is sqrt(32.2 / 32.174) = 1.000 40 times the law's",
+        "effect": {
+          "discharge_m3s": 0.000041
+        }
+      }
+    ],
+    "conventions": [
+      "US customary units in the source, SI here by the exact factors of NIST SP 811: 0.3048 m/ft, 0.09290304 m2/ft2 and 0.028316846592 m3/s per ft3/s, the printed precision likewise",
+      "the orifice of the table is the opening of the node: its area A is node_area_m2 and its coefficient 0.61 the orifice_coefficient",
+      "the surface flows into the surcharged node through its opening, a submerged orifice: the node's head stands 1 ft (0.3048 m) over the rim and the surface Δh above it, so the orifice caps the weir reduced by Villemonte's factor and the law gives Q = Q_o(Δh); the weir coefficient is Hydraulik's default 0.54",
+      "the surface stands deeper over the rim than the free weir was tested (0.062 D, D the diameter of the node): the result carries outside_applicability of free_weir_tested_depth",
+      "Q printed to 0.01 ft3/s; Δh of 0.2 ft or more, below which the source does not use the equation (chapter 9, section 5), and above the 1 cm of the law's linear branch"
+    ],
+    "status": "single_source"
+  },
+  {
+    "formula": "exchange_law",
+    "case_id": "usbr-wmm-a9-2-cap-a1.75-dh0.60",
+    "source": {
+      "citation": "U.S. Department of the Interior, Bureau of Reclamation (2001). Water Measurement Manual: A Water Resources Technical Publication, 3rd ed. (1997), revised reprint 2001",
+      "locator": "appendix, table A9-2: discharge of fully contracted standard submerged rectangular orifices in ft3/s, Q = 0.61 A (2 g Δh)^0.5 (chapter 9, section 5, eq. 9-1b); A = 1.75 ft2, Δh = 0.60 ft: Q = 6.64",
+      "url": "https://www.usbr.gov/tsc/techreferences/mands/wmm/appendix/A9_2.pdf",
+      "access": "open"
+    },
+    "inputs": {
+      "surface_depth_m": 0.48768,
+      "head_above_rim_m": 0.3048,
+      "node_area_m2": 0.16258032,
+      "weir_coefficient": 0.54,
+      "orifice_coefficient": 0.61
+    },
+    "expected": {
+      "discharge_m3s": 0.18802386137088
+    },
+    "printed_precision": {
+      "discharge_m3s": 0.00028316846592
+    },
+    "intermediate_rounding": [
+      {
+        "step": "the table is computed with g = 32.2 ft/s2, the law with the standard gravity 9.806 65 m/s2 (32.174 ft/s2): the printed Q is sqrt(32.2 / 32.174) = 1.000 40 times the law's",
+        "effect": {
+          "discharge_m3s": 0.000076
+        }
+      }
+    ],
+    "conventions": [
+      "US customary units in the source, SI here by the exact factors of NIST SP 811: 0.3048 m/ft, 0.09290304 m2/ft2 and 0.028316846592 m3/s per ft3/s, the printed precision likewise",
+      "the orifice of the table is the opening of the node: its area A is node_area_m2 and its coefficient 0.61 the orifice_coefficient",
+      "the surface flows into the surcharged node through its opening, a submerged orifice: the node's head stands 1 ft (0.3048 m) over the rim and the surface Δh above it, so the orifice caps the weir reduced by Villemonte's factor and the law gives Q = Q_o(Δh); the weir coefficient is Hydraulik's default 0.54",
+      "the surface stands deeper over the rim than the free weir was tested (0.062 D, D the diameter of the node): the result carries outside_applicability of free_weir_tested_depth",
+      "Q printed to 0.01 ft3/s; Δh of 0.2 ft or more, below which the source does not use the equation (chapter 9, section 5), and above the 1 cm of the law's linear branch"
+    ],
+    "status": "single_source"
+  },
+  {
+    "formula": "exchange_law",
+    "case_id": "usbr-wmm-a9-2-cap-a2.0-dh0.25",
+    "source": {
+      "citation": "U.S. Department of the Interior, Bureau of Reclamation (2001). Water Measurement Manual: A Water Resources Technical Publication, 3rd ed. (1997), revised reprint 2001",
+      "locator": "appendix, table A9-2: discharge of fully contracted standard submerged rectangular orifices in ft3/s, Q = 0.61 A (2 g Δh)^0.5 (chapter 9, section 5, eq. 9-1b); A = 2.0 ft2, Δh = 0.25 ft: Q = 4.90",
+      "url": "https://www.usbr.gov/tsc/techreferences/mands/wmm/appendix/A9_2.pdf",
+      "access": "open"
+    },
+    "inputs": {
+      "surface_depth_m": 0.381,
+      "head_above_rim_m": 0.3048,
+      "node_area_m2": 0.18580608,
+      "weir_coefficient": 0.54,
+      "orifice_coefficient": 0.61
+    },
+    "expected": {
+      "discharge_m3s": 0.1387525483008
+    },
+    "printed_precision": {
+      "discharge_m3s": 0.00028316846592
+    },
+    "intermediate_rounding": [
+      {
+        "step": "the table is computed with g = 32.2 ft/s2, the law with the standard gravity 9.806 65 m/s2 (32.174 ft/s2): the printed Q is sqrt(32.2 / 32.174) = 1.000 40 times the law's",
+        "effect": {
+          "discharge_m3s": 0.000056
+        }
+      }
+    ],
+    "conventions": [
+      "US customary units in the source, SI here by the exact factors of NIST SP 811: 0.3048 m/ft, 0.09290304 m2/ft2 and 0.028316846592 m3/s per ft3/s, the printed precision likewise",
+      "the orifice of the table is the opening of the node: its area A is node_area_m2 and its coefficient 0.61 the orifice_coefficient",
+      "the surface flows into the surcharged node through its opening, a submerged orifice: the node's head stands 1 ft (0.3048 m) over the rim and the surface Δh above it, so the orifice caps the weir reduced by Villemonte's factor and the law gives Q = Q_o(Δh); the weir coefficient is Hydraulik's default 0.54",
+      "the surface stands deeper over the rim than the free weir was tested (0.062 D, D the diameter of the node): the result carries outside_applicability of free_weir_tested_depth",
+      "Q printed to 0.01 ft3/s; Δh of 0.2 ft or more, below which the source does not use the equation (chapter 9, section 5), and above the 1 cm of the law's linear branch"
+    ],
+    "status": "single_source"
+  }
+]

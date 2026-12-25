@@ -10,7 +10,7 @@ from typing import Any
 from hydraulik.catalog.spec import NO_DEFAULT, CommandSpec, OptionSpec
 from hydraulik.exceptions import InvalidInputError
 
-__all__ = ["validate_options"]
+__all__ = ["refuse_removed", "validate_options"]
 
 
 def _fail(
@@ -104,6 +104,31 @@ def _check_value(option: OptionSpec, value: Any) -> Any:
     return checked
 
 
+def refuse_removed(spec: CommandSpec, name: str) -> None:
+    """Raise when ``name`` is an option that ``spec`` had in an earlier version.
+
+    Parameters
+    ----------
+    spec : CommandSpec
+        The command.
+    name : str
+        An option name in snake_case that the command does not declare.
+
+    Raises
+    ------
+    InvalidInputError
+        With the reason ``removed_option`` and a hint that names the replacement.
+    """
+    for option in spec.removed:
+        if option.name == name:
+            raise InvalidInputError(
+                f"--{name.replace('_', '-')} was removed: {option.why}",
+                details={"option": name},
+                hint=option.hint,
+                reason="removed_option",
+            )
+
+
 def validate_options(spec: CommandSpec, options: Mapping[str, Any]) -> dict[str, Any]:
     """Check ``options`` against the declaration of a command.
 
@@ -122,9 +147,9 @@ def validate_options(spec: CommandSpec, options: Mapping[str, Any]) -> dict[str,
     Raises
     ------
     InvalidInputError
-        On an unknown option, a missing required option, a wrong type, a value out
-        of range or not allowed, or two options of one exclusion group. The error
-        names the option and the allowed values.
+        On an unknown or removed option, a missing required option, a wrong type, a
+        value out of range or not allowed, or two options of one exclusion group. The
+        error names the option and the allowed values.
 
     Examples
     --------
@@ -136,6 +161,7 @@ def validate_options(spec: CommandSpec, options: Mapping[str, Any]) -> dict[str,
     known = {option.name: option for option in spec.options}
     for name in options:
         if name not in known:
+            refuse_removed(spec, name)
             raise InvalidInputError(
                 f"Unknown option {name!r} for '{spec.name}'",
                 details={"option": name, "allowed": sorted(known)},

@@ -72,7 +72,7 @@ _INCOMPATIBLE_HINT: Final = (
 
 @dataclass(frozen=True)
 class Source:
-    """Who publishes the data of a product and under what terms.
+    """Who publishes the data of a product, under what terms, and with which line.
 
     Attributes
     ----------
@@ -80,31 +80,22 @@ class Source:
         Short name of the organisation.
     licence : str
         Licence identifier, as Kartograf names it (``kartograf <group> list-sources``).
-    attribution : str
-        The text to print with the data.
+    line : str
+        The code of the provider's line of Nogat DEV §20 (``G`` of GUGiK, ``SG`` of
+        ISRIC SoilGrids), which Kartograf writes into the ``ATTRIBUTION.txt`` of the
+        directory of the product.
     url : str
         Where the terms are.
     """
 
     provider: str
     licence: str
-    attribution: str
+    line: str
     url: str
 
 
-_GUGIK = Source(
-    "GUGiK",
-    "PL-PGiK-40a",
-    "Dane: Główny Urząd Geodezji i Kartografii (www.geoportal.gov.pl), "
-    "art. 40a ust. 2 pkt 1 ustawy Prawo geodezyjne i kartograficzne",
-    "https://www.geoportal.gov.pl",
-)
-_ISRIC = Source(
-    "ISRIC",
-    "CC-BY-4.0",
-    "SoilGrids - ISRIC World Soil Information, CC BY 4.0",
-    "https://www.isric.org/explore/soilgrids",
-)
+_GUGIK = Source("GUGiK", "PL-PGiK-40a", "G", "https://www.geoportal.gov.pl")
+_ISRIC = Source("ISRIC", "CC-BY-4.0", "SG", "https://www.isric.org/explore/soilgrids")
 
 
 @dataclass(frozen=True)
@@ -123,7 +114,11 @@ class Recipe:
     summary : str
         What the call fetches, for the plan.
     source : Source
-        Provider and terms of the data.
+        Provider, terms and line of Nogat DEV §20 of the data.
+    sheets : dict or None
+        The options that fetch the product as map sheets in EPSG:2180, for a place where
+        Kartograf refuses it as one file because the source has a coarser grid there
+        (:meth:`KartografRun.refused_as_coarser`); ``None`` where there is no such way.
     """
 
     product: str
@@ -131,6 +126,7 @@ class Recipe:
     options: Mapping[str, Any]
     summary: str
     source: Source
+    sheets: Mapping[str, Any] | None = None
 
 
 RECIPES: Final[dict[str, Recipe]] = {
@@ -146,6 +142,13 @@ RECIPES: Final[dict[str, Recipe]] = {
         },
         "the 1 m terrain model (NMT) as one GeoTIFF in EPSG:2180",
         _GUGIK,
+        sheets={
+            "product": "nmt",
+            "country": "pl",
+            "sheet_system": "1992",
+            "resolution": "1m",
+            "vertical_crs": "EVRF2007",
+        },
     ),
     "landcover": Recipe(
         "landcover",
@@ -157,9 +160,9 @@ RECIPES: Final[dict[str, Recipe]] = {
     "soil": Recipe(
         "soil",
         "soil hsg",
-        {"depth": "0-5cm"},
-        "the hydrologic soil groups of SoilGrids (uint8: 1 A to 4 D, 0 no data) "
-        "as one GeoTIFF",
+        {"depth_rule": "least-permeable"},
+        "the hydrologic soil groups of the least permeable SoilGrids layer of 0 to "
+        "100 cm (uint8: 1 A to 4 D, 0 no data) as one GeoTIFF",
         _ISRIC,
     ),
 }
@@ -411,6 +414,13 @@ class KartografRun:
     notices: tuple[dict[str, str], ...]
     targets: tuple[dict[str, str], ...]
 
+    @property
+    def refused_as_coarser(self) -> bool:
+        """bool: whether nothing came since the source has a coarser grid there."""
+        return not self.files and any(
+            item.get("reason") == "resolution_mismatch" for item in self.items
+        )
+
 
 @dataclass(frozen=True)
 class _Completed:
@@ -456,7 +466,7 @@ def _call(words: Sequence[str], timeout_s: float, label: str) -> _Completed:
         raise MissingDependencyError(
             f"Kartograf could not be started: {exc}",
             details={"engine": "kartograf", "command": list(words[:1])},
-            hint="Check `hydraulik engines check` and the permissions of the program.",
+            hint="Check `hydraulik engines list` and the permissions of the program.",
             reason="engine_unavailable",
         ) from exc
     out: list[str] = []

@@ -1,0 +1,2826 @@
+{
+  "commands": [
+    {
+      "check": "boundary build",
+      "computation_version": 3,
+      "description": "Reads one producer's file and writes it as a hydraulik-boundary/1 NetCDF file (docs/BOUNDARY.md), the boundary that the engines' writers take. --hydrograph-file takes a node hydrograph of `hydrolog route network --output-dir` (hydrolog_node-hydrograph_<id>.csv, a discharge from --start); --series-file the CSV or JSON of `obserwator series export` (sea_level becomes a water level, Q a discharge); --harmonics-file the result of `oceanolog tide harmonics --json` (a harmonic water level on its series_datum). The file has one place, --name at --x and --y, which is also its boundary. Levels on different datums are never mixed: a water level always names its datum and epoch, and only an explicit --datum-shift-file (the result of `oceanolog sealevel datum --json`) moves it to another datum. Use it once per gauge or river mouth; it reads no network and computes no tide or flow.",
+      "effects": {
+        "destructive": false,
+        "idempotent": true,
+        "network": false,
+        "read_only": false,
+        "writes": "replace"
+      },
+      "errors": [
+        "validation_error",
+        "not_found",
+        "conflict",
+        "data_error",
+        "missing_dependency",
+        "io_error",
+        "terminated",
+        "cancelled",
+        "internal_error"
+      ],
+      "examples": [
+        {
+          "call": "hydraulik boundary build --series-file ./sea_level.csv --name sea --x 501000 --y 601000 --crs EPSG:2180 --datum-name PL-EVRF2007-NH --datum-epoch 2000.0 --output ./sea.nc --json",
+          "result": {
+            "kind": "timeSeries",
+            "schema": "hydraulik-boundary/1"
+          }
+        },
+        {
+          "call": "hydraulik boundary build --harmonics-file ./harmonics.json --name sea --x 501000 --y 601000 --crs EPSG:2180 --datum-epoch 2000.0 --datum-shift-file ./datum.json --constituents M2,S2,K1,O1 --output ./tide.nc --json",
+          "result": {
+            "kind": "harmonic",
+            "schema": "hydraulik-boundary/1"
+          }
+        },
+        {
+          "call": "hydraulik boundary build --hydrograph-file ./hydrolog_node-hydrograph_J2.csv --name river --x 501000 --y 600050 --crs EPSG:2180 --start 2026-01-01T00:00:00Z --output ./river.nc --check --json",
+          "result": {
+            "schema": "hydraulik-plan/1"
+          }
+        }
+      ],
+      "function": "hydraulik.build_boundary",
+      "i18n": {
+        "pl": {
+          "description": "Czyta plik jednego producenta i zapisuje go jako plik NetCDF hydraulik-boundary/1 (docs/BOUNDARY.md), warunek brzegowy, który przyjmują zapisy silników. --hydrograph-file przyjmuje hydrogram węzła z `hydrolog route network --output-dir` (hydrolog_node-hydrograph_<id>.csv, przepływ od --start); --series-file CSV albo JSON z `obserwator series export` (sea_level staje się poziomem wody, Q przepływem); --harmonics-file wynik `oceanolog tide harmonics --json` (harmoniczny poziom wody na jego series_datum). Plik ma jedno miejsce, --name w --x i --y, które jest też jego brzegiem. Poziomów na różnych układach wysokościowych nigdy się nie miesza: poziom wody zawsze podaje swój układ i epokę, a na inny układ przenosi go tylko jawne --datum-shift-file (wynik `oceanolog sealevel datum --json`). Użyj raz na wodowskaz albo ujście rzeki; nie korzysta z sieci i nie liczy pływu ani przepływu.",
+          "rules": [
+            "Podaj dokładnie jeden plik producenta: --hydrograph-file z --start, --series-file albo --harmonics-file z --datum-epoch.",
+            "Podaj układ wysokościowy poziomu morza z Obserwatora (--datum-name, --datum-epoch): jego eksporty go nie podają. Nigdy nie mieszaj poziomów na różnych układach; przenosi je tylko --datum-shift-file.",
+            "Zachowaj attribution i terms_notice przy wszystkim, co powstaje z warunku brzegowego: wymagają ich regulaminy dostawców, a plik niesie je dalej."
+          ],
+          "summary": "Zapisuje szereg albo harmoniczne producenta jako plik brzegowy modelu."
+        }
+      },
+      "name": "boundary build",
+      "operation_id": "hydraulik_boundary_build",
+      "options": [
+        {
+          "description": "Node hydrograph of `hydrolog route network --output-dir` (time_min, discharge_m3s): a discharge; needs --start. Exactly one of --hydrograph-file, --series-file and --harmonics-file.",
+          "examples": [
+            "./hydrolog_node-hydrograph_J2.csv"
+          ],
+          "flag": "--hydrograph-file",
+          "i18n": {
+            "pl": {
+              "description": "Hydrogram węzła z `hydrolog route network --output-dir` (time_min, discharge_m3s): przepływ; wymaga --start. Dokładnie jedno z --hydrograph-file, --series-file i --harmonics-file."
+            }
+          },
+          "name": "hydrograph_file",
+          "one_of": "input",
+          "path_role": "input",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "CSV or JSON of `obserwator series export` (obserwator-series-csv, obserwator-series-export/1) with sea_level [m] or Q [m3/s]; a sea level needs --datum-name and --datum-epoch.",
+          "examples": [
+            "./sea_level.csv"
+          ],
+          "flag": "--series-file",
+          "i18n": {
+            "pl": {
+              "description": "CSV albo JSON z `obserwator series export` (obserwator-series-csv, obserwator-series-export/1) z sea_level [m] albo Q [m3/s]; poziom morza wymaga --datum-name i --datum-epoch."
+            }
+          },
+          "name": "series_file",
+          "one_of": "input",
+          "path_role": "input",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Result of `oceanolog tide harmonics --json` (oceanolog-tide-harmonics/1) with one analysis; needs --datum-epoch.",
+          "examples": [
+            "./harmonics.json"
+          ],
+          "flag": "--harmonics-file",
+          "i18n": {
+            "pl": {
+              "description": "Wynik `oceanolog tide harmonics --json` (oceanolog-tide-harmonics/1) z jedną analizą; wymaga --datum-epoch."
+            }
+          },
+          "name": "harmonics_file",
+          "one_of": "input",
+          "path_role": "input",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Name of the place and of its boundary, for example sea.",
+          "examples": [
+            "sea"
+          ],
+          "flag": "--name",
+          "i18n": {
+            "pl": {
+              "description": "Nazwa miejsca i jego brzegu, np. sea."
+            }
+          },
+          "name": "name",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "description": "Easting of the place in --crs (degrees of longitude for a geographic CRS).",
+          "examples": [
+            501000.0
+          ],
+          "flag": "--x",
+          "i18n": {
+            "pl": {
+              "description": "Współrzędna wschodnia miejsca w --crs (stopnie długości w układzie geograficznym)."
+            }
+          },
+          "name": "x",
+          "required": true,
+          "type": "number",
+          "unit": "m"
+        },
+        {
+          "description": "Northing of the place in --crs (degrees of latitude for a geographic CRS).",
+          "examples": [
+            601000.0
+          ],
+          "flag": "--y",
+          "i18n": {
+            "pl": {
+              "description": "Współrzędna północna miejsca w --crs (stopnie szerokości w układzie geograficznym)."
+            }
+          },
+          "name": "y",
+          "required": true,
+          "type": "number",
+          "unit": "m"
+        },
+        {
+          "description": "CRS of --x and --y as EPSG:<code>, for example EPSG:2180.",
+          "examples": [
+            "EPSG:2180"
+          ],
+          "flag": "--crs",
+          "i18n": {
+            "pl": {
+              "description": "Układ współrzędnych --x i --y jako EPSG:<kod>, np. EPSG:2180."
+            }
+          },
+          "name": "crs",
+          "pattern": "EPSG:[1-9][0-9]*",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "description": "UTC instant (ISO 8601) of minute 0 of the hydrograph. Required with --hydrograph-file, refused otherwise.",
+          "examples": [
+            "2026-01-01T00:00:00Z"
+          ],
+          "flag": "--start",
+          "format": "date-time",
+          "i18n": {
+            "pl": {
+              "description": "Chwila UTC (ISO 8601) minuty 0 hydrogramu. Wymagana z --hydrograph-file, w innym razie odrzucana."
+            }
+          },
+          "name": "start",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Datum of an Obserwator sea level (the gauge's sea_level_datum); --series-file only, not for a discharge.",
+          "examples": [
+            "PL-EVRF2007-NH"
+          ],
+          "flag": "--datum-name",
+          "i18n": {
+            "pl": {
+              "description": "Układ wysokościowy poziomu morza z Obserwatora (sea_level_datum wodowskazu); tylko z --series-file, nie dla przepływu."
+            }
+          },
+          "name": "datum_name",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Epoch of the datum: with --datum-name for an Obserwator sea level, or alone for --harmonics-file, whose document names its series_datum.",
+          "examples": [
+            "2000.0"
+          ],
+          "flag": "--datum-epoch",
+          "i18n": {
+            "pl": {
+              "description": "Epoka układu wysokościowego: z --datum-name dla poziomu morza z Obserwatora albo sama dla --harmonics-file, którego dokument podaje swój series_datum."
+            }
+          },
+          "name": "datum_epoch",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Result of `oceanolog sealevel datum --json` (oceanolog-sealevel-datum/1): its shift_m moves the water level from its series_datum to its datum.",
+          "examples": [
+            "./datum.json"
+          ],
+          "flag": "--datum-shift-file",
+          "i18n": {
+            "pl": {
+              "description": "Wynik `oceanolog sealevel datum --json` (oceanolog-sealevel-datum/1): jego shift_m przenosi poziom wody z series_datum na datum."
+            }
+          },
+          "name": "datum_shift_file",
+          "path_role": "input",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Constituents to keep, as the harmonics name them; the significant ones when not given. --harmonics-file only.",
+          "examples": [
+            [
+              "M2",
+              "S2",
+              "K1",
+              "O1"
+            ]
+          ],
+          "flag": "--constituents",
+          "i18n": {
+            "pl": {
+              "description": "Składowe do zachowania, nazwane jak w harmonicznych; bez tej opcji istotne. Tylko z --harmonics-file."
+            }
+          },
+          "items": "string",
+          "name": "constituents",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "description": "The boundary file to write, a .nc file (exactly one file).",
+          "examples": [
+            "./sea.nc"
+          ],
+          "flag": "--output",
+          "i18n": {
+            "pl": {
+              "description": "Plik brzegowy do zapisania, .nc (dokładnie jeden plik)."
+            }
+          },
+          "name": "output",
+          "path_role": "output",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "default": false,
+          "description": "Replace the file when it exists.",
+          "flag": "--force",
+          "i18n": {
+            "pl": {
+              "description": "Zastąp plik, jeśli istnieje."
+            }
+          },
+          "name": "force",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "description": "Plan without effects; the input is read and checked.",
+          "flag": "--check",
+          "i18n": {
+            "pl": {
+              "description": "Plan bez skutków; wejście jest czytane i sprawdzane."
+            }
+          },
+          "name": "check",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "result": {
+        "cardinality": "single",
+        "schema": "hydraulik-boundary/1"
+      },
+      "rules": [
+        "Give exactly one producer's file: --hydrograph-file with --start, --series-file, or --harmonics-file with --datum-epoch.",
+        "Name the datum of an Obserwator sea level (--datum-name, --datum-epoch): its exports name none. Never mix levels on different datums; only --datum-shift-file moves one.",
+        "Keep attribution and terms_notice with everything made from the boundary: the providers' terms require them, and the file carries them on."
+      ],
+      "summary": "Write a producer's series or harmonics as a boundary file of a model."
+    },
+    {
+      "check": null,
+      "computation_version": 2,
+      "description": "Reads a hydraulik-boundary/1 NetCDF file (docs/BOUNDARY.md), written by `boundary build` or by another producer of the contract such as Koga, and returns its metadata and a summary of each series (minimum, maximum, missing values) or its constituents, not the values. Use it to check a boundary before a model takes it: its places, CRS, datum and period. It changes nothing. Kinds this version does not read (timeSeriesProfile, qh) are refused, never averaged.",
+      "effects": {
+        "destructive": false,
+        "idempotent": true,
+        "network": false,
+        "read_only": true,
+        "writes": "none"
+      },
+      "errors": [
+        "validation_error",
+        "not_found",
+        "data_error",
+        "missing_dependency",
+        "internal_error"
+      ],
+      "examples": [
+        {
+          "call": "hydraulik boundary read --boundary-file ./sea.nc --json",
+          "result": {
+            "files": [],
+            "schema": "hydraulik-boundary/1"
+          }
+        }
+      ],
+      "function": "hydraulik.read_boundary",
+      "i18n": {
+        "pl": {
+          "description": "Czyta plik NetCDF hydraulik-boundary/1 (docs/BOUNDARY.md), zapisany przez `boundary build` albo innego producenta kontraktu, np. Kogę, i zwraca jego metadane i podsumowanie każdego szeregu (minimum, maksimum, braki) albo jego składowe, nie wartości. Użyj, aby sprawdzić warunek brzegowy przed użyciem w modelu: miejsca, układ współrzędnych, układ wysokościowy i okres. Niczego nie zmienia. Rodzaje, których ta wersja nie czyta (timeSeriesProfile, qh), są odrzucane, nigdy uśredniane.",
+          "rules": [
+            "Porównaj układ wysokościowy warunku brzegowego z układem terenu modelu: poziom wody na innym układzie jest odrzucany, nie przeliczany."
+          ],
+          "summary": "Opisuje plik brzegowy: jego miejsca, układ wysokościowy, czas i szeregi."
+        }
+      },
+      "name": "boundary read",
+      "operation_id": "hydraulik_boundary_read",
+      "options": [
+        {
+          "description": "The hydraulik-boundary/1 NetCDF file.",
+          "examples": [
+            "./sea.nc"
+          ],
+          "flag": "--boundary-file",
+          "i18n": {
+            "pl": {
+              "description": "Plik NetCDF hydraulik-boundary/1."
+            }
+          },
+          "name": "boundary_file",
+          "path_role": "input",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "result": {
+        "cardinality": "single",
+        "schema": "hydraulik-boundary/1"
+      },
+      "rules": [
+        "Compare the datum of the boundary with the datum of the model's terrain: a water level on another datum is refused, not converted."
+      ],
+      "summary": "Describe a boundary file: its places, datum, time and series."
+    },
+    {
+      "check": "commands guide",
+      "computation_version": 1,
+      "description": "Renders the agent guides from the command catalog: `agents` is AGENTS.md, `llms` is llms.txt, `agents-md-block` is the compact block that another repository keeps in its AGENTS.md between <!-- BEGIN hydraulik --> and <!-- END hydraulik -->. With --inject PATH the block replaces the one in that file, or is appended, and the file is rewritten. Use it to refresh the committed guides after the catalog changed. Do not edit AGENTS.md or llms.txt by hand.",
+      "effects": {
+        "destructive": false,
+        "idempotent": true,
+        "network": false,
+        "read_only": false,
+        "writes": "replace"
+      },
+      "errors": [
+        "validation_error",
+        "not_found",
+        "io_error",
+        "internal_error"
+      ],
+      "examples": [
+        {
+          "call": "hydraulik commands guide --format agents-md-block --json",
+          "result": {
+            "format": "agents-md-block",
+            "schema": "hydraulik-guide/1"
+          }
+        }
+      ],
+      "function": "hydraulik.render_guide",
+      "i18n": {
+        "pl": {
+          "description": "Generuje przewodniki dla agentów z katalogu poleceń: `agents` to AGENTS.md, `llms` to llms.txt, `agents-md-block` to zwarty blok, który inne repozytorium trzyma w swoim AGENTS.md między <!-- BEGIN hydraulik --> a <!-- END hydraulik -->. Z --inject PATH blok zastępuje blok w tym pliku albo jest dopisywany, a plik jest zapisywany. Użyj po zmianie katalogu, aby odświeżyć zatwierdzone przewodniki. Nie edytuj AGENTS.md ani llms.txt ręcznie.",
+          "rules": [
+            "--inject zmienia wskazany plik w miejscu; trzymaj go pod kontrolą wersji."
+          ],
+          "summary": "Generuje AGENTS.md, llms.txt lub blok do AGENTS.md innego repozytorium."
+        }
+      },
+      "name": "commands guide",
+      "operation_id": "hydraulik_commands_guide",
+      "options": [
+        {
+          "default": "agents",
+          "description": "Which guide to render.",
+          "enum": [
+            {
+              "meaning": "AGENTS.md for this repository",
+              "value": "agents"
+            },
+            {
+              "meaning": "llms.txt with links to the raw documents",
+              "value": "llms"
+            },
+            {
+              "meaning": "compact block for the AGENTS.md of a consumer",
+              "value": "agents-md-block"
+            }
+          ],
+          "flag": "--format",
+          "i18n": {
+            "pl": {
+              "description": "Który przewodnik wygenerować.",
+              "enum": {
+                "agents": "AGENTS.md tego repozytorium",
+                "agents-md-block": "zwarty blok do AGENTS.md innego repozytorium",
+                "llms": "llms.txt z odnośnikami do dokumentów"
+              }
+            }
+          },
+          "name": "format",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "AGENTS.md of a consumer repository whose hydraulik block is replaced (format agents-md-block only).",
+          "flag": "--inject",
+          "i18n": {
+            "pl": {
+              "description": "AGENTS.md innego repozytorium, w którym zostanie zastąpiony blok hydraulik (tylko format agents-md-block)."
+            }
+          },
+          "name": "inject",
+          "path_role": "output",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "default": false,
+          "description": "Plan the injection without changing the file.",
+          "flag": "--check",
+          "i18n": {
+            "pl": {
+              "description": "Zaplanuj wstawienie bez zmiany pliku."
+            }
+          },
+          "name": "check",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "result": {
+        "cardinality": "single",
+        "schema": "hydraulik-guide/1"
+      },
+      "rules": [
+        "--inject changes the named file in place; keep it under version control."
+      ],
+      "summary": "Render AGENTS.md, llms.txt or the block for another repository's AGENTS.md."
+    },
+    {
+      "check": null,
+      "computation_version": 1,
+      "description": "Returns the summary of the catalog, hydraulik-command-list/1: for each command its name, operation id, summary, whether it only reads, its effects, the command that plans it and its computation version. Use it first, without network or credentials, to learn what Hydraulik can do. Do not use it to fill the options of a call (use `commands schema --command '<group> <verb>'`) or to run a command (use the command itself).",
+      "effects": {
+        "destructive": false,
+        "idempotent": true,
+        "network": false,
+        "read_only": true,
+        "writes": "none"
+      },
+      "errors": [
+        "internal_error"
+      ],
+      "examples": [
+        {
+          "call": "hydraulik commands list --json",
+          "result": {
+            "schema": "hydraulik-command-list/1",
+            "tool": "hydraulik"
+          }
+        }
+      ],
+      "function": "hydraulik.list_commands",
+      "i18n": {
+        "pl": {
+          "description": "Zwraca streszczenie katalogu, hydraulik-command-list/1: dla każdego polecenia nazwę, identyfikator operacji, streszczenie, czy tylko czyta, skutki, polecenie, które je planuje, i wersję obliczeń. Użyj go najpierw, bez sieci i bez danych uwierzytelniających, aby poznać możliwości Hydraulika. Nie służy do wypełniania opcji wywołania (`commands schema --command '<grupa> <czasownik>'`) ani do uruchamiania poleceń (użyj samego polecenia).",
+          "rules": [
+            "Przeczytaj listę przed pierwszym wywołaniem; nie wymaga silnika."
+          ],
+          "summary": "Wypisuje wszystkie polecenia Hydraulika ze streszczeniem, skutkami i poleceniem planu."
+        }
+      },
+      "name": "commands list",
+      "operation_id": "hydraulik_commands_list",
+      "options": [],
+      "result": {
+        "cardinality": "single",
+        "schema": "hydraulik-command-list/1"
+      },
+      "rules": [
+        "Read the list before the first call; it needs no engine."
+      ],
+      "summary": "List every command of Hydraulik with its summary, effects and plan command."
+    },
+    {
+      "check": null,
+      "computation_version": 1,
+      "description": "Returns the catalog entry of one command as hydraulik-commands/1 with a single command. Use it to fill the options of a call correctly: types, units, bounds, allowed values, exclusion groups, paths and examples. Do not use it to list all commands (use `commands list`). An unknown name is a validation_error that lists the known commands.",
+      "effects": {
+        "destructive": false,
+        "idempotent": true,
+        "network": false,
+        "read_only": true,
+        "writes": "none"
+      },
+      "errors": [
+        "validation_error",
+        "internal_error"
+      ],
+      "examples": [
+        {
+          "call": "hydraulik commands schema --command 'config show' --json",
+          "result": {
+            "schema": "hydraulik-commands/1",
+            "tool": "hydraulik"
+          }
+        }
+      ],
+      "function": "hydraulik.command_schema",
+      "i18n": {
+        "pl": {
+          "description": "Zwraca wpis katalogu jednego polecenia jako hydraulik-commands/1 z jednym poleceniem. Użyj go, aby poprawnie wypełnić opcje wywołania: typy, jednostki, zakresy, dozwolone wartości, grupy wykluczania, ścieżki i przykłady. Nie służy do wypisania wszystkich poleceń (`commands list`). Nieznana nazwa to validation_error z listą znanych poleceń.",
+          "rules": [
+            "Nazwę podaj w cudzysłowie ze spacją: --command 'model build'."
+          ],
+          "summary": "Opisuje jedno polecenie Hydraulika: opcje, wynik, skutki i błędy."
+        }
+      },
+      "name": "commands schema",
+      "operation_id": "hydraulik_commands_schema",
+      "options": [
+        {
+          "description": "Name of the command, `<group> <verb>`, as in `commands list`.",
+          "examples": [
+            "model build"
+          ],
+          "flag": "--command",
+          "i18n": {
+            "pl": {
+              "description": "Nazwa polecenia, `<grupa> <polecenie>`, jak w `commands list`."
+            }
+          },
+          "name": "command",
+          "pattern": "[a-z][a-z0-9-]* [a-z][a-z0-9-]*",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "result": {
+        "cardinality": "single",
+        "schema": "hydraulik-commands/1"
+      },
+      "rules": [
+        "Quote the name with a space: --command 'model build'."
+      ],
+      "summary": "Describe one command of Hydraulik: options, result, effects and errors."
+    },
+    {
+      "check": null,
+      "computation_version": 1,
+      "description": "Lists each setting (language, log level, engine locations, timeouts, data_dir, root) with its value, its source (option, environment variable, nogat.toml or default) and the environment variables that set it, plus the settings file that was looked for. Credentials are empty: Hydraulik has none. store is the models root (root, source, name, exists, size_bytes); no command writes there on its own. Use it to see why an engine is not found. Do not use it to check that an engine works: use `engines list`.",
+      "effects": {
+        "destructive": false,
+        "idempotent": true,
+        "network": false,
+        "read_only": true,
+        "writes": "none"
+      },
+      "errors": [
+        "validation_error",
+        "not_found",
+        "data_error",
+        "internal_error"
+      ],
+      "examples": [
+        {
+          "call": "hydraulik config show --json",
+          "result": {
+            "credentials": [],
+            "schema": "hydraulik-config/1",
+            "store": {
+              "exists": false,
+              "name": null,
+              "source": "default"
+            }
+          }
+        }
+      ],
+      "function": "hydraulik.show_config",
+      "i18n": {
+        "pl": {
+          "description": "Wypisuje każde ustawienie (język, poziom logów, lokalizacje silników, limity czasu, data_dir, root) z wartością, źródłem (opcja, zmienna środowiskowa, nogat.toml lub wartość domyślna) i zmiennymi, które je ustawiają, oraz szukany plik ustawień. Lista danych uwierzytelniających jest pusta: Hydraulik ich nie ma. store to katalog modeli (root, source, name, exists, size_bytes); żadne polecenie nie pisze tam samo. Użyj, aby zobaczyć, czemu silnik nie jest znaleziony. Nie służy do sprawdzenia, że silnik działa: użyj `engines list`.",
+          "rules": [
+            "Wartość ustaw w nogat.toml lub w HYDRAULIK_<KLUCZ>, nie w poleceniu."
+          ],
+          "summary": "Pokazuje wszystkie ustawienia Hydraulika z wartością i jej źródłem."
+        }
+      },
+      "name": "config show",
+      "operation_id": "hydraulik_config_show",
+      "options": [],
+      "result": {
+        "cardinality": "single",
+        "schema": "hydraulik-config/1"
+      },
+      "rules": [
+        "Set a value in nogat.toml or in HYDRAULIK_<KEY>; never in a command."
+      ],
+      "summary": "Show every setting of Hydraulik with its value and where the value came from."
+    },
+    {
+      "check": null,
+      "computation_version": 1,
+      "description": "Looks for SFINCS (the setting, then `sfincs` on PATH: only an executable you built from its GPL source, never an image or a downloaded binary), the SFINCS library of the coupling (the setting, then beside that executable), D-Flow FM (the setting, then `dflowfm` on PATH, then a Docker image that is already present; a release other than DIMRset_2027.01 is found with a hint), SWMM (pyswmm) and Kartograf, and lists the Python packages of the extras. For each command that needs more than the core package it says whether it can run here and what is missing. Nothing is installed, pulled, built or written; SFINCS is started only in an empty directory to read its banner, and D-Flow FM only to print its version. When no SFINCS or no D-Flow FM is found, the hint names the build recipe that ships with Hydraulik, which you run yourself. With --require the call fails with missing_dependency (6) when a command cannot run, which suits a script. Use `config show` to see why an engine is not found.",
+      "effects": {
+        "destructive": false,
+        "idempotent": true,
+        "network": false,
+        "read_only": true,
+        "writes": "none"
+      },
+      "errors": [
+        "validation_error",
+        "not_found",
+        "data_error",
+        "missing_dependency",
+        "internal_error"
+      ],
+      "examples": [
+        {
+          "call": "hydraulik engines list --json",
+          "result": {
+            "schema": "hydraulik-engines/1"
+          }
+        },
+        {
+          "call": "hydraulik engines list --require 'model run' --json",
+          "result": {
+            "schema": "hydraulik-engines/1"
+          }
+        }
+      ],
+      "function": "hydraulik.list_engines",
+      "i18n": {
+        "pl": {
+          "description": "Szuka SFINCS (ustawienie, potem `sfincs` w PATH: tylko plik wykonywalny zbudowany przez ciebie ze źródeł na licencji GPL, nigdy obraz ani pobrany program), biblioteki SFINCS do sprzężenia (ustawienie, potem obok tego pliku wykonywalnego), D-Flow FM (ustawienie, potem `dflowfm` w PATH, potem obraz Dockera, który już jest; wydanie inne niż DIMRset_2027.01 jest znajdowane ze wskazówką), SWMM (pyswmm) i Kartografa oraz wypisuje pakiety Pythona z dodatków. Dla każdego polecenia, które wymaga czegoś więcej niż pakietu podstawowego, mówi, czy można je tu uruchomić i czego brakuje. Niczego nie instaluje, nie pobiera, nie buduje ani nie zapisuje; SFINCS jest uruchamiany tylko w pustym katalogu, aby odczytać jego nagłówek, a D-Flow FM tylko po to, by podał swoją wersję. Gdy SFINCS albo D-Flow FM nie ma, wskazówka podaje przepis budowy dołączony do Hydraulika, który uruchamiasz sam. Z --require wywołanie kończy się błędem missing_dependency (6), gdy polecenie nie może działać, co ułatwia skrypty. Aby zobaczyć, czemu silnik nie jest znaleziony, użyj `config show`.",
+          "rules": [
+            "Uruchom na nowym komputerze przed długim poleceniem; nie instaluj silnika ze skryptu, zainstaluj go i wskaż jego położenie w ustawieniach."
+          ],
+          "summary": "Podaje silniki i pakiety, z których Hydraulik może tu korzystać."
+        }
+      },
+      "name": "engines list",
+      "operation_id": "hydraulik_engines_list",
+      "options": [
+        {
+          "description": "Commands that must be able to run here; the call fails with missing_dependency when one cannot.",
+          "enum": [
+            {
+              "meaning": "Kartograf is found",
+              "value": "terrain download"
+            },
+            {
+              "meaning": "Hydrolog is installed",
+              "value": "rainfall build"
+            },
+            {
+              "meaning": "the rasters and vectors stack is installed",
+              "value": "model build"
+            },
+            {
+              "meaning": "SFINCS and NetCDF reading are available",
+              "value": "model run"
+            },
+            {
+              "meaning": "NetCDF reading is available",
+              "value": "results read"
+            },
+            {
+              "meaning": "NetCDF and raster writing are available",
+              "value": "results export"
+            },
+            {
+              "meaning": "SWMM (pyswmm) is installed",
+              "value": "swmm run"
+            },
+            {
+              "meaning": "NetCDF writing and pyproj are available",
+              "value": "boundary build"
+            },
+            {
+              "meaning": "NetCDF reading and pyproj are available",
+              "value": "boundary read"
+            },
+            {
+              "meaning": "the SFINCS library, pyswmm and NetCDF reading are available",
+              "value": "model couple"
+            }
+          ],
+          "examples": [
+            [
+              "model run"
+            ]
+          ],
+          "flag": "--require",
+          "i18n": {
+            "pl": {
+              "description": "Polecenia, które muszą dać się tu uruchomić; gdy któreś nie może, wywołanie kończy się błędem missing_dependency.",
+              "enum": {
+                "boundary build": "jest zapis NetCDF i pyproj",
+                "boundary read": "jest odczyt NetCDF i pyproj",
+                "model build": "są zainstalowane pakiety rastrów i warstw wektorowych",
+                "model couple": "jest biblioteka SFINCS, pyswmm i odczyt NetCDF",
+                "model run": "jest SFINCS i odczyt NetCDF",
+                "rainfall build": "jest zainstalowany Hydrolog",
+                "results export": "jest zapis NetCDF i rastrów",
+                "results read": "jest odczyt NetCDF",
+                "swmm run": "jest zainstalowany SWMM (pyswmm)",
+                "terrain download": "jest Kartograf"
+              }
+            }
+          },
+          "items": "string",
+          "name": "require",
+          "required": false,
+          "type": "array"
+        }
+      ],
+      "result": {
+        "cardinality": "single",
+        "schema": "hydraulik-engines/1"
+      },
+      "rules": [
+        "Run it on a new machine before a long command; do not install an engine from a script, install it and set its location in the settings."
+      ],
+      "summary": "Report the engines and packages Hydraulik can use on this machine."
+    },
+    {
+      "check": "model build",
+      "computation_version": 7,
+      "description": "Writes a SFINCS model into --output-dir: the elevation rasters on a regular grid of --dx-m cells, the rain of `rainfall build`, the boundaries of `boundary build`, Manning n and the SCS curve number from rasters or the BDOT10k land cover, the outflow and water-level edges and the stations. Use it to make the model for `model run` or `model couple`; not to download data (`terrain download`). Limits: a regular grid of at most 25 million cells, no subgrid or quadtree; nothing is guessed: a domain cell without elevation or Manning n is an error, and a water level on another datum than the terrain is refused. Inputs: docs/USAGE.md §5; land-cover values: docs/LAND_COVER.md.",
+      "effects": {
+        "destructive": false,
+        "idempotent": true,
+        "network": false,
+        "read_only": false,
+        "writes": "replace"
+      },
+      "errors": [
+        "validation_error",
+        "not_found",
+        "conflict",
+        "data_error",
+        "unsupported",
+        "io_error",
+        "missing_dependency",
+        "terminated",
+        "cancelled",
+        "internal_error"
+      ],
+      "examples": [
+        {
+          "call": "hydraulik model build --dem-file ./nmt_1m.tif --dx-m 5 --rain-file ./rain.csv --output-dir ./model --json",
+          "result": {
+            "schema": "hydraulik-model/1"
+          }
+        },
+        {
+          "call": "hydraulik model build --dem-file ./nmt_1m.tif --dx-m 5 --bbox 361500,504000,363000,505500 --crs EPSG:2180 --rain-file ./rain.csv --output-dir ./model --check --json",
+          "result": {
+            "schema": "hydraulik-plan/1"
+          }
+        },
+        {
+          "call": "hydraulik model build --dem-file ./data/elevation/nmt.tif --dx-m 5 --landcover-file ./data/landcover/1465.gpkg --hsg-file ./data/soil/hsg.tif --default-hsg C --rain-file ./rain.csv --output-dir ./model --json",
+          "result": {
+            "schema": "hydraulik-model/1"
+          }
+        },
+        {
+          "call": "hydraulik model build --dem-file ./bay.tif --dx-m 50 --boundary-file ./sea.nc --water-level-edge-file ./sea_edge.gpkg --datum-name PL-EVRF2007-NH --datum-epoch 2000.0 --output-dir ./model --json",
+          "result": {
+            "boundary": {
+              "filled_values": 0,
+              "tref": "2026-01-01T00:00:00Z"
+            },
+            "rain": null,
+            "schema": "hydraulik-model/1"
+          }
+        }
+      ],
+      "function": "hydraulik.build_model",
+      "i18n": {
+        "pl": {
+          "description": "Zapisuje model SFINCS w --output-dir: rastry wysokości na regularnej siatce komórek --dx-m, opad z `rainfall build`, warunki brzegowe z `boundary build`, n Manninga i liczbę CN SCS z rastrów albo pokrycia terenu BDOT10k, krawędzie odpływu i poziomu wody oraz stacje. Użyj, aby przygotować model dla `model run` lub `model couple`; nie do pobierania danych (`terrain download`). Ograniczenia: regularna siatka najwyżej 25 milionów komórek, bez subgrid i quadtree; niczego się nie zgaduje: komórka obszaru bez wysokości lub n Manninga to błąd, a poziom wody w innym układzie wysokościowym niż teren jest odrzucany. Dane wejściowe: docs/USAGE.md §5; wartości pokrycia terenu: docs/LAND_COVER.md.",
+          "rules": [
+            "Bez --outlet-file i --water-level-edge-file brzeg jest zamknięty: cały opad zostaje w modelu.",
+            "Wartości pokrycia terenu pochodzą z literatury i nikt ich nie skalibrował: sprawdź `landcover` w wyniku, a wartości zmień przez --classes-file.",
+            "Podaj teren w układzie, który zachowuje powierzchnie (Polska: EPSG:2180); układ z błędem ponad 1 %, np. EPSG:3857, jest odrzucany. Każda powierzchnia jest liczona w odwzorowaniu.",
+            "Infiltracja działa tylko z --curve-number-file, --retention-file albo z --landcover-file i --hsg-file lub --default-hsg.",
+            "Poziomy wody z --boundary-file to same szeregi czasowe albo same pływy, w układzie wysokościowym terenu (nigdy nie przesuwane); pływ bez opadu wymaga --end; u, v, zasolenie i temperatura są odrzucane.",
+            "Przeczytaj uwagi: zastosowane wartości domyślne, luki w liczbach CN i wartości wypełnione w lukach warunków brzegowych."
+          ],
+          "summary": "Zapisuje katalog modelu SFINCS z terenu, opadu lub warunków brzegowych, pokrycia terenu i rastrów."
+        }
+      },
+      "name": "model build",
+      "operation_id": "hydraulik_model_build",
+      "options": [
+        {
+          "description": "Elevation rasters [m] (GeoTIFF, projected CRS with an EPSG code, for Poland EPSG:2180); the first sets the CRS and wins where they overlap, the next fill its gaps.",
+          "examples": [
+            [
+              "./nmt_1m.tif"
+            ]
+          ],
+          "flag": "--dem-file",
+          "i18n": {
+            "pl": {
+              "description": "Rastry wysokości [m] (GeoTIFF, układ rzutowany z kodem EPSG, dla Polski EPSG:2180); pierwszy ustala układ i wygrywa tam, gdzie się nakładają, następne wypełniają jego luki."
+            }
+          },
+          "items": "string",
+          "name": "dem_file",
+          "path_role": "input",
+          "required": true,
+          "type": "array"
+        },
+        {
+          "description": "Cell size of the grid [m]; a finer terrain is averaged to it.",
+          "examples": [
+            5.0
+          ],
+          "flag": "--dx-m",
+          "i18n": {
+            "pl": {
+              "description": "Rozmiar komórki siatki [m]; dokładniejszy teren jest do niej uśredniany."
+            }
+          },
+          "min": 0.1,
+          "name": "dx_m",
+          "required": true,
+          "type": "number",
+          "unit": "m"
+        },
+        {
+          "description": "Domain rectangle min_x,min_y,max_x,max_y in --crs (x is east or longitude); with neither it nor --geometry the domain is every cell with elevation.",
+          "examples": [
+            [
+              361500.0,
+              504000.0,
+              363000.0,
+              505500.0
+            ]
+          ],
+          "flag": "--bbox",
+          "i18n": {
+            "pl": {
+              "description": "Prostokąt obszaru min_x,min_y,max_x,max_y w --crs (x to wschód albo długość geograficzna); bez niego i bez --geometry obszarem jest każda komórka z wysokością."
+            }
+          },
+          "items": "number",
+          "name": "bbox",
+          "one_of": "domain",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "description": "CRS of --bbox, for example EPSG:2180 or EPSG:4326.",
+          "examples": [
+            "EPSG:2180"
+          ],
+          "flag": "--crs",
+          "i18n": {
+            "pl": {
+              "description": "Układ współrzędnych --bbox, np. EPSG:2180 albo EPSG:4326."
+            }
+          },
+          "name": "crs",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Domain polygon within the terrain (GeoPackage, GeoJSON, Shapefile): the cells whose centre lies inside it.",
+          "examples": [
+            "./catchment.gpkg"
+          ],
+          "flag": "--geometry",
+          "i18n": {
+            "pl": {
+              "description": "Wielokąt obszaru w granicach terenu (GeoPackage, GeoJSON, Shapefile): komórki, których środek leży w nim."
+            }
+          },
+          "name": "geometry",
+          "one_of": "domain",
+          "path_role": "input",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Layer of --geometry (default: the first).",
+          "examples": [
+            "catchment"
+          ],
+          "flag": "--layer",
+          "i18n": {
+            "pl": {
+              "description": "Warstwa z --geometry (domyślnie pierwsza)."
+            }
+          },
+          "name": "layer",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Uniform Manning n [s/m^(1/3)]; 0.04 without a roughness option or --landcover-file.",
+          "examples": [
+            0.05
+          ],
+          "flag": "--manning-n",
+          "i18n": {
+            "pl": {
+              "description": "Jednakowe n Manninga [s/m^(1/3)]; 0.04 bez opcji szorstkości i bez --landcover-file."
+            }
+          },
+          "max": 1.0,
+          "min": 0.001,
+          "name": "manning_n",
+          "one_of": "roughness",
+          "required": false,
+          "type": "number",
+          "unit": "s/m^(1/3)"
+        },
+        {
+          "description": "Raster of Manning n [s/m^(1/3)] that covers the domain.",
+          "examples": [
+            "./manning.tif"
+          ],
+          "flag": "--manning-file",
+          "i18n": {
+            "pl": {
+              "description": "Raster n Manninga [s/m^(1/3)] pokrywający obszar."
+            }
+          },
+          "name": "manning_file",
+          "one_of": "roughness",
+          "path_role": "input",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Raster of the SCS curve number (spec scs_retention); needs --rain-file.",
+          "examples": [
+            "./cn.tif"
+          ],
+          "flag": "--curve-number-file",
+          "i18n": {
+            "pl": {
+              "description": "Raster liczby CN SCS (specyfikacja scs_retention); wymaga --rain-file."
+            }
+          },
+          "name": "curve_number_file",
+          "one_of": "infiltration",
+          "path_role": "input",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Raster of the SCS retention S [mm] (spec scs_curve_number); needs --rain-file.",
+          "examples": [
+            "./retention.tif"
+          ],
+          "flag": "--retention-file",
+          "i18n": {
+            "pl": {
+              "description": "Raster retencji S SCS [mm] (specyfikacja scs_curve_number); wymaga --rain-file."
+            }
+          },
+          "name": "retention_file",
+          "one_of": "infiltration",
+          "path_role": "input",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Rain table (time_min, depth_mm) of `rainfall build`; it starts with the model.",
+          "examples": [
+            "./rain.csv"
+          ],
+          "flag": "--rain-file",
+          "i18n": {
+            "pl": {
+              "description": "Tabela opadu (time_min, depth_mm) z `rainfall build`; zaczyna się razem z modelem."
+            }
+          },
+          "name": "rain_file",
+          "path_role": "input",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "A hydraulik-boundary/1 file of `boundary build`, once per file: a water level [m] drives --water-level-edge-file, a discharge [m3/s] enters at its place inside the domain, off its edge.",
+          "examples": [
+            [
+              "./sea.nc",
+              "./river.nc"
+            ]
+          ],
+          "flag": "--boundary-file",
+          "i18n": {
+            "pl": {
+              "description": "Plik hydraulik-boundary/1 z `boundary build`, raz na plik: poziom wody [m] działa na --water-level-edge-file, przepływ [m3/s] wpływa w swoim miejscu wewnątrz obszaru, poza jego krawędzią."
+            }
+          },
+          "items": "string",
+          "name": "boundary_file",
+          "path_role": "input",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "description": "Lines or polygons; the edge cells of the domain they touch take the water level of --boundary-file (required with one, refused without).",
+          "examples": [
+            "./sea_edge.gpkg"
+          ],
+          "flag": "--water-level-edge-file",
+          "i18n": {
+            "pl": {
+              "description": "Linie albo wielokąty; komórki krawędzi obszaru, których dotykają, przyjmują poziom wody z --boundary-file (wymagane, gdy jest poziom wody, odrzucane bez niego)."
+            }
+          },
+          "name": "water_level_edge_file",
+          "path_role": "input",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Layer of --water-level-edge-file (default: the first).",
+          "flag": "--water-level-edge-layer",
+          "i18n": {
+            "pl": {
+              "description": "Warstwa z --water-level-edge-file (domyślnie pierwsza)."
+            }
+          },
+          "name": "water_level_edge_layer",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Vertical datum of the terrain, with --datum-epoch; required with a water level.",
+          "examples": [
+            "PL-EVRF2007-NH"
+          ],
+          "flag": "--datum-name",
+          "i18n": {
+            "pl": {
+              "description": "Układ wysokościowy terenu, razem z --datum-epoch; wymagany przy poziomie wody."
+            }
+          },
+          "name": "datum_name",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Epoch of --datum-name, for example 2000.0.",
+          "examples": [
+            "2000.0"
+          ],
+          "flag": "--datum-epoch",
+          "i18n": {
+            "pl": {
+              "description": "Epoka --datum-name, np. 2000.0."
+            }
+          },
+          "name": "datum_epoch",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Start (UTC, ISO 8601) inside the span of the time-series boundaries; default: the start of that span, else 2000-01-01T00:00:00Z.",
+          "examples": [
+            "2026-01-01T00:00:00Z"
+          ],
+          "flag": "--start",
+          "format": "date-time",
+          "i18n": {
+            "pl": {
+              "description": "Początek (UTC, ISO 8601) w okresie szeregów brzegowych; domyślnie początek tego okresu, a bez niego 2000-01-01T00:00:00Z."
+            }
+          },
+          "name": "start",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "End (UTC, ISO 8601) inside that span; default: its end, else the end of the rain plus --recession-min.",
+          "examples": [
+            "2026-01-02T00:00:00Z"
+          ],
+          "flag": "--end",
+          "format": "date-time",
+          "i18n": {
+            "pl": {
+              "description": "Koniec (UTC, ISO 8601) w tym okresie; domyślnie jego koniec, a bez niego koniec opadu plus --recession-min."
+            }
+          },
+          "name": "end",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Time the model runs after the rain [min], 60 by default; needs --rain-file, not with --end or a time-series boundary.",
+          "flag": "--recession-min",
+          "i18n": {
+            "pl": {
+              "description": "Czas, przez jaki model działa po opadzie [min], domyślnie 60; wymaga --rain-file, nie z --end ani z szeregiem brzegowym."
+            }
+          },
+          "min": 0.0,
+          "name": "recession_min",
+          "required": false,
+          "type": "number",
+          "unit": "min"
+        },
+        {
+          "description": "Lines, points or polygons; the edge cells of the domain they touch become outflow cells.",
+          "examples": [
+            "./outlet.gpkg"
+          ],
+          "flag": "--outlet-file",
+          "i18n": {
+            "pl": {
+              "description": "Linie, punkty albo wielokąty; komórki krawędzi obszaru, których dotykają, stają się komórkami odpływu."
+            }
+          },
+          "name": "outlet_file",
+          "path_role": "input",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Layer of --outlet-file (default: the first).",
+          "flag": "--outlet-layer",
+          "i18n": {
+            "pl": {
+              "description": "Warstwa z --outlet-file (domyślnie pierwsza)."
+            }
+          },
+          "name": "outlet_layer",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "CSV of stations (name, x_m, y_m [m] in the model CRS) where SFINCS writes the water level.",
+          "examples": [
+            "./stations.csv"
+          ],
+          "flag": "--observation-points-file",
+          "i18n": {
+            "pl": {
+              "description": "CSV stacji (name, x_m, y_m [m] w układzie modelu), w których SFINCS zapisuje poziom wody."
+            }
+          },
+          "name": "observation_points_file",
+          "path_role": "input",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "BDOT10k GeoPackage of `terrain download` whose classes give Manning n and, with a soil group, the curve number (checked in hydraulik_manning.tif and hydraulik_curve-number.tif); not with --manning-n or --manning-file.",
+          "examples": [
+            "./data/landcover/1465.gpkg"
+          ],
+          "flag": "--landcover-file",
+          "i18n": {
+            "pl": {
+              "description": "GeoPackage BDOT10k z `terrain download`, którego klasy dają n Manninga, a z grupą gleby także liczbę CN (do sprawdzenia w hydraulik_manning.tif i hydraulik_curve-number.tif); nie z --manning-n ani --manning-file."
+            }
+          },
+          "name": "landcover_file",
+          "path_role": "input",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Raster of soil groups (uint8: 1 A to 4 D, 0 no data; nearest cell; a wetland of --landcover-file is D); needs --landcover-file and --rain-file, not with --curve-number-file or --retention-file.",
+          "examples": [
+            "./data/soil/hsg.tif"
+          ],
+          "flag": "--hsg-file",
+          "i18n": {
+            "pl": {
+              "description": "Raster grup gleby (uint8: 1 A do 4 D, 0 brak danych; najbliższa komórka; mokradło z --landcover-file to D); wymaga --landcover-file i --rain-file, nie z --curve-number-file ani --retention-file."
+            }
+          },
+          "name": "hsg_file",
+          "path_role": "input",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Soil group where --hsg-file has none, or everywhere without it; needs --landcover-file and --rain-file.",
+          "enum": [
+            {
+              "meaning": "high infiltration: sand, loamy sand",
+              "value": "A"
+            },
+            {
+              "meaning": "moderate infiltration: sandy loam",
+              "value": "B"
+            },
+            {
+              "meaning": "slow infiltration: loam, silt loam, silt, sandy clay loam, clay loam, silty clay loam",
+              "value": "C"
+            },
+            {
+              "meaning": "very slow infiltration: sandy clay, silty clay, clay",
+              "value": "D"
+            }
+          ],
+          "examples": [
+            "C"
+          ],
+          "flag": "--default-hsg",
+          "i18n": {
+            "pl": {
+              "description": "Grupa gleby tam, gdzie --hsg-file jej nie ma, albo wszędzie bez niego; wymaga --landcover-file i --rain-file.",
+              "enum": {
+                "A": "duża infiltracja: piasek, piasek gliniasty",
+                "B": "umiarkowana infiltracja: glina piaszczysta",
+                "C": "mała infiltracja: glina, glina pylasta, pył, glina piaszczysto-ilasta, glina ilasta, glina pylasto-ilasta",
+                "D": "bardzo mała infiltracja: ił piaszczysty, ił pylasty, ił"
+              }
+            }
+          },
+          "name": "default_hsg",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "CSV that replaces values of the class table (docs/LAND_COVER.md); needs --landcover-file.",
+          "examples": [
+            "./classes.csv"
+          ],
+          "flag": "--classes-file",
+          "i18n": {
+            "pl": {
+              "description": "CSV, który zastępuje wartości tabeli klas (docs/LAND_COVER.md); wymaga --landcover-file."
+            }
+          },
+          "name": "classes_file",
+          "path_role": "input",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Height [m] that raises cells half or more under roofs, so water runs round buildings (0, the default: roofs are ground); needs --landcover-file.",
+          "examples": [
+            3.0
+          ],
+          "flag": "--building-raise-m",
+          "i18n": {
+            "pl": {
+              "description": "Wysokość [m], o którą są podnoszone komórki w połowie lub więcej pod dachami, aby woda opływała budynki (0, domyślnie: dachy są gruntem); wymaga --landcover-file."
+            }
+          },
+          "min": 0.0,
+          "name": "building_raise_m",
+          "required": false,
+          "type": "number",
+          "unit": "m"
+        },
+        {
+          "description": "Directory for the model files, created if missing.",
+          "examples": [
+            "./model"
+          ],
+          "flag": "--output-dir",
+          "i18n": {
+            "pl": {
+              "description": "Katalog na pliki modelu; powstaje, gdy go nie ma."
+            }
+          },
+          "name": "output_dir",
+          "path_role": "output",
+          "required": true,
+          "short": "-o",
+          "type": "string"
+        },
+        {
+          "default": false,
+          "description": "Replace files that already exist.",
+          "flag": "--force",
+          "i18n": {
+            "pl": {
+              "description": "Zastąp pliki, które już istnieją."
+            }
+          },
+          "name": "force",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "description": "Plan without effects: the files, the grid, the period and what is missing.",
+          "flag": "--check",
+          "i18n": {
+            "pl": {
+              "description": "Plan bez skutków: pliki, siatka, okres i czego brakuje."
+            }
+          },
+          "name": "check",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "result": {
+        "cardinality": "single",
+        "schema": "hydraulik-model/1"
+      },
+      "rules": [
+        "Without --outlet-file and --water-level-edge-file the boundary is closed: all the rain stays in the model.",
+        "Land-cover values are literature values that nobody has calibrated: read `landcover` of the result and change them with --classes-file.",
+        "Give the terrain in a CRS that keeps areas (Poland: EPSG:2180); one more than 1 % off, such as EPSG:3857, is refused. Every area is the projection's.",
+        "Infiltration is on only with --curve-number-file, --retention-file, or --landcover-file with --hsg-file or --default-hsg.",
+        "Water levels of --boundary-file are all time series or all tides, on the datum of the terrain (never shifted); a tide without rain needs --end; u, v, salinity and temperature are refused.",
+        "Read the notices: the defaults applied, the gaps of the curve numbers and the values filled in the gaps of the boundaries."
+      ],
+      "summary": "Write a SFINCS model directory from terrain, rain or boundaries, land cover and rasters."
+    },
+    {
+      "check": "model couple",
+      "computation_version": 8,
+      "description": "Couples a SFINCS model directory (`model build`) with a SWMM network (--network-file table, or your own SI input with --inp-file) through the SFINCS BMI and pyswmm: every --exchange-interval-s the nodes take water from the cell they lie on (weir and orifice law of Rubinato et al. 2017) and hand back what SWMM floods out of a full node. The volumes are exchanged, not the rates, so the interface adds no mass error; the result books every volume (rain, infiltration, surface, network, outfall, exchange) and flags a residual above 1 %. --mode swmm_flooding (default): the nodes have no surcharge depth, SWMM floods them and the flooded volume returns to the cell; --mode coordinator: the exchange law spills the node itself, with relaxation. It needs the SFINCS shared library of your own build (beside the SFINCS executable, as the recipe installs it, or sfincs.library; sfincs.qext_unit is `ms` for v2.4.1 and `m3s` for newer builds), pyswmm, and refuses before any work when one is missing. The run happens in a process of its own. An optional inflow hydrograph (--inflow-file, --inflow-node; the table of `time_min,discharge_m3s` that `hydrolog route network` writes for a node) enters one node from outside, as the water of a catchment that the grid does not cover, and has its own term in the balance. Use it to see how a surcharging sewer returns water to the street; for the surface alone use `model run`, for the network alone `swmm run`. It is a screening: the inlet description moves the exchange by 10 to 30 %.",
+      "effects": {
+        "destructive": false,
+        "idempotent": true,
+        "network": false,
+        "read_only": false,
+        "writes": "replace"
+      },
+      "errors": [
+        "validation_error",
+        "not_found",
+        "conflict",
+        "data_error",
+        "unsupported",
+        "io_error",
+        "missing_dependency",
+        "calculation_error",
+        "terminated",
+        "cancelled",
+        "internal_error"
+      ],
+      "examples": [
+        {
+          "call": "hydraulik model couple --model-dir ./model --network-file ./network.csv --output-dir ./coupled --json",
+          "result": {
+            "schema": "hydraulik-couple/1"
+          }
+        },
+        {
+          "call": "hydraulik model couple --model-dir ./model --network-file ./network.csv --inflow-file ./inflow.csv --inflow-node J1 --output-dir ./coupled --json",
+          "result": {
+            "schema": "hydraulik-couple/1"
+          }
+        },
+        {
+          "call": "hydraulik model couple --model-dir ./model --inp-file ./sewer.inp --mode coordinator --output-dir ./coupled --check --json",
+          "result": {
+            "schema": "hydraulik-plan/1"
+          }
+        }
+      ],
+      "function": "hydraulik.couple_model",
+      "i18n": {
+        "pl": {
+          "description": "Sprzęga katalog modelu SFINCS (`model build`) z siecią SWMM (tabela --network-file albo własny plik w jednostkach SI, --inp-file) przez BMI SFINCS i pyswmm: co --exchange-interval-s węzły pobierają wodę z komórki, na której leżą (prawo przelewu i otworu wg Rubinato i in. 2017) i oddają to, co SWMM wylewa z pełnego węzła. Wymieniane są objętości, nie natężenia, więc granica nie dodaje błędu masy; wynik księguje każdą objętość (opad, infiltracja, powierzchnia, sieć, wylot, wymiana) i oflagowuje resztę powyżej 1 %. --mode swmm_flooding (domyślnie): węzły nie mają głębokości nadpiętrzenia, SWMM je wylewa, a wylana objętość wraca do komórki; --mode coordinator: prawo wymiany samo wylewa węzeł, z relaksacją. Wymaga biblioteki dzielonej SFINCS z twojej własnej kompilacji (obok pliku wykonywalnego SFINCS, jak instaluje ją przepis, albo sfincs.library; sfincs.qext_unit to `ms` dla v2.4.1 i `m3s` dla nowszych), pyswmm i odmawia przed jakąkolwiek pracą, gdy czegoś brakuje. Przebieg odbywa się w osobnym procesie. Opcjonalny hydrogram dopływu (--inflow-file, --inflow-node; tabela `time_min,discharge_m3s`, jaką `hydrolog route network` zapisuje dla węzła) wpływa z zewnątrz do jednego węzła, jako woda zlewni, której siatka nie obejmuje, i ma w bilansie osobny składnik. Użyj, aby zobaczyć, jak przeciążona kanalizacja oddaje wodę na ulicę; samą powierzchnię liczy `model run`, samą sieć `swmm run`. To rozpoznanie: opis wpustu zmienia wymianę o 10 do 30 %.",
+          "rules": [
+            "Najpierw `engines list --require 'model couple'`: potrzebne są libsfincs i pyswmm.",
+            "Ustaw sfincs.qext_unit na ms dla SFINCS v2.4.1 i na m3s dla nowszych; zła jednostka objawia się bilansem, który się nie domyka.",
+            "Rzędną obrzeża każdego węzła ustaw na dnie jego komórki (w granicach --rim-tolerance-m), a współrzędne podaj w układzie modelu.",
+            "Przeczytaj uwagi: oflagowany bilans, błąd ciągłości powyżej 5 %, oscylacja lub szpilka numeryczna oznaczają, że wynik wymaga ponownego przejrzenia.",
+            "Hydrogram z --inflow-file to woda spoza modelu: nie dawaj powierzchni także opadu tej samej zlewni. Jego czas liczy się od początku przebiegu modelu, jak w tabeli opadu."
+          ],
+          "summary": "Uruchamia SFINCS i sieć kanalizacyjną SWMM razem i księguje wymienianą wodę."
+        }
+      },
+      "name": "model couple",
+      "operation_id": "hydraulik_model_couple",
+      "options": [
+        {
+          "description": "Model directory with sfincs.inp (regular grid, binary input, NetCDF output), written by `model build`.",
+          "examples": [
+            "./model"
+          ],
+          "flag": "--model-dir",
+          "i18n": {
+            "pl": {
+              "description": "Katalog modelu z sfincs.inp (siatka regularna, wejście binarne, wyjście NetCDF), zapisany przez `model build`."
+            }
+          },
+          "name": "model_dir",
+          "path_role": "input",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "description": "Network table (CSV) as for `swmm run`; x_m and y_m are in the CRS of the model and rim_m is the ground. Exactly one of --network-file and --inp-file.",
+          "examples": [
+            "./network.csv"
+          ],
+          "flag": "--network-file",
+          "i18n": {
+            "pl": {
+              "description": "Tabela sieci (CSV) jak dla `swmm run`; x_m i y_m są w układzie modelu, a rim_m to teren. Dokładnie jedno z --network-file i --inp-file."
+            }
+          },
+          "name": "network_file",
+          "one_of": "source",
+          "path_role": "input",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Your own SWMM input (FLOW_UNITS CMS, [COORDINATES] in the CRS of the model). It runs from its own start for as long as SFINCS, with a fixed routing step and the SurDepth of the mode; the copy is network.inp. Exactly one of --network-file and --inp-file.",
+          "examples": [
+            "./sewer.inp"
+          ],
+          "flag": "--inp-file",
+          "i18n": {
+            "pl": {
+              "description": "Własny plik SWMM (FLOW_UNITS CMS, [COORDINATES] w układzie modelu). Działa od własnego początku tak długo jak SFINCS, ze stałym krokiem obliczeń i SurDepth danego trybu; kopia to network.inp. Dokładnie jedno z --network-file i --inp-file."
+            }
+          },
+          "name": "inp_file",
+          "one_of": "source",
+          "path_role": "input",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Hydrograph table (CSV: time_min, discharge_m3s; elapsed time from the start of the model run) applied as the lateral inflow of --inflow-node: water from outside the model, for example the routed hydrograph of a catchment that the grid does not cover. What lies beyond the end of the run is cut (a notice).",
+          "examples": [
+            "./inflow.csv"
+          ],
+          "flag": "--inflow-file",
+          "i18n": {
+            "pl": {
+              "description": "Tabela hydrogramu (CSV: time_min, discharge_m3s; czas od początku przebiegu modelu) jako dopływ boczny do --inflow-node: woda spoza modelu, np. hydrogram zlewni, której siatka nie obejmuje. To, co wykracza poza koniec przebiegu, jest ucinane (z uwagą)."
+            }
+          },
+          "name": "inflow_file",
+          "path_role": "input",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Node that receives the inflow: a junction of --network-file, any node of --inp-file. It need not lie on the model. Required with --inflow-file.",
+          "examples": [
+            "J1"
+          ],
+          "flag": "--inflow-node",
+          "i18n": {
+            "pl": {
+              "description": "Węzeł, do którego wpływa hydrogram: studzienka z --network-file albo dowolny węzeł z --inp-file. Nie musi leżeć na modelu. Wymagany z --inflow-file."
+            }
+          },
+          "name": "inflow_node",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Time between two exchanges (default 1); 1 s and 5 s agree to 1.5 %, 30 s halves the exchange of a surcharged network.",
+          "flag": "--exchange-interval-s",
+          "i18n": {
+            "pl": {
+              "description": "Czas między dwiema wymianami (domyślnie 1); 1 s i 5 s różnią się o 1,5 %, 30 s zmniejsza o połowę wymianę przeciążonej sieci."
+            }
+          },
+          "min": 1,
+          "name": "exchange_interval_s",
+          "required": false,
+          "type": "integer",
+          "unit": "s"
+        },
+        {
+          "description": "Who computes the spill from a full node.",
+          "enum": [
+            {
+              "meaning": "SWMM floods a full node and the volume returns to the cell (default, EXTRAN)",
+              "value": "swmm_flooding"
+            },
+            {
+              "meaning": "the exchange law spills the node, with relaxation (SLOT)",
+              "value": "coordinator"
+            }
+          ],
+          "flag": "--mode",
+          "i18n": {
+            "pl": {
+              "description": "Kto liczy wylew z pełnego węzła.",
+              "enum": {
+                "coordinator": "węzeł wylewa prawo wymiany, z relaksacją (SLOT)",
+                "swmm_flooding": "SWMM wylewa pełny węzeł, a objętość wraca do komórki (domyślnie, EXTRAN)"
+              }
+            }
+          },
+          "name": "mode",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Weight of the new discharge against the previous one (default 1 in swmm_flooding, 0.1 in coordinator).",
+          "flag": "--relaxation",
+          "i18n": {
+            "pl": {
+              "description": "Waga nowego przepływu względem poprzedniego (domyślnie 1 w swmm_flooding, 0.1 w coordinator)."
+            }
+          },
+          "max": 1.0,
+          "min": 0.01,
+          "name": "relaxation",
+          "required": false,
+          "type": "number"
+        },
+        {
+          "description": "Largest difference between the rim of a node and the bed of its cell; a larger one is refused (default 0.1).",
+          "flag": "--rim-tolerance-m",
+          "i18n": {
+            "pl": {
+              "description": "Największa różnica między rzędną obrzeża węzła a dnem jego komórki; większa jest odrzucana (domyślnie 0.1)."
+            }
+          },
+          "min": 0.0,
+          "name": "rim_tolerance_m",
+          "required": false,
+          "type": "number",
+          "unit": "m"
+        },
+        {
+          "description": "Area of a node in the exchange law, also SWMM's MIN_SURFAREA (default 1.167, a manhole).",
+          "flag": "--node-area-m2",
+          "i18n": {
+            "pl": {
+              "description": "Powierzchnia węzła w prawie wymiany, także MIN_SURFAREA w SWMM (domyślnie 1.167, studzienka)."
+            }
+          },
+          "min": 0.01,
+          "name": "node_area_m2",
+          "required": false,
+          "type": "number",
+          "unit": "m2"
+        },
+        {
+          "description": "C_w of the free weir (default 0.54, manhole).",
+          "flag": "--weir-coefficient",
+          "i18n": {
+            "pl": {
+              "description": "C_w przelewu swobodnego (domyślnie 0.54, studzienka)."
+            }
+          },
+          "min": 0.0,
+          "name": "weir_coefficient",
+          "required": false,
+          "type": "number"
+        },
+        {
+          "description": "C_o of the orifice (default 0.167, manhole).",
+          "flag": "--orifice-coefficient",
+          "i18n": {
+            "pl": {
+              "description": "C_o otworu (domyślnie 0.167, studzienka)."
+            }
+          },
+          "min": 0.0,
+          "name": "orifice_coefficient",
+          "required": false,
+          "type": "number"
+        },
+        {
+          "description": "SWMM's fixed routing step, at most the 1 s stride (default 0.5).",
+          "flag": "--routing-step-s",
+          "i18n": {
+            "pl": {
+              "description": "Stały krok obliczeń SWMM, najwyżej 1 s, czyli krok wymiany (domyślnie 0.5)."
+            }
+          },
+          "max": 1.0,
+          "min": 0.01,
+          "name": "routing_step_s",
+          "required": false,
+          "type": "number",
+          "unit": "s"
+        },
+        {
+          "description": "Network table only: how SWMM treats pressurised flow.",
+          "enum": [
+            {
+              "meaning": "exact in pressurised flow (default in swmm_flooding)",
+              "value": "EXTRAN"
+            },
+            {
+              "meaning": "loses 2 to 17 % of the water (default in coordinator)",
+              "value": "SLOT"
+            }
+          ],
+          "flag": "--surcharge-method",
+          "i18n": {
+            "pl": {
+              "description": "Tylko tabela sieci: jak SWMM traktuje przepływ pod ciśnieniem.",
+              "enum": {
+                "EXTRAN": "dokładna w przepływie pod ciśnieniem (domyślnie w swmm_flooding)",
+                "SLOT": "gubi 2 do 17 % wody (domyślnie w coordinator)"
+              }
+            }
+          },
+          "name": "surcharge_method",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Directory for sfincs_map.nc, sfincs_his.nc (with stations), sfincs.log, network.inp, network.rpt and hydraulik_coupling.csv (plain files, created if missing).",
+          "examples": [
+            "./coupled"
+          ],
+          "flag": "--output-dir",
+          "i18n": {
+            "pl": {
+              "description": "Katalog na sfincs_map.nc, sfincs_his.nc (ze stacjami), sfincs.log, network.inp, network.rpt i hydraulik_coupling.csv (zwykłe pliki; powstaje, gdy go nie ma)."
+            }
+          },
+          "name": "output_dir",
+          "path_role": "output",
+          "required": true,
+          "short": "-o",
+          "type": "string"
+        },
+        {
+          "default": false,
+          "description": "Replace files that already exist.",
+          "flag": "--force",
+          "i18n": {
+            "pl": {
+              "description": "Zastąp pliki, które już istnieją."
+            }
+          },
+          "name": "force",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "description": "Plan without effects: the files, the nodes on the domain and what is missing (the library, pyswmm).",
+          "flag": "--check",
+          "i18n": {
+            "pl": {
+              "description": "Plan bez skutków: pliki, węzły na obszarze i czego brakuje (biblioteki, pyswmm)."
+            }
+          },
+          "name": "check",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "result": {
+        "cardinality": "single",
+        "schema": "hydraulik-couple/1"
+      },
+      "rules": [
+        "Run `engines list --require 'model couple'` first: it needs libsfincs and pyswmm.",
+        "Set sfincs.qext_unit to ms for SFINCS v2.4.1 and to m3s for newer builds; a wrong unit shows as a balance that does not close.",
+        "Put each node's rim at the bed of its cell (within --rim-tolerance-m) and give the coordinates in the CRS of the model.",
+        "Read the notices: a flagged balance, a continuity error above 5 %, an oscillation or a numerical spike mean the result needs a second look.",
+        "A hydrograph of --inflow-file is water from outside the model: do not give the rain of the same catchment to the surface as well. Its time is elapsed time from the start of the model run, as in the rain table."
+      ],
+      "summary": "Run SFINCS and a SWMM sewer network together and book the water they exchange."
+    },
+    {
+      "check": "model run",
+      "computation_version": 4,
+      "description": "Copies the model directory (`model build`) to a staging directory, runs the external SFINCS there (the executable of the settings or `sfincs` on PATH, which you built from its GPL source), reads the map, and only when the run succeeded writes sfincs_map.nc, sfincs_his.nc (when the model has observation points) and sfincs.log into --output-dir. The result has the maxima, the flooded areas and the water balance (rain - infiltration - stored = residual): a closed model must close it, with outflow cells the residual is the water that left. Use it for one model; it does not build a model (`model build`) and does not couple a sewer network (`model couple`). The run is stopped after sfincs.timeout_s.",
+      "effects": {
+        "destructive": false,
+        "idempotent": true,
+        "network": false,
+        "read_only": false,
+        "writes": "replace"
+      },
+      "errors": [
+        "validation_error",
+        "not_found",
+        "conflict",
+        "unsupported",
+        "data_error",
+        "io_error",
+        "missing_dependency",
+        "calculation_error",
+        "terminated",
+        "cancelled",
+        "internal_error"
+      ],
+      "examples": [
+        {
+          "call": "hydraulik model run --model-dir ./model --output-dir ./run --json",
+          "result": {
+            "schema": "hydraulik-run/1"
+          }
+        },
+        {
+          "call": "hydraulik model run --model-dir ./model --output-dir ./run --check --json",
+          "result": {
+            "schema": "hydraulik-plan/1"
+          }
+        }
+      ],
+      "function": "hydraulik.run_model",
+      "i18n": {
+        "pl": {
+          "description": "Kopiuje katalog modelu (`model build`) do katalogu tymczasowego, uruchamia w nim zewnętrzny SFINCS (plik wykonywalny z ustawień albo `sfincs` w PATH, zbudowany przez ciebie ze źródeł na licencji GPL), odczytuje mapę i dopiero po udanym przebiegu zapisuje sfincs_map.nc, sfincs_his.nc (gdy model ma punkty obserwacyjne) i sfincs.log w --output-dir. Wynik ma maksima, powierzchnie zalane i bilans wody (opad - infiltracja - zmagazynowana = reszta): model zamknięty musi go zamykać, przy komórkach odpływu reszta to woda, która odpłynęła. Użyj dla jednego modelu; nie buduje modelu (`model build`) i nie sprzęga sieci kanalizacyjnej (`model couple`). Przebieg jest zatrzymywany po sfincs.timeout_s.",
+          "rules": [
+            "Przeczytaj uwagi: oflagowany bilans to wynik, któremu nie wolno ufać.",
+            "Wyjściem może być sam katalog modelu; wejścia są kopiowane."
+          ],
+          "summary": "Uruchamia SFINCS na katalogu modelu i odczytuje maksima oraz bilans wody."
+        }
+      },
+      "name": "model run",
+      "operation_id": "hydraulik_model_run",
+      "options": [
+        {
+          "description": "Model directory with sfincs.inp, written by `model build`.",
+          "examples": [
+            "./model"
+          ],
+          "flag": "--model-dir",
+          "i18n": {
+            "pl": {
+              "description": "Katalog modelu z sfincs.inp, zapisany przez `model build`."
+            }
+          },
+          "name": "model_dir",
+          "path_role": "input",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "description": "Directory for the results (plain files, created when missing); it may be the model directory.",
+          "examples": [
+            "./run"
+          ],
+          "flag": "--output-dir",
+          "i18n": {
+            "pl": {
+              "description": "Katalog na wyniki (zwykłe pliki; powstaje, gdy go nie ma); może to być katalog modelu."
+            }
+          },
+          "name": "output_dir",
+          "path_role": "output",
+          "required": true,
+          "short": "-o",
+          "type": "string"
+        },
+        {
+          "default": false,
+          "description": "Replace result files that already exist.",
+          "flag": "--force",
+          "i18n": {
+            "pl": {
+              "description": "Zastąp pliki wyników, które już istnieją."
+            }
+          },
+          "name": "force",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "description": "Plan without effects: the files, the engine that would run and whatever would stop the run.",
+          "flag": "--check",
+          "i18n": {
+            "pl": {
+              "description": "Plan bez skutków: pliki, silnik, który by działał, i wszystko, co zatrzymałoby przebieg."
+            }
+          },
+          "name": "check",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "result": {
+        "cardinality": "single",
+        "schema": "hydraulik-run/1"
+      },
+      "rules": [
+        "Read the notices: a flagged balance means the result is not to be trusted.",
+        "The output may be the model directory itself; the inputs are copied."
+      ],
+      "summary": "Run SFINCS on a model directory and read its maxima and water balance."
+    },
+    {
+      "check": "rainfall build",
+      "computation_version": 4,
+      "description": "Writes the rain table (`time_min,depth_mm`) that `model build` reads. Design: a Hydrolog hyetograph shape (--hyetograph-type, the options of `hydrolog precip hyetograph`) with a depth that you give (--total-mm) or the PMAXTP depth of IMGW-PIB for --duration-min and --probability-percent, taken from the document of `obserwator pmaxtp fetch --json` that you bring (--pmaxtp-file); euler_ii is built from the PMAXTP depths of every duration at that probability. The result names the edition of the PMAXTP atlas. Document: --hyetograph-file converts the result of `hydrolog precip hyetograph --json` as it is. It works offline and fetches no depth. Use it for the design storm of one model; it computes no runoff (that is Hydrolog) and has no depth for durations that the document lacks.",
+      "effects": {
+        "destructive": false,
+        "idempotent": true,
+        "network": false,
+        "read_only": false,
+        "writes": "replace"
+      },
+      "errors": [
+        "validation_error",
+        "not_found",
+        "conflict",
+        "missing_dependency",
+        "data_error",
+        "io_error",
+        "calculation_error",
+        "no_data",
+        "terminated",
+        "cancelled",
+        "internal_error"
+      ],
+      "examples": [
+        {
+          "call": "hydraulik rainfall build --hyetograph-type beta --total-mm 40 --duration-min 120 --output ./rain.csv --json",
+          "result": {
+            "schema": "hydraulik-rain/1",
+            "source": "design"
+          }
+        },
+        {
+          "call": "hydraulik rainfall build --hyetograph-type beta --pmaxtp-file ./pmaxtp.json --probability-percent 10 --duration-min 60 --output ./rain.csv --check --json",
+          "result": {
+            "schema": "hydraulik-plan/1"
+          }
+        }
+      ],
+      "function": "hydraulik.build_rainfall",
+      "i18n": {
+        "pl": {
+          "description": "Zapisuje tabelę opadu (`time_min,depth_mm`), którą czyta `model build`. Projekt: kształt hietogramu Hydrologa (--hyetograph-type, opcje `hydrolog precip hyetograph`) z wysokością podaną (--total-mm) albo wysokością PMAXTP z IMGW-PIB dla --duration-min i --probability-percent, z przyniesionego dokumentu `obserwator pmaxtp fetch --json` (--pmaxtp-file); euler_ii powstaje z wysokości PMAXTP wszystkich czasów trwania przy tym prawdopodobieństwie. Wynik podaje edycję atlasu PMAXTP. Dokument: --hyetograph-file przelicza wynik `hydrolog precip hyetograph --json` bez zmian. Działa bez sieci i nie pobiera wysokości. Użyj dla deszczu projektowego jednego modelu; nie liczy odpływu (to robi Hydrolog) i nie ma wysokości dla czasów trwania, których nie ma w dokumencie.",
+          "rules": [
+            "Wysokość weź z jednego źródła, --total-mm albo --pmaxtp-file; euler_ii wymaga --pmaxtp-file.",
+            "Po wysokość PMAXTP uruchom najpierw `obserwator pmaxtp fetch --latitude LAT --longitude LON --json > pmaxtp.json`; Hydraulik jej nie pobiera.",
+            "Podaj w raporcie, z którego atlasu jest wysokość (depth.edition): wysokości z dwóch edycji nie są porównywalne.",
+            "Zachowaj attribution i terms_notice przy wszystkim, co powstaje z wysokości PMAXTP: wymaga ich regulamin PMAXTP; tabela i model niosą je dalej."
+          ],
+          "summary": "Zapisuje opad projektowy jako tabelę opadu z kształtu Hydrologa i wysokości PMAXTP."
+        }
+      },
+      "name": "rainfall build",
+      "operation_id": "hydraulik_rainfall_build",
+      "options": [
+        {
+          "description": "Temporal distribution of the rain, as in `hydrolog precip hyetograph`. Exactly one of --hyetograph-type and --hyetograph-file.",
+          "enum": [
+            {
+              "meaning": "uniform intensity over the whole duration",
+              "value": "block"
+            },
+            {
+              "meaning": "linear rise to the peak at peak_position, then fall",
+              "value": "triangular"
+            },
+            {
+              "meaning": "shape of a Beta density with alpha and beta",
+              "value": "beta"
+            },
+            {
+              "meaning": "Euler type II of ATV-DVWK-A 118 from the PMAXTP depths of every duration",
+              "value": "euler_ii"
+            }
+          ],
+          "flag": "--hyetograph-type",
+          "i18n": {
+            "pl": {
+              "description": "Rozkład opadu w czasie, jak w `hydrolog precip hyetograph`. Dokładnie jedno z --hyetograph-type i --hyetograph-file.",
+              "enum": {
+                "beta": "kształt gęstości rozkładu beta z alpha i beta",
+                "block": "stałe natężenie przez cały czas trwania",
+                "euler_ii": "Euler typ II wg ATV-DVWK-A 118 z wysokości PMAXTP wszystkich czasów trwania",
+                "triangular": "liniowy wzrost do szczytu w peak_position, potem spadek"
+              }
+            }
+          },
+          "name": "hyetograph_type",
+          "one_of": "shape",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Document of `hydrolog precip hyetograph --json` (the envelope or its result); it carries its depth, duration and step, so no design option may be given with it.",
+          "examples": [
+            "./hyetograph.json"
+          ],
+          "flag": "--hyetograph-file",
+          "i18n": {
+            "pl": {
+              "description": "Dokument `hydrolog precip hyetograph --json` (koperta albo sam wynik); niesie własną wysokość, czas trwania i krok, więc nie łączy się z opcjami opadu projektowego."
+            }
+          },
+          "name": "hyetograph_file",
+          "one_of": "shape",
+          "path_role": "input",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Depth of the rain. One source of the depth only; not for euler_ii, which takes the PMAXTP depths of every duration.",
+          "examples": [
+            40.0
+          ],
+          "flag": "--total-mm",
+          "i18n": {
+            "pl": {
+              "description": "Wysokość opadu. Tylko jedno źródło wysokości; nie dla euler_ii, który bierze wysokości PMAXTP wszystkich czasów trwania."
+            }
+          },
+          "min": 0.0,
+          "name": "total_mm",
+          "one_of": "depth",
+          "required": false,
+          "type": "number",
+          "unit": "mm"
+        },
+        {
+          "description": "Document of `obserwator pmaxtp fetch --json` (Obserwator 3.12.1 or newer names the edition of the atlas): the depth is its quantile for --duration-min and --probability-percent. One source of the depth only.",
+          "examples": [
+            "./pmaxtp.json"
+          ],
+          "flag": "--pmaxtp-file",
+          "i18n": {
+            "pl": {
+              "description": "Dokument `obserwator pmaxtp fetch --json` (edycję atlasu podaje Obserwator 3.12.1 lub nowszy): wysokością jest jego kwantyl dla --duration-min i --probability-percent. Tylko jedno źródło wysokości."
+            }
+          },
+          "name": "pmaxtp_file",
+          "one_of": "depth",
+          "path_role": "input",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Probability of exceedance of the PMAXTP depth, one the document has, for example 0.2, 1 or 10. Required with --pmaxtp-file.",
+          "examples": [
+            10
+          ],
+          "flag": "--probability-percent",
+          "i18n": {
+            "pl": {
+              "description": "Prawdopodobieństwo przewyższenia wysokości PMAXTP, jedno z podanych w dokumencie, np. 0.2, 1 albo 10. Wymagane z --pmaxtp-file."
+            }
+          },
+          "max": 99.9,
+          "min": 0.01,
+          "name": "probability_percent",
+          "required": false,
+          "type": "number",
+          "unit": "%"
+        },
+        {
+          "description": "Length of the rain, a whole number of steps. Required for a design; with --pmaxtp-file a duration the document has.",
+          "examples": [
+            60.0
+          ],
+          "flag": "--duration-min",
+          "i18n": {
+            "pl": {
+              "description": "Czas trwania opadu, całkowita liczba kroków. Wymagany dla opadu projektowego; z --pmaxtp-file jeden z czasów w dokumencie."
+            }
+          },
+          "min": 0.0,
+          "name": "duration_min",
+          "required": false,
+          "type": "number",
+          "unit": "min"
+        },
+        {
+          "description": "Length of a step of the table (default 5); for euler_ii a duration that the document has.",
+          "flag": "--timestep-min",
+          "i18n": {
+            "pl": {
+              "description": "Długość kroku tabeli (domyślnie 5); dla euler_ii czas trwania, który jest w dokumencie."
+            }
+          },
+          "min": 0.0,
+          "name": "timestep_min",
+          "required": false,
+          "type": "number",
+          "unit": "min"
+        },
+        {
+          "description": "Beta only: shape of the rising limb (Hydrolog default 2).",
+          "flag": "--alpha",
+          "i18n": {
+            "pl": {
+              "description": "Tylko beta: kształt ramienia wznoszącego (domyślnie w Hydrologu 2)."
+            }
+          },
+          "min": 0.0,
+          "name": "alpha",
+          "required": false,
+          "type": "number"
+        },
+        {
+          "description": "Beta only: shape of the falling limb (Hydrolog default 5).",
+          "flag": "--beta",
+          "i18n": {
+            "pl": {
+              "description": "Tylko beta: kształt ramienia opadającego (domyślnie w Hydrologu 5)."
+            }
+          },
+          "min": 0.0,
+          "name": "beta",
+          "required": false,
+          "type": "number"
+        },
+        {
+          "description": "Triangular only: position of the peak in the duration, between 0 and 1 (default 0.5).",
+          "flag": "--peak-position",
+          "i18n": {
+            "pl": {
+              "description": "Tylko triangular: położenie szczytu w czasie trwania, od 0 do 1 (domyślnie 0.5)."
+            }
+          },
+          "max": 1.0,
+          "min": 0.0,
+          "name": "peak_position",
+          "required": false,
+          "type": "number"
+        },
+        {
+          "description": "The rain table to write (exactly one file).",
+          "examples": [
+            "./rain.csv"
+          ],
+          "flag": "--output",
+          "i18n": {
+            "pl": {
+              "description": "Tabela opadu do zapisania (dokładnie jeden plik)."
+            }
+          },
+          "name": "output",
+          "path_role": "output",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "default": false,
+          "description": "Replace the file when it exists.",
+          "flag": "--force",
+          "i18n": {
+            "pl": {
+              "description": "Zastąp plik, jeśli istnieje."
+            }
+          },
+          "name": "force",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "description": "Plan without effects.",
+          "flag": "--check",
+          "i18n": {
+            "pl": {
+              "description": "Plan bez skutków."
+            }
+          },
+          "name": "check",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "result": {
+        "cardinality": "single",
+        "schema": "hydraulik-rain/1"
+      },
+      "rules": [
+        "Take the depth from one source, --total-mm or --pmaxtp-file; euler_ii needs --pmaxtp-file.",
+        "For a PMAXTP depth run `obserwator pmaxtp fetch --latitude LAT --longitude LON --json > pmaxtp.json` first; Hydraulik fetches none.",
+        "Say in a report which atlas the depth is of (depth.edition): depths of two editions are not comparable.",
+        "Keep attribution and terms_notice with everything made from a PMAXTP depth: the PMAXTP terms require them; the table and the model carry them on."
+      ],
+      "summary": "Write a design rain as a rain table from a Hydrolog shape and a PMAXTP depth."
+    },
+    {
+      "check": "results export",
+      "computation_version": 2,
+      "description": "Writes to --output one map of a run as a GeoTIFF in the CRS of the model (max_depth, max_velocity, final_depth, infiltration) or the series of the stations as a CSV table (stations). Use it to open the result in QGIS or to hand a flood map on. It computes nothing new; for the numbers use `results read`. With --check it plans and writes nothing.",
+      "effects": {
+        "destructive": false,
+        "idempotent": true,
+        "network": false,
+        "read_only": false,
+        "writes": "replace"
+      },
+      "errors": [
+        "validation_error",
+        "not_found",
+        "conflict",
+        "data_error",
+        "unsupported",
+        "io_error",
+        "missing_dependency",
+        "internal_error"
+      ],
+      "examples": [
+        {
+          "call": "hydraulik results export --run-dir ./run --variable max_depth --output ./hmax.tif --json",
+          "result": {
+            "format": "geotiff",
+            "schema": "hydraulik-export/1"
+          }
+        }
+      ],
+      "function": "hydraulik.export_results",
+      "i18n": {
+        "pl": {
+          "description": "Zapisuje do --output jedną mapę przebiegu jako GeoTIFF w układzie modelu (max_depth, max_velocity, final_depth, infiltration) albo przebiegi na stacjach jako tabelę CSV (stations). Użyj, aby otworzyć wynik w QGIS lub przekazać mapę zalewu dalej. Niczego nie przelicza; liczby daje `results read`. Z --check tylko planuje i nic nie zapisuje.",
+          "rules": [
+            "max_depth nie ma danych tam, gdzie woda nie przekroczyła huthresh."
+          ],
+          "summary": "Zapisuje mapę przebiegu jako GeoTIFF albo przebiegi na stacjach jako CSV."
+        }
+      },
+      "name": "results export",
+      "operation_id": "hydraulik_results_export",
+      "options": [
+        {
+          "description": "Directory of a run, or its sfincs_map.nc.",
+          "examples": [
+            "./run"
+          ],
+          "flag": "--run-dir",
+          "i18n": {
+            "pl": {
+              "description": "Katalog przebiegu albo jego sfincs_map.nc."
+            }
+          },
+          "name": "run_dir",
+          "path_role": "input",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "description": "What to export.",
+          "enum": [
+            {
+              "meaning": "maximum water depth [m] (GeoTIFF)",
+              "value": "max_depth"
+            },
+            {
+              "meaning": "maximum flow velocity [m/s] (GeoTIFF)",
+              "value": "max_velocity"
+            },
+            {
+              "meaning": "water depth at the last output time [m] (GeoTIFF)",
+              "value": "final_depth"
+            },
+            {
+              "meaning": "infiltration accumulated to the end [m] (GeoTIFF)",
+              "value": "infiltration"
+            },
+            {
+              "meaning": "level and depth at the stations in time (CSV)",
+              "value": "stations"
+            }
+          ],
+          "flag": "--variable",
+          "i18n": {
+            "pl": {
+              "description": "Co zapisać.",
+              "enum": {
+                "final_depth": "głębokość wody w ostatniej chwili wyjścia [m] (GeoTIFF)",
+                "infiltration": "infiltracja od początku do końca [m] (GeoTIFF)",
+                "max_depth": "największa głębokość wody [m] (GeoTIFF)",
+                "max_velocity": "największa prędkość przepływu [m/s] (GeoTIFF)",
+                "stations": "poziom i głębokość na stacjach w czasie (CSV)"
+              }
+            }
+          },
+          "name": "variable",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "description": "The file to write (exactly one file).",
+          "examples": [
+            "./hmax.tif"
+          ],
+          "flag": "--output",
+          "i18n": {
+            "pl": {
+              "description": "Plik do zapisania (dokładnie jeden)."
+            }
+          },
+          "name": "output",
+          "path_role": "output",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "default": false,
+          "description": "Replace the file when it exists.",
+          "flag": "--force",
+          "i18n": {
+            "pl": {
+              "description": "Zastąp plik, jeśli istnieje."
+            }
+          },
+          "name": "force",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "description": "Plan without effects.",
+          "flag": "--check",
+          "i18n": {
+            "pl": {
+              "description": "Plan bez skutków."
+            }
+          },
+          "name": "check",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "result": {
+        "cardinality": "single",
+        "schema": "hydraulik-export/1"
+      },
+      "rules": [
+        "max_depth has no data where the water stayed under huthresh."
+      ],
+      "summary": "Write a map of a run as a GeoTIFF, or the station series as a CSV table."
+    },
+    {
+      "check": null,
+      "computation_version": 4,
+      "description": "Reads sfincs_map.nc (and sfincs_his.nc) of a run: the grid, the largest depth and velocity, the area flooded deeper than each threshold, the maximum at each station and the water balance with its flags. Use it on a run that `model run` wrote, or on any regular-grid SFINCS output. It changes nothing. Depths under the wet/dry threshold (huthresh) are not in the map, so a threshold below it is refused. A run forced at its boundary (water-level cells or discharge points) lists it in balance.forcing and raises no residual or gain flag: the water that crossed the boundary is not in the map.",
+      "effects": {
+        "destructive": false,
+        "idempotent": true,
+        "network": false,
+        "read_only": true,
+        "writes": "none"
+      },
+      "errors": [
+        "validation_error",
+        "not_found",
+        "data_error",
+        "unsupported",
+        "missing_dependency",
+        "internal_error"
+      ],
+      "examples": [
+        {
+          "call": "hydraulik results read --run-dir ./run --json",
+          "result": {
+            "schema": "hydraulik-results/1"
+          }
+        }
+      ],
+      "function": "hydraulik.read_results",
+      "i18n": {
+        "pl": {
+          "description": "Czyta sfincs_map.nc (i sfincs_his.nc) przebiegu: siatkę, największą głębokość i prędkość, powierzchnię zalaną głębiej niż każdy próg, maksimum na każdej stacji i bilans wody z jego flagami. Użyj dla przebiegu zapisanego przez `model run` albo dowolnego wyniku SFINCS na siatce regularnej. Niczego nie zmienia. Głębokości poniżej progu suchy/mokry (huthresh) nie ma w mapie, więc niższy próg jest odrzucany. Przebieg wymuszony na brzegu (komórki poziomu wody lub miejsca dopływu) podaje to w balance.forcing i nie dostaje flagi reszty ani przyrostu: wody, która przeszła przez brzeg, nie ma w mapie.",
+          "rules": [
+            "Flaga bilansu to ostrzeżenie, nie błąd: przeczytaj uwagi."
+          ],
+          "summary": "Czyta maksima, powierzchnie zalane i bilans wody przebiegu SFINCS."
+        }
+      },
+      "name": "results read",
+      "operation_id": "hydraulik_results_read",
+      "options": [
+        {
+          "description": "Directory of a run, or its sfincs_map.nc.",
+          "examples": [
+            "./run"
+          ],
+          "flag": "--run-dir",
+          "i18n": {
+            "pl": {
+              "description": "Katalog przebiegu albo jego sfincs_map.nc."
+            }
+          },
+          "name": "run_dir",
+          "path_role": "input",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "description": "Depths for which the flooded area is reported (default 0.1 and 0.3).",
+          "examples": [
+            [
+              0.1,
+              0.3
+            ]
+          ],
+          "flag": "--thresholds-m",
+          "i18n": {
+            "pl": {
+              "description": "Głębokości, dla których jest podawana powierzchnia zalana (domyślnie 0.1 i 0.3)."
+            }
+          },
+          "items": "number",
+          "name": "thresholds_m",
+          "required": false,
+          "type": "array",
+          "unit": "m"
+        },
+        {
+          "description": "Depth of the precipitation file, to check the rain SFINCS applied.",
+          "flag": "--expected-rain-mm",
+          "i18n": {
+            "pl": {
+              "description": "Wysokość z pliku opadu, do sprawdzenia opadu, który zastosował SFINCS."
+            }
+          },
+          "min": 0.0,
+          "name": "expected_rain_mm",
+          "required": false,
+          "type": "number",
+          "unit": "mm"
+        }
+      ],
+      "result": {
+        "cardinality": "single",
+        "schema": "hydraulik-results/1"
+      },
+      "rules": [
+        "A flag of the balance is a warning, not an error: read the notices."
+      ],
+      "summary": "Read the maxima, flooded areas and water balance of a SFINCS run."
+    },
+    {
+      "check": "swmm run",
+      "computation_version": 4,
+      "description": "Runs EPA SWMM through pyswmm on a network table (--network-file, one row per node) or on your own SWMM input in SI units (--inp-file, FLOW_UNITS CMS), with an optional inflow hydrograph at one node (--inflow-file, --inflow-node; the table of `time_min,discharge_m3s` that Hydrolog gives). Only when SWMM finished it writes network.inp and network.rpt into --output-dir. The result has the water balance of SWMM (inflow, outflow, flooding, storage, its own continuity error) and the peaks of every node and conduit. Use it for a sewer network on its own; it does not couple the network with the surface (`model couple`) and does not read GIS sewer layers. pyswmm runs one simulation per process.",
+      "effects": {
+        "destructive": false,
+        "idempotent": true,
+        "network": false,
+        "read_only": false,
+        "writes": "replace"
+      },
+      "errors": [
+        "validation_error",
+        "not_found",
+        "conflict",
+        "data_error",
+        "unsupported",
+        "io_error",
+        "missing_dependency",
+        "terminated",
+        "cancelled",
+        "internal_error"
+      ],
+      "examples": [
+        {
+          "call": "hydraulik swmm run --network-file ./network.csv --inflow-file ./inflow.csv --inflow-node J1 --output-dir ./swmm --json",
+          "result": {
+            "schema": "hydraulik-swmm/1"
+          }
+        },
+        {
+          "call": "hydraulik swmm run --inp-file ./sewer.inp -o ./swmm --check --json",
+          "result": {
+            "schema": "hydraulik-plan/1"
+          }
+        }
+      ],
+      "function": "hydraulik.run_network",
+      "i18n": {
+        "pl": {
+          "description": "Uruchamia EPA SWMM przez pyswmm na tabeli sieci (--network-file, jeden wiersz na węzeł) albo na własnym pliku SWMM w jednostkach SI (--inp-file, FLOW_UNITS CMS), z opcjonalnym hydrogramem dopływu w jednym węźle (--inflow-file, --inflow-node; tabela `time_min,discharge_m3s`, jaką daje Hydrolog). Dopiero po zakończeniu SWMM zapisuje network.inp i network.rpt w --output-dir. Wynik ma bilans wody SWMM (dopływ, odpływ, wylewy, zmagazynowana woda, jego własny błąd ciągłości) oraz szczyty każdego węzła i przewodu. Użyj dla samej sieci kanalizacyjnej; nie sprzęga sieci z powierzchnią (`model couple`) i nie czyta warstw GIS kanalizacji. pyswmm uruchamia jedną symulację na proces.",
+          "rules": [
+            "Podaj dokładnie jedno z --network-file i --inp-file.",
+            "Tabela sieci nie ma własnego dopływu: podaj --inflow-file i --inflow-node.",
+            "Przeczytaj uwagi: błąd ciągłości powyżej 5 % oznacza wynik niewiarygodny."
+          ],
+          "summary": "Uruchamia sieć kanalizacyjną w SWMM z hydrogramem dopływu i czyta jej szczyty."
+        }
+      },
+      "name": "swmm run",
+      "operation_id": "hydraulik_swmm_run",
+      "options": [
+        {
+          "description": "Network table (CSV): name, x_m, y_m, rim_m, depth_m, to, diameter_m per node, upstream first, one row with an empty `to` for the outfall. Exactly one of --network-file and --inp-file.",
+          "examples": [
+            "./network.csv"
+          ],
+          "flag": "--network-file",
+          "i18n": {
+            "pl": {
+              "description": "Tabela sieci (CSV): name, x_m, y_m, rim_m, depth_m, to, diameter_m dla każdego węzła, od góry sieci, z jednym wierszem o pustym `to` dla wylotu. Dokładnie jedno z --network-file i --inp-file."
+            }
+          },
+          "name": "network_file",
+          "one_of": "source",
+          "path_role": "input",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Your own SWMM input file with FLOW_UNITS CMS; it runs where it is and is copied to network.inp. Exactly one of --network-file and --inp-file.",
+          "examples": [
+            "./sewer.inp"
+          ],
+          "flag": "--inp-file",
+          "i18n": {
+            "pl": {
+              "description": "Własny plik SWMM z FLOW_UNITS CMS; działa tam, gdzie leży, i jest kopiowany do network.inp. Dokładnie jedno z --network-file i --inp-file."
+            }
+          },
+          "name": "inp_file",
+          "one_of": "source",
+          "path_role": "input",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Hydrograph table (CSV: time_min, discharge_m3s) applied as the lateral inflow of --inflow-node. Required with --network-file.",
+          "examples": [
+            "./inflow.csv"
+          ],
+          "flag": "--inflow-file",
+          "i18n": {
+            "pl": {
+              "description": "Tabela hydrogramu (CSV: time_min, discharge_m3s) jako dopływ boczny do --inflow-node. Wymagana z --network-file."
+            }
+          },
+          "name": "inflow_file",
+          "path_role": "input",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Node that receives the inflow. Required with --inflow-file.",
+          "examples": [
+            "J1"
+          ],
+          "flag": "--inflow-node",
+          "i18n": {
+            "pl": {
+              "description": "Węzeł, do którego wpływa hydrogram. Wymagany z --inflow-file."
+            }
+          },
+          "name": "inflow_node",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Network table only: minutes the run lasts after the last time of the hydrograph (default 10).",
+          "flag": "--recession-min",
+          "i18n": {
+            "pl": {
+              "description": "Tylko tabela sieci: ile minut trwa przebieg po ostatniej chwili hydrogramu (domyślnie 10)."
+            }
+          },
+          "min": 0.0,
+          "name": "recession_min",
+          "required": false,
+          "type": "number",
+          "unit": "min"
+        },
+        {
+          "description": "Network table only: SWMM's fixed routing step (default 0.5).",
+          "flag": "--routing-step-s",
+          "i18n": {
+            "pl": {
+              "description": "Tylko tabela sieci: stały krok obliczeń SWMM (domyślnie 0.5)."
+            }
+          },
+          "min": 0.01,
+          "name": "routing_step_s",
+          "required": false,
+          "type": "number",
+          "unit": "s"
+        },
+        {
+          "description": "Network table only: how SWMM treats pressurised flow.",
+          "enum": [
+            {
+              "meaning": "exact in pressurised flow (default)",
+              "value": "EXTRAN"
+            },
+            {
+              "meaning": "Preissmann slot; loses 2 to 17 % of the water when pressurised",
+              "value": "SLOT"
+            }
+          ],
+          "flag": "--surcharge-method",
+          "i18n": {
+            "pl": {
+              "description": "Tylko tabela sieci: jak SWMM traktuje przepływ pod ciśnieniem.",
+              "enum": {
+                "EXTRAN": "dokładna w przepływie pod ciśnieniem (domyślnie)",
+                "SLOT": "szczelina Preissmanna; pod ciśnieniem gubi 2 do 17 % wody"
+              }
+            }
+          },
+          "name": "surcharge_method",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Directory for network.inp and network.rpt (plain files, created when missing).",
+          "examples": [
+            "./swmm"
+          ],
+          "flag": "--output-dir",
+          "i18n": {
+            "pl": {
+              "description": "Katalog na network.inp i network.rpt (zwykłe pliki; powstaje, gdy go nie ma)."
+            }
+          },
+          "name": "output_dir",
+          "path_role": "output",
+          "required": true,
+          "short": "-o",
+          "type": "string"
+        },
+        {
+          "default": false,
+          "description": "Replace files that already exist.",
+          "flag": "--force",
+          "i18n": {
+            "pl": {
+              "description": "Zastąp pliki, które już istnieją."
+            }
+          },
+          "name": "force",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "description": "Plan without effects: the files, the steps, what is missing.",
+          "flag": "--check",
+          "i18n": {
+            "pl": {
+              "description": "Plan bez skutków: pliki, kroki, czego brakuje."
+            }
+          },
+          "name": "check",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "result": {
+        "cardinality": "single",
+        "schema": "hydraulik-swmm/1"
+      },
+      "rules": [
+        "Give exactly one of --network-file and --inp-file.",
+        "A network table has no inflow of its own: give --inflow-file and --inflow-node.",
+        "Read the notices: a continuity error above 5 % means do not trust the result."
+      ],
+      "summary": "Run a SWMM sewer network with an inflow hydrograph and read its peaks."
+    },
+    {
+      "check": "terrain download",
+      "computation_version": 2,
+      "description": "Starts Kartograf (the `kartograf` program, found like an engine) once for each product and lets it write plain files with its --output-dir into one sub-directory of --output-dir: elevation (the 1 m terrain model NMT of GUGiK as one GeoTIFF in EPSG:2180, or as ASC sheets where its newest edition has a grid of 5 m: notice terrain_in_sheets), landcover (the BDOT10k GeoPackage of the county or counties of the area) and soil (the hydrologic soil groups of the least permeable SoilGrids layer of 0 to 100 cm as a GeoTIFF: 1 A, 2 B, 3 C, 4 D, 0 no data). The area is --bbox with --crs, or --geometry (a vector file). Before the first byte is fetched Kartograf is asked for its plan of every product, and a conflict in any of them (a file that exists, a directory inside a store) fails the whole call; --force replaces files. It needs a Kartograf that implements the data-output convention (Nogat DEV section 19: its output_dir is a plain target, path_role output): an older one is refused with missing_dependency and `engines list` says so. Poland only. Use it to fetch the inputs of `model build`; it does not read or change the data.",
+      "effects": {
+        "destructive": false,
+        "idempotent": true,
+        "network": true,
+        "read_only": false,
+        "writes": "replace"
+      },
+      "errors": [
+        "validation_error",
+        "not_found",
+        "conflict",
+        "source_unavailable",
+        "no_data",
+        "unsupported",
+        "calculation_error",
+        "store_unavailable",
+        "forbidden",
+        "missing_dependency",
+        "io_error",
+        "terminated",
+        "cancelled",
+        "internal_error"
+      ],
+      "examples": [
+        {
+          "call": "hydraulik terrain download --bbox 361500,504000,363000,505500 --crs EPSG:2180 --output-dir ./data --json",
+          "result": {
+            "schema": "hydraulik-terrain/1"
+          }
+        },
+        {
+          "call": "hydraulik terrain download --geometry ./catchment.gpkg --products elevation --output-dir ./data --check --json",
+          "result": {
+            "schema": "hydraulik-plan/1"
+          }
+        }
+      ],
+      "function": "hydraulik.download_terrain",
+      "i18n": {
+        "pl": {
+          "description": "Uruchamia Kartografa (program `kartograf`, znajdowany jak silnik) raz dla każdego produktu i każe mu zapisać zwykłe pliki przez --output-dir do osobnego podkatalogu --output-dir: elevation (numeryczny model terenu NMT GUGiK 1 m jako jeden GeoTIFF w EPSG:2180 albo arkusze ASC tam, gdzie najnowsze wydanie ma siatkę 5 m: uwaga terrain_in_sheets), landcover (GeoPackage BDOT10k powiatu lub powiatów obszaru) i soil (grupy hydrologiczne gleby z najsłabiej przepuszczalnej warstwy SoilGrids do 100 cm jako GeoTIFF: 1 A, 2 B, 3 C, 4 D, 0 brak danych). Obszarem jest --bbox z --crs albo --geometry (plik wektorowy). Przed pobraniem pierwszego bajtu Kartograf podaje swój plan dla każdego produktu, a konflikt w którymkolwiek (plik istnieje, katalog w magazynie) przerywa całe wywołanie; --force zastępuje pliki. Wymaga Kartografa z konwencją zapisu danych (Nogat DEV, rozdział 19: jego output_dir to zwykły cel, path_role output): starszy jest odrzucany błędem missing_dependency, a `engines list` o tym mówi. Tylko Polska. Użyj do pobrania danych dla `model build`; nie czyta ani nie zmienia danych.",
+          "rules": [
+            "Podaj --bbox z --crs albo --geometry; teren jest przycinany do obszaru, a powiaty BDOT10k, których dotyka, są pobierane w całości (ok. 100 MB każdy).",
+            "Najpierw uruchom `engines list --require 'terrain download'`: Kartograf musi zapisywać zwykłe pliki przez --output-dir, czego wersje sprzed konwencji zapisu danych nie robią.",
+            "Zachowaj attribution i terms_notice przy tym, co powstaje z danych: Kartograf zapisuje linie G (GUGiK) i SG (SoilGrids) do ATTRIBUTION.txt katalogu każdego produktu, a model build niesie je dalej.",
+            "Status `partial` oznacza, że produkt zawiódł po tym, jak inny się powiódł: przeczytaj items i pobierz zawiedziony ponownie z --products."
+          ],
+          "summary": "Pobiera teren, pokrycie terenu i grupy hydrologiczne gleby obszaru przez Kartografa."
+        }
+      },
+      "name": "terrain download",
+      "operation_id": "hydraulik_terrain_download",
+      "options": [
+        {
+          "description": "Rectangle of the area: min_x,min_y,max_x,max_y (x is east or longitude) in --crs. Needs --crs. Exactly one of --bbox and --geometry.",
+          "examples": [
+            [
+              361500.0,
+              504000.0,
+              363000.0,
+              505500.0
+            ]
+          ],
+          "flag": "--bbox",
+          "i18n": {
+            "pl": {
+              "description": "Prostokąt obszaru: min_x,min_y,max_x,max_y (x to wschód albo długość geograficzna) w układzie --crs. Wymaga --crs. Dokładnie jedno z --bbox i --geometry."
+            }
+          },
+          "items": "number",
+          "name": "bbox",
+          "one_of": "area",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "description": "CRS of --bbox, one that Kartograf takes (EPSG:2180, EPSG:4326, EPSG:2176 to 2179, EPSG:5514, EPSG:3045).",
+          "examples": [
+            "EPSG:2180"
+          ],
+          "flag": "--crs",
+          "i18n": {
+            "pl": {
+              "description": "Układ współrzędnych --bbox, jeden z przyjmowanych przez Kartografa (EPSG:2180, EPSG:4326, EPSG:2176 do 2179, EPSG:5514, EPSG:3045)."
+            }
+          },
+          "name": "crs",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Vector file (GeoPackage or Shapefile) of the area; its extent is the area.",
+          "examples": [
+            "./catchment.gpkg"
+          ],
+          "flag": "--geometry",
+          "i18n": {
+            "pl": {
+              "description": "Plik wektorowy (GeoPackage albo Shapefile) z obszarem; obszarem jest jego zasięg."
+            }
+          },
+          "name": "geometry",
+          "one_of": "area",
+          "path_role": "input",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Layer of --geometry (the first layer when not given).",
+          "examples": [
+            "catchment"
+          ],
+          "flag": "--layer",
+          "i18n": {
+            "pl": {
+              "description": "Warstwa z --geometry (pierwsza, gdy jej nie podano)."
+            }
+          },
+          "name": "layer",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "What to fetch; all three when not given.",
+          "enum": [
+            {
+              "meaning": "the 1 m terrain model (NMT) as one GeoTIFF in EPSG:2180",
+              "value": "elevation"
+            },
+            {
+              "meaning": "the BDOT10k GeoPackage of the counties of the area",
+              "value": "landcover"
+            },
+            {
+              "meaning": "the hydrologic soil groups (HSG) as a GeoTIFF",
+              "value": "soil"
+            }
+          ],
+          "examples": [
+            [
+              "elevation"
+            ]
+          ],
+          "flag": "--products",
+          "i18n": {
+            "pl": {
+              "description": "Co pobrać; bez tej opcji wszystkie trzy.",
+              "enum": {
+                "elevation": "model terenu NMT 1 m jako jeden GeoTIFF w EPSG:2180",
+                "landcover": "GeoPackage BDOT10k powiatów obszaru",
+                "soil": "grupy hydrologiczne gleby (HSG) jako GeoTIFF"
+              }
+            }
+          },
+          "items": "string",
+          "name": "products",
+          "required": false,
+          "type": "array"
+        },
+        {
+          "description": "Directory for the files (plain files, one sub-directory per product, created if missing).",
+          "examples": [
+            "./data"
+          ],
+          "flag": "--output-dir",
+          "i18n": {
+            "pl": {
+              "description": "Katalog na pliki (zwykłe pliki, podkatalog na każdy produkt; powstaje, gdy go nie ma)."
+            }
+          },
+          "name": "output_dir",
+          "path_role": "output",
+          "required": true,
+          "short": "-o",
+          "type": "string"
+        },
+        {
+          "default": false,
+          "description": "Replace files that already exist.",
+          "flag": "--force",
+          "i18n": {
+            "pl": {
+              "description": "Zastąp pliki, które już istnieją."
+            }
+          },
+          "name": "force",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "description": "Plan without effects: Kartograf is asked for its plan of every product; nothing is fetched or written.",
+          "flag": "--check",
+          "i18n": {
+            "pl": {
+              "description": "Plan bez skutków: Kartograf podaje swój plan dla każdego produktu; nic nie jest pobierane ani zapisywane."
+            }
+          },
+          "name": "check",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "result": {
+        "cardinality": "single",
+        "schema": "hydraulik-terrain/1"
+      },
+      "rules": [
+        "Give --bbox with --crs, or --geometry; the elevation is cut to that area and the BDOT10k counties that it touches are fetched whole (about 100 MB each).",
+        "Run `engines list --require 'terrain download'` first: Kartograf must write plain files with --output-dir, which versions before the data-output convention do not.",
+        "Keep attribution and terms_notice with what you make of the data: Kartograf writes the lines G (GUGiK) and SG (SoilGrids) into ATTRIBUTION.txt of each product directory, and model build carries them on.",
+        "A `partial` status means a product failed after another succeeded: read items, then fetch the failed one again with --products."
+      ],
+      "summary": "Download the terrain, land cover and soil groups of an area (Kartograf)."
+    }
+  ],
+  "schema": "hydraulik-commands/1",
+  "tool": "hydraulik",
+  "version": "0.2.0"
+}

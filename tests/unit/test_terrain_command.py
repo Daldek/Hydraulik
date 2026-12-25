@@ -20,9 +20,14 @@ from hydraulik.exceptions import (
 from hydraulik.output import STORE_MARKERS
 
 from ..fake_kartograf import FakeKartograf, install, use
+from ..fake_kartograf_program import LINES
 
 BBOX = [361500.0, 504000.0, 363000.0, 505500.0]
 AREA_ARGUMENTS = ["--bbox=361500.0,504000.0,363000.0,505500.0", "--bbox-crs=EPSG:2180"]
+AREA = "361500_504000_363000_505500"
+(G_NMT,) = LINES["elevation download"]
+(G_BDOT10K,) = LINES["landcover download"]
+(SG,) = LINES["soil hsg"]
 
 
 def _fetch(out: Path, **options: Any) -> TerrainDocument:
@@ -39,7 +44,7 @@ def fake(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> FakeKartograf:
     return program
 
 
-def test_every_product_goes_to_its_own_directory_with_its_options_and_terms(
+def test_every_product_goes_to_its_own_directory_with_its_options_and_lines(
     tmp_path: Path, fake: FakeKartograf
 ) -> None:
     out = tmp_path / "data"
@@ -53,10 +58,13 @@ def test_every_product_goes_to_its_own_directory_with_its_options_and_terms(
         "landcover",
         "soil",
     ]
-    assert [Path(f["path"]).parent.name for f in body["files"]] == [
-        "elevation",
-        "landcover",
-        "soil",
+    assert [Path(f["path"]).relative_to(out.resolve()) for f in body["files"]] == [
+        Path("elevation", f"{AREA}.tif"),
+        Path("elevation", "ATTRIBUTION.txt"),
+        Path("landcover", "1465.gpkg"),
+        Path("landcover", "ATTRIBUTION.txt"),
+        Path("soil", f"hsg_{AREA}.tif"),
+        Path("soil", "ATTRIBUTION.txt"),
     ]
     assert all(
         f["status"] == "written" and len(f["sha256"]) == 64 for f in body["files"]
@@ -75,18 +83,39 @@ def test_every_product_goes_to_its_own_directory_with_its_options_and_terms(
         "bbox": BBOX,
         "crs": "EPSG:2180",
     }
-    assert [(s["product"], s["provider"], s["licence"]) for s in body["sources"]] == [
-        ("elevation", "GUGiK", "PL-PGiK-40a"),
-        ("landcover", "GUGiK", "PL-PGiK-40a"),
-        ("soil", "ISRIC", "CC-BY-4.0"),
+    assert [
+        (s["product"], s["provider"], s["licence"], s["attribution"])
+        for s in body["sources"]
+    ] == [
+        ("elevation", "GUGiK", "PL-PGiK-40a", G_NMT),
+        ("landcover", "GUGiK", "PL-PGiK-40a", G_BDOT10K),
+        ("soil", "ISRIC", "CC-BY-4.0", SG),
     ]
+    # one G names both products of GUGiK, with the days of both downloads
+    assert body["attribution"] == [
+        "Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, NMT, BDOT10k "
+        "(wytworzono 2025, pozyskano 2026-12-12 – 2026-12-13); dane przetworzone",
+        SG,
+    ]
+    assert body["terms_notice"] == []
     assert body["engine"]["name"] == "kartograf"
-    codes = [n["code"] for n in document.notices]
-    assert codes.count("fake_notice") == 3 and codes[-1] == "attribution"
-    assert document.notices[-1]["message"].endswith(
-        "publish a result: GUGiK (PL-PGiK-40a); ISRIC (CC-BY-4.0); see sources[]"
-    )
+    assert [n["code"] for n in document.notices] == ["fake_notice"] * 3
     assert sorted(p.name for p in out.iterdir()) == ["elevation", "landcover", "soil"]
+
+
+def test_a_kartograf_that_writes_no_lines_leaves_them_empty(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    program = install(
+        tmp_path, monkeypatch, lines={"elevation download": [], "soil hsg": []}
+    )
+    use(monkeypatch, program)
+
+    document = _fetch(tmp_path / "d", products=["elevation", "soil"])
+
+    assert [s["attribution"] for s in document.sources] == ["", ""]
+    assert document.attribution == [] and document.terms_notice == []
+    assert "ATTRIBUTION.txt" not in [Path(f["path"]).name for f in document.files]
 
 
 def test_the_products_are_fetched_with_the_options_that_fix_them(
@@ -120,11 +149,24 @@ def test_the_products_are_fetched_with_the_options_that_fix_them(
     assert soil == [
         "soil",
         "hsg",
-        "--depth=0-5cm",
+        "--depth-rule=least-permeable",
         *AREA_ARGUMENTS,
         f"--output-dir={out / 'soil'}",
         "--json",
     ]
+
+
+def test_the_crs_goes_to_the_option_that_the_schema_of_kartograf_names(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    program = install(tmp_path, monkeypatch, crs_option="crs")
+    use(monkeypatch, program)
+
+    _fetch(tmp_path / "data")
+
+    given = [arg for call in program.downloads() for arg in call if "crs=EPSG" in arg]
+    assert given.count("--crs=EPSG:2180") == 3
+    assert not [arg for arg in given if arg.startswith("--bbox-crs")]
 
 
 def test_the_plan_of_every_product_is_read_before_anything_is_fetched(
@@ -200,11 +242,17 @@ def test_force_replaces_what_exists_and_nothing_else(
 
     document = _fetch(out, force=True)
 
-    statuses = {Path(f["path"]).parent.name: f["status"] for f in document.files}
+    statuses = {
+        Path(f["path"]).relative_to(out.resolve()).as_posix(): f["status"]
+        for f in document.files
+    }
     assert statuses == {
-        "elevation": "written",
-        "landcover": "written",
-        "soil": "replaced",
+        f"elevation/{AREA}.tif": "written",
+        "elevation/ATTRIBUTION.txt": "written",
+        "landcover/1465.gpkg": "written",
+        "landcover/ATTRIBUTION.txt": "written",
+        f"soil/hsg_{AREA}.tif": "replaced",
+        "soil/ATTRIBUTION.txt": "written",
     }
     assert other.read_text(encoding="utf-8") == "keep"
     assert all("--force" in call for call in fake.downloads())
@@ -225,9 +273,11 @@ def test_check_returns_the_plan_of_every_product_and_fetches_nothing(
 
     assert isinstance(plan, PlanDocument)
     body = plan.to_dict()
-    assert [(t["name"].split("/")[0], t["action"]) for t in body["targets"]] == [
-        ("elevation", "write"),
-        ("soil", "write"),
+    assert [(t["name"], t["action"]) for t in body["targets"]] == [
+        (f"elevation/{AREA}.tif", "write"),
+        ("elevation/ATTRIBUTION.txt", "write"),
+        (f"soil/hsg_{AREA}.tif", "write"),
+        ("soil/ATTRIBUTION.txt", "write"),
     ]
     assert body["conflicts"] == [] and body["blockers"] == []
     assert body["output_dir"] == str(out.resolve()) and body["force"] is False
@@ -273,7 +323,8 @@ def test_a_plan_with_force_says_replace(tmp_path: Path, fake: FakeKartograf) -> 
     )
 
     assert isinstance(plan, PlanDocument)
-    assert [t["action"] for t in plan.targets] == ["replace"] and plan.conflicts == []
+    assert [t["action"] for t in plan.targets] == ["replace", "write"]
+    assert plan.conflicts == []
 
 
 def test_a_directory_inside_a_store_is_refused_without_asking_kartograf_for_data(
@@ -403,7 +454,10 @@ def test_a_partial_outcome_of_kartograf_keeps_its_unit_outcomes(
         ("landcover/3064", "failed"),
     ]
     assert document.products[0]["status"] == "partial"
-    assert len(document.files) == 1
+    assert [Path(f["path"]).name for f in document.files] == [
+        "1465.gpkg",
+        "ATTRIBUTION.txt",
+    ]
 
 
 def test_every_product_of_several_failing_is_a_failed_result_with_the_codes(
@@ -540,3 +594,61 @@ def test_a_plan_that_cannot_be_read_stops_the_call_before_any_product_is_fetched
         _fetch(tmp_path / "d")
 
     assert program.downloads() == [] and not (tmp_path / "d").exists()
+
+
+def test_the_1_m_sheets_come_where_kartograf_refuses_the_cutout(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    program = install(tmp_path, monkeypatch, coarser=True)
+    use(monkeypatch, program)
+    out = (tmp_path / "data").resolve()
+
+    document = _fetch(out, products=["elevation"])
+
+    cutout, sheets = program.downloads()
+    assert "--cutout" in cutout
+    assert sheets == [
+        "elevation",
+        "download",
+        "--product=nmt",
+        "--country=pl",
+        "--sheet-system=1992",
+        "--resolution=1m",
+        "--vertical-crs=EVRF2007",
+        *AREA_ARGUMENTS,
+        f"--output-dir={out / 'elevation'}",
+        "--json",
+    ]
+    assert document.status == "ok"
+    names = sorted(Path(entry["path"]).name for entry in document.files)
+    assert names == [
+        "ATTRIBUTION.txt",
+        "M-34-43-A-c-1-3.asc",
+        "M-34-43-A-c-1-3.prj",
+        "M-34-43-A-c-1-4.asc",
+        "M-34-43-A-c-1-4.prj",
+    ]
+    (told,) = [n for n in document.notices if n["code"] == "terrain_in_sheets"]
+    assert told["level"] == "warning" and "2 sheet(s)" in told["message"]
+    assert "ASC sheets" in document.to_dict()["products"][0]["summary"]
+
+
+def test_the_crs_beside_a_sheet_is_the_one_a_model_takes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pytest.importorskip("rasterio")
+    from hydraulik.terrain.grid import model_epsg
+
+    heights = tmp_path / "heights.asc"
+    heights.write_text(
+        "ncols 2\nnrows 2\nxllcorner 640604.5\nyllcorner 336137.5\ncellsize 1\n"
+        "nodata_value -9999\n1 2\n3 4\n",
+        encoding="ascii",
+    )
+    payloads = {"elevation download": str(heights)}
+    program = install(tmp_path, monkeypatch, coarser=True, payloads=payloads)
+    use(monkeypatch, program)
+
+    _fetch(tmp_path / "data", products=["elevation"])
+
+    assert model_epsg(tmp_path / "data/elevation/M-34-43-A-c-1-3.asc") == 2180

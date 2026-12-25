@@ -4,20 +4,489 @@ All notable changes to Hydraulik are recorded here. The format follows
 [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) and the project
 follows [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-25
+
+### Fixed: the spill of `model couple`
+
+- **`spill` of a node counts what the node gave the surface.** In the mode `coordinator` it was always 0 and `sustained` false, whatever
+  the manhole spilled; 20 s of 0.15 m³/s are 3 m³ now. In `swmm_flooding` the volume took the exchange interval instead of the steps SFINCS
+  took, so `total_m3` differed from `returned_m3`. The water exchanged and the balance were right. Release 0.1.0 is affected.
+- Water taken back from a cell that got more than SWMM had flooded (SFINCS steps past the end of an interval) is limited to what the cell
+  holds, and the rest stays pending. SFINCS keeps a cell at its bed and would create the missing water, which the balance showed as an error.
+- `computation_version` 8 of `model couple`.
+
+### The grid of the downloaded terrain
+
+- **`terrain download` gives a terrain of 1 m where the newest edition has 5 m**: Kartograf 0.15.4 refuses the cutout there, which is so in
+  about half of the country, and the newest 1 m edition comes in ASC sheets, each with a `.prj`, and the warning `terrain_in_sheets`.
+- **A terrain downloaded before may be a 5 m one on cells of 1 m**, with cells of 0 m where two editions meet: the CHANGELOG of Kartograf 0.15.4
+  has the command that finds such files.
+
+### Documentation
+
+- USAGE says what the wet/dry threshold of 5 cm does to a rain on the grid: the first 50 mm
+  that do not infiltrate stay in their cell, so a rain of 40 mm floods nothing. It said so
+  only of „a light rain” of 5 mm. The first example of USAGE and of the README is a rain of
+  60 mm: with the 40 mm it had (in 0.1.0 too) the map came out dry on any terrain.
+
+### Added
+
+- The help is in Polish by default and in English with `--lang en`: the texts of every
+  command, option and value, with examples last. `commands schema` carries the Polish
+  text of each option in `i18n.pl`, and `format: date-time` for `--start` and `--end`.
+- `tests/contract/test_cli_convention.py` runs the checks of Nogat's reference module
+  `nogat_cli.py` on the program (AGI-3.21).
+- The interface snapshot `interface/` (Nogat AGI-4.5): the catalog `catalog.json`, the
+  command line `cli.json`, the library `library.json` (`hydraulik.__all__`), the
+  settings at their defaults `config.json`, the error codes `errors.json` and
+  `calls.json`, the calls of Kartograf's and Hydrolog's programs Hydraulik depends on
+  (the `kartograf` commands of `terrain download` with the options it passes, and the
+  `hydrolog precip hyetograph` and `route network` whose results it reads);
+  `mcp.json`, `openapi.json` and `routes.json` are absent (no MCP or HTTP server).
+  `uv run scripts/generate_interface.py` writes it with a copy of Nogat's
+  `nogat_interface.py`, and `tests/contract/test_interface_snapshot.py` fails while it
+  is stale.
+- Every command declares its `computation_version`: `model build` and `model couple` 7,
+  `model run`, `results read`, `rainfall build` and `swmm run` 4, `boundary build` 3,
+  `terrain download`, `boundary read` and `results export` 2, see Changed and Fixed;
+  `commands list`, `commands schema` and every result envelope publish it (Nogat
+  AGI-2.2, AGI-4.2, CMP-2.9).
+- The recipe that builds SFINCS from its GPL source, `hydraulik/_data/sfincs/build-sfincs.sh`
+  with `NOTES.txt` ([ADR-0019](decisions/0019-sfincs-only-own-build.md)): `--prefix DIR` (required), `--tag` (default v2.4.1, commit
+  `850d3535`; another tag is resolved with `git ls-remote` when the build starts), `--jobs`
+  and `--check`, which prints every step and runs nothing. It checks gfortran, gcc, make,
+  the autotools, pkg-config, git, curl and netCDF-C, the free disk and the memory, builds
+  netCDF-Fortran 4.6.1 into the prefix, compiles SFINCS with OpenMP, `--disable-openacc`
+  and `--enable-shared` (`make` with one job) into `DIR/bin/sfincs` and
+  `DIR/lib/libsfincs.so`, checks both, and records the build in `DIR/share/hydraulik/`.
+  `hydraulik.engines.detect.sfincs_recipe_dir()` returns its directory and the hint of
+  `engines list` names it. You run it; Hydraulik never does.
+- Without `sfincs.library`, the SFINCS library of `model couple` is the one beside the
+  SFINCS executable (`<prefix>/lib/libsfincs.so`, as `make install` and the recipe lay it
+  out; a link to the executable is followed); `engines list` reports it with `via`
+  `executable`.
+- A contract test holds every `commands schema --command <name> --json` answer and the
+  `commands list --json` answer to 20,000 characters, as the CLI prints them, and names
+  the command and its size when one is over (Nogat AGI-1.5, DOC-1.7).
+- A models root ([ADR-0020](decisions/0020-models-root.md)): the settings `data_dir` (shared: `HYDRAULIK_DATA_DIR`,
+  `NOGAT_DATA_DIR`, `[hydraulik] data_dir`, `[nogat] data_dir`, default the user data
+  folder of `nogat`) and `root` (`HYDRAULIK_ROOT`, `[hydraulik] root`, default
+  `<data_dir>/models`), `~` expanded in both. `config show` reports the root as `store`,
+  `{root, source, name, exists, size_bytes}` (`source` `default`, `env` or `file`; `name`
+  the variable or the table; `size_bytes` counts a hard-linked file once and is `null`
+  while the root is missing), the form `nogat doctor` reads (Nogat DEV-18.2, DEV-18.6,
+  DEV-18.7). `hydraulik-config/1` keeps its number: `store` widens from `null` to the
+  object. No command writes to the root on its own: `--output-dir` stays required, and
+  the usage guide shows `-o "$(hydraulik config show --json | jq -r .result.store.root)/<name>"`.
+- `model build` carries on the lines of Nogat DEV §20 of all its inputs: the
+  `ATTRIBUTION.txt` beside each path input (every `--dem-file`, `--geometry`,
+  `--manning-file`, `--curve-number-file`, `--retention-file`, `--landcover-file`,
+  `--hsg-file`, `--outlet-file`, `--water-level-edge-file`, `--observation-points-file`) and the GeoTIFF tags
+  `attribution` and `terms_notice` of a raster join those of the rain table and the
+  boundary files in the model's `ATTRIBUTION.txt` and result. A model of the data of
+  `terrain download` carries G (GUGiK) and SG (ISRIC SoilGrids), and `model run`, `model
+  couple` and `results` carry them on (DEV-20.9, DEV-20.10;
+  [ADR-0012](decisions/0012-provider-attribution.md), amendment of 2026-12-13). A raster
+  you derived without copying its `ATTRIBUTION.txt` carries no lines.
+- `hydraulik-terrain/1` has the optional fields `attribution` and `terms_notice`: the
+  lines that Kartograf wrote into the `ATTRIBUTION.txt` of each product directory, merged
+  (AGI-4.1; the version stays `/1`).
+- The reference corpus (Nogat CMP-2.9, ECO-107): `tests/reference/` holds 95 recorded
+  cases of the ten commands that compute (`terrain download` 7, `rainfall build` 16,
+  `boundary build` 14, `boundary read` 6, `model build` 17, `model run` 7, `model
+  couple` 6, `results read` 5, `results export` 8, `swmm run` 9), each with its inputs
+  and its canonical result or error, and the gate checks them with Szkarpawa's
+  `testing.corpus` through an adapter of the catalog (`tests/reference_tool.py`,
+  `tests/contract/test_reference_corpus.py`). The canonical form leaves out the lines of
+  DEV §20, the texts of a plan and the wall time; the cases run on the fake engines and a
+  fixed clock. From now on a change of a result raises the
+  command's `computation_version` and records it again in the same commit. The coupled
+  runs of `model couple` and a `model run` on SFINCS v2.4.1 form a live corpus,
+  `tests/reference_live/`, run by hand with `pytest -m live`.
+- Szkarpawa v0.4.0 is a development dependency, pinned by its tag (REL-5.1), for the
+  corpus helper.
+- Specs of Hydraulik's own Tier A formulas under Nogat's computation standard
+  ([ADR-0021](decisions/0021-formulas-and-reference-corpus.md), Nogat CMP §2 to §5):
+  `scs_retention` and `scs_curve_number` (`hydraulik.model.scs`), `exchange_law`,
+  `exchange_relaxation` and `available_water_limit` (`hydraulik.coupling.laws`) and
+  `coupling_interval` (`hydraulik.coupling.scheme`), each with its equation, constants,
+  ranges, sources and oracle. Their checks refuse an input outside its physical range
+  (`validation_error`, `details.reason` `outside_physical_range` or
+  `precondition_failed`, with `details.formula` and `details.variable` or
+  `details.constraint`) and add the `warning` notice `outside_applicability` outside the
+  range a source states (for example a free weir deeper than the 0.062 D that Rubinato et
+  al. tested; `model couple` reports one notice per formula and subject, with the count).
+  The copies `src/hydraulik/nogat_formulas.py` and `schemas/nogat/card-1.schema.json`
+  come from the tag `std-1.9` (CMP-8.1).
+- `docs/FORMULAS.md`, the catalogue of the formulas, and their cards `formulas/<name>.toml`
+  (`card-1`), both generated from the specs by `uv run scripts/generate_formulas.py` with
+  `src/hydraulik/_formula_constants.py` (CMP-2.6).
+- `formula_versions` in the result envelope, right after `computation_version`: the
+  `formula_version` of each formula that gave the result, by the name of its spec,
+  sorted, and absent when none ran (CMP-2.8); the library's documents carry it as
+  `Document.formula_versions`. Every GeoTIFF Hydraulik writes carries the same record of
+  its operation in the tag `formula_versions` (compact JSON), unless it is empty.
+- `rainfall build` passes on the `formula_version` that Hydrolog reports for each
+  hyetograph it runs, in `formula_versions` under `hydrolog.<spec name>` (for example
+  `hydrolog.beta_hyetograph`); a hyetograph read from Hydrolog's document is not
+  recorded (Nogat CMP-2.8).
+- The computations delegated to engines and libraries (Nogat CMP-1.2) in
+  `hydraulik._formulas.DELEGATED` and in `docs/FORMULAS.md`: SFINCS v2.4.1, SWMM of
+  pyswmm, D-Flow FM DIMRset_2027.01, GDAL through rasterio, pyproj, Shapely and
+  GeoPandas, MeshKernel, HYDROLIB-core and netCDF4, each with its version range, the
+  locked version and one smoke case with a known answer, held by a test.
+- Hypothesis and mutmut in the `dev` group, at the versions of Nogat's release set
+  (`hypothesis>=6.170.15`, `mutmut>=3.8.1`), and the pytest marker `formula`.
+- The Tier B tables of the units, the rain, the hydrographs and PMAXTP in
+  `docs/FORMULAS.md` (Nogat CMP-2.2, [ADR-0021](decisions/0021-formulas-and-reference-corpus.md)): 23 rows with their
+  definitions, conventions, sources and exact constants, among them minutes to seconds,
+  the mm/h of the heaviest step, 25.4 mm per inch, `qext` in m3/s per cell or m/s, the CF
+  time units and D-Flow FM's `Tunit` and `Tzone`, SWMM's node area of 12.566 ft2 given
+  as 1.167 m2, the precipitation breakpoints and their flat end, the depth SFINCS
+  integrates, the length of a run, the hydrograph between and outside its records, its
+  trapezoid volume, the inflow at the middle of a SWMM stride, and the PMAXTP quantile,
+  curve and keys. `hydraulik._formula_constants` also holds the constants of the Tier B
+  rows; `RainTable.step_s` and `hydraulik.engines.swmm.run.stride_inflow_m3s` are new.
+- The Tier B tables (`TIER_B`, Nogat CMP-2.2) of the time axis of the boundaries, the
+  datum shifts, the grid and its cells, the balances and depth statistics, the
+  conventions of the SFINCS, D-Flow FM and SWMM results read, the D-Flow FM model files
+  and `Inlet.scaled`, each row with its definition, convention, source and constants, in
+  the section "Tier B" of `docs/FORMULAS.md`
+  ([ADR-0021](decisions/0021-formulas-and-reference-corpus.md)).
+- Mutation testing of the Tier A formula modules (`model/scs.py`, `coupling/laws.py`,
+  `coupling/scheme.py`) with mutmut, outside the gate (Nogat CMP-7.1): `[tool.mutmut]`
+  runs their `formula` tests with the Hypothesis profile `gate`, and
+  `uv run scripts/mutation_scores.py` summarises a run per module, exits 1 on a
+  surviving mutant and, with `--write`, records the scores that `docs/FORMULAS.md` shows
+  (100 % for each module). New tests kill the mutants the first run left: the bound of
+  the free weir's tested depth, the bounds of the precondition `normal_water`, and a
+  curve number refused for its overflow without NumPy's warning; the equivalent ones
+  carry `# pragma: no mutate` with the reason. The workflow
+  `.github/workflows/formulas.yml`, nightly and on demand, runs the formula tests with
+  the profiles `ci` and `nightly` (CMP-6.9) and the mutation run.
+
+### Changed
+
+- The extra `rainfall` requires Hydrolog v0.17.1, before v0.14.0
+  ([ADR-0011](decisions/0011-producer-commit-pins.md#errata) erratum 6). The rain tables of
+  `rainfall build` are the same.
+- The output for people in Polish is Polish alone: an error gives its reason, the facts of
+  its `details` and what to do, a notice its message. They showed the English
+  message and hint, which `--json` and the last line of stderr still carry.
+- The error of an option typed under its old name has the present name in `details.option`
+  (`manning_n`); `details.flag` keeps the flag as typed (`--manning`).
+- `log_level` is a shared setting: `NOGAT_LOG_LEVEL` and `log_level` in `[nogat]` of
+  `nogat.toml` set it too, after `HYDRAULIK_LOG_LEVEL` and `[hydraulik]` (Nogat AGI-3.18).
+- **The command line follows the convention of the ecosystem's tools** (Nogat AGI §3,
+  [ADR-0025](decisions/0025-command-line-convention.md)). A path that is a file ends in
+  `-file`, a directory in `-dir`, and the period is `--start` and `--end`. **The old
+  names go on working until 0.3.0**, on the command line and as arguments in Python: the
+  result carries the notice `deprecated`, a failed run says so on stderr, and `--help`
+  lists them. An option given under both names is refused (`repeated_option`).
+
+  | Command | Old name | New name |
+  |---|---|---|
+  | `engines check` | `engines check`, `hydraulik.check_engines` | `engines list`, `hydraulik.list_engines` |
+  | `boundary build` | `--hydrograph`, `--series`, `--harmonics`, `--datum-shift` | `--hydrograph-file`, `--series-file`, `--harmonics-file`, `--datum-shift-file` |
+  | `boundary read` | `--boundary` | `--boundary-file` |
+  | `model build` | `--dem`, `--rain`, `--boundary`, `--water-level-edge`, `--outlet`, `--observation-points`, `--landcover`, `--hsg`, `--classes` | the same with `-file` |
+  | `model build` | `--manning-raster`, `--curve-number-raster`, `--retention-mm-raster` | `--manning-file`, `--curve-number-file`, `--retention-file` |
+  | `model build` | `--manning`, `--stop` | `--manning-n`, `--end` |
+  | `model run`, `model couple` | `--model` | `--model-dir` |
+  | `model couple`, `swmm run` | `--network`, `--inp`, `--inflow` | `--network-file`, `--inp-file`, `--inflow-file` |
+  | `rainfall build` | `--hyetograph`, `--pmaxtp` | `--hyetograph-file`, `--pmaxtp-file` |
+  | `results read`, `results export` | `--run` | `--run-dir` |
+
+  `details.option` of an error is the new name, so `computation_version` rises to 5
+  (`model build`, `model couple`), 3 (`rainfall build`, `swmm run`) and 2 (`boundary
+  build`); no computed value changes.
+- **The command line reads and reports differently** in these points:
+  - `--json` prints one line, not an indented document;
+  - `hydraulik` and `hydraulik <group>` without a command print the help and exit 0;
+  - an option is given in full (`--output-d` is unknown, reason `unknown_option`), and
+    one of one value once (`repeated_option`; before, the last one held);
+  - the general reason `usage` gives way to `unknown_command`, `unknown_option`,
+    `missing_value`, `wrong_type`, `repeated_option`, `exclusive_options` and
+    `unexpected_argument`, with `details.option` and, as typed, `details.flag`;
+  - `-V`, `-v` and `-q` stand for `--version`, `--verbose` and `--quiet`, and
+    `--verbose` with `--quiet` is refused.
+- `config show` gives the origin of a setting as `source` (`option`, `env`, `file`,
+  `default`) and `name` (the variable or the table, else `null`), as `store` does;
+  before, both were in `source` (`env:HYDRAULIK_LANG`) (Nogat DEV-18.6).
+- `terrain download` passes the CRS of the rectangle to Kartograf as `--crs` where the
+  schema of the installed Kartograf has it, else as `--bbox-crs`.
+- **`rainfall build` names the atlas of a PMAXTP depth.** The result has
+  `depth.edition` (`1996-2025`, the years of the atlas's series) and `depth.fetched_at`,
+  as Obserwator 3.12.1 writes them into the document of `pmaxtp fetch --json`; the plan
+  of `--check` names the edition too. IMGW-PIB replaced the atlas in 2026 and its depths
+  differ from those of 1986-2015. A document without an edition is read as before, with
+  both fields `null` and the warning `pmaxtp_edition_unknown`. The depths, the rain
+  tables and the models of a document do not change. `computation_version` of
+  `rainfall build` is 2.
+- **The curve numbers are those of Hydrograf** ([ADR-0022](decisions/0022-one-rule-of-soil-group-and-curve-number.md)): `model build --landcover-file` takes
+  Hydrolog's table of the land cover classes of BDOT10k, a copy with its version
+  (`landcover.table.cover_cn_version`). On soil group B arable land goes from 81 to 75,
+  grass 69 to 58, shrubs 56 to 58, orchards 65 to 58, single-family housing 75 to 72, the
+  strips of roads and railways (PTKM) 98 to 89, gravel surfaces 85 to 82, unused land and
+  dumps 86 to 69 and land under technical devices 88 to 69. The classes `wasteland`,
+  `technical` and `road_strip` are new, and `barren` holds pits and spoil heaps only: a
+  `--classes-file` file that gave them values is to be checked. Manning `n` does not change. A
+  feature without its kind takes the row of its layer; it was not painted before. A layer
+  without the whole column (`RODZAJ`, `MATERIALNAWIERZCHNI`), as in a GeoPackage another
+  program has written, is painted so too, with the warning `landcover_attribute_missing`
+  and an entry of `landcover.unmapped` whose `value` is `null`.
+- **The soil under a mapped wetland is group D** (`OT_OIMK_A`), over `--hsg-file` and
+  `--default-hsg`; `infiltration.hsg.wetland_cells` and the notice `hsg_wetlands` say how
+  many cells.
+- **`terrain download` fetches the soil groups of the least permeable layer of 0 to 100 cm**,
+  not of the topsoil (0 to 5 cm). Fetch the soil raster again for a new model.
+- **BREAKING: a terrain in a projection that distorts areas by more than 1 %, such as
+  EPSG:3857, is refused** (`unsupported`, reason `area_distorted`; [ADR-0023](decisions/0023-refuse-a-projection-that-distorts-areas.md)), in `model build`
+  and in D-Flow FM models: in Poland such a model had 2.5 times the rain. **Migration:**
+  `gdalwarp -t_srs EPSG:2180 -r bilinear in.tif out.tif`. `grid.area_basis` of `model build`
+  and of the results says that every area is the projection's; `model build` gives
+  `area_scale_min` and `area_scale_max`, the areas of the grid over the true ones.
+- Install commands are exact (Nogat REL-5.1): the hint for a missing extra gives the Git
+  address with the release tag of the running version, or with the installed commit of a
+  development version (`uv sync --all-extras` in a checkout), and `AGENTS.md` names the
+  tag. The extra `rainfall` requires Hydrolog by address at the same tag as before, so
+  pip installs it too
+  ([ADR-0011](decisions/0011-producer-commit-pins.md#errata) erratum 5).
+  `tests/contract/test_install_commands.py` reads every install command.
+- [ADR-0019](decisions/0019-sfincs-only-own-build.md) now permits a SFINCS
+  image built by a recipe from the GPL sources at the first rented computation,
+  not before; anyone given the image must be offered the corresponding GPL
+  sources. Container execution is not yet implemented.
+
+- The working documents (progress note, plans) are kept outside the repository and the
+  documentation is neutral (Nogat ECO-116, DOC-1.9).
+- `develop` carries the development version `0.2.0.dev0` (Nogat REL-1.1).
+- The class tables, the values of the cells and the thresholds are Tier A specs with
+  the status `unreferenced` until their values are set
+  ([ADR-0021](decisions/0021-formulas-and-reference-corpus.md), Nogat CMP-5.1): the
+  result of `model build` with `--landcover-file`, of `model run`, `results read` and
+  `model couple` (the flags of the balance, the diagnostics of the nodes) and of `swmm
+  run` (the continuity error) carries the `info` notice `unreferenced_formula` once per
+  formula it depends on, and `formula_versions` lists those formulas. No value changes.
+- The notices `unreferenced_formula` change the canonical results of the reference
+  corpus (CMP-2.9), so five `computation_version`s rise: `model build` to 3 (its three
+  cases with `--landcover-file` carry the notices, and the check rasters
+  `hydraulik_manning.tif` and `hydraulik_curve-number.tif` differ in their tag
+  `formula_versions`; the values of `sfincs.man` and `sfincs.scs` keep their bits),
+  `model couple` to 3 (the five coupled runs of the live corpus carry the notices of the
+  diagnostics and the flags), and `model run`, `results read` and `swmm run` to 2 (the
+  notices of the balance, rain, time and continuity checks).
+- The sums of the balances are exact (`math.fsum`, Nogat CMP-3.6): the totals of a
+  coupled run over its nodes, the three residuals of the coupled balance, the residual of
+  the surface balance, the outfall flow and the stored volume of the SWMM network and the
+  initial level of a D-Flow FM model; a result can differ in its last digits. The
+  conversions of minutes, hours and millimetres in the period of a model, the length of
+  `swmm run`, the daily value of a series and the rain of the surface balance go through
+  the units table of `nogat_formulas` (CMP-4.3), which gives the same numbers.
+- **Breaking:** `commands list` returns the summary of the catalog,
+  `hydraulik-command-list/1` (per command its name, operation id, summary, `read_only`,
+  effects, plan command and computation version), instead of the whole catalog
+  `hydraulik-commands/1`, and `hydraulik.list_commands()` returns the new
+  `CommandListDocument` (AGI-2.4, AGI-1.5: the answer was 104 kB). Migration: read the
+  options, rules, examples and errors of a command with `commands schema --command
+  '<group> <verb>'` or `hydraulik.command_schema(name)`.
+- The copies in `schemas/nogat/` come from the tag `std-1.9` of Nogat (standard 1.9)
+  and include `command-list-1.schema.json`; `hydraulik._errors` is regenerated:
+  `STANDARD_VERSION` is `1.9` and `not_found`, `conflict` and `forbidden` have the
+  registry's wider meanings, with the same codes (ERR-3, AGI-4.1).
+- CI runs the gate on Windows as reported, not blocking (DEV-7.7, ECO-097).
+- **Breaking:** Hydraulik runs only a SFINCS that you compiled from the GPL source
+  ([ADR-0019](decisions/0019-sfincs-only-own-build.md), decided 2026-12-13): `sfincs.exe` (`HYDRAULIK_SFINCS_EXE`)
+  or `sfincs` on `PATH`, never a ready-made image or binary of Deltares or anyone else.
+  A missing SFINCS has one hint, the recipe; the download address and `docker pull` are
+  gone. `model run` starts the executable itself and the `engine.kind` of
+  `hydraulik-run/1` is always `exe`; `SfincsInstall` is `(command, version)` and
+  `SfincsRunInfo` is `(returncode, elapsed_s, log_tail)`. Migration: run the command that
+  `hydraulik engines list` prints, `bash <recipe>/build-sfincs.sh --prefix
+  ~/opt/sfincs-v2.4.1` (a few minutes); set `HYDRAULIK_SFINCS_EXE` (or `sfincs.exe` of
+  `nogat.toml`) to `~/opt/sfincs-v2.4.1/bin/sfincs`, where the coupling also finds its
+  library, and keep `HYDRAULIK_SFINCS_QEXT_UNIT=ms` for v2.4.1; remove `sfincs.image`
+  from `[hydraulik]` of `nogat.toml`, which is now refused as an unknown setting
+  (`validation_error`, reason `unknown_setting`), and unset `HYDRAULIK_SFINCS_IMAGE`,
+  which is no longer read.
+- **Breaking:** Hydraulik's own files carry its name (Nogat DEV-19.21): `model couple`
+  writes the exchange of every node as `hydraulik_coupling.csv` instead of `coupling.csv`,
+  and `model build` writes its check rasters as `hydraulik_manning.tif` and
+  `hydraulik_curve-number.tif` instead of `manning.tif` and `curve_number.tif`
+  ([ADR-0008](decisions/0008-land-cover-options-of-model-build.md), erratum 1). The engine files (`sfincs.inp` and the files it names,
+  `sfincs_map.nc`, `sfincs_his.nc`, `sfincs.log`, `network.inp`, `network.rpt`) keep
+  their names. The writer deletes nothing, so a file of an earlier version stays in a
+  reused output directory; the new `info` notice `old_file_name` names it with its new
+  name. Migration: read `hydraulik_coupling.csv`, `hydraulik_manning.tif` and
+  `hydraulik_curve-number.tif`; an old file in a reused directory is stale, the notice
+  names it, and you may delete it.
+- The catalog texts of `model build` are shorter: the description says what the command
+  does, when to use it and its limits, and points to `docs/USAGE.md` §5 and
+  `docs/LAND_COVER.md`; each option is one sentence with its unit; the rules keep what no
+  option says. `commands schema --command 'model build' --json` prints about 17,600
+  characters instead of 23,064 (AGI-1.5).
+- `hydraulik.attribution` takes every line from the whole table of Nogat DEV §20 of
+  standard 1.9, copied byte for byte into `hydraulik/_data/provider_lines.json` (24 rows
+  and the terms lines RD, RH, RK, RE, RW; DEV-20.4). Merged lines follow the order of the
+  table, a line of a provider it does not hold after them; the lines of one row whose
+  only values are products, years and days (G, Z, W, MM, RC, VZ, GU) become one line, so
+  one G names „NMT, BDOT10k” with the years and days of both; an old CP „Dane ČHMÚ
+  zostały przetworzone (…)” becomes the canonical CP, and an L of standards 1.2 to 1.5
+  keeps the place of L as it was read.
+- `sources[].attribution` of `hydraulik-terrain/1` takes a new value: the product's line
+  of DEV §20 (G or SG) as Kartograf wrote it, instead of Hydraulik's own text (ECO-085).
+  The notice `attribution` of `terrain download` („plain files carry no licence sidecar
+  …”) is gone.
+- `model build` computes a curve number below 30 instead of refusing it: the spec
+  `scs_retention` refuses only a curve number outside its physical range (0, 100], and
+  below 40, where TR-55 (p. 2-11) asks for another procedure, it adds the notice
+  `outside_applicability` (`details.variable` `curve_number`, the count of the cells and
+  the first value). The curve number is never replaced by 30, nor clipped.
+- **Breaking:** a curve number or a retention outside its physical range is
+  `validation_error` with `details.reason` `outside_physical_range` (CMP-3.1),
+  `details.formula` (`scs_retention`, `scs_curve_number`) and `details.variable`
+  (`curve_number`, `retention_mm`). A curve number above 100, or of 0 and below, was
+  `validation_error` `out_of_range` with `details.option`; a negative retention of
+  `--retention-file` was `data_error` (exit 7) with the reason `invalid_retention`,
+  which is gone. The relaxation and the inlet of the coupler are refused the same way
+  (the catalog's own option ranges, which `model couple` checks first, are unchanged).
+  Migration: match `outside_physical_range` and read the input from `details.variable`
+  where you matched `invalid_retention` or `out_of_range` of a curve number; a negative
+  retention now exits with 2, not 7.
+- The exchange law of `model couple` uses the standard acceleration of free fall,
+  g = 9.806 65 m/s2 (NIST SP 811), instead of 9.81: at the same levels every exchanged
+  discharge is about 0.017 % smaller, which changes the exchange of a coupled run by
+  about as much.
+- The coupler adds the volumes of its intervals with `math.fsum` (CMP-3.6).
+- `computation_version` 2 for `model build` and `model couple`, whose results the specs
+  change (the reference corpus, CMP-2.9). `model build`: the check rasters
+  `hydraulik_manning.tif` and `hydraulik_curve-number.tif` of a build from `--landcover-file`
+  with soil groups carry the tag `formula_versions`, so their content differs (the values
+  of `sfincs.scs` keep their bits). `model couple`: g = 9.806 65 m/s2 and the sums by
+  `math.fsum` change every coupled run, and water deeper over a manhole than the free
+  weir was tested for adds the notice `outside_applicability`; in the live corpus (all
+  five runs have that notice) the exchanged and flooded volumes move by 0.005 % to
+  0.08 % and the balance errors by up to 4 % of their value.
+- The total depth of a rain table (`total_mm` of `rainfall build` and `model build`),
+  the volume of an inflow hydrograph (`swmm run`, `model couple`) and the depth of a
+  `sfincs.precip` file (the rain check of `model run` and `model couple`) are correctly
+  rounded sums (`math.fsum`, CMP-3.6); a long series can differ from 0.1.0 in its last
+  digits.
+- `engines list` tells a person who reads Polish in Polish what was found and what to do; the
+  JSON document is the same.
+
+### Fixed
+
+- The words of `--default-hsg` of `model build` follow Hydrolog's table of the soil textures
+  ([ADR-0088](https://github.com/Daldek/Hydrolog/blob/develop/docs/decisions/0088-loam-silt-loam-and-silt-are-soil-group-c.md)): loam,
+  silt loam and silt are group C, sandy loam is B. They named loam and silt loam as B.
+- An output directory in Obserwator's data root (`obserwator-data.json`) or in a store of Koga
+  (`koga-store.json`) is refused, like one in a store of Kartograf (Nogat DEV-19.12).
+- `rainfall build --probability-percent` takes every probability of the PMAXTP document,
+  also those below 1 % (0.5, 0.2, 0.1 and less). It took whole numbers only, so the rain of
+  a flood of 0.2 % (once in 500 years) had to be typed by hand, without its attribution.
+- A run in which no cell reached the wet/dry threshold is a warning (`no_flooding`), which
+  names the threshold and the water held under it. It was an `info`, „there is nothing to
+  map”: a rain of 60 mm that leaves 30,000 m³ on a steep catchment and nothing at its outlet
+  read like a storm without a flood.
+
+These faults gave a wrong result without a word; all of them are in 0.1.0.
+
+- **A terrain below 0 m started under water.** SFINCS fills every cell up to `zsini`, 0 m
+  when `sfincs.inp` does not name it, and `model build` did not: a polder at -3 m had 3 m
+  of water before the rain. A model without a water level now starts dry (`zsini` below
+  the lowest cell); above 0 m its files are the same as before. A model with a water level
+  starts at the first level of its boundary where the sea reaches from the edge, and dry
+  elsewhere, behind a dike too (`sfincs.rst`, `boundary.initial_level`, notice
+  `initial_level`); it started at 0 m. Build a model of a coast again.
+- **`results read`, `results export` and `model run` took the maximum depth and velocity of
+  the last interval** of a model whose `dtmaxout` is shorter than the run, not of the
+  whole run. A model of `model build` has one interval, so its results do not change.
+- **The unit, the scale and the offset of a raster were ignored.** `model build` applies
+  the scale and the offset of a band, converts an elevation and a retention from the unit
+  of length the band declares (notice `unit_converted`), refuses the unit of another
+  quantity (`unit_mismatch`) and says when it does not know one (`unit_not_read`). A
+  terrain in centimetres was read as metres.
+- **Elevation rasters of two systems of heights were joined**, which differ by decimetres.
+  `model build` refuses them when their CRS names it (`EPSG:2180+9651`), and a raster in
+  another system than `--datum-name` (`datum_mismatch`). It takes a first raster whose CRS
+  names its heights, which it refused.
+- `model build` warns of a water-level point further from the model than the diagonal of its
+  grid (`boundary_points_far`), such as one with swapped coordinates; SFINCS takes the
+  nearest points whatever their distance.
+- `model build` refuses an elevation raster with the code of a gap that it does not
+  declare (`nodata_undeclared`), such as -9999, which became the bed, and a
+  `--manning-file` with a cell outside the range of `--manning-n`, 0.001 to 1
+  (`out_of_range`), such as a Strickler coefficient.
+- **A boundary file in other units than the contract is refused** (`invalid_boundary`): a
+  water level with `units = "cm"` was read as metres, a discharge in l/s as m3/s.
+- **A table with decimal commas is refused.** In the rain, hydrograph, station and network
+  tables and in Obserwator's CSV series `5,1,5` was read as 5 and 1. A network table with
+  an optional column under another name (`length`, `length_km` for `length_m`) is refused
+  too; it was run on the default.
+- **`model couple --inp-file` lost the inflows of your SWMM input that have dates**, since
+  it moved the start of the run to 2000-01-01. The input keeps its own start. The water it
+  brings itself is in `balance.network_inflow_m3`, with the notice `network_own_inflow`;
+  the balance left it out. An input with `[SUBCATCHMENTS]` is a warning
+  (`swmm_subcatchments`). `swmm run` names the dry weather flow and the runoff that
+  `external_inflow_m3` does not hold (`other_inflow`).
+- `model run` and `model couple` refuse an `--output-dir` below the model directory
+  (`output_inside_model`): the run copied that directory into itself until the path was
+  too long.
+- `rainfall build` reads a duration of a PMAXTP document written `15.0` as 15 minutes, not
+  150. The times of `hydraulik_coupling.csv` and of the exported station series keep every
+  second beyond 1,000,000 s.
+  `hydraulik.engines.swmm.report.routing_continuity_error_percent` gives the error of the
+  flow routing of a model with pollutants, not that of their quality.
+- `docs/USAGE.md` gave the sign of `exchanged_m3` the wrong way round: positive is from the
+  surface into the network.
+- `computation_version` rises for these: `model build` and `model couple` 7, `model run`,
+  `results read`, `rainfall build` and `swmm run` 4, `boundary build` 3, `boundary read` and
+  `results export` 2.
+
+### Removed
+
+- **Breaking: Hydraulik no longer fetches a PMAXTP depth**
+  ([ADR-0024](decisions/0024-pmaxtp-from-a-document-the-user-brings.md)). `rainfall build`
+  has no `--latitude`, `--longitude` and `--method`; each is refused (`validation_error`,
+  `details.reason` `removed_option`) with the command that replaces it. The extra
+  `rainfall` no longer installs Obserwator, and the command uses no network.
+  **Migration:** instead of
+
+  ```sh
+  hydraulik rainfall build --latitude 52.23 --longitude 21.01 --probability-percent 10 …
+  ```
+
+  run Obserwator 3.12.1 or newer, installed on its own, and pass its document on:
+
+  ```sh
+  obserwator pmaxtp fetch --latitude 52.23 --longitude 21.01 --json > pmaxtp.json
+  hydraulik rainfall build --pmaxtp-file pmaxtp.json --probability-percent 10 …
+  ```
+
+  The depths can change: the former call gave those of 1986-2015. In Python,
+  `build_rainfall` has no `latitude`, `longitude` and `method`, and
+  `hydraulik.data.rainfall` no `fetch_pmaxtp`, `PMAXTP_METHODS`, `PMAXTP_DURATIONS_MIN`
+  and `PMAXTP_PROBABILITIES_PERCENT`: the document says what it has. `depth.via` is
+  always `document`.
+- The setting `sfincs.image` (`HYDRAULIK_SFINCS_IMAGE`) with its default
+  `deltares/sfincs-cpu:sfincs-v2.4.1`, the Docker run of SFINCS and the Docker kind of
+  `SfincsInstall` with its `image` and `rootless`. `docker.exe` serves the D-Flow FM image
+  only, which you build with its recipe as before.
+
 ## [0.1.0] - 2026-12-12
 
 The first release of Hydraulik, an individual release by Nogat REL-2.1: SFINCS models
 from terrain, land cover and design rain, their runs and results, the coupling with an
 EPA SWMM sewer network, the boundary contract `hydraulik-boundary/1` with its adapters,
-and D-Flow FM 2D models of DIMRset_2027.01 written, run and read from Python (ADR-0001
-to ADR-0018). A tool depends on it by its tag,
+and D-Flow FM 2D models of DIMRset_2027.01 written, run and read from Python ([ADR-0001](decisions/0001-plain-output-only.md)
+to [ADR-0018](decisions/0018-dflowfm-models-after-the-lagoon-trials.md)). A tool depends on it by its tag,
 `hydraulik @ git+https://github.com/Daldek/Hydraulik@v0.1.0` (REL-5.1).
 
 ### Added
 
 - The uv project, the Nogat quality gate, CI and Dependabot workflows, and the
   repository files of standard 2.1.
-- The extraction note and the plan of the SFINCS and SWMM integration.
 - The shared Nogat error registry: vendored copies in `schemas/nogat/`, the
   generated `hydraulik._errors`, `HydraulikError` with its subclasses and the
   `hydraulik-error/1` document (ERR-3, ERR-4, DEV-11.1).
@@ -25,7 +494,7 @@ to ADR-0018). A tool depends on it by its tag,
   precedence of DEV-18.1 and `.env.example` (DEV-18.1, DEV-18.3).
 - The plain-mode output writer: preflight with `--check` plan, conflicts for
   duplicate names, existing files and directories inside a Nogat store, staging
-  and atomic replacement, `files[]` records (DEV §19, ADR-0001).
+  and atomic replacement, `files[]` records (DEV §19, [ADR-0001](decisions/0001-plain-output-only.md)).
 - The command catalog `hydraulik-commands/1` with validation, the five generic
   functions `list_commands`, `command_schema`, `validate_command`,
   `check_command` and `run_command`, the result envelope `hydraulik-result/1`,
@@ -37,14 +506,14 @@ to ADR-0018). A tool depends on it by its tag,
   diagnostics and balance of the coupling, the SFINCS regular-grid model writer
   (checked on SFINCS v2.4.1 and main), the detection of the engines, a live test
   that runs a written model on the real SFINCS and the weekly live workflow
-  (ADR-0002, ADR-0003, ADR-0004). These are library modules; their commands
+  ([ADR-0002](decisions/0002-swmm-network-input.md), [ADR-0003](decisions/0003-engines-are-found-not-bundled.md), [ADR-0004](decisions/0004-own-regular-grid-writer.md)). These are library modules; their commands
   follow.
 - Running SFINCS on a model directory (an executable or a Docker image that is
   already present): streamed progress, a timeout that also kills the container, the
   `Error :` line of SFINCS and the end of its log in the error; and reading its
   results: grid and masks, maximum depth and velocity, flooded areas, stations, the
   water balance (rain, infiltration, storage, residual, flags) and GeoTIFF export. The
-  live tests pass on SFINCS v2.4.1 and on `main`; ADR-0004 has an erratum on the
+  live tests pass on SFINCS v2.4.1 and on `main`; [ADR-0004](decisions/0004-own-regular-grid-writer.md) has an erratum on the
   masking of the map (`h` is not masked). These are library modules; their commands
   follow.
 - Running a SWMM input through pyswmm in strides of whole seconds (`SwmmStepper`:
@@ -96,7 +565,7 @@ to ADR-0018). A tool depends on it by its tag,
   (water collects at the low edge, the balance closes). `hydraulik.data.tables` reads
   station tables; `FILES` moved from the model writer to `engines.sfincs.inp`.
 - The command `model couple` (`hydraulik.couple_model`) and the coupling of SFINCS with
-  a SWMM network (ADR-0005): the SFINCS BMI through `ctypes` (`engines.sfincs.bmi`, the
+  a SWMM network ([ADR-0005](decisions/0005-coupler.md)): the SFINCS BMI through `ctypes` (`engines.sfincs.bmi`, the
   layout of the active cells from the index file in `engines.sfincs.layout`), the
   exchange loop over two small protocols (`coupling.coupler`: volumes are exchanged,
   the water taken from a cell is limited to what stands there, nodes that share a cell
@@ -114,7 +583,7 @@ to ADR-0018). A tool depends on it by its tag,
   of SFINCS v2.4.1 (`ms`) and `main` (`m3s`) pass; a wrong unit is flagged on both.
   `coupled_balance` books infiltration and flooding without a cell; `stage_model` is
   shared with `model run`.
-- The command `terrain download` (`hydraulik.download_terrain`, ADR-0006): the terrain,
+- The command `terrain download` (`hydraulik.download_terrain`, [ADR-0006](decisions/0006-kartograf-adapter.md)): the terrain,
   the BDOT10k land cover and the soil groups of an area, fetched by starting Kartograf
   as a program with `--output-dir` (plain files, one sub-directory per product:
   `elevation` the 1 m NMT as one GeoTIFF in EPSG:2180, `landcover` the BDOT10k county
@@ -130,19 +599,19 @@ to ADR-0018). A tool depends on it by its tag,
   with a fake Kartograf program; the live test skips until Kartograf ships plain mode.
   `rebuild_error` (exceptions) maps an error document back to its exception class (the
   coupling worker uses it too) and `sigterm_as_error` (output) is shared by the writer.
-- The land-cover tables and the painter of `model build` step two (ADR-0007), as library
+- The land-cover tables and the painter of `model build` step two ([ADR-0007](decisions/0007-land-cover-classes.md)), as library
   modules: `classes.csv` (16 classes, each with a Manning `n` for shallow overland flow,
   the SCS curve number for the soil groups A to D and the source of every value,
-  `docs/LAND_COVER.md`) and `mapping.csv` (BDOT10k layer, attribute and value to class);
+  [`docs/LAND_COVER.md`](LAND_COVER.md)) and `mapping.csv` (BDOT10k layer, attribute and value to class);
   `model.classes` reads them and the `--classes` override (comma or semicolon, decimal
   point or comma; it replaces values, never adds classes), and `model.landcover` paints
   the features on a grid of about 1 m in tiles (polygons, roads as lines buffered by half
   their width, buildings as a mask) and averages `n` and the curve number into every
   cell. `terrain.grid` gains `resample_codes` (nearest cell, for the soil groups) and
   `write_grid_raster`, which `export_geotiff` uses now. The values are literature values
-  that the author has not reviewed.
+  that have not been reviewed.
 - `model build` makes Manning `n` and the SCS curve number from the BDOT10k land cover
-  (ADR-0008): `--landcover FILE` paints the classes into `sfincs.man`, `--hsg FILE` (the
+  ([ADR-0008](decisions/0008-land-cover-options-of-model-build.md)): `--landcover FILE` paints the classes into `sfincs.man`, `--hsg FILE` (the
   raster of hydrologic soil groups, the nearest cell) and `--default-hsg A|B|C|D` (the
   cells it does not cover, or every cell) make the curve number of `sfincs.scs`,
   `--classes FILE` replaces class values and `--building-raise-m H` raises the cells that
@@ -155,7 +624,7 @@ to ADR-0018). A tool depends on it by its tag,
   buildings, attribute values the mapping lacks) and `infiltration.hsg`. Checked on the
   real BDOT10k of Poznań: a square kilometre at 10 m builds in under 2 s and runs on
   SFINCS v2.4.1 with a balance that closes.
-- `model couple` takes an inflow hydrograph (ADR-0009): `--inflow FILE --inflow-node
+- `model couple` takes an inflow hydrograph ([ADR-0009](decisions/0009-network-inflow-of-model-couple.md)): `--inflow FILE --inflow-node
   NODE`, the table of `time_min,discharge_m3s` that `swmm run` reads and that `hydrolog
   route network --output-dir` writes for every node of a river network, for water that
   comes from outside the model, such as a catchment that the grid does not cover. The
@@ -172,11 +641,11 @@ to ADR-0018). A tool depends on it by its tag,
   network document, the inflows, the five tables and the result without its paths) and
   tests that every table is read with the peak, time and volume that Hydrolog reports
   and runs through `swmm run` on the real SWMM; a live test makes the tables again.
-- Contract tests against `hydrolog.testing` (DEV-10.6, ADR-0010): the case and the `precip hietogram` envelope that Hydrolog builds equal the recorded fixtures and are read by the readers of Hydraulik; the module runs in the gate.
-- `docs/USAGE.md`: the tasks of a flood study from `terrain download` to `model couple`,
+- Contract tests against `hydrolog.testing` (DEV-10.6, [ADR-0010](decisions/0010-producer-testing-modules.md)): the case and the `precip hietogram` envelope that Hydrolog builds equal the recorded fixtures and are read by the readers of Hydraulik; the module runs in the gate.
+- [`docs/USAGE.md`](USAGE.md): the tasks of a flood study from `terrain download` to `model couple`,
   with the examples that the offline tests run; the long walkthrough that the README
   held moved there, and the links of the README are absolute (DOC-1.4).
-- The attribution that the providers' terms require travels with the data (ADR-0012,
+- The attribution that the providers' terms require travels with the data ([ADR-0012](decisions/0012-provider-attribution.md),
   Nogat DEV §20, ECO-060): a rain made from a PMAXTP depth carries the PMAXTP source line
   with the address of the page, the mark of processed data, the citation of the PMAXTP
   monograph and the terms notice (verbatim, Polish; `hydraulik.attribution` holds the
@@ -189,8 +658,8 @@ to ADR-0018). A tool depends on it by its tag,
   own lines on.
   A later write of `ATTRIBUTION.txt` merges into the file already there (Nogat DEV-20.5),
   each line once and in the order of the standard, without `--force`.
-- The contract `hydraulik-boundary/1` (Nogat plan `2026-12-09-koga`, step H0;
-  ADR-0013, `docs/BOUNDARY.md`): the boundaries of a model as a CF NetCDF file, places
+- The contract `hydraulik-boundary/1`
+  ([ADR-0013](decisions/0013-hydraulik-boundary-contract.md), [`docs/BOUNDARY.md`](BOUNDARY.md)): the boundaries of a model as a CF NetCDF file, places
   (points, or the points of a line) with their CRS, the closed vocabulary
   `water_level`, `discharge`, `u`, `v`, `salinity`, `temperature`, UTC, the datum and
   its epoch on every water level, the providers' lines and the provenance. The kinds
@@ -215,7 +684,7 @@ to ADR-0018). A tool depends on it by its tag,
   tests of other projects. `hydraulik.engines.tide`: the 235 constituents of Delft3D's
   table that SFINCS and D-Flow FM share, with UTide's names (`SIG1`, `EPS2`, `LDA2`, ...)
   mapped to them and unknown ones refused.
-- `model build --boundary` (repeatable, ADR-0014): a water level drives the edge cells
+- `model build --boundary` (repeatable, [ADR-0014](decisions/0014-sfincs-boundaries.md)): a water level drives the edge cells
   of `--water-level-edge` (mask 2) through `sfincs.bnd` and `sfincs.bzs`, a tide also
   through `sfincs.bca` (Delft3D's names, the mean level in `sfincs.bzs`); a discharge
   enters at its place through `sfincs.src` and `sfincs.dis`. Also
@@ -228,7 +697,7 @@ to ADR-0018). A tool depends on it by its tag,
 - `results read` and `model couple` list `balance.forcing`: a run with mask-2 cells or a
   `srcfile` raises no `balance_residual` or `balance_gain` flag, and the notice
   `boundary_forcing` says why.
-- D-Flow FM in `engines check` (ADR-0015): `d-flow-fm` is found through
+- D-Flow FM in `engines check` ([ADR-0015](decisions/0015-dflowfm-engine-and-recipe.md)): `d-flow-fm` is found through
   `dflowfm.exe` (`HYDRAULIK_DFLOWFM_EXE`), `dflowfm` on `PATH` or an image the local
   Docker already has (`dflowfm.image`, default `hydraulik/dflowfm:dimrset_2027.01`;
   inspected, never pulled); its release (the `Source:` line of `dflowfm --version` or
@@ -239,7 +708,7 @@ to ADR-0018). A tool depends on it by its tag,
   BuildKit, about 25-35 GB, 3-10 h), `--check` prints the plan and runs nothing, and the
   hint of `engines check` names it.
 - The extra `dflowfm` (hydrolib-core, meshkernel, xugrid, numpy, netCDF4, pyproj) and the
-  library `hydraulik.engines.dflowfm` (ADR-0016): `write_model` writes a D-Flow FM 2D
+  library `hydraulik.engines.dflowfm` ([ADR-0016](decisions/0016-dflowfm-model-files.md)): `write_model` writes a D-Flow FM 2D
   model of DIMRset_2027.01 from `hydraulik-boundary/1` (a MeshKernel mesh refined by the
   wave Courant number of the bathymetry samples, the net file with the bed at the nodes
   and its CRS, the ext in format 3.00, a `.pli` and `.bc` per water-level boundary, a
@@ -251,7 +720,7 @@ to ADR-0018). A tool depends on it by its tag,
 - A test writes one boundary file and builds both engines' models from it: the same
   places, UTC instants, water levels and discharges reach `sfincs.bnd`, `sfincs.bzs`,
   `sfincs.src`, `sfincs.dis` and the `.pli`, `.bc` and laterals of D-Flow FM.
-- D-Flow FM meshes of a domain with islands and refinement zones (ADR-0017):
+- D-Flow FM meshes of a domain with islands and refinement zones ([ADR-0017](decisions/0017-dflowfm-mesh-holes-and-zones.md)):
   `DflowfmInputs.holes` leaves out the land inside the outline, and
   `DflowfmInputs.refinement_zones` (`RefinementZone(outline, size_m)`) halves the base
   cells in each zone until they are no larger than its size, the smaller size winning
@@ -264,7 +733,7 @@ to ADR-0018). A tool depends on it by its tag,
   connected part). The extra `dflowfm` takes shapely. A live test runs a bay with a
   slanted sea coast, an island and a refined channel on DIMRset_2027.01: D-Flow FM opened
   38 boundary cells along the sea line where `write_model` counted 40 edges.
-- D-Flow FM models take what the Szczecin Lagoon trials set by hand (ADR-0018):
+- D-Flow FM models take what the Szczecin Lagoon trials set by hand ([ADR-0018](decisions/0018-dflowfm-models-after-the-lagoon-trials.md)):
   `DflowfmInputs.initial_water_level_m`, the level the water starts at (`WaterLevIni`,
   above the datum of the bathymetry); `DflowfmInputs.discharge_edges`, the line across
   which the discharge of a discharge boundary of one place enters (`dischargebnd`: a
@@ -307,9 +776,9 @@ to ADR-0018). A tool depends on it by its tag,
   `obserwator>=3.0.0.dev0,<4` (REL-5.6) and pins the producers' development heads by commit in
   `[tool.uv.sources]`: Hydrolog `2eb8bd0c` (`develop`, 1.0.0.dev0) and
   Obserwator `ea158dc6` (`develop`, 3.0.0), the commits of Nogat's release set `candidate-1` (`ecosystem.py set apply`), both on GitHub, instead of the tags
-  v0.7.0 and v2.1.1 (REL-5.3, ADR-0011). `tests/fixtures/rain/hietogram_euler_ii.json` is recorded
+  v0.7.0 and v2.1.1 (REL-5.3, [ADR-0011](decisions/0011-producer-commit-pins.md)). `tests/fixtures/rain/hietogram_euler_ii.json` is recorded
   again from the real command.
-- **Breaking:** IMGWTools is called Obserwator (Nogat ECO-057, ADR-0011 erratum 3). The
+- **Breaking:** IMGWTools is called Obserwator (Nogat ECO-057, [ADR-0011](decisions/0011-producer-commit-pins.md#errata) erratum 3). The
   `rainfall` extra installs `obserwator` instead of `imgwtools` (same repository URL); a point
   is fetched with `obserwator.fetch_pmaxtp` and its `ObserwatorError` subclasses become the
   registry errors as before; `--pmaxtp` is described as the `obserwator-result/1` envelope
@@ -321,10 +790,10 @@ to ADR-0018). A tool depends on it by its tag,
 
 - The notice `pmaxtp_attribution` of `rainfall build` is gone: it pointed at the terms of
   danepubliczne.imgw.pl, not at those of PMAXTP, and reached no file; the fields
-  `attribution` and `terms_notice` replace it (ADR-0012).
+  `attribution` and `terms_notice` replace it ([ADR-0012](decisions/0012-provider-attribution.md)).
 - The rain and hydrograph tables are read with the CSV quoting rules over the whole file,
   so a quoted cell may hold a line break (the attribution columns of Hydrolog's tables).
-- The terms notice only links the providers' terms (Nogat ECO-065, DEV-20.7, ADR-0012
+- The terms notice only links the providers' terms (Nogat ECO-065, DEV-20.7, [ADR-0012](decisions/0012-provider-attribution.md#amendment-2026-11-13-nogat-eco-065)
   amendment): a PMAXTP product carries „Regulamin danych PMAXTP:
   https://klimat.imgw.pl/opady-maksymalne” in `terms_notice`, and the sentence N on the
   conditions of use of IMGW-PIB data is gone (`IMGW_TERMS_NOTICE` is removed from
@@ -334,7 +803,7 @@ to ADR-0018). A tool depends on it by its tag,
   RD, RH and RK; a later write of `ATTRIBUTION.txt` to a directory whose file holds them
   rewrites it without them, even when it adds no line.
 - The `rainfall` extra pins the release tags Hydrolog `v0.14.0` and Obserwator `v3.9.4`
-  (REL-5.1, ADR-0011 erratum 4) with the ranges `hydrolog>=0.14.0,<0.15` and
+  (REL-5.1, [ADR-0011](decisions/0011-producer-commit-pins.md#errata) erratum 4) with the ranges `hydrolog>=0.14.0,<0.15` and
   `obserwator>=3.9.4,<4`; a design shape comes from `BlockHyetograph`,
   `TriangularHyetograph`, `BetaHyetograph` and `EulerIIHyetograph`, the names of
   Hydrolog since 0.12.0.
@@ -368,7 +837,7 @@ to ADR-0018). A tool depends on it by its tag,
   `--recession-min` needs `--rain` and goes with neither `--stop` nor a time-series
   boundary. `rain` of `hydraulik-model/1` may be null and has `start`; a run without a
   rain file books no rain and raises no `no_rain_output` flag.
-- A D-Flow FM mesh keeps the faces whose centre lies in the domain (ADR-0017), no longer
+- A D-Flow FM mesh keeps the faces whose centre lies in the domain ([ADR-0017](decisions/0017-dflowfm-mesh-holes-and-zones.md)), no longer
   only the cells wholly inside it, and its base cells cover the bounding box of the
   outline and are refined before the cut. The mesh follows the outline to half a face,
   and a water-level line on a slanted or curved outline meets the faces that straddle it:
@@ -379,7 +848,7 @@ to ADR-0018). A tool depends on it by its tag,
 ### Fixed
 
 - The PMAXTP tables keep a fractional probability of the 27 that IMGW-PIB publishes: the key
-  `"0.5"` was read as 5 and met `"5"` of the same table (ADR-0011 erratum 1).
+  `"0.5"` was read as 5 and met `"5"` of the same table ([ADR-0011](decisions/0011-producer-commit-pins.md#errata) erratum 1).
 - SFINCS keeps the name of an observation point only when the name is quoted in
   `sfincs.obs`; the writer quotes it (an unquoted name became `station_001`) and refuses
   a name that is empty or holds a quote.
@@ -392,7 +861,7 @@ to ADR-0018). A tool depends on it by its tag,
   of its attribution cell read back with a `\r`; it is written with LF, as the other
   tables. `scripts/generate_errors.py` pipes UTF-8 to ruff, not the locale encoding.
 - CI: the macOS jobs install Homebrew's `libomp`, which meshkernel (extra `dflowfm`)
-  loads; README and USAGE name it as a macOS prerequisite, with the crash of a process
+  loads; README and [USAGE](USAGE.md) name it as a macOS prerequisite, with the crash of a process
   that imports pyswmm (whose wheel brings an older `libomp`) before its first
   meshkernel call; the tests make that call first on macOS. The dependency audit skips
   every ecosystem package that comes from git (Meteorolog had no hash), as the Nogat
@@ -420,11 +889,11 @@ to ADR-0018). A tool depends on it by its tag,
   edge of a refinement zone, whose links are not orthogonal (cos phi 0.548 in variant B
   of the Szczecin Lagoon trial, 0.75 for a triangle and a square), so D-Flow FM stopped
   with "network is not orthogonal". The faces that such a loop encloses are put back as
-  they were (ADR-0018, amending ADR-0017), and a mesh with a link above cos phi 0.5,
+  they were ([ADR-0018](decisions/0018-dflowfm-models-after-the-lagoon-trials.md), amending [ADR-0017](decisions/0017-dflowfm-mesh-holes-and-zones.md)), and a mesh with a link above cos phi 0.5,
   D-Flow FM's `Cosphiutrsh`, is refused before a file is written (`calculation_error`,
   reason `mesh_not_orthogonal`, with the place of the worst link). On DIMRset_2027.01 the
   merged face stopped the run and the restored faces ran.
 - The `[Lateral]` blocks of a D-Flow FM model carried `name`, which DIMRset_2027.01 does
   not read and warned of; they hold only the keys it reads.
 - `hydraulik.boundary.netcdf.describe_boundary` failed with `AttributeError` when given
-  the path of a file, as `docs/BOUNDARY.md` describes it; it reads the file.
+  the path of a file, as [`docs/BOUNDARY.md`](BOUNDARY.md) describes it; it reads the file.

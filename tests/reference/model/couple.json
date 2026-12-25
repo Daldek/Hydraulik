@@ -1,0 +1,206 @@
+{
+  "command": "model couple",
+  "computation_version": 8,
+  "cases": [
+    {
+      "name": "check-without-library",
+      "options": {
+        "model_dir": "model",
+        "network_file": "network.csv",
+        "output_dir": "coupled",
+        "check": true
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-plan/1",
+          "output_dir": "$CASE/coupled",
+          "force": false,
+          "targets": [
+            {
+              "name": "sfincs_map.nc",
+              "path": "$CASE/coupled/sfincs_map.nc",
+              "action": "write"
+            },
+            {
+              "name": "sfincs_his.nc",
+              "path": "$CASE/coupled/sfincs_his.nc",
+              "action": "write"
+            },
+            {
+              "name": "sfincs.log",
+              "path": "$CASE/coupled/sfincs.log",
+              "action": "write"
+            },
+            {
+              "name": "network.inp",
+              "path": "$CASE/coupled/network.inp",
+              "action": "write"
+            },
+            {
+              "name": "network.rpt",
+              "path": "$CASE/coupled/network.rpt",
+              "action": "write"
+            },
+            {
+              "name": "hydraulik_coupling.csv",
+              "path": "$CASE/coupled/hydraulik_coupling.csv",
+              "action": "write"
+            }
+          ],
+          "conflicts": [],
+          "blockers": [
+            {
+              "reason": "engine_missing"
+            }
+          ]
+        },
+        "notices": []
+      },
+      "sha256": "525a3e9af2096dccd6f6b1d42f5c180de5d59b71e8354dbbacf3186369a394a4"
+    },
+    {
+      "name": "check-with-library",
+      "options": {
+        "model_dir": "model",
+        "network_file": "network.csv",
+        "output_dir": "coupled",
+        "check": true,
+        "$conditions": {
+          "environment": {
+            "HYDRAULIK_SFINCS_LIBRARY": "$CASE/libsfincs.so"
+          }
+        }
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-plan/1",
+          "output_dir": "$CASE/coupled",
+          "force": false,
+          "targets": [
+            {
+              "name": "sfincs_map.nc",
+              "path": "$CASE/coupled/sfincs_map.nc",
+              "action": "write"
+            },
+            {
+              "name": "sfincs_his.nc",
+              "path": "$CASE/coupled/sfincs_his.nc",
+              "action": "write"
+            },
+            {
+              "name": "sfincs.log",
+              "path": "$CASE/coupled/sfincs.log",
+              "action": "write"
+            },
+            {
+              "name": "network.inp",
+              "path": "$CASE/coupled/network.inp",
+              "action": "write"
+            },
+            {
+              "name": "network.rpt",
+              "path": "$CASE/coupled/network.rpt",
+              "action": "write"
+            },
+            {
+              "name": "hydraulik_coupling.csv",
+              "path": "$CASE/coupled/hydraulik_coupling.csv",
+              "action": "write"
+            }
+          ],
+          "conflicts": [],
+          "blockers": []
+        },
+        "notices": []
+      },
+      "sha256": "19c944f467b31d8db4a74f6333c33428e2f1b8cb7110f946cf838067db915719"
+    },
+    {
+      "name": "missing-library",
+      "options": {
+        "model_dir": "model",
+        "network_file": "network.csv",
+        "output_dir": "coupled"
+      },
+      "canonical": {
+        "error": {
+          "code": "missing_dependency",
+          "details": {
+            "engine": "sfincs-library",
+            "reason": "engine_missing"
+          }
+        }
+      },
+      "sha256": "283eef2df6444a9164207f717130a89401e39619aa65fdd4e566c88f46aa1b83"
+    },
+    {
+      "name": "missing-pyswmm",
+      "options": {
+        "model_dir": "model",
+        "network_file": "network.csv",
+        "output_dir": "coupled",
+        "$conditions": {
+          "environment": {
+            "HYDRAULIK_SFINCS_LIBRARY": "$CASE/libsfincs.so"
+          },
+          "missing_packages": [
+            "pyswmm"
+          ]
+        }
+      },
+      "canonical": {
+        "error": {
+          "code": "missing_dependency",
+          "details": {
+            "modules": [
+              "pyswmm"
+            ],
+            "extras": [
+              "swmm"
+            ],
+            "reason": "extra_missing"
+          }
+        }
+      },
+      "sha256": "d6b4c59007e69974b8e66f95bba69915dfabce0f16c3553f193dfb4d414b03e9"
+    },
+    {
+      "name": "refusal-no-network",
+      "options": {
+        "model_dir": "model",
+        "output_dir": "coupled"
+      },
+      "canonical": {
+        "error": {
+          "code": "validation_error",
+          "details": {
+            "option": "network_file",
+            "reason": "missing_option"
+          }
+        }
+      },
+      "sha256": "655dbc1b6f41afda73cbb99ee9ec148c1a78dfad4230800c3bb8f0cf1fa3e281"
+    },
+    {
+      "name": "refusal-inflow-without-node",
+      "options": {
+        "model_dir": "model",
+        "network_file": "network.csv",
+        "output_dir": "coupled",
+        "inflow_file": "network.csv"
+      },
+      "canonical": {
+        "error": {
+          "code": "validation_error",
+          "details": {
+            "option": "inflow_node",
+            "reason": "missing_option"
+          }
+        }
+      },
+      "sha256": "302cf75daee945b940d756f6d3c469a0d58a0f9d65942b9628f5e02e9b799586"
+    }
+  ]
+}

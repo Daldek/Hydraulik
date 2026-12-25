@@ -5,10 +5,11 @@ from __future__ import annotations
 import logging
 import os
 from collections.abc import Mapping, Sequence
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Final
 
+from hydraulik.attribution import Attribution, line_code, read_attribution_file
 from hydraulik.data.kartograf import (
     PRODUCTS,
     RECIPES,
@@ -26,8 +27,8 @@ from hydraulik.exceptions import (
     NotFoundError,
     TerminatedError,
 )
-from hydraulik.operations._support import blocker, refuse_option
-from hydraulik.output import WritePlan, plan_directory, sigterm_as_error
+from hydraulik.operations._support import blocker, file_dicts, refuse_option
+from hydraulik.output import WritePlan, Writer, plan_directory, sigterm_as_error
 from hydraulik.settings import load_settings
 
 __all__ = ["download_terrain"]
@@ -36,6 +37,16 @@ logger = logging.getLogger(__name__)
 
 _REASONS: Final = ("output_in_store", "duplicate_output_name", "output_exists")
 """The reasons of a conflict, in the order DEV-19.6 and DEV-19.11 check them."""
+
+_PRJ_2180: Final = (
+    'PROJCS["ETRF2000-PL_CS92",GEOGCS["ETRF2000-PL",DATUM["ETRF2000_Poland",'
+    'SPHEROID["GRS_1980",6378137.0,298.257222101]],PRIMEM["Greenwich",0.0],'
+    'UNIT["Degree",0.0174532925199433]],PROJECTION["Transverse_Mercator"],'
+    'PARAMETER["False_Easting",500000.0],PARAMETER["False_Northing",-5300000.0],'
+    'PARAMETER["Central_Meridian",19.0],PARAMETER["Scale_Factor",0.9993],'
+    'PARAMETER["Latitude_Of_Origin",0.0],UNIT["Meter",1.0]]'
+)
+"""EPSG:2180 as PROJ writes it for a ``.prj``: an ASC sheet of GUGiK names no CRS."""
 
 
 @dataclass(frozen=True)
@@ -98,7 +109,7 @@ def _area(
             )
         numbers = [min_x, min_y, max_x, max_y]
         return _Area(
-            {"bbox": numbers, "bbox_crs": crs},
+            {"bbox": numbers},
             {"source": "bbox", "bbox": numbers, "crs": crs},
             crs,
         )
@@ -144,13 +155,24 @@ def _chosen(products: Sequence[str] | None) -> tuple[str, ...]:
     return tuple(name for name in PRODUCTS if name in products)
 
 
+def _crs_option(cli: KartografCli, recipe: Recipe) -> str:
+    """Return Kartograf's option for the CRS of a rectangle.
+
+    It is ``crs`` where the schema of the command has it, else its old name,
+    ``bbox_crs``.
+    """
+    return "crs" if "crs" in cli.schema(recipe.command).options else "bbox_crs"
+
+
 def _options(
-    recipe: Recipe, area: _Area, directory: Path, force: bool
+    cli: KartografCli, recipe: Recipe, area: _Area, directory: Path, force: bool
 ) -> dict[str, Any]:
     """Return the options of the Kartograf call that fetches one product."""
+    crs = {} if area.crs is None else {_crs_option(cli, recipe): area.crs}
     return {
         **recipe.options,
         **area.options,
+        **crs,
         "output_dir": str(directory),
         "force": True if force else None,
     }
@@ -161,7 +183,9 @@ def _check_crs(cli: KartografCli, names: Sequence[str], area: _Area) -> None:
     if area.crs is None:
         return
     for name in names:
-        option = cli.schema(RECIPES[name].command).options.get("bbox_crs")
+        recipe = RECIPES[name]
+        info = cli.schema(recipe.command)
+        option = info.options.get(_crs_option(cli, recipe))
         if option is not None and option.allowed and area.crs not in option.allowed:
             raise refuse_option(
                 "crs",
@@ -171,6 +195,37 @@ def _check_crs(cli: KartografCli, names: Sequence[str], area: _Area) -> None:
                 "Give the rectangle in one of those CRS, or give --geometry, a file "
                 "in any CRS.",
             )
+
+
+def _fetch(
+    cli: KartografCli, recipe: Recipe, area: _Area, directory: Path, force: bool
+) -> KartografRun:
+    """Fetch a product: as one file, or as sheets where its source is coarser there."""
+    run = cli.run(recipe.command, _options(cli, recipe, area, directory, force))
+    if recipe.sheets is None or not run.refused_as_coarser:
+        return run
+    info = cli.schema(recipe.command)
+    if any(info.problem(*option) for option in recipe.sheets.items()):
+        return run
+    sheets = replace(recipe, options=recipe.sheets)
+    run = cli.run(recipe.command, _options(cli, sheets, area, directory, force))
+    names = [Path(f["path"]).name for f in run.files if f["path"].endswith(".asc")]
+    systems = [Path(name).with_suffix(".prj").name for name in names]
+    with Writer(plan_directory(directory, systems, force=force)) as writer:
+        for name in systems:
+            writer.staged_path(name).write_text(_PRJ_2180, encoding="ascii")
+        written = file_dicts(writer.commit()) if systems else []
+    told = notice(
+        "warning",
+        "terrain_in_sheets",
+        "the newest terrain here has a grid of 5 m, so Kartograf gives no 1 m cutout; "
+        f"the newest 1 m edition came in {len(names)} sheet(s) instead, whole and "
+        "perhaps of several years: give each .asc file to model build --dem-file",
+        "najnowszy teren ma tu siatkę 5 m, więc Kartograf nie daje wycinka 1 m; "
+        f"zamiast niego przyszło najnowsze wydanie 1 m, arkusze: {len(names)}, całe i "
+        "być może z różnych lat: podaj każdy plik .asc w model build --dem-file",
+    )
+    return replace(run, files=(*run.files, *written), notices=(told, *run.notices))
 
 
 def _targets(root: Path, runs: Mapping[str, KartografRun]) -> list[dict[str, str]]:
@@ -261,6 +316,23 @@ def _unit_items(
     ]
 
 
+def _source(name: str, recipe: Recipe, found: Attribution) -> dict[str, str]:
+    """Return the entry of ``sources`` of a product: its provider, licence and line.
+
+    The line is the provider's line of Nogat DEV §20 (G, SG) that Kartograf wrote
+    into the ``ATTRIBUTION.txt`` of the directory; empty when it wrote none.
+    """
+    return {
+        "product": name,
+        "provider": recipe.source.provider,
+        "licence": recipe.source.licence,
+        "attribution": "\n".join(
+            line for line in found.lines if line_code(line) == recipe.source.line
+        ),
+        "url": recipe.source.url,
+    }
+
+
 def _document(
     status: EngineStatus,
     area: _Area,
@@ -269,16 +341,24 @@ def _document(
     runs: Mapping[str, KartografRun],
     errors: Mapping[str, HydraulikError],
 ) -> TerrainDocument:
-    """Assemble ``hydraulik-terrain/1`` from what the calls returned."""
+    """Assemble ``hydraulik-terrain/1`` from what the calls returned.
+
+    The lines of Nogat DEV §20 are those Kartograf wrote into the ``ATTRIBUTION.txt``
+    of each product directory that got files, merged (DEV-20.4).
+    """
     products: list[dict[str, Any]] = []
     files: list[dict[str, Any]] = []
     skipped: list[dict[str, Any]] = []
     items: list[dict[str, Any]] = []
     notices: list[dict[str, str]] = []
     sources: list[dict[str, Any]] = []
+    found: list[Attribution] = []
     for name in names:
         recipe = RECIPES[name]
         run = runs.get(name)
+        summary = recipe.summary
+        if run is not None and "--sheet-system=1992" in run.argv:
+            summary = "the newest 1 m terrain model (NMT) as ASC sheets in EPSG:2180"
         products.append(
             {
                 "product": name,
@@ -286,7 +366,7 @@ def _document(
                 "directory": str(root / name),
                 "status": "failed" if run is None else run.status,
                 "files": [] if run is None else [f["path"] for f in run.files],
-                "summary": recipe.summary,
+                "summary": summary,
             }
         )
         items.extend(_unit_items(name, run, errors.get(name)))
@@ -301,11 +381,14 @@ def _document(
                 entry["level"] if entry["level"] in ("info", "warning") else "info",
                 entry["code"],
                 f"kartograf {recipe.command}: {entry['message']}",
+                f"kartograf {recipe.command}: uwaga „{entry['code']}”; jej treść po "
+                "angielsku podaje --json",
             )
             for entry in run.notices
         )
         if run.files:
-            sources.append({"product": name, **asdict(recipe.source)})
+            found.append(read_attribution_file(root / name))
+            sources.append(_source(name, recipe, found[-1]))
     document = TerrainDocument(
         engine={
             "name": "kartograf",
@@ -321,20 +404,7 @@ def _document(
     document.items.extend(items)
     document.status = _outcome(items)
     document.notices.extend(notices)
-    if sources:
-        terms = "; ".join(
-            dict.fromkeys(
-                f"{source['provider']} ({source['licence']})" for source in sources
-            )
-        )
-        document.notices.append(
-            notice(
-                "info",
-                "attribution",
-                f"plain files carry no licence sidecar: name the sources when you "
-                f"publish a result: {terms}; see sources[]",
-            )
-        )
+    document.attribute(Attribution.of(*found))
     return document
 
 
@@ -353,11 +423,15 @@ def download_terrain(
 
     Kartograf is started as a program, once per product, and writes plain files with
     its ``--output-dir`` (DEV-19.1) into one sub-directory of ``output_dir`` for each
-    product: ``elevation`` (the 1 m terrain model as one GeoTIFF in EPSG:2180),
+    product: ``elevation`` (the 1 m terrain model as one GeoTIFF in EPSG:2180; where the
+    newest edition has a grid of 5 m, the newest 1 m one as ASC sheets, each with a
+    ``.prj`` that Hydraulik writes, and the notice ``terrain_in_sheets``),
     ``landcover`` (the BDOT10k GeoPackage of the county or counties) and ``soil`` (the
     hydrologic soil groups as a GeoTIFF). Before the first byte is fetched, the plan of
     every product is read with ``--check`` and a conflict in any of them fails the whole
-    call (DEV-19.6); nothing is replaced without ``force``.
+    call (DEV-19.6); nothing is replaced without ``force``. Kartograf writes the lines
+    of Nogat DEV §20 that its data carry (G of GUGiK, SG of ISRIC SoilGrids) into the
+    ``ATTRIBUTION.txt`` of each sub-directory, which ``model build`` reads.
 
     Parameters
     ----------
@@ -389,7 +463,9 @@ def download_terrain(
         ``hydraulik-terrain/1`` with the files written, or the ``hydraulik-plan/1`` of
         ``check``. Its status is ``partial`` when a product failed after another had
         succeeded and ``failed`` when every product of several failed; ``items`` has the
-        outcome of every unit.
+        outcome of every unit. Its ``attribution`` and ``terms_notice`` are the lines of
+        the ``ATTRIBUTION.txt`` of the product directories, and each entry of
+        ``sources`` has the line of its provider.
 
     Raises
     ------
@@ -462,7 +538,7 @@ def download_terrain(
         plans = {
             name: cli.run(
                 RECIPES[name].command,
-                _options(RECIPES[name], area, root / name, force),
+                _options(cli, RECIPES[name], area, root / name, force),
                 check=True,
             )
             for name in names
@@ -481,9 +557,7 @@ def download_terrain(
             recipe = RECIPES[name]
             logger.info("terrain download: fetching %s (%s)", name, recipe.command)
             try:
-                runs[name] = cli.run(
-                    recipe.command, _options(recipe, area, root / name, force)
-                )
+                runs[name] = _fetch(cli, recipe, area, root / name, force)
             except (CancelledError, TerminatedError):
                 raise
             except HydraulikError as exc:

@@ -39,6 +39,7 @@ import numpy as np
 from hydraulik import __version__
 from hydraulik.attribution import Attribution, read_csv_attribution
 from hydraulik.boundary.model import (
+    DAILY_HOUR,
     BoundarySet,
     Datum,
     Float,
@@ -50,6 +51,7 @@ from hydraulik.boundary.model import (
 )
 from hydraulik.data.tables import read_hydrograph
 from hydraulik.exceptions import InputDataError, InvalidInputError, NotFoundError
+from hydraulik.nogat_formulas import convert
 
 __all__ = [
     "SERIES_VARIABLES",
@@ -104,8 +106,6 @@ quantity of the contract; any other is refused."""
 
 _SERIES_FLAGS: Final = ("value", "missing", "no_phenomenon", "accumulated")
 _VALUE_HEADER: Final = re.compile(r"(?P<name>.+?) \[(?P<unit>[^\]]+)\]")
-_NOON_S: Final = 43200.0
-"""A daily mean is placed at 12:00 UTC of its day."""
 
 
 def _bad(path: Path, form: _Format, message: str, **details: Any) -> InputDataError:
@@ -320,6 +320,13 @@ def _read_series_csv(path: Path, text: str) -> _Series:
     for number, row in enumerate(rows[1:], start=2):
         if not any(cell.strip() for cell in row):
             continue
+        if any(cell.strip() for cell in row[len(header) :]):
+            raise _bad(
+                path,
+                form,
+                "a row has more values than the header; write decimals with a point",
+                row=number,
+            )
         try:
             cell = row[value].strip()
             times.append(row[when].strip())
@@ -449,12 +456,13 @@ def _series_times(path: Path, series: _Series) -> tuple[Float, bool]:
     if series.daily is not None and series.daily != is_daily:
         raise _bad(path, form, "the times do not have the form time_unit says")
     times = np.empty(len(series.times))
+    noon_s = convert(float(DAILY_HOUR.value), "h", "s")
     for index, text in enumerate(series.times):
         try:
             seconds = utc_seconds(text, option="time")
         except InvalidInputError as exc:
             raise _bad(path, form, str(exc), index=index) from exc
-        times[index] = seconds + _NOON_S if is_daily else seconds
+        times[index] = seconds + noon_s if is_daily else seconds
     if np.any(np.diff(times) <= 0.0):
         raise _bad(path, form, "the times do not increase")
     return times, is_daily

@@ -1,0 +1,307 @@
+{
+  "command": "model run",
+  "computation_version": 4,
+  "cases": [
+    {
+      "name": "check",
+      "options": {
+        "model_dir": "model",
+        "output_dir": "run",
+        "check": true
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-plan/1",
+          "output_dir": "$CASE/run",
+          "force": false,
+          "targets": [
+            {
+              "name": "sfincs_map.nc",
+              "path": "$CASE/run/sfincs_map.nc",
+              "action": "write"
+            },
+            {
+              "name": "sfincs_his.nc",
+              "path": "$CASE/run/sfincs_his.nc",
+              "action": "write"
+            },
+            {
+              "name": "sfincs.log",
+              "path": "$CASE/run/sfincs.log",
+              "action": "write"
+            }
+          ],
+          "conflicts": [],
+          "blockers": []
+        },
+        "notices": []
+      },
+      "sha256": "eac9e27787031f8890c2acfc376f3910abb28b48a257fade46e9a99f9d5460f3"
+    },
+    {
+      "name": "check-missing-engine",
+      "options": {
+        "model_dir": "model",
+        "output_dir": "run",
+        "check": true,
+        "$conditions": {
+          "environment": {
+            "HYDRAULIK_SFINCS_EXE": "$CASE/no-sfincs"
+          }
+        }
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-plan/1",
+          "output_dir": "$CASE/run",
+          "force": false,
+          "targets": [
+            {
+              "name": "sfincs_map.nc",
+              "path": "$CASE/run/sfincs_map.nc",
+              "action": "write"
+            },
+            {
+              "name": "sfincs_his.nc",
+              "path": "$CASE/run/sfincs_his.nc",
+              "action": "write"
+            },
+            {
+              "name": "sfincs.log",
+              "path": "$CASE/run/sfincs.log",
+              "action": "write"
+            }
+          ],
+          "conflicts": [],
+          "blockers": [
+            {
+              "reason": "engine_missing"
+            }
+          ]
+        },
+        "notices": []
+      },
+      "sha256": "741f23e85b77fc603c76a73ed37fd75557e1210975062486f81a8d1e9af7f7ce"
+    },
+    {
+      "name": "run",
+      "options": {
+        "model_dir": "model",
+        "output_dir": "run",
+        "$conditions": {
+          "environment": {
+            "FAKE_SFINCS_MAP": "$CASE/maps/sfincs_map.nc",
+            "FAKE_SFINCS_HIS": "$CASE/maps/sfincs_his.nc"
+          }
+        }
+      },
+      "canonical": {
+        "status": "ok",
+        "result": {
+          "schema": "hydraulik-run/1",
+          "engine": {
+            "kind": "exe",
+            "location": "$FAKES/sfincs.exe",
+            "version": null,
+            "build_revision": "$Rev: v2.4.1 Galibier+"
+          },
+          "results": {
+            "schema": "hydraulik-results/1",
+            "source": "$CASE/run/sfincs_map.nc",
+            "engine": {
+              "build_revision": "$Rev: v2.4.1 Galibier+",
+              "status": 0,
+              "runtime_s": 1.5,
+              "average_dt_s": null
+            },
+            "grid": {
+              "epsg": 2180,
+              "dx_m": 5.0,
+              "x0_m": 362000.0,
+              "y0_m": 504000.0,
+              "rows": 4,
+              "columns": 8,
+              "active_cells": 32,
+              "area_m2": 800.0,
+              "area_basis": "projection",
+              "huthresh_m": 0.05
+            },
+            "depth": {
+              "max_depth_m": 0.05079999938607216,
+              "max_depth_x_m": 362012.5,
+              "max_depth_y_m": 504002.5,
+              "max_velocity_ms": 0.5,
+              "flooded_area_m2": [
+                {
+                  "threshold_m": 0.1,
+                  "area_m2": 0.0
+                },
+                {
+                  "threshold_m": 0.3,
+                  "area_m2": 0.0
+                }
+              ]
+            },
+            "balance": {
+              "rain_m3": 21.68000042438507,
+              "infiltration_m3": 9.600000083446503,
+              "stored_m3": 12.079999782145023,
+              "residual_m3": 5.587935447692871e-07,
+              "residual_percent": 2.577460949404648e-06,
+              "open_boundary": false,
+              "forcing": [],
+              "expected_rain_m3": 21.673977777777775,
+              "flags": []
+            },
+            "stations": [
+              {
+                "name": "low",
+                "x_m": 362012.5,
+                "y_m": 504002.5,
+                "max_depth_m": 0.0,
+                "time_of_max_s": 0.0
+              },
+              {
+                "name": "high",
+                "x_m": 362032.5,
+                "y_m": 504017.5,
+                "max_depth_m": 0.0,
+                "time_of_max_s": 0.0
+              }
+            ]
+          },
+          "files": [
+            {
+              "path": "$CASE/run/sfincs_map.nc",
+              "size_bytes": 19380,
+              "sha256": "9c4a96b7e8cf9c007de1fce849a0605b4b41cc6a205978ef4325459f11ed9f05",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/run/sfincs_his.nc",
+              "size_bytes": 10615,
+              "sha256": "2df552f08847c2b0f16ffe7dd3b50b4c10658ee9d8b52cfc9d0c43acc843f161",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/run/sfincs.log",
+              "size_bytes": 20,
+              "sha256": "c8a3d28e909ea449b776cb232e1a5ba5d4ebc40e0669ba3985058fcdeeebe449",
+              "status": "written"
+            }
+          ]
+        },
+        "notices": [
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "balance_residual",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "rain_check",
+              "formula_version": 1
+            }
+          },
+          {
+            "level": "info",
+            "code": "unreferenced_formula",
+            "details": {
+              "formula": "time_check",
+              "formula_version": 1
+            }
+          }
+        ]
+      },
+      "sha256": "1fb3e121a13afbf751ae544db3f9e6995dfa1f5f80cd28c70967bb1205e36023"
+    },
+    {
+      "name": "missing-engine",
+      "options": {
+        "model_dir": "model",
+        "output_dir": "run",
+        "$conditions": {
+          "environment": {
+            "HYDRAULIK_SFINCS_EXE": "$CASE/no-sfincs"
+          }
+        }
+      },
+      "canonical": {
+        "error": {
+          "code": "missing_dependency",
+          "details": {
+            "engine": "sfincs",
+            "reason": "engine_missing"
+          }
+        }
+      },
+      "sha256": "3654345982ba462ced76696bd6b4b12706ce228d6e43eee0d3a169395996d386"
+    },
+    {
+      "name": "failing-engine",
+      "options": {
+        "model_dir": "model-fail",
+        "output_dir": "run",
+        "$conditions": {
+          "environment": {
+            "FAKE_SFINCS_MAP": "$CASE/maps/sfincs_map.nc",
+            "FAKE_SFINCS_HIS": "$CASE/maps/sfincs_his.nc"
+          }
+        }
+      },
+      "canonical": {
+        "error": {
+          "code": "calculation_error",
+          "details": {
+            "returncode": 2,
+            "log_tail": " 0% complete,       - s remaining ...\nError   : Precipitation prcp file \"sfincs.precip\" not found!",
+            "reason": "engine_failed"
+          }
+        }
+      },
+      "sha256": "f2774a7e8463038965cd57a20d77146e14c5fc0d66d61c4309d43041ea9ba9e6"
+    },
+    {
+      "name": "missing-model",
+      "options": {
+        "model_dir": "absent",
+        "output_dir": "run"
+      },
+      "canonical": {
+        "error": {
+          "code": "not_found",
+          "details": {
+            "path": "absent",
+            "reason": "model_missing"
+          }
+        }
+      },
+      "sha256": "683652799a753acc2bb4429c9b4ab8185d96f3996fd5935b77365f0c3f92be58"
+    },
+    {
+      "name": "refusal-binary-output",
+      "options": {
+        "model_dir": "model-bin",
+        "output_dir": "run"
+      },
+      "canonical": {
+        "error": {
+          "code": "unsupported",
+          "details": {
+            "option": "outputformat",
+            "value": "bin",
+            "reason": "output_format"
+          }
+        }
+      },
+      "sha256": "7a8642fc4f80e40bcc76bafc9a457c1662390178048068f2df3b30251f6189d7"
+    }
+  ]
+}

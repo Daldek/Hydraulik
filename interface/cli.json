@@ -1,0 +1,1721 @@
+{
+  "programs": [
+    {
+      "commands": [
+        {
+          "name": "boundary",
+          "options": [
+            {
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--lang",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "boundary build",
+          "options": [
+            {
+              "default": null,
+              "name": "--check",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--constituents",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": null,
+              "name": "--crs",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--datum-epoch",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--datum-name",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "--datum-shift",
+              "removed_in": "0.3.0",
+              "replaced_by": "--datum-shift-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--datum-shift-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--force",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "deprecated": true,
+              "name": "--harmonics",
+              "removed_in": "0.3.0",
+              "replaced_by": "--harmonics-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--harmonics-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "--hydrograph",
+              "removed_in": "0.3.0",
+              "replaced_by": "--hydrograph-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--hydrograph-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--lang",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": null,
+              "name": "--name",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--output",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
+              "deprecated": true,
+              "name": "--series",
+              "removed_in": "0.3.0",
+              "replaced_by": "--series-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--series-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--start",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--x",
+              "required": false,
+              "type": "number",
+              "unit": "m"
+            },
+            {
+              "default": null,
+              "name": "--y",
+              "required": false,
+              "type": "number",
+              "unit": "m"
+            }
+          ]
+        },
+        {
+          "name": "boundary read",
+          "options": [
+            {
+              "deprecated": true,
+              "name": "--boundary",
+              "removed_in": "0.3.0",
+              "replaced_by": "--boundary-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--boundary-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--lang",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "commands",
+          "options": [
+            {
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--lang",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "commands guide",
+          "options": [
+            {
+              "default": null,
+              "name": "--check",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--format",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--inject",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--lang",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "commands list",
+          "options": [
+            {
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--lang",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "commands schema",
+          "options": [
+            {
+              "default": null,
+              "name": "--command",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--lang",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "config",
+          "options": [
+            {
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--lang",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "config show",
+          "options": [
+            {
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--lang",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "engines",
+          "options": [
+            {
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--lang",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "deprecated": true,
+          "name": "engines check",
+          "options": [],
+          "removed_in": "0.3.0",
+          "replaced_by": "engines list"
+        },
+        {
+          "name": "engines list",
+          "options": [
+            {
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--lang",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--require",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "hydraulik",
+          "options": [
+            {
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--lang",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "model",
+          "options": [
+            {
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--lang",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "model build",
+          "options": [
+            {
+              "default": null,
+              "name": "--bbox",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "deprecated": true,
+              "name": "--boundary",
+              "removed_in": "0.3.0",
+              "replaced_by": "--boundary-file",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": null,
+              "name": "--boundary-file",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": null,
+              "name": "--building-raise-m",
+              "required": false,
+              "type": "number",
+              "unit": "m"
+            },
+            {
+              "default": null,
+              "name": "--check",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "deprecated": true,
+              "name": "--classes",
+              "removed_in": "0.3.0",
+              "replaced_by": "--classes-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--classes-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--crs",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--curve-number-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "--curve-number-raster",
+              "removed_in": "0.3.0",
+              "replaced_by": "--curve-number-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--datum-epoch",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--datum-name",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--default-hsg",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "--dem",
+              "removed_in": "0.3.0",
+              "replaced_by": "--dem-file",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": null,
+              "name": "--dem-file",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": null,
+              "name": "--dx-m",
+              "required": false,
+              "type": "number",
+              "unit": "m"
+            },
+            {
+              "default": null,
+              "name": "--end",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--force",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--geometry",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "--hsg",
+              "removed_in": "0.3.0",
+              "replaced_by": "--hsg-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--hsg-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "deprecated": true,
+              "name": "--landcover",
+              "removed_in": "0.3.0",
+              "replaced_by": "--landcover-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--landcover-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--lang",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": null,
+              "name": "--layer",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "--manning",
+              "removed_in": "0.3.0",
+              "replaced_by": "--manning-n",
+              "required": false,
+              "type": "number"
+            },
+            {
+              "default": null,
+              "name": "--manning-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--manning-n",
+              "required": false,
+              "type": "number",
+              "unit": "s/m^(1/3)"
+            },
+            {
+              "deprecated": true,
+              "name": "--manning-raster",
+              "removed_in": "0.3.0",
+              "replaced_by": "--manning-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "--observation-points",
+              "removed_in": "0.3.0",
+              "replaced_by": "--observation-points-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--observation-points-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "--outlet",
+              "removed_in": "0.3.0",
+              "replaced_by": "--outlet-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--outlet-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--outlet-layer",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--output-dir",
+              "required": false,
+              "short": "-o",
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
+              "deprecated": true,
+              "name": "--rain",
+              "removed_in": "0.3.0",
+              "replaced_by": "--rain-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--rain-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--recession-min",
+              "required": false,
+              "type": "number",
+              "unit": "min"
+            },
+            {
+              "default": null,
+              "name": "--retention-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "--retention-mm-raster",
+              "removed_in": "0.3.0",
+              "replaced_by": "--retention-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--start",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "--stop",
+              "removed_in": "0.3.0",
+              "replaced_by": "--end",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
+            },
+            {
+              "deprecated": true,
+              "name": "--water-level-edge",
+              "removed_in": "0.3.0",
+              "replaced_by": "--water-level-edge-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--water-level-edge-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--water-level-edge-layer",
+              "required": false,
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "model couple",
+          "options": [
+            {
+              "default": null,
+              "name": "--check",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--exchange-interval-s",
+              "required": false,
+              "type": "integer",
+              "unit": "s"
+            },
+            {
+              "default": null,
+              "name": "--force",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "deprecated": true,
+              "name": "--inflow",
+              "removed_in": "0.3.0",
+              "replaced_by": "--inflow-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--inflow-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--inflow-node",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "--inp",
+              "removed_in": "0.3.0",
+              "replaced_by": "--inp-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--inp-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--lang",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": null,
+              "name": "--mode",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "--model",
+              "removed_in": "0.3.0",
+              "replaced_by": "--model-dir",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--model-dir",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "--network",
+              "removed_in": "0.3.0",
+              "replaced_by": "--network-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--network-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--node-area-m2",
+              "required": false,
+              "type": "number",
+              "unit": "m2"
+            },
+            {
+              "default": null,
+              "name": "--orifice-coefficient",
+              "required": false,
+              "type": "number"
+            },
+            {
+              "default": null,
+              "name": "--output-dir",
+              "required": false,
+              "short": "-o",
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--relaxation",
+              "required": false,
+              "type": "number"
+            },
+            {
+              "default": null,
+              "name": "--rim-tolerance-m",
+              "required": false,
+              "type": "number",
+              "unit": "m"
+            },
+            {
+              "default": null,
+              "name": "--routing-step-s",
+              "required": false,
+              "type": "number",
+              "unit": "s"
+            },
+            {
+              "default": null,
+              "name": "--surcharge-method",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--weir-coefficient",
+              "required": false,
+              "type": "number"
+            }
+          ]
+        },
+        {
+          "name": "model run",
+          "options": [
+            {
+              "default": null,
+              "name": "--check",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--force",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--lang",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "deprecated": true,
+              "name": "--model",
+              "removed_in": "0.3.0",
+              "replaced_by": "--model-dir",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--model-dir",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--output-dir",
+              "required": false,
+              "short": "-o",
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "rainfall",
+          "options": [
+            {
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--lang",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "rainfall build",
+          "options": [
+            {
+              "default": null,
+              "name": "--alpha",
+              "required": false,
+              "type": "number"
+            },
+            {
+              "default": null,
+              "name": "--beta",
+              "required": false,
+              "type": "number"
+            },
+            {
+              "default": null,
+              "name": "--check",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--duration-min",
+              "required": false,
+              "type": "number",
+              "unit": "min"
+            },
+            {
+              "default": null,
+              "name": "--force",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "deprecated": true,
+              "name": "--hyetograph",
+              "removed_in": "0.3.0",
+              "replaced_by": "--hyetograph-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--hyetograph-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--hyetograph-type",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--lang",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": null,
+              "name": "--output",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--peak-position",
+              "required": false,
+              "type": "number"
+            },
+            {
+              "deprecated": true,
+              "name": "--pmaxtp",
+              "removed_in": "0.3.0",
+              "replaced_by": "--pmaxtp-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--pmaxtp-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--probability-percent",
+              "required": false,
+              "type": "number",
+              "unit": "%"
+            },
+            {
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--timestep-min",
+              "required": false,
+              "type": "number",
+              "unit": "min"
+            },
+            {
+              "default": null,
+              "name": "--total-mm",
+              "required": false,
+              "type": "number",
+              "unit": "mm"
+            },
+            {
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "results",
+          "options": [
+            {
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--lang",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "results export",
+          "options": [
+            {
+              "default": null,
+              "name": "--check",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--force",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--lang",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": null,
+              "name": "--output",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
+              "deprecated": true,
+              "name": "--run",
+              "removed_in": "0.3.0",
+              "replaced_by": "--run-dir",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--run-dir",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--variable",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "results read",
+          "options": [
+            {
+              "default": null,
+              "name": "--expected-rain-mm",
+              "required": false,
+              "type": "number",
+              "unit": "mm"
+            },
+            {
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--lang",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
+              "deprecated": true,
+              "name": "--run",
+              "removed_in": "0.3.0",
+              "replaced_by": "--run-dir",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--run-dir",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--thresholds-m",
+              "required": false,
+              "type": "array",
+              "unit": "m"
+            },
+            {
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "swmm",
+          "options": [
+            {
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--lang",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "swmm run",
+          "options": [
+            {
+              "default": null,
+              "name": "--check",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--force",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "deprecated": true,
+              "name": "--inflow",
+              "removed_in": "0.3.0",
+              "replaced_by": "--inflow-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--inflow-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--inflow-node",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "deprecated": true,
+              "name": "--inp",
+              "removed_in": "0.3.0",
+              "replaced_by": "--inp-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--inp-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--lang",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "deprecated": true,
+              "name": "--network",
+              "removed_in": "0.3.0",
+              "replaced_by": "--network-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--network-file",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--output-dir",
+              "required": false,
+              "short": "-o",
+              "type": "string"
+            },
+            {
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--recession-min",
+              "required": false,
+              "type": "number",
+              "unit": "min"
+            },
+            {
+              "default": null,
+              "name": "--routing-step-s",
+              "required": false,
+              "type": "number",
+              "unit": "s"
+            },
+            {
+              "default": null,
+              "name": "--surcharge-method",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "terrain",
+          "options": [
+            {
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--lang",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "terrain download",
+          "options": [
+            {
+              "default": null,
+              "name": "--bbox",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": null,
+              "name": "--check",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--crs",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--force",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "default": null,
+              "name": "--geometry",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "name": "--json",
+              "negative": null,
+              "required": false,
+              "type": "boolean"
+            },
+            {
+              "name": "--lang",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "default": null,
+              "name": "--layer",
+              "required": false,
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--output-dir",
+              "required": false,
+              "short": "-o",
+              "type": "string"
+            },
+            {
+              "default": null,
+              "name": "--products",
+              "required": false,
+              "type": "array"
+            },
+            {
+              "name": "--quiet",
+              "negative": null,
+              "required": false,
+              "short": "-q",
+              "type": "boolean"
+            },
+            {
+              "name": "--verbose",
+              "negative": null,
+              "required": false,
+              "short": "-v",
+              "type": "boolean"
+            }
+          ]
+        }
+      ],
+      "name": "hydraulik"
+    }
+  ],
+  "schema": "hydraulik-cli/1"
+}

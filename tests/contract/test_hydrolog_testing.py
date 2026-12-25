@@ -8,8 +8,8 @@ Hydraulik's readers and compare it with the recorded real output of ``tests/fixt
 Hydrolog breaks these tests when the pin of the ``rainfall`` extra moves to it, not at
 a user.
 
-The ``rainfall`` extra pins a Hydrolog release that has ``hydrolog.testing``
-(``docs/PROGRESS.md``), so the module imports it and never skips: a pin without it
+The ``rainfall`` extra pins a Hydrolog release that has ``hydrolog.testing``,
+so the module imports it and never skips: a pin without it
 fails the gate.
 """
 
@@ -127,7 +127,7 @@ def test_a_built_envelope_is_converted_into_the_rain_table_of_its_shape(
         timestep_min=5.0,
     )
 
-    document = build_rainfall(hyetograph=path, output=tmp_path / "rain.csv")
+    document = build_rainfall(hyetograph_file=path, output=tmp_path / "rain.csv")
 
     body = document.to_dict()
     table = read_rain_table(tmp_path / "rain.csv")

@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 
 from hydraulik.attribution import read_attribution_file
+from hydraulik.catalog.old_names import takes_old_names
 from hydraulik.documents import ExportDocument, PlanDocument, ResultsDocument
 from hydraulik.exceptions import InvalidInputError, NotFoundError
 from hydraulik.operations._results import locate_results, summarise
@@ -23,9 +24,10 @@ _MAPS = ("max_depth", "max_velocity", "final_depth", "infiltration")
 _VARIABLES = (*_MAPS, "stations")
 
 
+@takes_old_names("results read")
 def read_results(
     *,
-    run: str | os.PathLike[str],
+    run_dir: str | os.PathLike[str],
     thresholds_m: list[float] | None = None,
     expected_rain_mm: float | None = None,
 ) -> ResultsDocument:
@@ -33,7 +35,7 @@ def read_results(
 
     Parameters
     ----------
-    run : path-like
+    run_dir : path-like
         The directory of a run (``hydraulik model run``) or its ``sfincs_map.nc``; the
         station file next to it is read too.
     thresholds_m : list of float or None, optional
@@ -66,13 +68,13 @@ def read_results(
 
     Examples
     --------
-    >>> read_results(run="no-such-run")
+    >>> read_results(run_dir="no-such-run")
     Traceback (most recent call last):
         ...
     hydraulik.exceptions.NotFoundError: SFINCS map not found: no-such-run
     """
     require_extras("numpy", "netCDF4")
-    map_path, stations_path = locate_results(run)
+    map_path, stations_path = locate_results(run_dir)
     return summarise(
         map_path,
         stations_path,
@@ -81,9 +83,10 @@ def read_results(
     )
 
 
+@takes_old_names("results export")
 def export_results(
     *,
-    run: str | os.PathLike[str],
+    run_dir: str | os.PathLike[str],
     variable: str,
     output: str | os.PathLike[str],
     force: bool = False,
@@ -93,7 +96,7 @@ def export_results(
 
     Parameters
     ----------
-    run : path-like
+    run_dir : path-like
         The directory of a run or its ``sfincs_map.nc``.
     variable : {"max_depth", "max_velocity", "final_depth", "infiltration", "stations"}
         What to export. The maps are GeoTIFF in the CRS of the model, no data outside
@@ -127,7 +130,7 @@ def export_results(
 
     Examples
     --------
-    >>> export_results(run="r", variable="elevation", output="o.tif")
+    >>> export_results(run_dir="r", variable="elevation", output="o.tif")
     Traceback (most recent call last):
         ...
     hydraulik.exceptions.InvalidInputError: unknown variable 'elevation'
@@ -143,12 +146,12 @@ def export_results(
             reason="not_allowed",
         )
     packages = ("numpy", "netCDF4") + (() if variable == "stations" else ("rasterio",))
-    map_path, stations_path = locate_results(run)
+    map_path, stations_path = locate_results(run_dir)
     if variable == "stations" and stations_path is None:
         raise NotFoundError(
             f"the run has no station file next to {map_path.name}",
             details={"path": str(map_path.parent)},
-            hint="Give `hydraulik model build` observation points (--stations).",
+            hint="Give `model build` observation points (--observation-points-file).",
             reason="results_missing",
         )
     plan = plan_file(output, force=force)

@@ -1,0 +1,230 @@
+schema = "nogat-formula-card/1"
+name = "landcover_curve_number"
+title = "Curve number of a cell of the model: the composite of its land classes for its soil group"
+function = "hydraulik.model.landcover.cell_curve_number"
+family = "index"
+formula_version = 1
+status = "unreferenced"
+equation = "CN = sum_c s_c CN_c(g), g the soil group of the cell"
+latex = "CN = \\sum_c s_c\\, CN_c(g)"
+validation = "none: TR-55 (figure 2-3) composes the CN of a plot from its pervious and impervious parts; its use for the painted classes of a cell is Hydraulik's (ADR-0007), compared with no observed runoff"
+conventions = ["the roofs count at the class building whether or not the buildings are raised: a roof sheds the rain either way", "the soil group of a cell is that of the nearest cell of the HSG raster, or --default-hsg where it has none; a cell without one has no curve number, so no infiltration (scs_retention)", "the shares are those of the painting grid (painting_subdivision)"]
+assumptions = ["the curve number of a cell of mixed land is the mean of the curve numbers of its classes weighted by their area, every impervious part connected"]
+notices = ["unreferenced_formula"]
+reference_cases = []
+constants = []
+oracles = []
+tables = []
+
+[properties]
+units = "homogeneous"
+conservation = []
+symmetries = []
+
+[properties.monotonic]
+
+[[properties.scalings]]
+name = "curve_numbers"
+
+[properties.scalings.inputs]
+class_curve_number = 1.0
+
+[properties.scalings.outputs]
+curve_number = 1.0
+
+[properties.scalings.tolerance]
+reason = "a power of two scales every product and their sum exactly in binary, but for subnormal products"
+abs = 1e-300
+
+[[properties.limits]]
+name = "one_class"
+text = "a cell wholly of one class gets its curve number for the soil group of the cell"
+
+[[properties.limits]]
+name = "unknown_group"
+text = "a cell without a soil group has no curve number"
+
+[[sources]]
+citation = "USDA-SCS (1986). Urban Hydrology for Small Watersheds, Technical Release 55, 2nd ed. (210-VI-TR-55, June 1986)"
+access = "open"
+locator = "figure 2-3, p. 2-10: the composite CN of pervious and connected impervious area, the impervious part at CN 98"
+url = "http://caee.webhost.utexas.edu/prof/maidment/CE365KSpr15/Docs/TR55Manual.pdf"
+
+[[sources]]
+citation = "Hydraulik ADR-0007: paint BDOT10k classes on a fine grid and average them into each cell (2026-10-25)"
+access = "open"
+locator = "Decision: the curve number is the area-weighted mean for the soil group of the cell (TR-55 composite curve number); the project's own choice, provisional until it is set (ADR-0021, C4)"
+url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0007-land-cover-classes.md"
+
+[[sources]]
+citation = "Hydraulik, docs/LAND_COVER.md: land cover to Manning n and curve number"
+access = "open"
+locator = "Method, 4"
+url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/LAND_COVER.md"
+
+[[variables]]
+name = "class_share"
+symbol = "s_c"
+unit = "-"
+kind = "real_array"
+description = "Share of each class (rows) in each cell (columns), the roofs at the class building."
+applicability = "unstated"
+gaps_allowed = false
+dims = 2
+min_length = 1
+
+[variables.physical]
+low = 0.0
+low_inclusive = true
+high = 1.0
+high_inclusive = true
+
+[variables.typical]
+low = 0.0
+low_inclusive = true
+high = 1.0
+high_inclusive = true
+
+[variables.typical.source]
+citation = "Hydraulik ADR-0007: paint BDOT10k classes on a fine grid and average them into each cell (2026-10-25)"
+access = "open"
+locator = "Decision: the share of each class in a cell is the area of its painted cells, from none to the whole cell"
+url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0007-land-cover-classes.md"
+
+[[variables]]
+name = "class_curve_number"
+symbol = "CN_c"
+unit = "-"
+kind = "real_array"
+description = "Curve number of each class (rows) for the soil groups A to D (columns), land_class_values or --classes-file."
+applicability = "unstated"
+gaps_allowed = false
+dims = 2
+min_length = 1
+
+[variables.physical]
+low = 0.0
+low_inclusive = false
+high = 100.0
+high_inclusive = true
+
+[variables.physical.source]
+citation = "USDA-NRCS (2004). National Engineering Handbook, Part 630 Hydrology, Chapter 10: Estimation of Direct Runoff from Storm Rainfall (210-VI-NEH, July 2004)"
+access = "open"
+locator = "table 10-1, p. 10-6: from CN 100, S = 0, to CN 0, S infinite"
+url = "https://www.hydrocad.net/neh/630ch10.pdf"
+
+[variables.typical]
+low = 30.0
+low_inclusive = true
+high = 98.0
+high_inclusive = true
+
+[variables.typical.source]
+citation = "Hydraulik's land-class table, src/hydraulik/_data/landcover/classes.csv (ADR-0007)"
+access = "open"
+locator = "cn_a to cn_d: 30 (forest on group A) to 98 (water, roofs, paved roads)"
+url = "https://github.com/Daldek/Hydraulik/blob/develop/src/hydraulik/_data/landcover/classes.csv"
+
+[[variables]]
+name = "soil_group"
+symbol = "g"
+unit = "-"
+kind = "real_array"
+description = "Soil group of each cell, 0 for A to 3 for D, a gap where it is unknown."
+applicability = "unstated"
+gaps_allowed = true
+dims = 1
+min_length = 1
+
+[variables.physical]
+low = 0.0
+low_inclusive = true
+high = 3.0
+high_inclusive = true
+
+[variables.typical]
+low = 0.0
+low_inclusive = true
+high = 3.0
+high_inclusive = true
+
+[variables.typical.source]
+citation = "Hydraulik, docs/LAND_COVER.md: land cover to Manning n and curve number"
+access = "open"
+locator = "Method, 4: the soil group of the nearest cell of the HSG raster (1 A to 4 D, 0 no data), or the default group"
+url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/LAND_COVER.md"
+
+[[constraints]]
+name = "four_soil_groups"
+class = "precondition"
+text = "a curve number for each of the soil groups A to D"
+
+[constraints.source]
+citation = "USDA-SCS (1986). Urban Hydrology for Small Watersheds, Technical Release 55, 2nd ed. (210-VI-TR-55, June 1986)"
+access = "open"
+locator = "figure 2-3, p. 2-10: the composite CN of pervious and connected impervious area, the impervious part at CN 98"
+url = "http://caee.webhost.utexas.edu/prof/maidment/CE365KSpr15/Docs/TR55Manual.pdf"
+
+[[constraints]]
+name = "one_row_per_class"
+class = "precondition"
+text = "a row of shares and of curve numbers for every class"
+
+[constraints.source]
+citation = "Hydraulik ADR-0007: paint BDOT10k classes on a fine grid and average them into each cell (2026-10-25)"
+access = "open"
+locator = "Decision: the share of each class in a cell is the area of its painted cells, from none to the whole cell"
+url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0007-land-cover-classes.md"
+
+[[constraints]]
+name = "one_group_per_cell"
+class = "precondition"
+text = "a column of shares and a soil group for every cell"
+
+[constraints.source]
+citation = "Hydraulik ADR-0007: paint BDOT10k classes on a fine grid and average them into each cell (2026-10-25)"
+access = "open"
+locator = "Decision: the share of each class in a cell is the area of its painted cells, from none to the whole cell"
+url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0007-land-cover-classes.md"
+
+[[constraints]]
+name = "whole_soil_groups"
+class = "physical"
+text = "every soil group is a whole number"
+
+[constraints.source]
+citation = "Hydraulik, docs/LAND_COVER.md: land cover to Manning n and curve number"
+access = "open"
+locator = "Method, 4: the soil groups A, B, C and D"
+url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/LAND_COVER.md"
+
+[[constraints]]
+name = "shares_add_up_to_one"
+class = "physical"
+text = "sum_c s_c = 1 in every cell, within 1e-9"
+
+[constraints.source]
+citation = "Hydraulik's painter of the land cover, hydraulik.model.landcover"
+access = "open"
+locator = "the shares are the painted cells of each class over their number: their sum is one up to the rounding of the quotients, far below 1e-9"
+
+[[outputs]]
+name = "curve_number"
+unit = "-"
+kind = "real_array"
+symbol = "CN"
+description = "Curve number of each cell; a gap where its soil group is unknown."
+gaps_allowed = true
+gaps_from = "soil_group"
+
+[outputs.physical]
+low = 0.0
+low_inclusive = false
+high = 100.0
+high_inclusive = true
+
+[[traps]]
+name = "gap_propagation"
+description = "A gap (NaN) that propagates through a sum, a convolution or a moving window."
+test = "limit unknown_group and type case soil_group-nan_element: a gap of the soil group is a gap of the curve number, and of nothing else"

@@ -1,0 +1,234 @@
+schema = "nogat-formula-card/1"
+name = "available_water_limit"
+title = "Inflow of the nodes of a cell limited to the water that stands in it"
+function = "hydraulik.coupling.laws.limit_to_available_water"
+family = "scheme"
+formula_version = 1
+status = "oracle only"
+equation = "Q_i' = s Q_i for Q_i > 0, Q_i' = Q_i otherwise; s = min(1, h A / (W sum_j max(Q_j, 0))) in a wet cell, s = 1 there when no node takes water, s = 0 in a dry cell (h = 0); W = dt_c + dtmax"
+latex = "Q_i' = \\begin{cases} s\\,Q_i & Q_i > 0 \\\\ Q_i & \\text{otherwise} \\end{cases},\\quad s = \\begin{cases} \\min\\left(1, \\frac{h A}{W \\sum_j \\max(Q_j, 0)}\\right) & h > 0 \\\\ 0 & h = 0 \\end{cases}"
+validation = "none"
+conventions = ["only water from the surface into the network is limited; a spill is never limited", "the nodes of one cell share one limit in proportion of their inflows (ADR-0005)", "the window W is the exchange interval plus dtmax of SFINCS, the longest interval SFINCS may take before the exchange is set again"]
+assumptions = ["SFINCS clips the level at the bed and creates the water it could not remove, so the coupler never asks a cell for more than it holds over W; Hydraulik's construction"]
+notices = []
+reference_cases = []
+constants = []
+tables = []
+
+[properties]
+units = "homogeneous"
+symmetries = []
+
+[properties.monotonic]
+depth_m = 1
+cell_area_m2 = 1
+window_s = -1
+
+[[properties.scalings]]
+name = "length"
+
+[properties.scalings.inputs]
+discharge_m3s = 3.0
+depth_m = 1.0
+cell_area_m2 = 2.0
+
+[properties.scalings.outputs]
+limited_m3s = 3.0
+
+[properties.scalings.tolerance]
+reason = "powers of two scale the products, the sum and the quotient exactly in binary, but for subnormal discharges"
+abs = 1e-300
+
+[[properties.scalings]]
+name = "time"
+
+[properties.scalings.inputs]
+discharge_m3s = -1.0
+window_s = 1.0
+
+[properties.scalings.outputs]
+limited_m3s = -1.0
+
+[properties.scalings.tolerance]
+reason = "powers of two scale the products, the sum and the quotient exactly in binary, but for subnormal discharges: a halved subnormal discharge underflows and can break a rounding tie of the sum of the inflows, an ulp of the share and of each limited discharge"
+abs = 1e-300
+rel = 1e-15
+
+[[properties.limits]]
+name = "no_inflow"
+text = "nodes that only spill keep their discharges, with share 1, in a wet cell"
+
+[[properties.limits]]
+name = "dry_cell"
+text = "a dry cell gives no water: every inflow becomes 0, a spill stays, the share is 0"
+
+[[properties.limits]]
+name = "exact_rational"
+text = "the limited discharges equal h A / W shared in proportion of the inflows in exact rational arithmetic"
+
+[[properties.conservation]]
+name = "water_of_the_cell"
+text = "the nodes of a cell together take at most the water that stands in it over the window, h A / W"
+
+[properties.conservation.tolerance]
+reason = "relative to the larger of the water and the inflow: the share and its products round by a few ulp"
+abs = 1e-15
+
+[[sources]]
+citation = "Rubinato, M., Martins, R., Kesserwani, G., Leandro, J., Djordjevic, S. and Shucksmith, J. (2017). Experimental calibration and validation of sewer/surface flow exchange equations in steady and unsteady flow conditions. Journal of Hydrology 552, 421-432, doi:10.1016/j.jhydrol.2017.06.024"
+access = "open"
+locator = "eq. (10), p. 425: a boundary cell cannot lose more water than it holds, the exchange limited to the depth times the area over the time step"
+url = "https://publications.aston.ac.uk/id/eprint/47123/"
+
+[[sources]]
+citation = "Hydraulik ADR-0005: couple SFINCS and SWMM by exchanging volumes through the BMI, in a process of its own (2026-10-25)"
+access = "open"
+locator = "Decision, the loop"
+url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0005-coupler.md"
+
+[[variables]]
+name = "discharge_m3s"
+symbol = "Q"
+unit = "m3/s"
+kind = "real_array"
+description = "Discharge of each node of the cell, positive into the network."
+applicability = "unstated"
+gaps_allowed = false
+dims = 1
+min_length = 1
+
+[variables.physical]
+test_low = -1000.0
+test_high = 1000.0
+test_reason = "a thousand m3/s through one node, beyond any manhole"
+
+[variables.typical]
+low = -0.5
+low_inclusive = true
+high = 0.6
+high_inclusive = true
+
+[variables.typical.source]
+citation = "Hydraulik's tests and live runs of model couple: the bowl of ADR-0005 (20 x 20 cells of 5 m, a manhole of 1.167 m2 whose rim is the bed, 2 m deep) and the networks of tests/unit"
+access = "open"
+locator = "the live runs of the bowl: up to 0.54 m3/s into the manhole, and the law spills up to 0.16 m3/s in coordinator"
+
+[[variables]]
+name = "depth_m"
+symbol = "h"
+unit = "m"
+kind = "real"
+description = "Depth of the water in the cell."
+applicability = "unstated"
+
+[variables.physical]
+low = 0.0
+low_inclusive = true
+test_high = 100.0
+test_reason = "a hundred metres of water, beyond any urban flood"
+
+[variables.typical]
+low = 0.0
+low_inclusive = true
+high = 0.5
+high_inclusive = true
+
+[variables.typical.source]
+citation = "Hydraulik's tests and live runs of model couple: the bowl of ADR-0005 (20 x 20 cells of 5 m, a manhole of 1.167 m2 whose rim is the bed, 2 m deep) and the networks of tests/unit"
+access = "open"
+locator = "the live runs of the bowl on SFINCS v2.4.1 (the live corpus of model couple): the water stands up to 0.44 m over the rim of the manhole"
+
+[[variables]]
+name = "cell_area_m2"
+symbol = "A"
+unit = "m2"
+kind = "real"
+description = "Area of the cell."
+applicability = "unstated"
+
+[variables.physical]
+low = 0.0
+low_inclusive = false
+test_high = 1000000.0
+test_reason = "a cell of 1 km by 1 km, coarser than any model of a town"
+
+[variables.typical]
+low = 1.0
+low_inclusive = true
+high = 100.0
+high_inclusive = true
+
+[variables.typical.source]
+citation = "Hydraulik's tests and live runs of model couple: the bowl of ADR-0005 (20 x 20 cells of 5 m, a manhole of 1.167 m2 whose rim is the bed, 2 m deep) and the networks of tests/unit"
+access = "open"
+locator = "cells of 1 m to 10 m, the bowl 5 m"
+
+[[variables]]
+name = "window_s"
+symbol = "W"
+unit = "s"
+kind = "real"
+description = "The exchange interval plus the largest step of SFINCS."
+applicability = "unstated"
+
+[variables.physical]
+low = 0.0
+low_inclusive = false
+test_high = 86400.0
+test_reason = "a day, longer than any exchange interval"
+
+[variables.typical]
+low = 2.0
+low_inclusive = true
+high = 60.0
+high_inclusive = true
+
+[variables.typical.source]
+citation = "Hydraulik ADR-0005: couple SFINCS and SWMM by exchanging volumes through the BMI, in a process of its own (2026-10-25)"
+access = "open"
+locator = "Decision, the loop: dt_c of 1 s to 30 s, dtmax at most dt_c in the staged model"
+url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0005-coupler.md"
+
+[[constraints]]
+name = "normal_water"
+class = "precondition"
+text = "in a wet cell, h A is a normal float64 number, and so is the sum of the inflows where the water of the cell limits them: at least 2.2e-308"
+
+[constraints.source]
+citation = "IEEE 754 binary64, the float64 of NumPy: smallest normal number 2.2250738585072014e-308"
+access = "open"
+locator = "below it a number is subnormal and loses precision, which the share h A / (W sum max(Q, 0)) would carry"
+
+[[outputs]]
+name = "limited_m3s"
+unit = "m3/s"
+kind = "real_array"
+symbol = "Q'"
+description = "The discharge each node takes or gives in the interval."
+gaps_allowed = false
+
+[outputs.physical]
+
+[[outputs]]
+name = "share"
+unit = "-"
+kind = "real"
+symbol = "s"
+description = "The part of the asked inflow the cell gives; 0 in a dry cell."
+
+[outputs.physical]
+low = 0.0
+low_inclusive = true
+high = 1.0
+high_inclusive = true
+
+[[traps]]
+name = "difference_denominator"
+description = "A denominator that is a difference of inputs."
+test = "the share h A / (W sum max(Q, 0)) when no node takes water: the limit no_inflow (share 1, discharges unchanged), and s = 0 in a dry cell whatever the nodes ask (the limit dry_cell)"
+
+[[oracles]]
+kind = "exact"
+description = "h A / W shared in proportion of the inflows in exact rational arithmetic (fractions)"
+test = "tests/unit/test_formulas_coupling.py (limit exact_rational)"
+conventions = []

@@ -1,0 +1,47 @@
+layer,attribute,value,land_cover,condition,cn_a,cn_b,cn_c,cn_d
+PTLZ,,,forest,good,30,55,70,77
+PTTR,RODZAJ,uprawa na gruntach ornych,small_grain,good,63,75,83,87
+PTTR,RODZAJ,roślinność trawiasta,meadow,,30,58,71,78
+PTTR,,,small_grain,good,63,75,83,87
+PTRK,,,meadow,,30,58,71,78
+PTUT,,,meadow,,30,58,71,78
+PTZB,RODZAJ,jednorodzinna,residential_medium,,57,72,81,86
+PTZB,RODZAJ,wielorodzinna,residential_high,,77,85,90,92
+PTZB,RODZAJ,pozostała zabudowa,residential_medium,,57,72,81,86
+PTZB,RODZAJ,przemysłowo-składowa,industrial,,81,88,91,93
+PTZB,RODZAJ,handlowo-usługowa,commercial,,89,92,94,95
+PTZB,,,residential_medium,,57,72,81,86
+PTNZ,RODZAJ,teren przemysłowo-składowy,industrial,,81,88,91,93
+PTNZ,RODZAJ,teren pod urządzeniami technicznymi lub budowlami,open_space,fair,49,69,79,84
+PTNZ,,,open_space,fair,49,69,79,84
+PTKM,,,paved_road_open_ditches,,83,89,92,93
+PTPL,MATERIALNAWIERZCHNI,beton,paved,,98,98,98,98
+PTPL,MATERIALNAWIERZCHNI,bruk,paved,,98,98,98,98
+PTPL,MATERIALNAWIERZCHNI,kostka kamienna,paved,,98,98,98,98
+PTPL,MATERIALNAWIERZCHNI,kostka prefabrykowana,paved,,98,98,98,98
+PTPL,MATERIALNAWIERZCHNI,masa bitumiczna,paved,,98,98,98,98
+PTPL,MATERIALNAWIERZCHNI,płyty betonowe,paved,,98,98,98,98
+PTPL,MATERIALNAWIERZCHNI,grunt naturalny,dirt,,72,82,87,89
+PTPL,MATERIALNAWIERZCHNI,żwir,dirt,,72,82,87,89
+PTPL,MATERIALNAWIERZCHNI,tłuczeń,dirt,,72,82,87,89
+PTPL,MATERIALNAWIERZCHNI,inny,paved,,98,98,98,98
+PTPL,,,paved,,98,98,98,98
+PTWP,,,water,,98,98,98,98
+PTGN,,,open_space,fair,49,69,79,84
+PTSO,,,open_space,fair,49,69,79,84
+PTWZ,,,fallow,,77,86,91,94
+KUPG,RODZAJ,"zakład produkcyjny, usługowy lub remontowy",industrial,,81,88,91,93
+KUPG,RODZAJ,baza paliw,industrial,,81,88,91,93
+KUPG,RODZAJ,gazownia,industrial,,81,88,91,93
+KUPG,RODZAJ,elektrociepłownia,industrial,,81,88,91,93
+KUPG,RODZAJ,zakład utylizacji,industrial,,81,88,91,93
+KUPG,RODZAJ,huta,industrial,,81,88,91,93
+KUPG,RODZAJ,rafineria,industrial,,81,88,91,93
+KUPG,RODZAJ,zakład metalurgiczny,industrial,,81,88,91,93
+KUPG,RODZAJELEKTROWNI,cieplna,industrial,,81,88,91,93
+KUPG,RODZAJELEKTROWNI,atomowa,industrial,,81,88,91,93
+KUKO,RODZAJ,lotnisko lub lądowisko,open_space,good,39,61,74,80
+KUSK,RODZAJ,kompleks sportowo-rekreacyjny,open_space,good,39,61,74,80
+KUSK,RODZAJ,park lub skwer,open_space,good,39,61,74,80
+KUSK,RODZAJ,ogród botaniczny,open_space,good,39,61,74,80
+KUSK,RODZAJ,ogród zoologiczny,open_space,good,39,61,74,80

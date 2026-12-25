@@ -25,13 +25,16 @@ from __future__ import annotations
 import os
 from collections.abc import Collection, Iterator, Sequence
 from dataclasses import dataclass
+from typing import Final
 
 import numpy as np
 
 from hydraulik.boundary.model import BoundarySet, Datum, Float, same_datum, utc_text
 from hydraulik.exceptions import InvalidInputError, UnsupportedError
+from hydraulik.nogat_formulas import Source, TierBSpec
 
 __all__ = [
+    "TIER_B",
     "BoundaryFile",
     "check_datums",
     "check_period",
@@ -291,20 +294,20 @@ def check_period(
     Raises
     ------
     InvalidInputError
-        If the stop is not after the start, or either lies outside the span (reason
-        ``out_of_range``, ``details.option`` ``start`` or ``stop``).
+        If the end is not after the start, or either lies outside the span (reason
+        ``out_of_range``, ``details.option`` ``start`` or ``end``).
     """
     if stop_s <= start_s:
         raise InvalidInputError(
             f"the model stops at {utc_text(stop_s)}, not after its start at "
             f"{utc_text(start_s)}",
-            details={"option": "stop", "value": utc_text(stop_s)},
+            details={"option": "end", "value": utc_text(stop_s)},
             reason="out_of_range",
         )
     if span is None:
         return
     first, last = span
-    for option, value in (("start", start_s), ("stop", stop_s)):
+    for option, value in (("start", start_s), ("end", stop_s)):
         if not first <= value <= last:
             raise InvalidInputError(
                 f"the {option} {utc_text(value)} lies outside the span of the "
@@ -396,3 +399,47 @@ def series_on(
     filled = int(np.count_nonzero(inside & ~finite))
     result: Float = np.interp(times_s, own[finite], values[finite])
     return result, filled
+
+
+_ADR_0014: Final = Source(
+    citation="Hydraulik, ADR-0014: SFINCS takes its water level and discharges from "
+    "hydraulik-boundary/1, written by Hydraulik",
+    locator="Decision: Time and Period, shared by D-Flow FM (ADR-0016)",
+    url="https://github.com/Daldek/Hydraulik/blob/main/docs/decisions/0014-sfincs-boundaries.md",
+)
+
+TIER_B: Final[tuple[TierBSpec, ...]] = (
+    TierBSpec(
+        name="boundary_common_span",
+        function="hydraulik.boundary.forcing.common_span",
+        definition="The span every time series of a model covers: from the latest "
+        "first finite value to the earliest last finite value, over every place and "
+        "quantity the model uses.",
+        convention="UTC seconds since 1970-01-01T00:00:00Z; a value is finite or a "
+        "gap (NaN); a harmonic boundary has no span; series that do not overlap are "
+        "refused (no_common_period).",
+        source=_ADR_0014,
+    ),
+    TierBSpec(
+        name="boundary_time_axis",
+        function="hydraulik.boundary.forcing.time_axis",
+        definition="The instants a quantity of several files is written at: the "
+        "start, every instant of a file with that quantity strictly inside the "
+        "period, and the stop, sorted and each once.",
+        convention="Linear interpolation onto the axis gives every series as linear "
+        "interpolation of its own records does, which is how both engines "
+        "interpolate in time.",
+        source=_ADR_0014,
+    ),
+    TierBSpec(
+        name="boundary_gaps_bridged",
+        function="hydraulik.boundary.forcing.series_on",
+        definition="A series of one place on other instants, interpolated linearly in "
+        "time between its finite values, and the count of its own values missing "
+        "(NaN) from the first to the last instant asked.",
+        convention="A gap inside the period is bridged and counted; a series is never "
+        "extended beyond its first or last finite value (out_of_range).",
+        source=_ADR_0014,
+    ),
+)
+"""The Tier B formulas of the module: the time axis of the boundaries (CMP-2.2)."""

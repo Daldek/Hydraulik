@@ -1,6 +1,6 @@
-"""Running SFINCS on a model directory (ADR-0003).
+"""Running SFINCS on a model directory (ADR-0003, ADR-0019).
 
-The engine is the executable or the Docker image that
+The engine is the executable that you built from the GPL source and that
 :func:`hydraulik.engines.detect.detect_sfincs` found. SFINCS reads ``sfincs.inp`` from
 its working directory and writes its results there, so :func:`run_sfincs` runs in the
 directory it is given and the caller decides what that directory is (the staging
@@ -17,7 +17,6 @@ from __future__ import annotations
 import logging
 import os
 import re
-import secrets
 import subprocess
 import threading
 import time
@@ -27,8 +26,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
-from hydraulik.engines.detect import SfincsInstall, docker_user_options
-from hydraulik.exceptions import EngineError, InvalidInputError
+from hydraulik.engines.detect import SfincsInstall
+from hydraulik.exceptions import EngineError
 
 __all__ = ["LOG_TAIL_LINES", "SfincsRunInfo", "run_sfincs"]
 
@@ -48,8 +47,6 @@ class SfincsRunInfo:
 
     Attributes
     ----------
-    kind : {"exe", "docker"}
-        How SFINCS was started.
     returncode : int
         Exit code of the program (0 for a run that finished).
     elapsed_s : float
@@ -58,46 +55,13 @@ class SfincsRunInfo:
         The last lines of the program output.
     """
 
-    kind: str
     returncode: int
     elapsed_s: float
     log_tail: str
 
 
-def _command(
-    install: SfincsInstall, directory: Path, threads: int | None, container: str
-) -> list[str]:
-    """Return the command line that runs SFINCS on ``directory``."""
-    if install.kind == "exe":
-        return list(install.command)
-    if not install.image:
-        raise InvalidInputError(
-            "a Docker install of SFINCS needs an image",
-            details={"option": "sfincs.image"},
-            reason="image_missing",
-        )
-    command = [*install.command, "run", "--rm", "--name", container]
-    command += ["-v", f"{directory}:/data", *docker_user_options(install.rootless)]
-    if threads is not None:
-        command += ["-e", f"OMP_NUM_THREADS={threads}"]
-    command.append(install.image)
-    return command
-
-
-def _stop(
-    process: subprocess.Popen[str], install: SfincsInstall, container: str
-) -> None:
-    """Stop the program and, for Docker, the container that outlives its client."""
-    if install.kind == "docker":
-        try:
-            subprocess.run(
-                [*install.command, "kill", container],
-                capture_output=True,
-                check=False,
-                timeout=_STOP_GRACE_S * 2,
-            )
-        except (OSError, subprocess.TimeoutExpired):
-            logger.warning("could not kill the container %s", container)
+def _stop(process: subprocess.Popen[str]) -> None:
+    """Stop the program: terminate it, then kill it after a grace period."""
     if process.poll() is None:
         process.terminate()
         try:
@@ -129,13 +93,13 @@ def run_sfincs(
     Parameters
     ----------
     install : SfincsInstall
-        The engine: an executable or a Docker image (``detect_sfincs``). A ``command``
-        of several words is run as given, so a launcher can be part of it.
+        The executable (``detect_sfincs``). A ``command`` of several words is run as
+        given, so a launcher can be part of it.
     directory : str or Path
         The model directory with ``sfincs.inp``; SFINCS writes its results into it.
     timeout_s : float
-        Seconds the run may take; the program (and the container) is stopped after
-        that and the run fails.
+        Seconds the run may take; the program is stopped after that and the run
+        fails.
     threads : int or None, optional
         OpenMP threads (``OMP_NUM_THREADS``); all cores when ``None``.
     progress : callable or None, optional
@@ -160,18 +124,17 @@ def run_sfincs(
     Examples
     --------
     >>> import sys, tempfile
-    >>> install = SfincsInstall("exe", (sys.executable, "-c", "print('50% complete')"))
+    >>> install = SfincsInstall((sys.executable, "-c", "print('50% complete')"))
     >>> with tempfile.TemporaryDirectory() as tmp:
     ...     run_sfincs(install, tmp, timeout_s=30).returncode
     0
     """
     folder = Path(directory).resolve()
-    container = f"hydraulik-sfincs-{secrets.token_hex(4)}"
-    command = _command(install, folder, threads, container)
+    command = list(install.command)
     environment = dict(os.environ)
     if threads is not None:
         environment["OMP_NUM_THREADS"] = str(threads)
-    logger.info("running SFINCS (%s) in %s", install.kind, folder)
+    logger.info("running SFINCS %s in %s", command[0], folder)
     started = time.monotonic()
     try:
         process = subprocess.Popen(  # noqa: S603 - the program is the detected engine
@@ -188,8 +151,8 @@ def run_sfincs(
     except OSError as exc:
         raise EngineError(
             f"SFINCS could not be started: {exc}",
-            details={"command": command[:1], "kind": install.kind},
-            hint="Check `hydraulik engines check` and the permissions of the program.",
+            details={"command": command[:1]},
+            hint="Check `hydraulik engines list` and the permissions of the program.",
             reason="engine_unavailable",
         ) from exc
     tail: deque[str] = deque(maxlen=LOG_TAIL_LINES)
@@ -207,7 +170,7 @@ def run_sfincs(
     try:
         returncode = process.wait(timeout=timeout_s)
     except subprocess.TimeoutExpired:
-        _stop(process, install, container)
+        _stop(process)
         reader.join(_STOP_GRACE_S)
         raise EngineError(
             f"SFINCS did not finish within {timeout_s:g} s and was stopped",
@@ -216,7 +179,7 @@ def run_sfincs(
             reason="engine_timeout",
         ) from None
     except BaseException:
-        _stop(process, install, container)
+        _stop(process)
         raise
     reader.join(_STOP_GRACE_S)
     elapsed = time.monotonic() - started
@@ -224,12 +187,8 @@ def run_sfincs(
     if returncode != 0:
         raise EngineError(
             _reason_line(tail) or f"SFINCS exited with code {returncode}",
-            details={
-                "returncode": returncode,
-                "kind": install.kind,
-                "log_tail": log_tail,
-            },
+            details={"returncode": returncode, "log_tail": log_tail},
             hint="Read details.log_tail; sfincs.log in the directory has all of it.",
             reason="engine_failed",
         )
-    return SfincsRunInfo(install.kind, returncode, elapsed, log_tail)
+    return SfincsRunInfo(returncode, elapsed, log_tail)

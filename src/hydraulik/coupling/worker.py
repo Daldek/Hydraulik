@@ -5,10 +5,10 @@ process, so ``hydraulik model couple`` does not call the library in its own proc
 writes a job file and starts ``python -m hydraulik.coupling.worker JOB`` in the staging
 directory. The worker opens SWMM and the SFINCS library, runs the loop of
 :mod:`hydraulik.coupling.coupler`, finalises both engines (SFINCS writes its map and its
-log, SWMM its report), writes the series of the exchange (``coupling.csv``) and the
-summary the parent needs (``coupling.json``, or the error document of what went wrong),
-and exits with 0 or 1. The parent reads the files; nothing but its exit code and those
-two files crosses the process boundary.
+log, SWMM its report), writes the series of the exchange (``hydraulik_coupling.csv``)
+and the summary the parent needs (``coupling.json``, or the error document of what went
+wrong), and exits with 0 or 1. The parent reads the files; nothing but its exit code and
+those two files crosses the process boundary.
 """
 
 from __future__ import annotations
@@ -24,21 +24,21 @@ from typing import Any, Final
 
 import numpy as np
 
+from hydraulik._formula_versions import recording
+from hydraulik._formulas import merged_notices
 from hydraulik.coupling.coupler import (
     CouplerResult,
     CouplerSettings,
     ExchangeNode,
+    Inlet,
     NodeResult,
     couple,
 )
 from hydraulik.coupling.diagnostics import (
-    DEFAULT_HOLD_S,
-    held_maximum,
-    is_numerical_spike,
-    sign_flips,
+    exchange_oscillation,
+    numerical_spike,
     sustained_spill,
 )
-from hydraulik.coupling.laws import Inlet
 from hydraulik.data.tables import Hydrograph
 from hydraulik.exceptions import InputDataError, error_document
 
@@ -47,7 +47,7 @@ __all__ = ["RESULT_NAME", "SERIES_NAME", "CoupleJob", "main", "run_job", "summar
 RESULT_NAME: Final = "coupling.json"
 """The summary (or the error) the worker leaves in the job directory."""
 
-SERIES_NAME: Final = "coupling.csv"
+SERIES_NAME: Final = "hydraulik_coupling.csv"
 """The series of the exchange, one row per interval and node."""
 
 SERIES_COLUMNS: Final = (
@@ -82,8 +82,6 @@ class CoupleJob:
     inflows : dict of str to Hydrograph
         Discharge that enters a node of the network from outside, node name to its
         series (time from the start of the run).
-    hold_s : float
-        ``T`` of the held maximum of the head [s].
     """
 
     library: str
@@ -95,7 +93,6 @@ class CoupleJob:
     nodes: tuple[ExchangeNode, ...]
     settings: CouplerSettings
     inflows: dict[str, Hydrograph] = field(default_factory=dict)
-    hold_s: float = DEFAULT_HOLD_S
 
     def to_json(self) -> str:
         """Return the job as JSON text."""
@@ -137,13 +134,22 @@ class CoupleJob:
 
 
 def _node_summary(
-    node: NodeResult, times: np.ndarray[Any, Any], hold_s: float
-) -> dict[str, Any]:
-    """Return the volumes and the diagnostics of one node."""
+    node: NodeResult, times: np.ndarray[Any, Any], surface_times: np.ndarray[Any, Any]
+) -> tuple[dict[str, Any], str, list[dict[str, Any]]]:
+    """Return the volumes and diagnostics of a node, its oscillation and the notices.
+
+    The diagnostics are the specs ``numerical_spike``, ``sustained_spill`` and
+    ``exchange_oscillation``; the flag is the last one's.
+    """
     head = np.asarray(node.head_m)
-    held = held_maximum(times, head, hold_s)
-    spill = sustained_spill(times, node.spill_m3s, hold_s)
-    return {
+    spike = numerical_spike(times, head)
+    # what the node gave the surface over the steps SFINCS took: SWMM's flooding, which
+    # the net exchange holds too, or in the coordinator's mode the exchange law's spill
+    exchange = np.asarray(node.exchange_m3s)
+    given = np.maximum(node.spill_m3s, -exchange)
+    spill = sustained_spill(surface_times, given)
+    oscillation = exchange_oscillation(exchange)
+    summary = {
         "name": node.name,
         "cell": node.cell,
         "ground_m": node.ground_m,
@@ -152,15 +158,13 @@ def _node_summary(
         "returned_m3": node.returned_m3,
         "pending_m3": node.pending_m3,
         "capped_steps": node.capped_steps,
-        "peak_exchange_m3s": float(np.max(node.exchange_m3s)),
-        "peak_return_m3s": max(
-            float(np.max(node.spill_m3s)), float(-np.min(node.exchange_m3s)), 0.0
-        ),
+        "peak_exchange_m3s": float(np.max(exchange)),
+        "peak_return_m3s": max(float(np.max(given)), 0.0),
         "max_level_m": float(np.max(node.zs_m)),
         "max_head_m": float(head.max()),
-        "held_max_head_m": held,
-        "numerical_spike": is_numerical_spike(float(head.max()), held),
-        "sign_flips": sign_flips(node.exchange_m3s),
+        "held_max_head_m": spike.held_max_head_m,
+        "numerical_spike": spike.flag == "numerical_spike",
+        "sign_flips": oscillation.sign_flips,
         "spill": {
             "total_m3": spill.total_m3,
             "sustained_m3": spill.sustained_m3,
@@ -168,11 +172,11 @@ def _node_summary(
             "longest_s": spill.longest_s,
         },
     }
+    notices = [*spike.notices, *spill.notices, *oscillation.notices]
+    return summary, oscillation.flag, notices
 
 
-def summarise(
-    result: CouplerResult, swmm: dict[str, Any], hold_s: float
-) -> dict[str, Any]:
+def summarise(result: CouplerResult, swmm: dict[str, Any]) -> dict[str, Any]:
     """Return the summary the parent reads: volumes, SWMM's totals, node diagnostics.
 
     Parameters
@@ -182,16 +186,26 @@ def summarise(
     swmm : dict
         The summary of SWMM's finished run (``dataclasses.asdict`` of
         :class:`~hydraulik.engines.swmm.run.SwmmSummary`).
-    hold_s : float
-        ``T`` of the held maximum of the head [s].
 
     Returns
     -------
     dict
-        JSON-compatible; the keys are those of ``coupling.json``.
+        JSON-compatible; the keys are those of ``coupling.json``: the nodes whose
+        exchange oscillates (``exchange_oscillation``) and the notices of the formulas
+        of the run (``notices``), one per formula of the diagnostics, among them.
     """
     times = np.asarray(result.times_s)
+    surface_times = np.asarray(result.surface_times_s)
     overshoot = np.asarray(result.overshoot_s)
+    nodes: list[dict[str, Any]] = []
+    swinging: list[str] = []
+    diagnostics: list[dict[str, Any]] = []
+    for node in result.nodes:
+        summary, flag, notices = _node_summary(node, times, surface_times)
+        nodes.append(summary)
+        if flag == "exchange_oscillation":
+            swinging.append(node.name)
+        diagnostics.extend(notices)
     return {
         "intervals": result.intervals,
         "surface_time_s": result.surface_times_s[-1] if result.surface_times_s else 0.0,
@@ -201,6 +215,7 @@ def summarise(
         },
         "network_inflow_m3": result.network_inflow_m3,
         "inflows_m3": dict(result.inflows_m3),
+        "lateral_m3": result.lateral_m3,
         "outfall_net_m3": result.outfall_net_m3,
         "outfall_gross_inflow_m3": result.outfall_gross_inflow_m3,
         "surface_final_m3": result.surface_final_m3,
@@ -209,8 +224,10 @@ def summarise(
         "pending_m3": result.pending_m3,
         "flooded_m3": result.flooded_m3,
         "outside": list(result.outside),
-        "nodes": [_node_summary(node, times, hold_s) for node in result.nodes],
+        "nodes": nodes,
+        "exchange_oscillation": swinging,
         "swmm": swmm,
+        "notices": [*result.notices, *merged_notices(diagnostics)],
     }
 
 
@@ -225,7 +242,7 @@ def write_series(path: Path, result: CouplerResult) -> None:
             for node in result.nodes:
                 writer.writerow(
                     [
-                        f"{time_s:g}",
+                        f"{time_s:.12g}",
                         f"{surface_s:.3f}",
                         node.name,
                         f"{node.zs_m[index]:.5f}",
@@ -240,7 +257,8 @@ def run_job(job: CoupleJob, *, surface: Any = None) -> dict[str, Any]:
     """Run the coupled simulation of a job and write its files.
 
     SFINCS runs in ``job.directory`` (the process changes into it while the model is
-    open); its map and log, SWMM's report and ``coupling.csv`` are there afterwards.
+    open); its map and log, SWMM's report and ``hydraulik_coupling.csv`` are there
+    afterwards.
 
     Parameters
     ----------
@@ -253,7 +271,9 @@ def run_job(job: CoupleJob, *, surface: Any = None) -> dict[str, Any]:
     Returns
     -------
     dict
-        The summary (see :func:`summarise`).
+        The summary (see :func:`summarise`) and ``formula_versions``, the version
+        of each formula the loop and the diagnostics used (Nogat CMP-2.8), which the
+        parent records.
 
     Raises
     ------
@@ -263,7 +283,10 @@ def run_job(job: CoupleJob, *, surface: Any = None) -> dict[str, Any]:
     from hydraulik.engines.swmm.run import SwmmStepper
 
     directory = Path(job.directory)
-    with SwmmStepper(job.inp, job.report, job.out, stride_s=1) as stepper:
+    with (
+        recording() as used,
+        SwmmStepper(job.inp, job.report, job.out, stride_s=1) as stepper,
+    ):
         if surface is not None:
             result = couple(surface, stepper, job.nodes, job.settings, job.inflows)
         else:
@@ -276,9 +299,9 @@ def run_job(job: CoupleJob, *, surface: Any = None) -> dict[str, Any]:
             ) as sfincs:
                 result = couple(sfincs, stepper, job.nodes, job.settings, job.inflows)
                 sfincs.finalize()  # writes the map and the log before SWMM's report
-        summary = stepper.finish()
+        summary = summarise(result, dataclasses.asdict(stepper.finish()))
     write_series(directory / SERIES_NAME, result)
-    return summarise(result, dataclasses.asdict(summary), job.hold_s)
+    return {**summary, "formula_versions": dict(sorted(used.items()))}
 
 
 def main(argv: Sequence[str] | None = None) -> int:
