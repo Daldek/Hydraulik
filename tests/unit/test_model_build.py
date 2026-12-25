@@ -938,6 +938,46 @@ def test_cross_sections_and_output_intervals_reach_the_model(
     }
 
 
+def test_a_cross_section_stays_off_the_centres_in_large_coordinates(
+    tmp_path: Path, rain: Path
+) -> None:
+    import geopandas
+    from shapely.geometry import LineString
+
+    # PL-2000: SFINCS reads 5 600 000 m to 0.5 m, which would undo 0.07 of a cell of 2 m
+    x0, y0 = 5_500_000.0, 5_600_000.0
+    dem = write_raster(tmp_path / "z.tif", plane(), west=x0, north=y0 + 20, epsg=2176)
+    path = tmp_path / "s.gpkg"
+    centres = LineString([(x0, y0 + 11.0), (x0 + 20.0, y0 + 11.0)])
+    geopandas.GeoDataFrame(
+        {"name": ["K1"]}, geometry=[centres], crs="EPSG:2176"
+    ).to_file(path)
+
+    build(tmp_path, dem, rain, dx_m=2.0, cross_sections_file=path)
+
+    lines = (tmp_path / "model" / "sfincs.crs").read_text().splitlines()[2:]
+    read = np.array([np.float32(line.split()[1]) for line in lines])
+    assert np.all(np.abs((read - y0) % 2.0 - 1.0) >= 0.5)
+    # 0.5 m tells no line from a centre among cells of 0.5 m
+    assert (
+        reason_of(
+            lambda: build(tmp_path, dem, rain, dx_m=0.5, cross_sections_file=path)
+        )
+        == "invalid_cross_sections"
+    )
+
+
+def test_a_short_output_interval_shortens_the_time_step(
+    tmp_path: Path, dem: Path, rain: Path
+) -> None:
+    build(tmp_path, dem, rain, series_interval_s=1.0)
+    build(tmp_path, dem, rain, output_dir=tmp_path / "default")
+
+    # a step is at most alpha (0.5) times dtmax, and SFINCS writes once a step
+    assert float(read_inp(tmp_path / "model")["dtmax"]) == 2.0
+    assert float(read_inp(tmp_path / "default")["dtmax"]) == 60.0
+
+
 @pytest.mark.parametrize(
     ("options", "reason"),
     [
