@@ -694,6 +694,27 @@ def test_a_daily_value_stands_in_the_middle_of_its_interval(
     np.testing.assert_allclose(np.diff(boundary.times_s), 86400.0)
 
 
+def test_a_day_has_the_interval_of_its_own_period(tmp_path: Path) -> None:
+    # Nogat DAT-3.3: as Obserwator writes a meaning that changed (its ADR-070).
+    morning = {"zone": "UTC", "start": "06:00", "length": "P1D", "label": "start"}
+    periods = [
+        {"from": "2023-06-03", "to": "2023-06-03", **morning},
+        {"to": "2023-06-01", "known": False},
+    ]
+
+    boundary = from_series(
+        _daily(tmp_path, {"known": False, "periods": periods}), place=PLACE, crs=CRS
+    )
+
+    # 1 June: not known; 2 June: in no period; 3 June: 18:00; after it none again.
+    hours = (boundary.times_s - NOON_2023_06_01_S) / 3600.0
+    assert list(hours[:3]) == [0.0, 24.0, 54.0]
+    assert (
+        "to 2023-06-01 at 12:00 UTC, from 2023-06-03 to 2023-06-03 in the middle"
+        in (boundary.history[0])
+    )
+
+
 @pytest.mark.parametrize(
     "interval",
     [
@@ -702,6 +723,11 @@ def test_a_daily_value_stands_in_the_middle_of_its_interval(
         {"zone": "UTC", "start": "6 rano", "length": "P1D", "label": "end"},
         {"zone": "UTC", "start": "06:00", "length": "one day", "label": "end"},
         "06:00",
+        {"known": False, "periods": []},
+        {"known": False, "periods": [{"from": "2023-06-02", "to": "2023-06-01"}]},
+        {"known": False, "periods": [{"from": "June"}]},
+        {"known": False, "periods": [{"to": "2023-06-02"}, {"from": "2023-06-02"}]},
+        {"known": False, "periods": [{"from": "2023-06-01", "zone": "UTC"}]},
     ],
 )
 def test_an_interval_that_cannot_be_read_is_refused(

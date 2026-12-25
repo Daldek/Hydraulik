@@ -658,7 +658,8 @@ TIER_B: Final[tuple[TierBSpec, ...]] = (
         "daily value in the middle of the interval its variable declares, or at "
         "daily_hour of its date without one.",
         convention="The interval is start (the hour its day begins, in zone), length "
-        "and label (whether the date is the one it begins or ends on; Nogat DAT-3.3); "
+        "and label (whether the date is the one it begins or ends on; Nogat DAT-3.3), "
+        "that of the date's period where periods say that its meaning changed; "
         "a series mixing dates and instants, or times that do not increase, is "
         "refused; a time without a zone is UTC in a CSV and refused in JSON.",
         source=_PRODUCERS,
