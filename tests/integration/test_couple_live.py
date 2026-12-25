@@ -270,7 +270,9 @@ def test_a_hydrograph_of_hydrolog_fills_the_pipe_until_the_street_floods(
     assert result["surface"]["depth"]["max_depth_m"] > 0.1  # water stands in the street
     with (out / "hydraulik_coupling.csv").open(newline="", encoding="utf-8") as handle:
         rows = list(csv.DictReader(handle))
-    first_spill_s = next(float(r["time_s"]) for r in rows if float(r["spill_m3s"]) > 0)
+    first_spill_s = next(
+        float(r["time_s"]) for r in rows if float(r["spill_m3_per_s"]) > 0
+    )
     # the manhole holds 2.3 m3, which the table delivers after 250 s; by 600 s it has
     # delivered 18 m3 and the pipe has taken 12: the street gets water in between
     assert 240.0 < first_spill_s < 600.0
