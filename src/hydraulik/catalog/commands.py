@@ -378,7 +378,9 @@ _TERRAIN_DOWNLOAD = CommandSpec(
         "each "
         "product and lets it write plain files with its --output-dir into one "
         "sub-directory of --output-dir: elevation (the 1 m terrain model NMT of GUGiK "
-        "as one GeoTIFF in EPSG:2180), landcover (the BDOT10k GeoPackage of the county "
+        "as one GeoTIFF in EPSG:2180, or as ASC sheets where its newest edition has a "
+        "grid of 5 m: notice terrain_in_sheets), "
+        "landcover (the BDOT10k GeoPackage of the county "
         "or counties of the area) and soil (the hydrologic soil groups of the least "
         "permeable SoilGrids layer of 0 to 100 cm as a GeoTIFF: 1 A, 2 B, 3 C, 4 D, 0 "
         "no data). The area is --bbox with --crs, or "
@@ -561,7 +563,9 @@ _TERRAIN_DOWNLOAD = CommandSpec(
             "Uruchamia Kartografa (program `kartograf`, znajdowany jak silnik) raz dla "
             "każdego produktu i każe mu zapisać zwykłe pliki przez --output-dir do "
             "osobnego podkatalogu --output-dir: elevation (numeryczny model terenu NMT "
-            "GUGiK 1 m jako jeden GeoTIFF w EPSG:2180), landcover (GeoPackage BDOT10k "
+            "GUGiK 1 m jako jeden GeoTIFF w EPSG:2180 albo arkusze ASC tam, gdzie "
+            "najnowsze wydanie ma siatkę 5 m: uwaga terrain_in_sheets), "
+            "landcover (GeoPackage BDOT10k "
             "powiatu lub powiatów obszaru) i soil (grupy hydrologiczne gleby z "
             "najsłabiej przepuszczalnej warstwy SoilGrids do 100 cm jako GeoTIFF: 1 A, "
             "2 B, 3 C, 4 D, 0 brak danych). Obszarem jest "
@@ -1554,7 +1558,7 @@ _MODEL_COUPLE = CommandSpec(
     result_schema="hydraulik-couple/1",
     effects=Effects(read_only=False, writes="replace", idempotent=True),
     check="model couple",
-    computation_version=8,
+    computation_version=9,
     rules=(
         "Run `engines list --require 'model couple'` first: it needs libsfincs and "
         "pyswmm.",
@@ -2176,18 +2180,18 @@ _RAINFALL_BUILD = CommandSpec(
         ),
         OptionSpec(
             name="probability_percent",
-            type="integer",
+            type="number",
             unit="%",
-            min=1,
-            max=99,
+            min=0.01,
+            max=99.9,
             examples=(10,),
             description=(
                 "Probability of exceedance of the PMAXTP depth, one the document "
-                "has, for example 1 or 10. Required with --pmaxtp-file."
+                "has, for example 0.2, 1 or 10. Required with --pmaxtp-file."
             ),
             pl=(
                 "Prawdopodobieństwo przewyższenia wysokości PMAXTP, jedno z podanych w "
-                "dokumencie, np. 1 albo 10. Wymagane z --pmaxtp-file."
+                "dokumencie, np. 0.2, 1 albo 10. Wymagane z --pmaxtp-file."
             ),
         ),
         OptionSpec(

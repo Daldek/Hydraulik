@@ -338,7 +338,7 @@
             "code": "balance_residual"
           },
           {
-            "level": "info",
+            "level": "warning",
             "code": "no_flooding"
           },
           {
@@ -359,7 +359,7 @@
           }
         ]
       },
-      "sha256": "1eaed27f03dae2c24a96bff141b47071d12f60e8b2685fba0309582cbca19667"
+      "sha256": "f97af67a90eec220af5c9f14d238fd12b506e24bafcf912054215edd0bb7c9e1"
     },
     {
       "name": "missing-run",

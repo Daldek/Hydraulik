@@ -71,7 +71,15 @@ hydraulik terrain download --bbox 361500,504000,363000,505500 --crs EPSG:2180 --
 Kartograf's own store comes first: a county, a cut of the terrain or a soil raster of the
 same rectangle that it holds is copied from there, checked against its SHA-256, and only
 the rest is downloaded. The notice `from_store` names the version. To have a newer one,
-refresh the store with Kartograf (`--upgrade`). Hydraulik writes nothing into it.
+refresh the store with Kartograf (`--upgrade`). Hydraulik writes nothing into it. A cut of
+the terrain whose sidecar does not say its grid is not taken (`store_grid_unknown`): before
+Kartograf 0.15.4 it could be a 5 m terrain on cells of 1 m.
+
+GUGiK cuts out the newest terrain, and in many places that has a grid of 5 m. Kartograf
+from 0.15.4 on refuses such a cut; Hydraulik then fetches the newest 1 m edition in sheets, with
+the warning `terrain_in_sheets`: whole ASC files, perhaps of several years, each with a `.prj`.
+Give each `.asc` to `model build --dem-file`, the newest first, and the area with `--bbox` or
+`--geometry`.
 
 Without `--check` each product goes to its own sub-directory, `data/elevation`,
 `data/landcover` and `data/soil`. The result lists the files with their `sha256` and

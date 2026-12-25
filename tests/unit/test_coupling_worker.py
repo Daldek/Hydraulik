@@ -6,12 +6,17 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pytest
 
 pytest.importorskip("pyswmm")
 pytest.importorskip("netCDF4")
 
-from hydraulik.coupling.coupler import CouplerSettings, ExchangeNode  # noqa: E402
+from hydraulik.coupling.coupler import (  # noqa: E402
+    CouplerSettings,
+    ExchangeNode,
+    NodeResult,
+)
 from hydraulik.coupling.diagnostics import OSCILLATION, SPIKE, SPILL  # noqa: E402
 from hydraulik.coupling.laws import AVAILABLE_WATER, LAW, RELAXATION  # noqa: E402
 from hydraulik.coupling.process import run_worker  # noqa: E402
@@ -21,6 +26,7 @@ from hydraulik.coupling.worker import (  # noqa: E402
     SERIES_COLUMNS,
     SERIES_NAME,
     CoupleJob,
+    _node_summary,
     main,
     run_job,
 )
@@ -243,3 +249,25 @@ def test_a_worker_that_leaves_no_result_is_an_engine_failure(
 
     assert caught.value.details["reason"] == "engine_failed"
     assert caught.value.details["returncode"] == 1
+
+
+def test_the_spill_of_a_node_is_what_it_gave_the_surface() -> None:
+    """In the steps SFINCS took, 1.4, 0.6 and 1 s for intervals of 1 s, and in the
+    coordinator's mode, where the exchange law gives the water back."""
+    flooding = NodeResult("J1", 0, head_m=[9.0] * 4, zs_m=[10.0] * 4)
+    flooding.spill_m3s = [0.0, 0.5, -0.2, -0.08]
+    # the net exchange: 0.1 m3/s taken in the second interval beside the spill
+    flooding.exchange_m3s = [0.0, -0.4, 0.2, 0.08]
+    summary, _, _ = _node_summary(
+        flooding, np.array([1.0, 2.0, 3.0, 4.0]), np.array([1.0, 2.4, 3.0, 4.0])
+    )
+    assert summary["spill"]["total_m3"] == pytest.approx(0.70 - 0.12 - 0.08)
+
+    seconds = np.arange(1.0, 21.0)
+    coordinator = NodeResult(
+        "J1", 0, head_m=[11.0] * 20, zs_m=[10.0] * 20, exchange_m3s=[-0.15] * 20
+    )
+    coordinator.spill_m3s = [0.0] * 20
+    summary, _, _ = _node_summary(coordinator, seconds, seconds)
+    assert summary["spill"]["total_m3"] == pytest.approx(3.0)
+    assert summary["spill"]["sustained"] is True

@@ -158,7 +158,7 @@ def test_the_rain_in_the_map_is_checked_against_the_precipitation_file(
     document = run_model(model_dir=model, output_dir=tmp_path / "run")
 
     warnings = [n["code"] for n in document.notices if n["level"] == "warning"]
-    assert warnings == ["rain_mismatch"]
+    assert "rain_mismatch" in warnings
 
 
 def test_the_output_may_be_the_model_directory_and_the_inputs_stay_as_they_were(

@@ -655,7 +655,10 @@ def test_a_product_the_store_has_asks_no_provider_and_the_plan_says_so(
         monkeypatch,
         store={
             "nmt/pl_1992_1m_evrf2007": {
-                name: _store_file(tmp_path / "store" / name, b"heights")
+                name: {
+                    **_store_file(tmp_path / "store" / name, b"heights"),
+                    "extra": {"grid": {"cell_m": 1.0, "coarser_percent": 0.0}},
+                }
             }
         },
     )
@@ -677,6 +680,82 @@ def test_a_product_the_store_has_asks_no_provider_and_the_plan_says_so(
 
     assert program.downloads() == []
     assert (out / "elevation" / name).read_bytes() == b"heights"
+
+
+def test_a_stored_cutout_that_does_not_say_its_grid_is_downloaded(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    name = f"{AREA}.tif"
+    old = _store_file(tmp_path / "store" / name, b"perhaps 5 m")
+    program = install(
+        tmp_path, monkeypatch, store={"nmt/pl_1992_1m_evrf2007": {name: old}}
+    )
+    use(monkeypatch, program)
+
+    document = _fetch(tmp_path / "data", products=["elevation"])
+
+    assert len(program.downloads()) == 1
+    written = tmp_path / "data" / "elevation" / name
+    assert written.read_bytes() != b"perhaps 5 m"
+    assert "store_grid_unknown" in [n["code"] for n in document.notices]
+
+
+def test_the_1_m_sheets_come_where_kartograf_refuses_the_cutout(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    program = install(tmp_path, monkeypatch, coarser=True)
+    use(monkeypatch, program)
+    out = (tmp_path / "data").resolve()
+
+    document = _fetch(out, products=["elevation"])
+
+    cutout, sheets = program.downloads()
+    assert "--cutout" in cutout
+    assert sheets == [
+        "elevation",
+        "download",
+        "--product=nmt",
+        "--country=pl",
+        "--sheet-system=1992",
+        "--resolution=1m",
+        "--vertical-crs=EVRF2007",
+        *AREA_ARGUMENTS,
+        f"--output-dir={out / 'elevation'}",
+        "--json",
+    ]
+    assert document.status == "ok"
+    names = sorted(Path(entry["path"]).name for entry in document.files)
+    assert names == [
+        "ATTRIBUTION.txt",
+        "M-34-43-A-c-1-3.asc",
+        "M-34-43-A-c-1-3.prj",
+        "M-34-43-A-c-1-4.asc",
+        "M-34-43-A-c-1-4.prj",
+    ]
+    (told,) = [n for n in document.notices if n["code"] == "terrain_in_sheets"]
+    assert told["level"] == "warning" and "2 sheet(s)" in told["message"]
+    assert "ASC sheets" in document.to_dict()["products"][0]["summary"]
+
+
+def test_the_crs_beside_a_sheet_is_the_one_a_model_takes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pytest.importorskip("rasterio")
+    from hydraulik.terrain.grid import model_epsg
+
+    heights = tmp_path / "heights.asc"
+    heights.write_text(
+        "ncols 2\nnrows 2\nxllcorner 640604.5\nyllcorner 336137.5\ncellsize 1\n"
+        "nodata_value -9999\n1 2\n3 4\n",
+        encoding="ascii",
+    )
+    payloads = {"elevation download": str(heights)}
+    program = install(tmp_path, monkeypatch, coarser=True, payloads=payloads)
+    use(monkeypatch, program)
+
+    _fetch(tmp_path / "data", products=["elevation"])
+
+    assert model_epsg(tmp_path / "data/elevation/M-34-43-A-c-1-3.asc") == 2180
 
 
 @pytest.mark.parametrize("broken", ["digest", "error"])

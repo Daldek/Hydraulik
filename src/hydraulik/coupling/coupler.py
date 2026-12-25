@@ -590,18 +590,25 @@ def couple(
                 law, previous[name], settings.relaxation
             ).relaxed_m3s
         for cell, names in by_cell.items():
+            # water taken back after an overshoot leaves the cell like the discharge:
+            # what the cell does not hold stays pending
             limited = limit_to_available_water(
-                [discharge[name] for name in names],
+                [discharge[name] for name in names]
+                + [max(-spill[name], 0.0) for name in names],
                 max(surface.level_m(cell) - surface.bed_m(cell), 0.0),
                 surface.area_m2(cell),
                 window_s,
             )
             if limited.share < 1.0:
                 values = limited.limited_m3s.tolist()
-                for name, value in zip(names, values, strict=True):
+                for name, value, back in zip(
+                    names, values[: len(names)], values[len(names) :], strict=True
+                ):
                     if discharge[name] > 0.0:
                         results[name].capped_steps += 1
                     discharge[name] = value
+                    if spill[name] < 0.0:
+                        spill[name] = -back
             surface.set_source_m3s(
                 cell, math.fsum(spill[name] - discharge[name] for name in names)
             )

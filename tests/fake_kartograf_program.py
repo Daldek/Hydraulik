@@ -41,6 +41,10 @@ environment variable ``FAKE_KARTOGRAF``:
     ``none`` makes a plan without per-file actions.
 ``skipped``
     Command name to a list of ``{id, reason, message}`` reported in ``skipped[]``.
+``coarser``
+    True refuses ``elevation download --cutout`` as Kartograf 0.15.4 does where the
+    newest edition has a grid of 5 m (a failed unit, ``resolution_mismatch``); without
+    ``--cutout`` the call writes two sheets.
 ``names``
     Command name to the list of file names the call writes (one per call by default).
 ``payloads``
@@ -119,6 +123,8 @@ def _area(crs_option: str) -> list[dict[str, Any]]:
 def _own(command: str, crs_option: str) -> list[dict[str, Any]]:
     if command == "elevation download":
         return [
+            _option("sheet_system", "string", enum=_enum("1992", "2000")),
+            _option("resolution", "string"),
             _option("product", "string", required=True, enum=_enum("nmt", "nmpt")),
             _option("country", "string", enum=_enum("pl", "cz", "auto")),
             *_area(crs_option),
@@ -205,8 +211,10 @@ def _names(command: str, args: list[str], scenario: dict[str, Any]) -> list[str]
         return list(scenario["names"][command])
     area = _value(args, "--bbox") or Path(_value(args, "--geometry") or "area").stem
     area = area.replace(",", "_").replace(".0", "")
-    if command == "elevation download":
+    if command == "elevation download" and "--cutout" in args:
         return [f"{area}.tif"]
+    if command == "elevation download":
+        return ["M-34-43-A-c-1-3.asc", "M-34-43-A-c-1-4.asc"]
     if command == "landcover download":
         return [f"{_value(args, '--teryt') or '1465'}.gpkg"]
     return [f"hsg_{area}.tif"]
@@ -317,6 +325,21 @@ def _call(command: str, args: list[str], scenario: dict[str, Any]) -> int:
             "hint": "Use --force to replace them, or choose another --output-dir.",
         }
         return _fail(error, command)
+    if scenario.get("coarser") and "--cutout" in args:
+        unit = {
+            "id": "PL",
+            "status": "failed",
+            "code": "data_error",
+            "reason": "resolution_mismatch",
+            "message": "the newest edition has cells of 5 m, not 1 m",
+        }
+        result: dict[str, Any] = {
+            "schema": "kartograf-download/1",
+            "files": [],
+            "skipped": [],
+        }
+        print(_envelope(command, result, "failed", items=[unit]))
+        return 11
     outcome = scenario.get("outcomes", {}).get(command, "ok")
     skipped = scenario.get("skipped", {}).get(command, [])
     written = (
@@ -375,6 +398,7 @@ def _list_store(command: str, args: list[str], scenario: dict[str, Any]) -> int:
                 "schema": "kartograf-meta/1",
                 "sha256": file["sha256"],
                 "license": {"attribution": file["attribution"]},
+                **({"extra": file["extra"]} if "extra" in file else {}),
             },
         }
         for name, file in scenario["store"].get(segment, {}).items()

@@ -1262,7 +1262,7 @@
               "default": null,
               "name": "--probability-percent",
               "required": false,
-              "type": "integer",
+              "type": "number",
               "unit": "%"
             },
             {

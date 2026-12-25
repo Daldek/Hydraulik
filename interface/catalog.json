@@ -1366,7 +1366,7 @@
     },
     {
       "check": "model couple",
-      "computation_version": 8,
+      "computation_version": 9,
       "description": "Couples a SFINCS model directory (`model build`) with a SWMM network (--network-file table, or your own SI input with --inp-file) through the SFINCS BMI and pyswmm: every --exchange-interval-s the nodes take water from the cell they lie on (weir and orifice law of Rubinato et al. 2017) and hand back what SWMM floods out of a full node. The volumes are exchanged, not the rates, so the interface adds no mass error; the result books every volume (rain, infiltration, surface, network, outfall, exchange) and flags a residual above 1 %. --mode swmm_flooding (default): the nodes have no surcharge depth, SWMM floods them and the flooded volume returns to the cell; --mode coordinator: the exchange law spills the node itself, with relaxation. It needs the SFINCS shared library of your own build (beside the SFINCS executable, as the recipe installs it, or sfincs.library; sfincs.qext_unit is `ms` for v2.4.1 and `m3s` for newer builds), pyswmm, and refuses before any work when one is missing. The run happens in a process of its own. An optional inflow hydrograph (--inflow-file, --inflow-node; the table of `time_min,discharge_m3s` that `hydrolog route network` writes for a node) enters one node from outside, as the water of a catchment that the grid does not cover, and has its own term in the balance. Use it to see how a surcharging sewer returns water to the street; for the surface alone use `model run`, for the network alone `swmm run`. It is a screening: the inlet description moves the exchange by 10 to 30 %.",
       "effects": {
         "destructive": false,
@@ -1979,21 +1979,21 @@
           "type": "string"
         },
         {
-          "description": "Probability of exceedance of the PMAXTP depth, one the document has, for example 1 or 10. Required with --pmaxtp-file.",
+          "description": "Probability of exceedance of the PMAXTP depth, one the document has, for example 0.2, 1 or 10. Required with --pmaxtp-file.",
           "examples": [
             10
           ],
           "flag": "--probability-percent",
           "i18n": {
             "pl": {
-              "description": "Prawdopodobieństwo przewyższenia wysokości PMAXTP, jedno z podanych w dokumencie, np. 1 albo 10. Wymagane z --pmaxtp-file."
+              "description": "Prawdopodobieństwo przewyższenia wysokości PMAXTP, jedno z podanych w dokumencie, np. 0.2, 1 albo 10. Wymagane z --pmaxtp-file."
             }
           },
-          "max": 99,
-          "min": 1,
+          "max": 99.9,
+          "min": 0.01,
           "name": "probability_percent",
           "required": false,
-          "type": "integer",
+          "type": "number",
           "unit": "%"
         },
         {
@@ -2603,7 +2603,7 @@
     {
       "check": "terrain download",
       "computation_version": 3,
-      "description": "Starts Kartograf (the `kartograf` program, found like an engine) once for each product and lets it write plain files with its --output-dir into one sub-directory of --output-dir: elevation (the 1 m terrain model NMT of GUGiK as one GeoTIFF in EPSG:2180), landcover (the BDOT10k GeoPackage of the county or counties of the area) and soil (the hydrologic soil groups of the least permeable SoilGrids layer of 0 to 100 cm as a GeoTIFF: 1 A, 2 B, 3 C, 4 D, 0 no data). The area is --bbox with --crs, or --geometry (a vector file). Before the first byte is fetched Kartograf is asked for its plan of every product, and a conflict in any of them (a file that exists, a directory inside a store) fails the whole call; --force replaces files. A file that Kartograf's own store already has is copied from it (the notice from_store names its version) and only the rest is downloaded. It needs a Kartograf that implements the data-output convention (Nogat DEV section 19: its output_dir is a plain target, path_role output): an older one is refused with missing_dependency and `engines list` says so. Poland only. Use it to fetch the inputs of `model build`; it does not read or change the data.",
+      "description": "Starts Kartograf (the `kartograf` program, found like an engine) once for each product and lets it write plain files with its --output-dir into one sub-directory of --output-dir: elevation (the 1 m terrain model NMT of GUGiK as one GeoTIFF in EPSG:2180, or as ASC sheets where its newest edition has a grid of 5 m: notice terrain_in_sheets), landcover (the BDOT10k GeoPackage of the county or counties of the area) and soil (the hydrologic soil groups of the least permeable SoilGrids layer of 0 to 100 cm as a GeoTIFF: 1 A, 2 B, 3 C, 4 D, 0 no data). The area is --bbox with --crs, or --geometry (a vector file). Before the first byte is fetched Kartograf is asked for its plan of every product, and a conflict in any of them (a file that exists, a directory inside a store) fails the whole call; --force replaces files. A file that Kartograf's own store already has is copied from it (the notice from_store names its version) and only the rest is downloaded. It needs a Kartograf that implements the data-output convention (Nogat DEV section 19: its output_dir is a plain target, path_role output): an older one is refused with missing_dependency and `engines list` says so. Poland only. Use it to fetch the inputs of `model build`; it does not read or change the data.",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -2644,7 +2644,7 @@
       "function": "hydraulik.download_terrain",
       "i18n": {
         "pl": {
-          "description": "Uruchamia Kartografa (program `kartograf`, znajdowany jak silnik) raz dla każdego produktu i każe mu zapisać zwykłe pliki przez --output-dir do osobnego podkatalogu --output-dir: elevation (numeryczny model terenu NMT GUGiK 1 m jako jeden GeoTIFF w EPSG:2180), landcover (GeoPackage BDOT10k powiatu lub powiatów obszaru) i soil (grupy hydrologiczne gleby z najsłabiej przepuszczalnej warstwy SoilGrids do 100 cm jako GeoTIFF: 1 A, 2 B, 3 C, 4 D, 0 brak danych). Obszarem jest --bbox z --crs albo --geometry (plik wektorowy). Przed pobraniem pierwszego bajtu Kartograf podaje swój plan dla każdego produktu, a konflikt w którymkolwiek (plik istnieje, katalog w magazynie) przerywa całe wywołanie; --force zastępuje pliki. Plik, który magazyn Kartografa już ma, jest z niego kopiowany (uwaga from_store podaje jego wersję), a pobierana jest tylko reszta. Wymaga Kartografa z konwencją zapisu danych (Nogat DEV, rozdział 19: jego output_dir to zwykły cel, path_role output): starszy jest odrzucany błędem missing_dependency, a `engines list` o tym mówi. Tylko Polska. Użyj do pobrania danych dla `model build`; nie czyta ani nie zmienia danych.",
+          "description": "Uruchamia Kartografa (program `kartograf`, znajdowany jak silnik) raz dla każdego produktu i każe mu zapisać zwykłe pliki przez --output-dir do osobnego podkatalogu --output-dir: elevation (numeryczny model terenu NMT GUGiK 1 m jako jeden GeoTIFF w EPSG:2180 albo arkusze ASC tam, gdzie najnowsze wydanie ma siatkę 5 m: uwaga terrain_in_sheets), landcover (GeoPackage BDOT10k powiatu lub powiatów obszaru) i soil (grupy hydrologiczne gleby z najsłabiej przepuszczalnej warstwy SoilGrids do 100 cm jako GeoTIFF: 1 A, 2 B, 3 C, 4 D, 0 brak danych). Obszarem jest --bbox z --crs albo --geometry (plik wektorowy). Przed pobraniem pierwszego bajtu Kartograf podaje swój plan dla każdego produktu, a konflikt w którymkolwiek (plik istnieje, katalog w magazynie) przerywa całe wywołanie; --force zastępuje pliki. Plik, który magazyn Kartografa już ma, jest z niego kopiowany (uwaga from_store podaje jego wersję), a pobierana jest tylko reszta. Wymaga Kartografa z konwencją zapisu danych (Nogat DEV, rozdział 19: jego output_dir to zwykły cel, path_role output): starszy jest odrzucany błędem missing_dependency, a `engines list` o tym mówi. Tylko Polska. Użyj do pobrania danych dla `model build`; nie czyta ani nie zmienia danych.",
           "rules": [
             "Podaj --bbox z --crs albo --geometry; teren jest przycinany do obszaru, a powiaty BDOT10k, których dotyka, są pobierane w całości (ok. 100 MB każdy).",
             "Najpierw uruchom `engines list --require 'terrain download'`: Kartograf musi zapisywać zwykłe pliki przez --output-dir, czego wersje sprzed konwencji zapisu danych nie robią.",
