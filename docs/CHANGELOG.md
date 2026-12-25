@@ -463,6 +463,9 @@ These faults gave a wrong result without a word; all of them are in 0.1.0.
   second beyond 1,000,000 s.
   `hydraulik.engines.swmm.report.routing_continuity_error_percent` gives the error of the
   flow routing of a model with pollutants, not that of their quality.
+- **A closed terminal left SFINCS running** and its staging directory behind: `hydraulik`
+  died of SIGHUP and the engine went on. It now stops the engine and cleans up, as for
+  SIGTERM; a command under `nohup` still outlives its terminal.
 - `docs/USAGE.md` gave the sign of `exchanged_m3` the wrong way round: positive is from the
   surface into the network.
 - `computation_version` rises for these: `model build`, `model couple`, `model run`,
@@ -623,7 +626,7 @@ to [ADR-0018](decisions/0018-dflowfm-models-after-the-lagoon-trials.md)). A tool
   `partial` or `failed` when units fail) and the sources with their licences. Tested
   with a fake Kartograf program; the live test skips until Kartograf ships plain mode.
   `rebuild_error` (exceptions) maps an error document back to its exception class (the
-  coupling worker uses it too) and `sigterm_as_error` (output) is shared by the writer.
+  coupling worker uses it too) and `termination_as_error` (output) is shared by the writer.
 - The land-cover tables and the painter of `model build` step two ([ADR-0007](decisions/0007-land-cover-classes.md)), as library
   modules: `classes.csv` (16 classes, each with a Manning `n` for shallow overland flow,
   the SCS curve number for the soil groups A to D and the source of every value,

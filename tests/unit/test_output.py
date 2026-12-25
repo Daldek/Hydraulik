@@ -22,7 +22,7 @@ from hydraulik.output import (
     plan_directory,
     plan_file,
     remove_stale_staging,
-    sigterm_as_error,
+    termination_as_error,
 )
 
 
@@ -220,34 +220,54 @@ def test_staging_is_removed_on_keyboard_interrupt(tmp_path: Path) -> None:
     assert not (tmp_path / STAGING_DIR).exists()
 
 
-def test_the_sigterm_handler_unwinds_the_block_with_a_terminated_error() -> None:
-    previous = signal.getsignal(signal.SIGTERM)
+@pytest.mark.parametrize("name", ["SIGTERM", "SIGHUP"])
+def test_a_terminating_signal_unwinds_the_block_with_a_terminated_error(
+    name: str,
+) -> None:
+    if not hasattr(signal, name):
+        pytest.skip(f"no {name} on this system")
+    signum = getattr(signal, name)
+    previous = signal.getsignal(signum)
 
-    with sigterm_as_error():
-        handler = signal.getsignal(signal.SIGTERM)
+    with termination_as_error():
+        handler = signal.getsignal(signum)
         assert callable(handler)
-        with pytest.raises(TerminatedError) as caught:
-            handler(signal.SIGTERM, None)
+        with pytest.raises(TerminatedError, match=name) as caught:
+            handler(signum, None)
 
     assert caught.value.code == "terminated"
     assert caught.value.exit_code == 143
-    assert signal.getsignal(signal.SIGTERM) is previous
+    assert signal.getsignal(signum) is previous
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="SIGTERM kills the process")
-def test_a_real_sigterm_removes_the_staging_directory(tmp_path: Path) -> None:
-    previous = signal.getsignal(signal.SIGTERM)
+@pytest.mark.skipif(sys.platform == "win32", reason="the signals kill the process")
+@pytest.mark.parametrize("name", ["SIGTERM", "SIGHUP"])
+def test_a_real_signal_removes_the_staging_directory(tmp_path: Path, name: str) -> None:
+    signum = getattr(signal, name)
+    previous = signal.getsignal(signum)
 
     with (
         pytest.raises(TerminatedError),
         Writer(plan_directory(tmp_path, ["a.txt"])) as writer,
     ):
         _stage(writer, "a.txt", "partial")
-        os.kill(os.getpid(), signal.SIGTERM)
+        os.kill(os.getpid(), signum)
         time.sleep(0.5)  # the handler runs between bytecodes
 
     assert not (tmp_path / STAGING_DIR).exists()
-    assert signal.getsignal(signal.SIGTERM) is previous
+    assert signal.getsignal(signum) is previous
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows has no SIGHUP")
+def test_a_command_under_nohup_outlives_its_terminal() -> None:
+    previous = signal.signal(signal.SIGHUP, signal.SIG_IGN)
+    try:
+        with termination_as_error():
+            os.kill(os.getpid(), signal.SIGHUP)
+            time.sleep(0.1)
+        assert signal.getsignal(signal.SIGHUP) is signal.SIG_IGN
+    finally:
+        signal.signal(signal.SIGHUP, previous)
 
 
 def test_missing_output_of_the_run_is_an_error_naming_the_file(tmp_path: Path) -> None:
