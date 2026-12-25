@@ -47,4 +47,6 @@ layer within 100 cm, and group D where the water table is within 60 cm.
 
 ## Errata
 
-None.
+- 2026-12-25: Hydrolog is pinned at v0.17.1, which has the table `cover_cn`, version 1, so the
+  test compares the copy with it. Option B stays rejected for the other reason: the extra
+  `model` does not install Hydrolog.
