@@ -92,3 +92,10 @@ names) and `tests/fixtures/rain/hyetograph_beta.json`, the default envelope of
 `[tool.uv.sources]` entries are gone. Only uv reads that table: for pip the published
 metadata held a bare name that is not on PyPI. The ranges leave the metadata with it;
 nothing read them, as the decision above says.
+
+**Erratum 6 (2026-12-25):** the extra requires Hydrolog v0.17.1, and the development group
+Szkarpawa v0.7.0, the tag that Hydrolog's own metadata names, so the two move together. What
+Hydraulik calls is the same: the storms of `rainfall build`, the node table of `route network`
+and `hydrolog.testing` give the same numbers, so no `computation_version` rises and the
+fixtures recorded from v0.14.0 stay. Statystyk comes in at v0.4.0 and Tuga at v0.1.0 through
+the two; Meteorolog is no longer among them.

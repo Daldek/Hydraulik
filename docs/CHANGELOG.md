@@ -151,6 +151,9 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The extra `rainfall` requires Hydrolog v0.17.1, before v0.14.0
+  ([ADR-0011](decisions/0011-producer-commit-pins.md#errata) erratum 6). The rain tables of
+  `rainfall build` are the same.
 - The output for people in Polish is Polish alone: an error gives its reason, the facts of
   its `details` and what to do, a notice its message. They showed the English
   message and hint, which `--json` and the last line of stderr still carry.
