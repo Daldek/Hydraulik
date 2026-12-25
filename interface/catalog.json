@@ -773,7 +773,7 @@
     },
     {
       "check": "model build",
-      "computation_version": 6,
+      "computation_version": 7,
       "description": "Writes a SFINCS model into --output-dir: the elevation rasters on a regular grid of --dx-m cells, the rain of `rainfall build`, the boundaries of `boundary build`, Manning n and the SCS curve number from rasters or the BDOT10k land cover, the outflow and water-level edges and the stations. Use it to make the model for `model run` or `model couple`; not to download data (`terrain download`). Limits: a regular grid of at most 25 million cells, no subgrid or quadtree; nothing is guessed: a domain cell without elevation or Manning n is an error, and a water level on another datum than the terrain is refused. Inputs: docs/USAGE.md §5; land-cover values: docs/LAND_COVER.md.",
       "effects": {
         "destructive": false,
@@ -1366,7 +1366,7 @@
     },
     {
       "check": "model couple",
-      "computation_version": 6,
+      "computation_version": 7,
       "description": "Couples a SFINCS model directory (`model build`) with a SWMM network (--network-file table, or your own SI input with --inp-file) through the SFINCS BMI and pyswmm: every --exchange-interval-s the nodes take water from the cell they lie on (weir and orifice law of Rubinato et al. 2017) and hand back what SWMM floods out of a full node. The volumes are exchanged, not the rates, so the interface adds no mass error; the result books every volume (rain, infiltration, surface, network, outfall, exchange) and flags a residual above 1 %. --mode swmm_flooding (default): the nodes have no surcharge depth, SWMM floods them and the flooded volume returns to the cell; --mode coordinator: the exchange law spills the node itself, with relaxation. It needs the SFINCS shared library of your own build (beside the SFINCS executable, as the recipe installs it, or sfincs.library; sfincs.qext_unit is `ms` for v2.4.1 and `m3s` for newer builds), pyswmm, and refuses before any work when one is missing. The run happens in a process of its own. An optional inflow hydrograph (--inflow-file, --inflow-node; the table of `time_min,discharge_m3s` that `hydrolog route network` writes for a node) enters one node from outside, as the water of a catchment that the grid does not cover, and has its own term in the balance. Use it to see how a surcharging sewer returns water to the street; for the surface alone use `model run`, for the network alone `swmm run`. It is a screening: the inlet description moves the exchange by 10 to 30 %.",
       "effects": {
         "destructive": false,

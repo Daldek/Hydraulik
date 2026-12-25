@@ -57,5 +57,7 @@ closed basin infiltrates and stores what the SCS equation says to within 0.05 mm
 - 2026-12-25: the writer left out `zsini`, whose default in SFINCS is 0 m, so a terrain
   below 0 m started under water up to that level. A model without a water-level boundary
   now names a `zsini` below its lowest cell and starts dry; one with such a boundary
-  keeps 0 m, with the warning `starts_wet_below_zero` (a start by cell, `inifile`, is not
-  written).
+  starts at the first level of the boundary where the sea reaches from the edge and dry
+  elsewhere, one level per cell in the restart file `sfincs.rst` (flavour 3, levels
+  alone). The `inifile` made for that is not used: v2.4.1 looks for its ending with a
+  variable that it never sets (`nchar`, `sfincs_initial_conditions.F90`).

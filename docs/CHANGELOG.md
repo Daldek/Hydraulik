@@ -30,7 +30,7 @@ follows [Semantic Versioning](https://semver.org/).
   `uv run scripts/generate_interface.py` writes it with a copy of Nogat's
   `nogat_interface.py`, and `tests/contract/test_interface_snapshot.py` fails while it
   is stale.
-- Every command declares its `computation_version`: `model build` and `model couple` 6,
+- Every command declares its `computation_version`: `model build` and `model couple` 7,
   `model run`, `results read`, `rainfall build` and `swmm run` 4, `boundary build` 3,
   `terrain download`, `boundary read` and `results export` 2, see Changed and Fixed;
   `commands list`, `commands schema` and every result envelope publish it (Nogat
@@ -361,9 +361,10 @@ These faults gave a wrong result without a word; all of them are in 0.1.0.
 - **A terrain below 0 m started under water.** SFINCS fills every cell up to `zsini`, 0 m
   when `sfincs.inp` does not name it, and `model build` did not: a polder at -3 m had 3 m
   of water before the rain. A model without a water level now starts dry (`zsini` below
-  the lowest cell). A model with a water level still starts at 0 m, and the warning
-  `starts_wet_below_zero` counts the cells below it. A terrain above 0 m gives the same
-  files as before; build a model that reaches below 0 m again.
+  the lowest cell); above 0 m its files are the same as before. A model with a water level
+  starts at the first level of its boundary where the sea reaches from the edge, and dry
+  elsewhere, behind a dike too (`sfincs.rst`, `boundary.initial_level`, notice
+  `initial_level`); it started at 0 m. Build a model of a coast again.
 - **`results read`, `results export` and `model run` took the maximum depth and velocity of
   the last interval** of a model whose `dtmaxout` is shorter than the run, not of the
   whole run. A model of `model build` has one interval, so its results do not change.
@@ -372,6 +373,13 @@ These faults gave a wrong result without a word; all of them are in 0.1.0.
   of length the band declares (notice `unit_converted`), refuses the unit of another
   quantity (`unit_mismatch`) and says when it does not know one (`unit_not_read`). A
   terrain in centimetres was read as metres.
+- **Elevation rasters of two systems of heights were joined**, which differ by decimetres.
+  `model build` refuses them when their CRS names it (`EPSG:2180+9651`), and a raster in
+  another system than `--datum-name` (`datum_mismatch`). It takes a first raster whose CRS
+  names its heights, which it refused.
+- `model build` warns of a water-level point further from the model than the diagonal of its
+  grid (`boundary_points_far`), such as one with swapped coordinates; SFINCS takes the
+  nearest points whatever their distance.
 - `model build` refuses an elevation raster with the code of a gap that it does not
   declare (`nodata_undeclared`), such as -9999, which became the bed, and a
   `--manning-file` with a cell outside the range of `--manning-n`, 0.001 to 1
@@ -398,7 +406,7 @@ These faults gave a wrong result without a word; all of them are in 0.1.0.
   flow routing of a model with pollutants, not that of their quality.
 - `docs/USAGE.md` gave the sign of `exchanged_m3` the wrong way round: positive is from the
   surface into the network.
-- `computation_version` rises for these: `model build` and `model couple` 6, `model run`,
+- `computation_version` rises for these: `model build` and `model couple` 7, `model run`,
   `results read`, `rainfall build` and `swmm run` 4, `boundary build` 3, `boundary read` and
   `results export` 2.
 

@@ -134,7 +134,9 @@ def _patch_user_inp(
     """Set what a coupling needs in the user's SWMM input; everything else is theirs."""
     start = inp_module.start_time(text) or SWMM_START
     start_date, start_time = _clock(start, 0.0)
-    end_date, end_time = _clock(start, duration_s)
+    # SWMM rounds its length down from days, so a run that starts off midnight may end a
+    # second early; the coupler stops at the end of the SFINCS run
+    end_date, end_time = _clock(start, duration_s + 1.0)
     patched = inp_module.patch_options(
         text,
         {
