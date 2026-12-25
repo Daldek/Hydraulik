@@ -156,7 +156,8 @@ follows [Semantic Versioning](https://semver.org/).
   have both systems in its CRS (`EPSG:2180+9651`); two rasters, or a raster and
   `--datum-name`, in different systems are refused (`datum_mismatch`).
 - **A daily value stands in the middle of its day** (DAT-3.3): a series that declares an
-  `interval` is placed there; without one it stays at noon UTC, as before.
+  `interval` is placed there; without one it stays at noon UTC, as before. Where the meaning changed (`periods`),
+  each date has the interval of its own period.
 - A time without a zone has the reason `time_without_zone` (before `invalid_time`, or
   `invalid_series` in a JSON series); in a CSV series it is read as UTC with the notice
   `assumed_utc` (DAT-3.2).

@@ -31,6 +31,7 @@ import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, time, timedelta, tzinfo
+from itertools import pairwise
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any, Final
@@ -284,8 +285,66 @@ class _Interval:
         return (first + last) / 2.0
 
 
+@dataclass(frozen=True)
+class _Period:
+    """The days from ``first`` to ``last`` and their interval, None when not known."""
+
+    first: date
+    last: date
+    interval: _Interval | None
+
+    def words(self) -> str:
+        """Return where the values of these days stand, for the history."""
+        limits = [
+            f"{word} {day}"
+            for word, day in (("from", self.first), ("to", self.last))
+            if day not in (date.min, date.max)
+        ]
+        place = (
+            "at 12:00 UTC"
+            if self.interval is None
+            else f"in the middle of their interval ({self.interval.words})"
+        )
+        return " ".join([*limits, place])
+
+
+def _read_periods(path: Path, form: _Format, value: object) -> tuple[_Period, ...]:
+    """Return the ``interval`` of a variable by the days it holds for (DAT-3.3).
+
+    One period of every day, unless its meaning changed (``periods``); a day in none of
+    them has no known interval.
+    """
+    periods = value.get("periods") if isinstance(value, Mapping) else None
+    if periods is None:
+        return (_Period(date.min, date.max, _read_interval(path, form, value)),)
+    found: list[_Period] = []
+    try:
+        if not isinstance(periods, list) or not periods:
+            raise ValueError
+        for item in periods:
+            if not isinstance(item, Mapping):
+                raise ValueError
+            first, last = (
+                open_end if item.get(key) is None else date.fromisoformat(item[key])
+                for key, open_end in (("from", date.min), ("to", date.max))
+            )
+            if last < first:
+                raise ValueError
+            found.append(_Period(first, last, _read_interval(path, form, item)))
+        found.sort(key=lambda period: period.first)
+        if any(after.first <= before.last for before, after in pairwise(found)):
+            raise ValueError
+    except (TypeError, ValueError):
+        raise _bad(
+            path,
+            form,
+            "interval.periods are not intervals with from and to that do not overlap",
+        ) from None
+    return tuple(found)
+
+
 def _read_interval(path: Path, form: _Format, value: object) -> _Interval | None:
-    """Return the ``interval`` of a variable; ``None`` when it is not known."""
+    """Return one interval; ``None`` when it is not known."""
     if value is None or (isinstance(value, Mapping) and value.get("known") is False):
         return None
     fields = value if isinstance(value, Mapping) else {}
@@ -326,8 +385,15 @@ class _Series:
     form: _Format
     daily: bool | None = None
     """Whether the file says its times are days (JSON ``time_unit``); None in CSV."""
-    interval: _Interval | None = None
-    """The day of a daily value, when the file declares it."""
+    periods: tuple[_Period, ...] = (_Period(date.min, date.max, None),)
+    """The day of a daily value by its date, as far as the file declares it."""
+
+    def interval(self, day: date) -> _Interval | None:
+        """Return the interval of the value of ``day``; None when it is not known."""
+        return next(
+            (item.interval for item in self.periods if item.first <= day <= item.last),
+            None,
+        )
 
 
 def _quantity(path: Path, variables: Sequence[tuple[str, str]], form: _Format) -> str:
@@ -491,7 +557,7 @@ def _read_series_json(path: Path, text: str) -> _Series:
         Attribution.from_document(raw),
         form,
         body["time_unit"] == "day",
-        _read_interval(path, form, spec.get("interval", body.get("interval"))),
+        _read_periods(path, form, spec.get("interval", body.get("interval"))),
     )
 
 
@@ -544,8 +610,8 @@ def _instant_s(path: Path, form: _Format, text: str, index: int) -> tuple[float,
 def _series_times(path: Path, series: _Series) -> tuple[Float, bool, int]:
     """Return the UTC instants, whether they are dates and how many had no zone.
 
-    A date is placed in the middle of the interval the file declares, at noon UTC
-    without one.
+    A date is placed in the middle of the interval the file declares for it, at noon
+    UTC without one.
     """
     form = series.form
     daily = {len(text) == 10 for text in series.times}
@@ -562,10 +628,10 @@ def _series_times(path: Path, series: _Series) -> tuple[Float, bool, int]:
         assumed += without_zone
         if not is_daily:
             times[index] = seconds
-        elif series.interval is None:
-            times[index] = seconds + noon_s
-        else:
-            times[index] = series.interval.middle_s(date.fromisoformat(text.strip()))
+            continue
+        day = date.fromisoformat(text.strip())
+        interval = series.interval(day)
+        times[index] = seconds + noon_s if interval is None else interval.middle_s(day)
     if np.any(np.diff(times) <= 0.0):
         raise _bad(path, form, "the times do not increase")
     return times, is_daily, assumed
@@ -589,7 +655,8 @@ def from_series(
     ``discharge``. An instant is moved to UTC; one without a zone is UTC in a CSV, with
     the notice ``assumed_utc``. A daily date (``YYYY-MM-DD``), the mean of its day, is
     placed in the middle of the ``interval`` that the JSON declares for the variable
-    (Nogat DAT-3.3), at 12:00 UTC without one. A missing value (empty, null or
+    (Nogat DAT-3.3), that of the date's period where its meaning changed
+    (``periods``), at 12:00 UTC without one. A missing value (empty, null or
     flagged ``missing``) stays NaN in the series.
 
     Obserwator's exports name no datum so far, so a water level needs ``datum`` from
@@ -647,10 +714,8 @@ def from_series(
     missing = int(np.isnan(values).sum())
     placed = ""
     if is_daily:
-        placed = "; daily means placed " + (
-            "at 12:00 UTC"
-            if series.interval is None
-            else f"in the middle of their interval ({series.interval.words})"
+        placed = "; daily means placed " + ", ".join(
+            period.words() for period in series.periods
         )
     boundary = BoundarySet(
         crs=crs,
