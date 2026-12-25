@@ -82,6 +82,9 @@ and surveyed rims differ by centimetres to decimetres)."""
 DEFAULT_COORDINATOR_RELAXATION: Final = 0.1
 """Under-relaxation of the coordinator mode (README 3.9 of the feasibility test)."""
 
+INFLOW_END_SHARE: Final = 0.01
+"""A hydrograph that ends above this share of its peak has not run out (ADR-0009)."""
+
 _PACKAGES = ("numpy", "netCDF4", "pyswmm")
 Mode = Literal["swmm_flooding", "coordinator"]
 Surcharge = Literal["EXTRAN", "SLOT"]
@@ -349,6 +352,14 @@ def _prepare(
     )
 
 
+def _ends_early(series: Hydrograph, duration_s: float) -> bool:
+    """Whether the run goes on after a hydrograph that has not run out."""
+    last = series.discharge_m3s[-1]
+    return series.times_s[-1] < duration_s and last > INFLOW_END_SHARE * max(
+        series.discharge_m3s
+    )
+
+
 def _notices(
     job: _Job,
     summary: dict[str, Any],
@@ -423,6 +434,20 @@ def _notices(
                 f"{job.duration_s:g} s: the rest of it did not enter the network",
                 f"hydrogram trwa {series.times_s[-1]:g} s, a przebieg "
                 f"{job.duration_s:g} s: reszta nie wpłynęła do sieci",
+            )
+        )
+    if series is not None and _ends_early(series, job.duration_s):
+        last = series.discharge_m3s[-1]
+        found.append(
+            notice(
+                "warning",
+                "inflow_ends_above_zero",
+                f"the hydrograph ends at {series.times_s[-1]:g} s with {last:.3g} "
+                f"m3/s and the run lasts {job.duration_s:g} s: nothing enters the "
+                "network after its end; give the hydrograph to the end of the run",
+                f"hydrogram kończy się w {series.times_s[-1]:g} s przepływem "
+                f"{last:.3g} m3/s, a przebieg trwa {job.duration_s:g} s: potem do "
+                "sieci nic nie wpływa; podaj hydrogram do końca przebiegu",
             )
         )
     swmm = summary["swmm"]
@@ -947,6 +972,9 @@ def couple_model(
                 f"; it lasts {lasts:g} s and the run {job.duration_s:g} s, so the "
                 "rest is cut"
                 if lasts > job.duration_s
+                else f"; it ends at {lasts:g} s above zero and the run lasts "
+                f"{job.duration_s:g} s, so nothing enters after it"
+                if _ends_early(job.inflow, job.duration_s)
                 else ""
             )
             steps.append(
