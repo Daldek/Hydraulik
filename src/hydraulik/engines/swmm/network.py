@@ -25,12 +25,13 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Final, Literal
+from typing import Any, Final, Literal
 
 from hydraulik.exceptions import InputDataError, InvalidInputError, NotFoundError
 
 __all__ = [
     "NETWORK_COLUMNS",
+    "OPTIONAL_COLUMNS",
     "SWMM_START",
     "Conduit",
     "Junction",
@@ -45,8 +46,10 @@ SWMM_START: Final = datetime(2000, 1, 1)
 """Start of every SWMM run: model times are seconds from here, as for SFINCS."""
 
 NETWORK_COLUMNS: Final = ("name", "x_m", "y_m", "rim_m", "depth_m", "to", "diameter_m")
-"""Required columns of a network table; ``roughness``, ``length_m``, ``entry_loss`` and
-``exit_loss`` are optional."""
+"""Required columns of a network table; :data:`OPTIONAL_COLUMNS` may follow."""
+
+OPTIONAL_COLUMNS: Final = ("roughness", "length_m", "entry_loss", "exit_loss")
+"""Columns of a network table that have a default when the table lacks them."""
 
 Spill = Literal["swmm_flooding", "coordinator"]
 Surcharge = Literal["EXTRAN", "SLOT"]
@@ -223,6 +226,19 @@ def _fail(row: int, column: str, why: str, value: object) -> InputDataError:
     )
 
 
+def _misspelled(column: str) -> str | None:
+    """Return the optional column that ``column`` stands for under another name.
+
+    Without the check a table with ``length`` or ``length_km`` would be run on the
+    default of ``length_m``, and nothing would say so.
+    """
+    name = column.strip().lower()
+    for optional in OPTIONAL_COLUMNS:
+        if name.startswith(optional.split("_")[0]) and column != optional:
+            return optional
+    return None
+
+
 def read_network_table(path: str | Path, *, title: str | None = None) -> Network:
     r"""Read a network table (CSV) into a :class:`Network`.
 
@@ -248,14 +264,16 @@ def read_network_table(path: str | Path, *, title: str | None = None) -> Network
     NotFoundError
         If the file does not exist.
     InputDataError
-        If a column is missing, a number cannot be read, there is not exactly one
-        outfall, or a conduit refers to an unknown node.
+        If a column is missing or an optional one has another name (``length``,
+        ``length_km``), a number cannot be read, a row has more values than the header
+        (a decimal comma), there is not exactly one outfall, or a conduit refers to an
+        unknown node.
 
     Examples
     --------
     >>> import tempfile, pathlib
     >>> head = "name,x_m,y_m,rim_m,depth_m,to,diameter_m"
-    >>> table = head + "\\nJ1,1,0,10,2,OUT,0.6\\nOUT,5,0,9,2,,\\n"
+    >>> table = head + "\nJ1,1,0,10,2,OUT,0.6\nOUT,5,0,9,2,,\n"
     >>> with tempfile.TemporaryDirectory() as tmp:
     ...     _ = (pathlib.Path(tmp) / "n.csv").write_text(table)
     ...     network = read_network_table(pathlib.Path(tmp) / "n.csv")
@@ -279,9 +297,28 @@ def read_network_table(path: str | Path, *, title: str | None = None) -> Network
                 hint=f"Columns: {', '.join(NETWORK_COLUMNS)}.",
                 reason="invalid_network_table",
             )
+        columns = list(reader.fieldnames or [])
+        for column in columns:
+            meant = _misspelled(column)
+            if meant is not None and meant not in columns:
+                raise InputDataError(
+                    f"network table: the column {column!r} is not read; the column "
+                    f"is {meant}",
+                    details={"path": str(source), "column": column, "expected": meant},
+                    hint=f"Optional columns: {', '.join(OPTIONAL_COLUMNS)}.",
+                    reason="invalid_network_table",
+                )
         rows = list(reader)
     nodes: dict[str, dict[str, str]] = {}
     for number, row in enumerate(rows, start=2):
+        extra: Any = row.pop(None, None)  # the restkey of csv
+        if extra and any(cell.strip() for cell in extra):
+            raise InputDataError(
+                f"network table, row {number}: has more values than the header",
+                details={"row": number, "path": str(source)},
+                hint="Write decimals with a point (0.6, not 0,6).",
+                reason="invalid_network_table",
+            )
         name = (row["name"] or "").strip()
         if not name or " " in name:
             raise _fail(number, "name", "a name without spaces is required", name)

@@ -312,6 +312,10 @@ class ModelInputs:
         SCS potential maximum retention ``S`` of each cell [in] (spec
         ``scs_retention`` of :mod:`hydraulik.model.scs`), as ``sfincs.scs`` holds it;
         0 for no infiltration. ``None`` switches infiltration off.
+    initial_level_m : float or None
+        ``zsini``, the water level at the start [m]: a cell starts at the higher of it
+        and its bed. ``None`` leaves it to SFINCS, which takes 0 m, so a bed below 0 m
+        starts under water.
     initial_abstraction : float
         ``sfacinf``, the share of ``S`` that is the initial abstraction (the ratio of
         the spec ``scs_retention``).
@@ -343,6 +347,7 @@ class ModelInputs:
     discharge: DischargeForcing | None = None
     manning: float | Float = 0.04
     retention_in: Float | None = None
+    initial_level_m: float | None = None
     initial_abstraction: float = RETENTION.constant("initial_abstraction_ratio")
     observation_points: tuple[tuple[float, float, str], ...] = ()
     huthresh_m: float = 0.05
@@ -747,6 +752,8 @@ def render_inp(inputs: ModelInputs, *, files: dict[str, str]) -> str:
         "mskfile": files["mask"],
         "depfile": files["elevation"],
     }
+    if inputs.initial_level_m is not None:
+        keys["zsini"] = inputs.initial_level_m
     if "precip" in files:
         keys["precipfile"] = files["precip"]
     keys.update(

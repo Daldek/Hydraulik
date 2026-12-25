@@ -123,6 +123,10 @@ REASONS_PL: Final[dict[str, str]] = {
     "output_exists": "Plik wynikowy już istnieje; użyj --force, aby go zastąpić.",
     "duplicate_output_name": "Dwa pliki wynikowe miałyby tę samą nazwę.",
     "output_in_store": "Katalog należy do magazynu innego narzędzia Nogat.",
+    "output_inside_model": (
+        "Katalog wyników leży w katalogu modelu, który przebieg kopiuje; podaj sam "
+        "katalog modelu albo katalog obok niego."
+    ),
     "missing_option": "Brakuje wymaganej opcji.",
     "unknown_option": "Nieznana opcja.",
     "removed_option": "Ta opcja została usunięta; wskazówka podaje, co ją zastępuje.",
@@ -202,6 +206,12 @@ REASONS_PL: Final[dict[str, str]] = {
         "Siatka miałaby ponad 25 mln komórek; zwiększ --dx-m lub zmniejsz obszar."
     ),
     "dem_gaps": "Część obszaru nie ma wysokości; podaj rastry pokrywające cały obszar.",
+    "nodata_undeclared": (
+        "Raster wysokości ma kod braku danych, którego nie deklaruje (na przykład "
+        "-9999); zadeklaruj go: gdal_translate -a_nodata -9999 wejscie.tif "
+        "wyjscie.tif."
+    ),
+    "unit_mismatch": "Pasmo rastra ma jednostkę innej wielkości niż oczekiwana.",
     "manning_gaps": (
         "Część obszaru nie ma współczynnika Manninga; raster musi pokrywać obszar."
     ),

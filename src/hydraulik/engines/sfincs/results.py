@@ -9,6 +9,9 @@ the observation points). Checked on SFINCS v2.4.1 and ``main``:
 * ``h`` (the water depth at each output time) is **not** masked, so the water that
   stays on the surface at the end is exact; ``cumprcp`` and ``cuminf`` are the rain
   and the infiltration accumulated to ``tstop`` (``storecumprcp = 1``);
+* ``hmax`` and ``vmax`` are the maxima **since the last frame** of ``timemax``: SFINCS
+  resets them every ``dtmaxout``, so the maximum of a run is that over all frames;
+  ``cumprcp`` and ``cuminf`` go on, so their last frame is the total;
 * the file carries the grid (``corner_x``, ``corner_y``), the CRS and every input key
   (variable ``inp``), so a result needs nothing else to be read or exported;
 * ``average_dt`` holds the **sum** of the time steps up to v2.4.1, which writes it
@@ -303,6 +306,13 @@ def read_map(path: str | Path) -> MapRun:
                 return np.full(grid.shape, np.nan)
             return masked(_filled(dataset[name], -1))
 
+        def highest(name: str) -> Float:
+            found = np.full(grid.shape, np.nan)
+            if name in dataset.variables:
+                for frame in range(dataset[name].shape[0]):
+                    np.fmax(found, _filled(dataset[name], frame), out=found)
+            return masked(found)
+
         huthresh = (
             _scalar_attribute(dataset, "inp", "huthresh")
             if "inp" in dataset.variables
@@ -320,8 +330,8 @@ def read_map(path: str | Path) -> MapRun:
             bed_m=masked(_filled(dataset["zb"])),
             depth_m=depth,
             depth_time_s=float(depth_times[-1]),
-            max_depth_m=last("hmax"),
-            max_velocity_ms=last("vmax"),
+            max_depth_m=highest("hmax"),
+            max_velocity_ms=highest("vmax"),
             rain_m=last("cumprcp"),
             infiltration_m=last("cuminf"),
             end_time_s=end_time,
@@ -692,7 +702,12 @@ def write_stations_csv(
     """
     extra = attribution or Attribution()
     rows = [
-        (f"{time_s:g}", station.name, f"{level:.4f}", f"{depth:.4f}")
+        (
+            f"{round(float(time_s), 3):.12g}",
+            station.name,
+            f"{level:.4f}",
+            f"{depth:.4f}",
+        )
         for station in stations
         for time_s, level, depth in zip(
             station.times_s, station.level_m, station.depth_m, strict=True
@@ -785,13 +800,15 @@ TIER_B: Final[tuple[TierBSpec, ...]] = (
         name="sfincs_map_read",
         function="hydraulik.engines.sfincs.results.read_map",
         definition="The arrays of a SFINCS map: the masks (msk > 0 active, 2 water "
-        "level, 3 outflow), the bed, the depth of the last output frame, and hmax, "
-        "vmax, cumprcp and cuminf of the last timemax frame; average_dt from the "
+        "level, 3 outflow), the bed, the depth of the last output frame, hmax and "
+        "vmax as the maxima over the timemax frames, and cumprcp and cuminf of the "
+        "last one; average_dt from the "
         "Average time step line of sfincs.log, else from the map of SFINCS v2.5.0 "
         "or later.",
         convention="Fill values and cells outside the domain as NaN (_filled); hmax "
-        "is NaN where the depth stayed under huthresh; the last timemax frame, not "
-        "the maximum over the frames; up to v2.4.1 the map's "
+        "is NaN where the depth stayed under huthresh; SFINCS resets hmax and vmax "
+        "every dtmaxout and lets cumprcp and cuminf go on (numpy.fmax over the "
+        "frames, so a dry frame hides no value); up to v2.4.1 the map's "
         "average_dt is the sum of the steps, so the log's mean is taken.",
         source=_SFINCS_OUTPUT,
     ),

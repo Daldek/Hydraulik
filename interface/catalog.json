@@ -2,7 +2,7 @@
   "commands": [
     {
       "check": "boundary build",
-      "computation_version": 2,
+      "computation_version": 3,
       "description": "Reads one producer's file and writes it as a hydraulik-boundary/1 NetCDF file (docs/BOUNDARY.md), the boundary that the engines' writers take. --hydrograph-file takes a node hydrograph of `hydrolog route network --output-dir` (hydrolog_node-hydrograph_<id>.csv, a discharge from --start); --series-file the CSV or JSON of `obserwator series export` (sea_level becomes a water level, Q a discharge); --harmonics-file the result of `oceanolog tide harmonics --json` (a harmonic water level on its series_datum). The file has one place, --name at --x and --y, which is also its boundary. Levels on different datums are never mixed: a water level always names its datum and epoch, and only an explicit --datum-shift-file (the result of `oceanolog sealevel datum --json`) moves it to another datum. Use it once per gauge or river mouth; it reads no network and computes no tide or flow.",
       "effects": {
         "destructive": false,
@@ -312,7 +312,7 @@
     },
     {
       "check": null,
-      "computation_version": 1,
+      "computation_version": 2,
       "description": "Reads a hydraulik-boundary/1 NetCDF file (docs/BOUNDARY.md), written by `boundary build` or by another producer of the contract such as Koga, and returns its metadata and a summary of each series (minimum, maximum, missing values) or its constituents, not the values. Use it to check a boundary before a model takes it: its places, CRS, datum and period. It changes nothing. Kinds this version does not read (timeSeriesProfile, qh) are refused, never averaged.",
       "effects": {
         "destructive": false,
@@ -773,7 +773,7 @@
     },
     {
       "check": "model build",
-      "computation_version": 5,
+      "computation_version": 6,
       "description": "Writes a SFINCS model into --output-dir: the elevation rasters on a regular grid of --dx-m cells, the rain of `rainfall build`, the boundaries of `boundary build`, Manning n and the SCS curve number from rasters or the BDOT10k land cover, the outflow and water-level edges and the stations. Use it to make the model for `model run` or `model couple`; not to download data (`terrain download`). Limits: a regular grid of at most 25 million cells, no subgrid or quadtree; nothing is guessed: a domain cell without elevation or Manning n is an error, and a water level on another datum than the terrain is refused. Inputs: docs/USAGE.md §5; land-cover values: docs/LAND_COVER.md.",
       "effects": {
         "destructive": false,
@@ -1366,7 +1366,7 @@
     },
     {
       "check": "model couple",
-      "computation_version": 5,
+      "computation_version": 6,
       "description": "Couples a SFINCS model directory (`model build`) with a SWMM network (--network-file table, or your own SI input with --inp-file) through the SFINCS BMI and pyswmm: every --exchange-interval-s the nodes take water from the cell they lie on (weir and orifice law of Rubinato et al. 2017) and hand back what SWMM floods out of a full node. The volumes are exchanged, not the rates, so the interface adds no mass error; the result books every volume (rain, infiltration, surface, network, outfall, exchange) and flags a residual above 1 %. --mode swmm_flooding (default): the nodes have no surcharge depth, SWMM floods them and the flooded volume returns to the cell; --mode coordinator: the exchange law spills the node itself, with relaxation. It needs the SFINCS shared library of your own build (beside the SFINCS executable, as the recipe installs it, or sfincs.library; sfincs.qext_unit is `ms` for v2.4.1 and `m3s` for newer builds), pyswmm, and refuses before any work when one is missing. The run happens in a process of its own. An optional inflow hydrograph (--inflow-file, --inflow-node; the table of `time_min,discharge_m3s` that `hydrolog route network` writes for a node) enters one node from outside, as the water of a catchment that the grid does not cover, and has its own term in the balance. Use it to see how a surcharging sewer returns water to the street; for the surface alone use `model run`, for the network alone `swmm run`. It is a screening: the inlet description moves the exchange by 10 to 30 %.",
       "effects": {
         "destructive": false,
@@ -1459,14 +1459,14 @@
           "type": "string"
         },
         {
-          "description": "Your own SWMM input (FLOW_UNITS CMS, [COORDINATES] in the CRS of the model). It is run with a fixed routing step, a clock that matches SFINCS and the SurDepth of the mode; the copy is network.inp. Exactly one of --network-file and --inp-file.",
+          "description": "Your own SWMM input (FLOW_UNITS CMS, [COORDINATES] in the CRS of the model). It runs from its own start for as long as SFINCS, with a fixed routing step and the SurDepth of the mode; the copy is network.inp. Exactly one of --network-file and --inp-file.",
           "examples": [
             "./sewer.inp"
           ],
           "flag": "--inp-file",
           "i18n": {
             "pl": {
-              "description": "Własny plik SWMM (FLOW_UNITS CMS, [COORDINATES] w układzie modelu). Działa ze stałym krokiem obliczeń, zegarem zgodnym z SFINCS i SurDepth danego trybu; kopia to network.inp. Dokładnie jedno z --network-file i --inp-file."
+              "description": "Własny plik SWMM (FLOW_UNITS CMS, [COORDINATES] w układzie modelu). Działa od własnego początku tak długo jak SFINCS, ze stałym krokiem obliczeń i SurDepth danego trybu; kopia to network.inp. Dokładnie jedno z --network-file i --inp-file."
             }
           },
           "name": "inp_file",
@@ -1714,7 +1714,7 @@
     },
     {
       "check": "model run",
-      "computation_version": 3,
+      "computation_version": 4,
       "description": "Copies the model directory (`model build`) to a staging directory, runs the external SFINCS there (the executable of the settings or `sfincs` on PATH, which you built from its GPL source), reads the map, and only when the run succeeded writes sfincs_map.nc, sfincs_his.nc (when the model has observation points) and sfincs.log into --output-dir. The result has the maxima, the flooded areas and the water balance (rain - infiltration - stored = residual): a closed model must close it, with outflow cells the residual is the water that left. Use it for one model; it does not build a model (`model build`) and does not couple a sewer network (`model couple`). The run is stopped after sfincs.timeout_s.",
       "effects": {
         "destructive": false,
@@ -1836,7 +1836,7 @@
     },
     {
       "check": "rainfall build",
-      "computation_version": 3,
+      "computation_version": 4,
       "description": "Writes the rain table (`time_min,depth_mm`) that `model build` reads. Design: a Hydrolog hyetograph shape (--hyetograph-type, the options of `hydrolog precip hyetograph`) with a depth that you give (--total-mm) or the PMAXTP depth of IMGW-PIB for --duration-min and --probability-percent, taken from the document of `obserwator pmaxtp fetch --json` that you bring (--pmaxtp-file); euler_ii is built from the PMAXTP depths of every duration at that probability. The result names the edition of the PMAXTP atlas. Document: --hyetograph-file converts the result of `hydrolog precip hyetograph --json` as it is. It works offline and fetches no depth. Use it for the design storm of one model; it computes no runoff (that is Hydrolog) and has no depth for durations that the document lacks.",
       "effects": {
         "destructive": false,
@@ -2124,7 +2124,7 @@
     },
     {
       "check": "results export",
-      "computation_version": 1,
+      "computation_version": 2,
       "description": "Writes to --output one map of a run as a GeoTIFF in the CRS of the model (max_depth, max_velocity, final_depth, infiltration) or the series of the stations as a CSV table (stations). Use it to open the result in QGIS or to hand a flood map on. It computes nothing new; for the numbers use `results read`. With --check it plans and writes nothing.",
       "effects": {
         "destructive": false,
@@ -2276,7 +2276,7 @@
     },
     {
       "check": null,
-      "computation_version": 3,
+      "computation_version": 4,
       "description": "Reads sfincs_map.nc (and sfincs_his.nc) of a run: the grid, the largest depth and velocity, the area flooded deeper than each threshold, the maximum at each station and the water balance with its flags. Use it on a run that `model run` wrote, or on any regular-grid SFINCS output. It changes nothing. Depths under the wet/dry threshold (huthresh) are not in the map, so a threshold below it is refused. A run forced at its boundary (water-level cells or discharge points) lists it in balance.forcing and raises no residual or gain flag: the water that crossed the boundary is not in the map.",
       "effects": {
         "destructive": false,
@@ -2376,7 +2376,7 @@
     },
     {
       "check": "swmm run",
-      "computation_version": 3,
+      "computation_version": 4,
       "description": "Runs EPA SWMM through pyswmm on a network table (--network-file, one row per node) or on your own SWMM input in SI units (--inp-file, FLOW_UNITS CMS), with an optional inflow hydrograph at one node (--inflow-file, --inflow-node; the table of `time_min,discharge_m3s` that Hydrolog gives). Only when SWMM finished it writes network.inp and network.rpt into --output-dir. The result has the water balance of SWMM (inflow, outflow, flooding, storage, its own continuity error) and the peaks of every node and conduit. Use it for a sewer network on its own; it does not couple the network with the surface (`model couple`) and does not read GIS sewer layers. pyswmm runs one simulation per process.",
       "effects": {
         "destructive": false,

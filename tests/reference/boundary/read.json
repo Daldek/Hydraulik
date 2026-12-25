@@ -1,6 +1,6 @@
 {
   "command": "boundary read",
-  "computation_version": 1,
+  "computation_version": 2,
   "cases": [
     {
       "name": "time-series-water-level-and-discharge",

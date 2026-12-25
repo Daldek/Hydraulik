@@ -1,6 +1,6 @@
 {
   "command": "swmm run",
-  "computation_version": 3,
+  "computation_version": 4,
   "cases": [
     {
       "name": "network-inflow",
