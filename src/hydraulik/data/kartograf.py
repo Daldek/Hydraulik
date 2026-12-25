@@ -125,8 +125,8 @@ class Recipe:
         Kartograf's option that fetches one file of several by its unit (a county);
         ``None`` for a product that is one file.
     sheets : dict or None
-        The options that fetch the product as map sheets, for a place where Kartograf
-        refuses it as one file because the source has a coarser grid there
+        The options that fetch the product as map sheets in EPSG:2180, for a place where
+        Kartograf refuses it as one file because the source has a coarser grid there
         (:meth:`KartografRun.refused_as_coarser`); ``None`` where there is no such way.
     """
 
@@ -160,7 +160,6 @@ RECIPES: Final[dict[str, Recipe]] = {
             "sheet_system": "1992",
             "resolution": "1m",
             "vertical_crs": "EVRF2007",
-            "prj": True,
         },
     ),
     "landcover": Recipe(

@@ -9,8 +9,7 @@ follows [Semantic Versioning](https://semver.org/).
 ### The grid of the downloaded terrain
 
 - **`terrain download` gives a terrain of 1 m where the newest edition has 5 m**: Kartograf 0.15.4 refuses the cutout there, and the newest
-  1 m edition comes in sheets, ASC with `.prj`, with the warning `terrain_in_sheets`. It needs a Kartograf with `--prj`; with an older one
-  the refusal is the result.
+  1 m edition comes in ASC sheets, each with a `.prj`, and the warning `terrain_in_sheets`.
 - A cutout of Kartograf's store that does not say its grid is downloaded again (`store_grid_unknown`). **A terrain downloaded before may be a
   5 m one on cells of 1 m**, with cells of 0 m where two editions meet: Kartograf's CHANGELOG 0.15.4 has the command that finds such files.
 
