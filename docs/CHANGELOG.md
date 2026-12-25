@@ -356,6 +356,10 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `rainfall build --probability-percent` takes every probability of the PMAXTP document,
+  also those below 1 % (0.5, 0.2, 0.1 and less). It took whole numbers only, so the rain of
+  a flood of 0.2 % (once in 500 years) had to be typed by hand, without its attribution.
+
 These faults gave a wrong result without a word; all of them are in 0.1.0.
 
 - **A terrain below 0 m started under water.** SFINCS fills every cell up to `zsini`, 0 m

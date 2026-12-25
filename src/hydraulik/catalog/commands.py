@@ -2172,18 +2172,18 @@ _RAINFALL_BUILD = CommandSpec(
         ),
         OptionSpec(
             name="probability_percent",
-            type="integer",
+            type="number",
             unit="%",
-            min=1,
-            max=99,
+            min=0.01,
+            max=99.9,
             examples=(10,),
             description=(
                 "Probability of exceedance of the PMAXTP depth, one the document "
-                "has, for example 1 or 10. Required with --pmaxtp-file."
+                "has, for example 0.2, 1 or 10. Required with --pmaxtp-file."
             ),
             pl=(
                 "Prawdopodobieństwo przewyższenia wysokości PMAXTP, jedno z podanych w "
-                "dokumencie, np. 1 albo 10. Wymagane z --pmaxtp-file."
+                "dokumencie, np. 0.2, 1 albo 10. Wymagane z --pmaxtp-file."
             ),
         ),
         OptionSpec(
