@@ -143,9 +143,10 @@ def _node_summary(
     """
     head = np.asarray(node.head_m)
     spike = numerical_spike(times, head)
-    # what the node gave the surface in either mode, over the steps SFINCS took
+    # what the node gave the surface over the steps SFINCS took: SWMM's flooding, which
+    # the net exchange holds too, or in the coordinator's mode the exchange law's spill
     exchange = np.asarray(node.exchange_m3s)
-    given = np.asarray(node.spill_m3s) + np.maximum(-exchange, 0.0)
+    given = np.maximum(node.spill_m3s, -exchange)
     spill = sustained_spill(surface_times, given)
     oscillation = exchange_oscillation(exchange)
     summary = {

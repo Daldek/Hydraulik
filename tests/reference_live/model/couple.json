@@ -166,8 +166,8 @@
               "numerical_spike": false,
               "sign_flips": 4,
               "spill": {
-                "total_m3": 131.85358902331788,
-                "sustained_m3": 131.85358902331788,
+                "total_m3": 131.84978592069098,
+                "sustained_m3": 131.84978592069095,
                 "sustained": true,
                 "longest_s": 290.27079463005066
               }
@@ -277,7 +277,7 @@
           }
         ]
       },
-      "sha256": "ab311d17b020c7c3ab99269ac75f2d98fca63345c47d464066df803b55751235"
+      "sha256": "00c523ed782705f465f13fdbe2a712e744a130b9068b81c47c6103093327ceb1"
     },
     {
       "name": "bowl-coordinator",
@@ -731,15 +731,15 @@
               "pending_m3": 2.5825286141439365,
               "capped_steps": 0,
               "peak_exchange_m3_per_s": 0.04180825304389635,
-              "peak_return_m3_per_s": 0.8926509677462061,
+              "peak_return_m3_per_s": 0.7053457510107033,
               "max_level_m": 10.44135803242466,
               "max_head_m": 9.999999999999998,
               "held_max_head_m": 9.999999999999998,
               "numerical_spike": false,
               "sign_flips": 31,
               "spill": {
-                "total_m3": 2458.2644646759236,
-                "sustained_m3": 2458.2644902093607,
+                "total_m3": 2255.2517515243244,
+                "sustained_m3": 2255.2517770577615,
                 "sustained": true,
                 "longest_s": 4195.044005870819
               }
@@ -845,7 +845,7 @@
           }
         ]
       },
-      "sha256": "e9958dd2f9a7c9d3ff0633099a4571fdb50341b651e7e0d8262157c30dccafb3"
+      "sha256": "73359a906204f1b2f46e1742fdff7421450718050214330cba6923eba37675e0"
     },
     {
       "name": "hydrograph-coordinator",
@@ -1294,8 +1294,8 @@
               "numerical_spike": false,
               "sign_flips": 4,
               "spill": {
-                "total_m3": 131.85358902331788,
-                "sustained_m3": 131.85358902331788,
+                "total_m3": 131.84978592069098,
+                "sustained_m3": 131.84978592069095,
                 "sustained": true,
                 "longest_s": 290.27079463005066
               }
@@ -1409,7 +1409,7 @@
           }
         ]
       },
-      "sha256": "1162502c0ccd9e61a55bb6759e5d8cfaab796f1381355ba551f3f44c760be7ba"
+      "sha256": "ab2be123ba8c186ee719f3ca9c36926a27865146d615f3f72c15ed6d2357bdf9"
     }
   ]
 }

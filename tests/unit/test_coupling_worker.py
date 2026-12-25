@@ -254,10 +254,10 @@ def test_a_worker_that_leaves_no_result_is_an_engine_failure(
 def test_the_spill_of_a_node_is_what_it_gave_the_surface() -> None:
     """In the steps SFINCS took, 1.4, 0.6 and 1 s for intervals of 1 s, and in the
     coordinator's mode, where the exchange law gives the water back."""
-    flooding = NodeResult(
-        "J1", 0, head_m=[9.0] * 4, zs_m=[10.0] * 4, exchange_m3s=[0.0] * 4
-    )
+    flooding = NodeResult("J1", 0, head_m=[9.0] * 4, zs_m=[10.0] * 4)
     flooding.spill_m3s = [0.0, 0.5, -0.2, -0.08]
+    # the net exchange: 0.1 m3/s taken in the second interval beside the spill
+    flooding.exchange_m3s = [0.0, -0.4, 0.2, 0.08]
     summary, _, _ = _node_summary(
         flooding, np.array([1.0, 2.0, 3.0, 4.0]), np.array([1.0, 2.4, 3.0, 4.0])
     )
