@@ -30,7 +30,7 @@ follows [Semantic Versioning](https://semver.org/).
   `uv run scripts/generate_interface.py` writes it with a copy of Nogat's
   `nogat_interface.py`, and `tests/contract/test_interface_snapshot.py` fails while it
   is stale.
-- Every command declares its `computation_version`: `model build` 7, `model couple` 6,
+- Every command declares its `computation_version`: `model build` and `model couple` 7,
   `model run`, `results read`, `rainfall build` and `swmm run` 4, `boundary build` 3,
   `terrain download`, `boundary read` and `results export` 2, see Changed and Fixed;
   `commands list`, `commands schema` and every result envelope publish it (Nogat
@@ -406,7 +406,7 @@ These faults gave a wrong result without a word; all of them are in 0.1.0.
   flow routing of a model with pollutants, not that of their quality.
 - `docs/USAGE.md` gave the sign of `exchanged_m3` the wrong way round: positive is from the
   surface into the network.
-- `computation_version` rises for these: `model build` 7, `model couple` 6, `model run`,
+- `computation_version` rises for these: `model build` and `model couple` 7, `model run`,
   `results read`, `rainfall build` and `swmm run` 4, `boundary build` 3, `boundary read` and
   `results export` 2.
 

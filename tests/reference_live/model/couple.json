@@ -1,6 +1,6 @@
 {
   "command": "model couple",
-  "computation_version": 6,
+  "computation_version": 7,
   "cases": [
     {
       "name": "bowl-floods",
@@ -1307,7 +1307,7 @@
             {
               "path": "$CASE/coupled/network.inp",
               "size_bytes": 1151,
-              "sha256": "2354b9304d5ce6af735cba614baa61a91b2284d350df872f1c5f993e02d5a6fb",
+              "sha256": "a6ff84bd4efe625e8f23eb7474c9e5914f0bb3803c1f59c2d8ea52bcc9458a6e",
               "status": "written"
             },
             {
@@ -1399,7 +1399,7 @@
           }
         ]
       },
-      "sha256": "c204852759af505604dc0bd839f67d6bcd97c95467c10d2167f02878ff59b1d2"
+      "sha256": "3a96640753ba9ae69453a138dce7aa9a8c59560dc8be46a6cec87b22d69b3a48"
     }
   ]
 }
