@@ -58,6 +58,16 @@ logger = logging.getLogger(__name__)
 _REASONS: Final = ("output_in_store", "duplicate_output_name", "output_exists")
 """The reasons of a conflict, in the order DEV-19.6 and DEV-19.11 check them."""
 
+_PRJ_2180: Final = (
+    'PROJCS["ETRF2000-PL_CS92",GEOGCS["ETRF2000-PL",DATUM["ETRF2000_Poland",'
+    'SPHEROID["GRS_1980",6378137.0,298.257222101]],PRIMEM["Greenwich",0.0],'
+    'UNIT["Degree",0.0174532925199433]],PROJECTION["Transverse_Mercator"],'
+    'PARAMETER["False_Easting",500000.0],PARAMETER["False_Northing",-5300000.0],'
+    'PARAMETER["Central_Meridian",19.0],PARAMETER["Scale_Factor",0.9993],'
+    'PARAMETER["Latitude_Of_Origin",0.0],UNIT["Meter",1.0]]'
+)
+"""EPSG:2180 as PROJ writes it for a ``.prj``: an ASC sheet of GUGiK names no CRS."""
+
 
 @dataclass(frozen=True)
 class _Area:
@@ -363,7 +373,7 @@ def _fetch(
 
 
 def _has_sheets(cli: KartografCli, recipe: Recipe) -> bool:
-    """Whether the installed Kartograf can fetch the product as sheets with a CRS."""
+    """Whether the installed Kartograf can fetch the product as sheets."""
     if recipe.sheets is None:
         return False
     info = cli.schema(recipe.command)
@@ -379,7 +389,12 @@ def _fetch_sheets(
         cli, replace(recipe, options=recipe.sheets), area, directory, force
     )
     run = cli.run(recipe.command, options)
-    sheets = [f["path"] for f in run.files if f["path"].lower().endswith(".asc")]
+    sheets = [Path(f["path"]).name for f in run.files if f["path"].endswith(".asc")]
+    systems = [Path(name).with_suffix(".prj").name for name in sheets]
+    with Writer(plan_directory(directory, systems, force=force)) as writer:
+        for name in systems:
+            writer.staged_path(name).write_text(_PRJ_2180, encoding="ascii")
+        written = file_dicts(writer.commit()) if systems else []
     told = notice(
         "warning",
         "terrain_in_sheets",
@@ -390,7 +405,8 @@ def _fetch_sheets(
         f"zamiast niego przyszło najnowsze wydanie 1 m, arkusze: {len(sheets)}, całe i "
         "być może z różnych lat: podaj każdy plik .asc w model build --dem-file",
     )
-    return replace(run, notices=(told, *run.notices))
+    files = (*run.files, *written)
+    return replace(run, files=files, notices=(told, *run.notices))
 
 
 def _targets(root: Path, runs: Mapping[str, KartografRun]) -> list[dict[str, str]]:
@@ -589,8 +605,8 @@ def download_terrain(
     Kartograf is started as a program, once per product, and writes plain files with
     its ``--output-dir`` (DEV-19.1) into one sub-directory of ``output_dir`` for each
     product: ``elevation`` (the 1 m terrain model as one GeoTIFF in EPSG:2180; where the
-    newest edition has a grid of 5 m, the newest 1 m one as sheets, ASC with ``.prj``,
-    and the notice ``terrain_in_sheets``),
+    newest edition has a grid of 5 m, the newest 1 m one as ASC sheets, each with
+    a ``.prj`` that Hydraulik writes, and the notice ``terrain_in_sheets``),
     ``landcover`` (the BDOT10k GeoPackage of the county or counties) and ``soil`` (the
     hydrologic soil groups as a GeoTIFF). Before the first byte is fetched, the plan of
     every product is read with ``--check`` and a conflict in any of them fails the whole

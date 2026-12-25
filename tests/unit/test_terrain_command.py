@@ -719,29 +719,43 @@ def test_the_1_m_sheets_come_where_kartograf_refuses_the_cutout(
         "--sheet-system=1992",
         "--resolution=1m",
         "--vertical-crs=EVRF2007",
-        "--prj",
         *AREA_ARGUMENTS,
         f"--output-dir={out / 'elevation'}",
         "--json",
     ]
     assert document.status == "ok"
-    assert (out / "elevation" / "M-34-43-A-c-1-3.prj").is_file()
+    names = sorted(Path(entry["path"]).name for entry in document.files)
+    assert names == [
+        "ATTRIBUTION.txt",
+        "M-34-43-A-c-1-3.asc",
+        "M-34-43-A-c-1-3.prj",
+        "M-34-43-A-c-1-4.asc",
+        "M-34-43-A-c-1-4.prj",
+    ]
     (told,) = [n for n in document.notices if n["code"] == "terrain_in_sheets"]
     assert told["level"] == "warning" and "2 sheet(s)" in told["message"]
     assert "ASC sheets" in document.to_dict()["products"][0]["summary"]
 
 
-def test_without_sheets_with_a_crs_the_refusal_of_kartograf_is_the_result(
+def test_the_crs_beside_a_sheet_is_the_one_a_model_takes(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    program = install(tmp_path, monkeypatch, coarser=True, no_sheets=True)
+    pytest.importorskip("rasterio")
+    from hydraulik.terrain.grid import model_epsg
+
+    heights = tmp_path / "heights.asc"
+    heights.write_text(
+        "ncols 2\nnrows 2\nxllcorner 640604.5\nyllcorner 336137.5\ncellsize 1\n"
+        "nodata_value -9999\n1 2\n3 4\n",
+        encoding="ascii",
+    )
+    payloads = {"elevation download": str(heights)}
+    program = install(tmp_path, monkeypatch, coarser=True, payloads=payloads)
     use(monkeypatch, program)
 
-    document = _fetch(tmp_path / "data", products=["elevation"])
+    _fetch(tmp_path / "data", products=["elevation"])
 
-    assert len(program.downloads()) == 1 and document.status == "failed"
-    (item,) = document.items
-    assert item["reason"] == "resolution_mismatch" and "5 m" in item["message"]
+    assert model_epsg(tmp_path / "data/elevation/M-34-43-A-c-1-3.asc") == 2180
 
 
 @pytest.mark.parametrize("broken", ["digest", "error"])
