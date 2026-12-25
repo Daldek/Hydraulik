@@ -86,7 +86,7 @@ IMGW or a provider-specific licence. Optional provider data add `attribution`
 and `terms_notice` columns with the lines their terms require.
 
 ```bash
-hydraulik rainfall build --hyetograph-type beta --total-mm 40 --duration-min 120 --output ./rain.csv --check
+hydraulik rainfall build --hyetograph-type beta --total-mm 60 --duration-min 120 --output ./rain.csv --check
 hydraulik rainfall build --pmaxtp-file tests/fixtures/rain/pmaxtp_fetch.json --hyetograph-type euler_ii --duration-min 60 --timestep-min 15 --probability-percent 10 --output ./rain.csv --check
 ```
 
@@ -271,9 +271,15 @@ Read the balance first. It is `rain - infiltration - stored = residual`. In a cl
 model the residual is the numerical error, and above 1 % of the rain it is flagged
 (`flags` in the result); with outflow cells it is the water that left. A model forced at
 its boundary (a water level or a point source, `balance.forcing`) exchanges water that
-the map does not hold, so its residual is no check and raises no flag. SFINCS keeps no
-water under its wet/dry threshold, 5 cm by default: a light rain does not run off, so
-test a design storm and not 5 mm.
+the map does not hold, so its residual is no check and raises no flag.
+
+**The first 50 mm of a rain do not run off.** Water moves out of a cell only when it stands
+deeper than SFINCS's wet/dry threshold (`huthresh`), 5 cm in every model that `model
+build` writes, and shallower water is not in the map. A rain of 40 mm therefore stays
+where it fell, on any slope, and floods nothing (the notice `no_flooding`); of a larger
+one each cell keeps the first 50 mm that did not infiltrate. The runoff is too small by
+that much, and the depths and flooded areas with it, the more so the lighter the rain: do
+not read a dry map as a safe one.
 
 ## 7. Run a sewer network on its own
 
@@ -587,7 +593,7 @@ writing command has `--check` so you can inspect its plan first.
 Hydraulik runs only a SFINCS that you compiled from its GPL-3.0 source; it never uses a
 ready-made image or binary, from Deltares or anyone else ([ADR-0019](decisions/0019-sfincs-only-own-build.md)). The package ships
 the recipe that builds it on Linux, `build-sfincs.sh`; the hint of `hydraulik engines
-check` prints the command with the path of the recipe in your installation. It needs
+list` prints the command with the path of the recipe in your installation. It needs
 gfortran, gcc, make, autoconf, automake, libtool, pkg-config, git, curl and the netCDF-C
 development files, about 1 GB of disk and a few minutes. On Debian or Ubuntu:
 

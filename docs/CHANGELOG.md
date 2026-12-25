@@ -6,6 +6,13 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Documentation
+
+- USAGE says what the wet/dry threshold of 5 cm does to a rain on the grid: the first 50 mm
+  that do not infiltrate stay in their cell, so a rain of 40 mm floods nothing. It said so
+  only of „a light rain” of 5 mm. The first example of USAGE and of the README is a rain of
+  60 mm: with the 40 mm it had (in 0.1.0 too) the map came out dry on any terrain.
+
 ### Added
 
 - The help is in Polish by default and in English with `--lang en`: the texts of every
