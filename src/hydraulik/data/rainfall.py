@@ -451,7 +451,7 @@ class PmaxtpDepth:
         The quantile for the duration and the probability [mm].
     duration_min : int
         The duration [min].
-    probability_percent : int
+    probability_percent : float
         The probability of exceedance [percent].
     upper_bound_mm, error_mm : float or None
         The upper confidence bound and the estimation error, when the result has them.
@@ -459,13 +459,13 @@ class PmaxtpDepth:
 
     depth_mm: float
     duration_min: int
-    probability_percent: int
+    probability_percent: float
     upper_bound_mm: float | None
     error_mm: float | None
 
 
 def pmaxtp_depth(
-    pmaxtp: Pmaxtp, duration_min: float, probability_percent: int
+    pmaxtp: Pmaxtp, duration_min: float, probability_percent: float
 ) -> PmaxtpDepth:
     """Pick the depth of a duration and a probability.
 
@@ -475,7 +475,7 @@ def pmaxtp_depth(
         The result of a point.
     duration_min : float
         A duration PMAXTP gives [min] (a whole number).
-    probability_percent : int
+    probability_percent : float
         A probability of exceedance PMAXTP gives [percent].
 
     Returns
@@ -501,7 +501,8 @@ def pmaxtp_depth(
     if duration is None or value is None:
         probabilities = sorted({p for r in pmaxtp.quantiles_mm.values() for p in r})
         raise NoDataError(
-            f"PMAXTP has no depth for {duration_min:g} min at {probability_percent} %",
+            f"PMAXTP has no depth for {duration_min:g} min "
+            f"at {probability_percent:g} %",
             details={
                 "durations_min": sorted(pmaxtp.quantiles_mm),
                 "probabilities_percent": probabilities,
@@ -515,20 +516,21 @@ def pmaxtp_depth(
     return PmaxtpDepth(
         value,
         duration,
-        probability_percent,
+        # 10.0 of the command line is the document's 10
+        next(given for given in row if given == probability_percent),
         pmaxtp.upper_bound_mm.get(duration, {}).get(probability_percent),
         pmaxtp.error_mm.get(duration, {}).get(probability_percent),
     )
 
 
-def pmaxtp_curve(pmaxtp: Pmaxtp, probability_percent: int) -> dict[float, float]:
+def pmaxtp_curve(pmaxtp: Pmaxtp, probability_percent: float) -> dict[float, float]:
     """Return the depth-duration curve of one probability, the input of Euler II.
 
     Parameters
     ----------
     pmaxtp : Pmaxtp
         The result of a point.
-    probability_percent : int
+    probability_percent : float
         A probability of exceedance PMAXTP gives [percent].
 
     Returns

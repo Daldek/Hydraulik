@@ -251,8 +251,23 @@ def summarise(
             )
         )
     if stats.max_depth_m == 0.0:
+        # SFINCS lets no water of a cell under huthresh flow, on any slope
+        held = balance.stored_m3 > 0.0 and run.huthresh_m is not None
         document.notices.append(
             notice(
+                "warning",
+                "no_flooding",
+                f"no cell reached the wet/dry threshold of {run.huthresh_m:g} m: "
+                f"{balance.stored_m3:.0f} m3 of water stay in their cells below it and "
+                "do not run off, on any slope, so the run says nothing about the "
+                "runoff of this rain",
+                f"żadna komórka nie osiągnęła progu suchy/mokry {run.huthresh_m:g} m: "
+                f"{balance.stored_m3:.0f} m3 wody zostaje pod nim w swoich komórkach i "
+                "nie spływa, na żadnym spadku, więc przebieg nic nie mówi o odpływie z "
+                "tego opadu",
+            )
+            if held
+            else notice(
                 "info",
                 "no_flooding",
                 "no cell reached the wet/dry threshold: there is nothing to map",

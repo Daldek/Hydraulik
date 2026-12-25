@@ -361,6 +361,14 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `rainfall build --probability-percent` takes every probability of the PMAXTP document,
+  also those below 1 % (0.5, 0.2, 0.1 and less). It took whole numbers only, so the rain of
+  a flood of 0.2 % (once in 500 years) had to be typed by hand, without its attribution.
+- A run in which no cell reached the wet/dry threshold is a warning (`no_flooding`), which
+  names the threshold and the water held under it. It was an `info`, „there is nothing to
+  map”: a rain of 60 mm that leaves 30,000 m³ on a steep catchment and nothing at its outlet
+  read like a storm without a flood.
+
 These faults gave a wrong result without a word; all of them are in 0.1.0.
 
 - **A terrain below 0 m started under water.** SFINCS fills every cell up to `zsini`, 0 m
