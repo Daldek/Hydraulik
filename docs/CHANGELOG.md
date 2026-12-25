@@ -356,6 +356,8 @@ follows [Semantic Versioning](https://semver.org/).
   `sfincs.precip` file (the rain check of `model run` and `model couple`) are correctly
   rounded sums (`math.fsum`, CMP-3.6); a long series can differ from 0.1.0 in its last
   digits.
+- `engines list` tells a person who reads Polish in Polish what was found and what to do; the
+  JSON document is the same.
 
 ### Fixed
 
