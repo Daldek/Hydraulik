@@ -42,7 +42,8 @@ class CoupledBalance:
     rain_m3, inflow_m3 : float
         Water that entered the surface as rain and as discharge.
     network_inflow_m3 : float
-        Water that entered the network from outside the surface (an inflow hydrograph).
+        Water that entered the network from outside the surface: an inflow hydrograph
+        and what a SWMM input of the user brings itself.
     infiltration_m3 : float
         Water that infiltrated.
     surface_m3 : float
@@ -133,8 +134,8 @@ def coupled_balance(
     lost_flooding_m3 : float, optional
         Water that flooded out of nodes without a surface cell [m3].
     network_inflow_m3 : float, optional
-        Water that entered the network from outside the surface, an inflow
-        hydrograph given to a node [m3].
+        Water that entered the network from outside the surface: an inflow hydrograph
+        given to a node and what a SWMM input of the user brings itself [m3].
 
     Returns
     -------

@@ -1,6 +1,6 @@
 {
   "command": "boundary build",
-  "computation_version": 4,
+  "computation_version": 5,
   "cases": [
     {
       "name": "hydrograph",
@@ -78,20 +78,20 @@
             ],
             "computation": {
               "command": "boundary build",
-              "computation_version": 4
+              "computation_version": 5
             }
           },
           "files": [
             {
               "path": "$CASE/river.nc",
-              "content_sha256": "86da18c994b5a361965fd8e5f556fd61a2715eef9f1831d23724e14c1297203c",
+              "content_sha256": "8e492c63ab13174f6535babd10e28ef6af0ed40b54840cc5e1b143f6f1497cbb",
               "status": "written"
             }
           ]
         },
         "notices": []
       },
-      "sha256": "07348300a3b619ae757389e40654fd3c7f4085644cd737ec6b72cbb827a304b8"
+      "sha256": "24e1638058875d7c664c52128258f6151236dd9c043f27e368360be3a5290a85"
     },
     {
       "name": "series-sea-level-csv",
@@ -170,20 +170,20 @@
             ],
             "computation": {
               "command": "boundary build",
-              "computation_version": 4
+              "computation_version": 5
             }
           },
           "files": [
             {
               "path": "$CASE/sea.nc",
-              "content_sha256": "fee2312d4641438227a49afcabbb3aac516cec0fd32855489f1d4615e0e00f51",
+              "content_sha256": "2efb1db9e13440a09bd3799daebf59d6802778134b85556ed06f6d0b4a8658bb",
               "status": "written"
             }
           ]
         },
         "notices": []
       },
-      "sha256": "f32542eb0f37dcbe0d17d257a68cf56fecb09599b3d10c59175d7e03fc62ff4a"
+      "sha256": "2ca46c3adfb65cc3b5460df0eb11a4ebdc76ef3e33fef65f2d504e3a7995bdab"
     },
     {
       "name": "series-sea-level-json",
@@ -262,20 +262,20 @@
             ],
             "computation": {
               "command": "boundary build",
-              "computation_version": 4
+              "computation_version": 5
             }
           },
           "files": [
             {
               "path": "$CASE/sea.nc",
-              "content_sha256": "1262ed44e84fd951c783f210d49b1a70ff9878e4186de437cc87fad5083b2ea3",
+              "content_sha256": "2fe88b32f897a4acb6dea48c01b0844387c573e614725b9414b63fb76fe5d7d8",
               "status": "written"
             }
           ]
         },
         "notices": []
       },
-      "sha256": "7007515924b170e999a2ea68f4995947892820d944a892cc58a5580f48ca8450"
+      "sha256": "70f3b0ea6f4dd2e95d09da24cd06c1210265bc3fc727d972b5dfc652838ec15e"
     },
     {
       "name": "series-sea-level-shifted",
@@ -361,20 +361,20 @@
             ],
             "computation": {
               "command": "boundary build",
-              "computation_version": 4
+              "computation_version": 5
             }
           },
           "files": [
             {
               "path": "$CASE/sea.nc",
-              "content_sha256": "fb7194855be7e7edc7dbbe4346beeb1d96b3888943d7ad833e3da9578739d542",
+              "content_sha256": "2da423d782357cb69a0b1e4c246432e999f852ac0b43c5e17ebcb38a93f46496",
               "status": "written"
             }
           ]
         },
         "notices": []
       },
-      "sha256": "48c4f38827f109c67a505f1ded94409584f65bfa58ff261e954b2ff2d9eab1ba"
+      "sha256": "160fcbb0ebafcfa3308a5860caf42c38b884b8c3d51fc41f0393004e5a7063f5"
     },
     {
       "name": "series-discharge-csv",
@@ -451,20 +451,20 @@
             ],
             "computation": {
               "command": "boundary build",
-              "computation_version": 4
+              "computation_version": 5
             }
           },
           "files": [
             {
               "path": "$CASE/q.nc",
-              "content_sha256": "f95fc30572d76b7f361f8dac4e799bf1a546b8c78f806f96b2cca7cad63b00aa",
+              "content_sha256": "d2a9b0e814c19b49eba8beda3e0928f8eff6e11a3a6331509589342915cf7461",
               "status": "written"
             }
           ]
         },
         "notices": []
       },
-      "sha256": "ca674faa7f1f697a244254adc4c158717d954ed92e68f7c7f20f772256f65204"
+      "sha256": "9e8f774632956ca5ab16c97d7ea180072eed5cc8abe2d25a02b4e7db8da264ad"
     },
     {
       "name": "series-discharge-json",
@@ -541,20 +541,20 @@
             ],
             "computation": {
               "command": "boundary build",
-              "computation_version": 4
+              "computation_version": 5
             }
           },
           "files": [
             {
               "path": "$CASE/q.nc",
-              "content_sha256": "b82dd205805629151e9f6e03698df5fd92e0e75e45381daf6a8d26a902da82ab",
+              "content_sha256": "9b9ce86550f50776695b4b11a7826746b8f7fd03ebbb6abaef26c8385a2cbcf4",
               "status": "written"
             }
           ]
         },
         "notices": []
       },
-      "sha256": "ffee89088d2f66021598489b2240962de3367b48a6c5af55eb112ca0a5d2aba1"
+      "sha256": "cc1d660e0f5131b82659fc12be5787235634d9379b8da5ed1b8e04a6efac3d82"
     },
     {
       "name": "harmonics",
@@ -642,20 +642,20 @@
             ],
             "computation": {
               "command": "boundary build",
-              "computation_version": 4
+              "computation_version": 5
             }
           },
           "files": [
             {
               "path": "$CASE/tide.nc",
-              "content_sha256": "81ee715398dec95758e6feef96711b2e3abcb934f71fb60f69de834e53d07dc4",
+              "content_sha256": "3eb46c0cc3215edaa0c1cc523e2808abf451a34013f16b589b7ff76aeddb6f9a",
               "status": "written"
             }
           ]
         },
         "notices": []
       },
-      "sha256": "1ef345eb8ef9e52c85f2af8f13829c2e0c724790a48901b01a535233259dea93"
+      "sha256": "f17ac83da6afd4e5fd4539f2e798dcc5a5b6b437f7c7c0c7278132c24d2522df"
     },
     {
       "name": "harmonics-selected-shifted",
@@ -754,20 +754,20 @@
             ],
             "computation": {
               "command": "boundary build",
-              "computation_version": 4
+              "computation_version": 5
             }
           },
           "files": [
             {
               "path": "$CASE/tide.nc",
-              "content_sha256": "bfec8a72677bd678cb5130e444c87aa59099d945759e0aae3874cedc4cec7a5f",
+              "content_sha256": "9466a618aaed32239798376de96c54976e99e40cd272589ee09181d5fbfb0690",
               "status": "written"
             }
           ]
         },
         "notices": []
       },
-      "sha256": "9648d53dc16b95565f4c94c02020081469d0ebd11f8c16c8054a76b158c2612b"
+      "sha256": "ff07b058cd34db6f145880fa90d03cc36a777556b5162af7867e18bdd188e839"
     },
     {
       "name": "check-series",

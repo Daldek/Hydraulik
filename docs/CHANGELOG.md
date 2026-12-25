@@ -28,12 +28,18 @@ follows [Semantic Versioning](https://semver.org/).
 
   A system of heights that DAT-5.2 lists is written by its key (`EPSG:9651` for
   `PL-EVRF2007-NH`). The rain table and the table of the stations end their lines with
-  CRLF (DAT-6.2). `computation_version` rises to 7 (`model build`, `model couple`), 5
-  (`rainfall build`, `swmm run`), 4 (`boundary build`, `model run`, `results read`), 3 (`boundary
-  read`) and 2 (`results export`); no computed value changes.
+  CRLF (DAT-6.2). `computation_version` rises for the nine commands that write them; no
+  computed value changes.
 - **BREAKING: the names that the convention of the command line replaced are gone** (the
   table of `--dem` and `--dem-file` below), on the command line and in Python, with
   `hydraulik.check_engines`.
+
+### Documentation
+
+- USAGE says what the wet/dry threshold of 5 cm does to a rain on the grid: the first 50 mm
+  that do not infiltrate stay in their cell, so a rain of 40 mm floods nothing. It said so
+  only of „a light rain” of 5 mm. The first example of USAGE and of the README is a rain of
+  60 mm: with the 40 mm it had (in 0.1.0 too) the map came out dry on any terrain.
 
 ### Added
 
@@ -52,9 +58,9 @@ follows [Semantic Versioning](https://semver.org/).
   `uv run scripts/generate_interface.py` writes it with a copy of Nogat's
   `nogat_interface.py`, and `tests/contract/test_interface_snapshot.py` fails while it
   is stale.
-- Every command declares its `computation_version`, 1 for all of them but `model build`
-  and `model couple` (6), `rainfall build` and `swmm run` (4), `model run`, `results
-  read`, `terrain download` and `boundary build` (3) and `boundary read` (2), see Changed;
+- Every command declares its `computation_version`: `model build` 9, `model couple` 8,
+  `rainfall build` and `swmm run` 6, `model run`, `results read` and `boundary build` 5,
+  `boundary read` 4, `terrain download` and `results export` 3, see Changed and Fixed;
   `commands list`, `commands schema` and every result envelope publish it (Nogat
   AGI-2.2, AGI-4.2, CMP-2.9).
 - The recipe that builds SFINCS from its GPL source, `hydraulik/_data/sfincs/build-sfincs.sh`
@@ -181,11 +187,10 @@ follows [Semantic Versioning](https://semver.org/).
   `deprecated`. Two names of one field with different values are refused
   (`names_disagree`), and an epoch may be a number (`2000.0`).
 - **Systems of heights are compared by their key** (DAT-5.2): `PL-EVRF2007-NH` is
-  `EPSG:9651`, and both spellings of `BSCD2000(…)` are `BSCD2000`. An elevation raster may
-  have both systems in its CRS (`EPSG:2180+9651`); two rasters, or a raster and
-  `--datum-name`, in different systems are refused (`datum_mismatch`).
+  `EPSG:9651`, and both spellings of `BSCD2000(…)` are `BSCD2000`.
 - **A daily value stands in the middle of its day** (DAT-3.3): a series that declares an
-  `interval` is placed there; without one it stays at noon UTC, as before.
+  `interval` is placed there; without one it stays at noon UTC, as before. Where the meaning changed (`periods`),
+  each date has the interval of its own period.
 - A time without a zone has the reason `time_without_zone` (before `invalid_time`, or
   `invalid_series` in a JSON series); in a CSV series it is read as UTC with the notice
   `assumed_utc` (DAT-3.2).
@@ -193,9 +198,9 @@ follows [Semantic Versioning](https://semver.org/).
   [ADR-0026](decisions/0026-the-store-of-kartograf-first.md)): what it has is copied, with
   the notice `from_store`, and only the rest is downloaded.
 - A number that is not finite is `null` in every JSON document (DAT-6.3).
-- `computation_version` rises to 6 (`model build`, `model couple`), 4 (`rainfall build`,
-  `swmm run`), 3 (`boundary build`, `terrain download`) and 2 (`boundary read`): each now
-  reads what it refused or passed over. The recorded results stay the same.
+- `computation_version` rises for `model build`, `model couple`, `rainfall build`, `swmm run`,
+  `boundary build`, `boundary read` and `terrain download`: each now reads what it refused or
+  passed over. The recorded results stay the same.
 - The output for people in Polish is Polish alone: an error gives its reason, the facts of
   its `details` and what to do, a notice its message. They showed the English
   message and hint, which `--json` and the last line of stderr still carry.
@@ -398,6 +403,62 @@ follows [Semantic Versioning](https://semver.org/).
   `sfincs.precip` file (the rain check of `model run` and `model couple`) are correctly
   rounded sums (`math.fsum`, CMP-3.6); a long series can differ from 0.1.0 in its last
   digits.
+
+### Fixed
+
+These faults gave a wrong result without a word; all of them are in 0.1.0.
+
+- **A terrain below 0 m started under water.** SFINCS fills every cell up to `zsini`, 0 m
+  when `sfincs.inp` does not name it, and `model build` did not: a polder at -3 m had 3 m
+  of water before the rain. A model without a water level now starts dry (`zsini` below
+  the lowest cell); above 0 m its files are the same as before. A model with a water level
+  starts at the first level of its boundary where the sea reaches from the edge, and dry
+  elsewhere, behind a dike too (`sfincs.rst`, `boundary.initial_level`, notice
+  `initial_level`); it started at 0 m. Build a model of a coast again.
+- **`results read`, `results export` and `model run` took the maximum depth and velocity of
+  the last interval** of a model whose `dtmaxout` is shorter than the run, not of the
+  whole run. A model of `model build` has one interval, so its results do not change.
+- **The unit, the scale and the offset of a raster were ignored.** `model build` applies
+  the scale and the offset of a band, converts an elevation and a retention from the unit
+  of length the band declares (notice `unit_converted`), refuses the unit of another
+  quantity (`unit_mismatch`) and says when it does not know one (`unit_not_read`). A
+  terrain in centimetres was read as metres.
+- **Elevation rasters of two systems of heights were joined**, which differ by decimetres.
+  `model build` refuses them when their CRS names it (`EPSG:2180+9651`), and a raster in
+  another system than `--datum-name` (`datum_mismatch`). It takes a first raster whose CRS
+  names its heights, which it refused.
+- `model build` warns of a water-level point further from the model than the diagonal of its
+  grid (`boundary_points_far`), such as one with swapped coordinates; SFINCS takes the
+  nearest points whatever their distance.
+- `model build` refuses an elevation raster with the code of a gap that it does not
+  declare (`nodata_undeclared`), such as -9999, which became the bed, and a
+  `--manning-file` with a cell outside the range of `--manning-n`, 0.001 to 1
+  (`out_of_range`), such as a Strickler coefficient.
+- **A boundary file in other units than the contract is refused** (`invalid_boundary`): a
+  water level with `units = "cm"` was read as metres, a discharge in l/s as m3/s.
+- **A table with decimal commas is refused.** In the rain, hydrograph, station and network
+  tables and in Obserwator's CSV series `5,1,5` was read as 5 and 1. A network table with
+  an optional column under another name (`length`, `length_km` for `length_m`) is refused
+  too; it was run on the default.
+- **`model couple --inp-file` lost the inflows of your SWMM input that have dates**, since
+  it moved the start of the run to 2000-01-01. The input keeps its own start. The water it
+  brings itself is in `balance.network_inflow_m3`, with the notice `network_own_inflow`;
+  the balance left it out. An input with `[SUBCATCHMENTS]` is a warning
+  (`swmm_subcatchments`). `swmm run` names the dry weather flow and the runoff that
+  `external_inflow_m3` does not hold (`other_inflow`).
+- `model run` and `model couple` refuse an `--output-dir` below the model directory
+  (`output_inside_model`): the run copied that directory into itself until the path was
+  too long.
+- `rainfall build` reads a duration of a PMAXTP document written `15.0` as 15 minutes, not
+  150. The times of `hydraulik_coupling.csv` and of the exported station series keep every
+  second beyond 1,000,000 s.
+  `hydraulik.engines.swmm.report.routing_continuity_error_percent` gives the error of the
+  flow routing of a model with pollutants, not that of their quality.
+- `docs/USAGE.md` gave the sign of `exchanged_m3` the wrong way round: positive is from the
+  surface into the network.
+- `computation_version` rises for these: `model build`, `model couple`, `model run`,
+  `results read`, `rainfall build`, `swmm run`, `boundary build`, `boundary read` and
+  `results export`.
 
 ### Removed
 

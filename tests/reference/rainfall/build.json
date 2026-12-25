@@ -1,6 +1,6 @@
 {
   "command": "rainfall build",
-  "computation_version": 5,
+  "computation_version": 6,
   "cases": [
     {
       "name": "block-total",

@@ -24,6 +24,7 @@ from hydraulik.operations._support import (
     extra_blocker,
     file_dicts,
     missing_extras,
+    refuse_output_in_model,
     require_extras,
     stage_model,
     write_attribution,
@@ -58,7 +59,7 @@ def run_model(
         Directory for ``sfincs_map.nc``, ``sfincs_his.nc`` (when the model has
         observation points) and ``sfincs.log``, and the ``ATTRIBUTION.txt`` of the
         model when it has one; created when missing. It may be the model directory
-        itself.
+        itself, not a directory below it.
     force : bool, optional
         Replace result files that exist.
     check : bool, optional
@@ -75,6 +76,8 @@ def run_model(
     ------
     NotFoundError
         If ``model_dir`` has no ``sfincs.inp``.
+    InvalidInputError
+        If ``output_dir`` lies below ``model_dir`` (reason ``output_inside_model``).
     UnsupportedError
         If the model does not write NetCDF output (``outputformat = net``).
     MissingDependencyError
@@ -101,6 +104,7 @@ def run_model(
             hint="Set outputformat = net in sfincs.inp; Hydraulik reads NetCDF.",
             reason="output_format",
         )
+    refuse_output_in_model(folder, output_dir)
     outputs = planned_outputs(inp)
     attribution = read_attribution_file(folder)
     names = outputs + attribution_names(attribution, output_dir)

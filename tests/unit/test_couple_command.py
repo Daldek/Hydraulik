@@ -69,6 +69,7 @@ SUMMARY: dict[str, Any] = {
     "outfall_gross_inflow_m3": 0.0,
     "network_inflow_m3": 0.0,
     "inflows_m3": {},
+    "lateral_m3": 15.0,
     "surface_final_m3": 285.0,
     "network_final_m3": 5.0,
     "exchanged_m3": 15.0,
@@ -108,6 +109,7 @@ SUMMARY: dict[str, Any] = {
         "flooding_m3": 0.0,
         "final_storage_m3": 5.0,
         "continuity_error_percent": -0.1,
+        "other_inflow_m3": 0.0,
         "nodes": [],
         "links": [],
     },
@@ -474,8 +476,9 @@ def test_your_own_swmm_input_is_run_patched_and_the_copy_says_how(
     text = worker.seen["network"]
     options = swmm_inp.options(text)
     assert options["FLOW_ROUTING"] == "DYNWAVE"
-    assert (options["START_DATE"], options["START_TIME"]) == ("01/01/2000", "00:00:00")
-    assert (options["END_DATE"], options["END_TIME"]) == ("01/01/2000", "02:00:00")
+    # the start is the user's: the dates of a [TIMESERIES] count from it
+    assert (options["START_DATE"], options["START_TIME"]) == ("06/01/2020", "00:00:00")
+    assert (options["END_DATE"], options["END_TIME"]) == ("06/01/2020", "02:00:00")
     assert options["ROUTING_STEP"] == "0.5" and options["VARIABLE_STEP"] == "0"
     assert options["MIN_SURFAREA"] == "1.167"
     assert {j.surcharge_depth_m for j in swmm_inp.junctions(text)} == {0.0}
@@ -486,6 +489,44 @@ def test_your_own_swmm_input_is_run_patched_and_the_copy_says_how(
     patched = next(n for n in document.notices if n["code"] == "inp_patched")
     assert "FLOW_ROUTING" in patched["message"] and "ROUTING_STEP" in patched["message"]
     assert "nodes_without_coordinates" in codes  # J3 has no [COORDINATES]
+
+
+def test_the_water_your_swmm_input_brings_itself_is_in_the_books(
+    tmp_path: Path, model: Path, worker: Worker
+) -> None:
+    sewer = tmp_path / "sewer.inp"
+    sewer.write_text(
+        SEWER + "[INFLOWS]\nJ1 FLOW TS\n[DWF]\nJ1 FLOW 0.01\n"
+        "[SUBCATCHMENTS]\nS1 R1 J1 1 50 100 0.5 0\n",
+        encoding="utf-8",
+    )
+    worker.summary["lateral_m3"] = 30.0  # what the loop gave, of SWMM's 50 m3
+    worker.summary["swmm"]["external_inflow_m3"] = 50.0
+    worker.summary["swmm"]["other_inflow_m3"] = 5.0
+    worker.summary["outfall_net_m3"] += 25.0
+
+    document = couple_model(
+        model_dir=model, inp_file=sewer, output_dir=tmp_path / "coupled"
+    )
+
+    assert isinstance(document, CoupleDocument)
+    assert document.balance["network_inflow_m3"] == pytest.approx(25.0)
+    assert document.balance["total_error_m3"] == pytest.approx(0.0, abs=0.01)
+    levels = {n["code"]: n["level"] for n in document.notices}
+    assert levels["network_own_inflow"] == "info"
+    assert levels["swmm_subcatchments"] == "warning"
+
+
+def test_an_output_directory_below_the_model_is_refused_before_any_effect(
+    model: Path, network: Path, worker: Worker
+) -> None:
+    before = names(model)
+
+    with pytest.raises(InvalidInputError) as caught:
+        couple(model, network, model / "coupled")
+
+    assert caught.value.details["reason"] == "output_inside_model"
+    assert names(model) == before and worker.seen == {}
 
 
 def test_the_coordinator_with_extran_in_your_input_is_a_warning(

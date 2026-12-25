@@ -11,6 +11,10 @@ The writer produces the files of SFINCS v2.4.1 in binary input mode, the default
   (float32 [m]), ``sfincs.man`` (float32 Manning ``n``) and ``sfincs.scs`` (float32, the
   SCS retention ``S`` in inches of :mod:`hydraulik.model.scs`): one value per active
   cell in that same order;
+* ``sfincs.rst``: the water level at the start per active cell, a restart file of
+  flavour 3 (``read_binary_restart_file`` of ``sfincs_initial_conditions.F90``). The
+  ``inifile`` would hold the same numbers, but v2.4.1 reads its name with a variable
+  it never sets (``nchar``);
 * ``sfincs.precip``: ``time [s]`` and ``intensity [mm/h]`` in text. SFINCS extrapolates
   the last segment linearly, so a series that ends falling goes negative and removes
   water without a warning (checked on SFINCS v2.4.1): every series ends with a flat
@@ -312,6 +316,10 @@ class ModelInputs:
         SCS potential maximum retention ``S`` of each cell [in] (spec
         ``scs_retention`` of :mod:`hydraulik.model.scs`), as ``sfincs.scs`` holds it;
         0 for no infiltration. ``None`` switches infiltration off.
+    initial_level_m : float, ndarray or None
+        The water level at the start [m], uniform (``zsini``) or per cell
+        (``sfincs.rst``): a cell starts at the higher of it and its bed. ``None``
+        leaves it to SFINCS, which takes 0 m, so a bed below 0 m starts under water.
     initial_abstraction : float
         ``sfacinf``, the share of ``S`` that is the initial abstraction (the ratio of
         the spec ``scs_retention``).
@@ -343,6 +351,7 @@ class ModelInputs:
     discharge: DischargeForcing | None = None
     manning: float | Float = 0.04
     retention_in: Float | None = None
+    initial_level_m: float | Float | None = None
     initial_abstraction: float = RETENTION.constant("initial_abstraction_ratio")
     observation_points: tuple[tuple[float, float, str], ...] = ()
     huthresh_m: float = 0.05
@@ -395,6 +404,8 @@ class ModelInputs:
         }
         if isinstance(self.manning, np.ndarray):
             arrays["manning"] = self.manning
+        if isinstance(self.initial_level_m, np.ndarray):
+            arrays["initial_level_m"] = self.initial_level_m
         for name, array in arrays.items():
             if array is not None and array.shape != shape:
                 raise InvalidInputError(
@@ -747,6 +758,10 @@ def render_inp(inputs: ModelInputs, *, files: dict[str, str]) -> str:
         "mskfile": files["mask"],
         "depfile": files["elevation"],
     }
+    if "initial_level" in files:
+        keys["rstfile"] = files["initial_level"]
+    elif inputs.initial_level_m is not None:
+        keys["zsini"] = float(inputs.initial_level_m)
     if "precip" in files:
         keys["precipfile"] = files["precip"]
     keys.update(
@@ -794,9 +809,9 @@ def planned_files(inputs: ModelInputs) -> dict[str, str]:
     dict
         A subset of :data:`FILES`: ``sfincs.precip`` only with rain, ``sfincs.man``
         only for a Manning array, ``sfincs.scs`` only with a retention,
-        ``sfincs.obs`` only with points, ``sfincs.bnd`` and ``sfincs.bzs`` with a
-        water level, ``sfincs.bca`` with a tide, ``sfincs.src`` and ``sfincs.dis``
-        with a discharge.
+        ``sfincs.obs`` only with points, ``sfincs.rst`` only for a level per cell,
+        ``sfincs.bnd`` and ``sfincs.bzs`` with a water level, ``sfincs.bca`` with a
+        tide, ``sfincs.src`` and ``sfincs.dis`` with a discharge.
     """
     roles = ["inp", "index", "mask", "elevation"]
     if inputs.precip is not None:
@@ -807,6 +822,8 @@ def planned_files(inputs: ModelInputs) -> dict[str, str]:
         roles.append("curve_number")
     if inputs.observation_points:
         roles.append("observations")
+    if isinstance(inputs.initial_level_m, np.ndarray):
+        roles.append("initial_level")
     if inputs.water_level is not None:
         roles += ["water_level_points", "water_level"]
         if inputs.water_level.constituents:
@@ -814,6 +831,17 @@ def planned_files(inputs: ModelInputs) -> dict[str, str]:
     if inputs.discharge is not None:
         roles += ["discharge_points", "discharge"]
     return {role: FILES[role] for role in roles}
+
+
+def _restart_bytes(level_m: Float, active: Bool) -> bytes:
+    """Return ``sfincs.rst``, the restart file of flavour 3: water levels alone.
+
+    Two records with Fortran's markers of their length: the flavour, and the level of
+    each active cell as float32 in the order of ``sfincs.dep``.
+    """
+    levels = _per_cell(level_m, active).astype(np.float32).tobytes()
+    flavour, whole, length = (np.int32(n).tobytes() for n in (3, 4, len(levels)))
+    return whole + flavour + whole + length + levels + length
 
 
 def write_model(directory: Path, inputs: ModelInputs) -> dict[str, str]:
@@ -856,6 +884,10 @@ def write_model(directory: Path, inputs: ModelInputs) -> dict[str, str]:
     if inputs.retention_in is not None:
         (directory / files["curve_number"]).write_bytes(
             _per_cell(inputs.retention_in, inputs.active).astype(np.float32).tobytes()
+        )
+    if isinstance(inputs.initial_level_m, np.ndarray):
+        (directory / files["initial_level"]).write_bytes(
+            _restart_bytes(inputs.initial_level_m, inputs.active)
         )
     texts: dict[str, str] = {}
     if inputs.precip is not None:

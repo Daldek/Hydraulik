@@ -1,6 +1,6 @@
 {
   "command": "model build",
-  "computation_version": 7,
+  "computation_version": 9,
   "cases": [
     {
       "name": "own-rasters-curve-number",
@@ -1561,8 +1561,8 @@
           "files": [
             {
               "path": "$CASE/model/sfincs.inp",
-              "size_bytes": 742,
-              "sha256": "abf41c7992d21fdf0ace30fe6607b0874658ff34a4cba6cb9f204025b3060628",
+              "size_bytes": 771,
+              "sha256": "a0d46920646fe1479a10e52b95fa72062a25c9fe284e9f61c8ceff0307d72e0a",
               "status": "written"
             },
             {
@@ -1581,6 +1581,12 @@
               "path": "$CASE/model/sfincs.dep",
               "size_bytes": 800,
               "sha256": "1943b3fce4d0b973473b25374461d9e4087a0de0ef55e0d9be310cfbc0c72e0f",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.rst",
+              "size_bytes": 820,
+              "sha256": "1babb683254e9ed0d3e173d9e0c65cd505756c2020c2c0ef55953d43c7297da4",
               "status": "written"
             },
             {
@@ -1654,6 +1660,12 @@
               "layer": null,
               "cells": 20
             },
+            "initial_level": {
+              "level_min_m": 0.2,
+              "level_max_m": 0.30000000000000004,
+              "wet_cells": 146,
+              "dry_cells_below": 0
+            },
             "tref": "2026-01-01T00:00:00Z",
             "tstart": "2026-01-01T00:00:00Z",
             "tstop": "2026-01-02T00:00:00Z",
@@ -1697,10 +1709,14 @@
           {
             "level": "info",
             "code": "manning_default"
+          },
+          {
+            "level": "info",
+            "code": "initial_level"
           }
         ]
       },
-      "sha256": "3c1a308a6a6db8db4adb09da01f76551129e8b51b3a1a66f78281b4c8cc26041"
+      "sha256": "010a4538d598a31bebc51f655c2dda1e45bf75809d1ab3259cb3cf3e9241794c"
     },
     {
       "name": "boundary-tide",
@@ -1767,8 +1783,8 @@
           "files": [
             {
               "path": "$CASE/model/sfincs.inp",
-              "size_bytes": 713,
-              "sha256": "780380c05c25c8d65716949cf44f3646d7a3712d97f7f25b217dadfcdf28c09d",
+              "size_bytes": 742,
+              "sha256": "7e8bcb5c6172b85032b4a2eb5d1c3488a6119c17105c1524a4ce08fa5df550bd",
               "status": "written"
             },
             {
@@ -1787,6 +1803,12 @@
               "path": "$CASE/model/sfincs.dep",
               "size_bytes": 800,
               "sha256": "1943b3fce4d0b973473b25374461d9e4087a0de0ef55e0d9be310cfbc0c72e0f",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.rst",
+              "size_bytes": 820,
+              "sha256": "1babb683254e9ed0d3e173d9e0c65cd505756c2020c2c0ef55953d43c7297da4",
               "status": "written"
             },
             {
@@ -1847,6 +1869,12 @@
               "layer": null,
               "cells": 20
             },
+            "initial_level": {
+              "level_min_m": 0.2,
+              "level_max_m": 0.30000000000000004,
+              "wet_cells": 146,
+              "dry_cells_below": 0
+            },
             "tref": "2026-01-01T00:00:00Z",
             "tstart": "2026-01-01T00:00:00Z",
             "tstop": "2026-01-01T12:00:00Z",
@@ -1887,10 +1915,14 @@
           {
             "level": "info",
             "code": "manning_default"
+          },
+          {
+            "level": "info",
+            "code": "initial_level"
           }
         ]
       },
-      "sha256": "ed8425090caed4476c55c13348f6309d26ee701e9461b7d77ec73e6d925db61e"
+      "sha256": "b066cdb192e7422b99bbc3951635fcd4f30dbf2c06bf56e921b311fb3afcc197"
     },
     {
       "name": "check-bbox",

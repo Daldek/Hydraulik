@@ -830,3 +830,9 @@ the nodes of the cell and returns them limited with the share. The spec of the s
 `coupling_interval`, is the volume kernel of one node in one interval. The inventory's
 `orifice_discharge_m3s` and `Inlet.perimeter_m` are parts of `exchange_discharge_m3s`
 since C3a, and `Inlet` is in `coupling/coupler.py`.
+
+**Erratum 2 (2026-12-25):** `read_map` takes the maxima of `hmax` and `vmax` over the
+frames of `timemax`, as D-Flow FM's reader does („Maxima over frames” above): SFINCS
+resets both every `dtmaxout`, so the last frame of a model with several held the maximum
+of its last interval only. `cumprcp` and `cuminf` are not reset; their last frame stays.
+A model of `model build` has one frame, so its results do not change.

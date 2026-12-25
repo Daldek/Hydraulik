@@ -92,7 +92,7 @@ IMGW or a provider-specific licence. Optional provider data add `attribution`
 and `terms_notice` columns with the lines their terms require.
 
 ```bash
-hydraulik rainfall build --hyetograph-type beta --total-mm 40 --duration-min 120 --output ./rain.csv --check
+hydraulik rainfall build --hyetograph-type beta --total-mm 60 --duration-min 120 --output ./rain.csv --check
 hydraulik rainfall build --pmaxtp-file tests/fixtures/rain/pmaxtp_fetch.json --hyetograph-type euler_ii --duration-min 60 --timestep-min 15 --probability-percent 10 --output ./rain.csv --check
 ```
 
@@ -212,7 +212,7 @@ hydraulik model build --dem-file ./data/elevation/nmt.tif --dx-m 5 --rain-file .
 - The soil group is the nearest cell of `--hsg-file`; `--default-hsg` fills the cells it does
   not cover, and the soil under a wetland of BDOT10k is group D. Without a soil group
   infiltration is off. On group A, forest (30) and
-  shrubs (35) are below the curve number 40 of TR-55, so a cell mostly under them brings
+  shrubs (30) are below the curve number 40 of TR-55, so a cell mostly under them brings
   the notice `outside_applicability`.
 - A roof is ground that the water crosses unless `--building-raise-m` raises the cells
   that are half or more under roofs. A regular grid has no building footprints, so for an
@@ -247,6 +247,16 @@ hydraulik model build --dem-file ./bay.tif --dx-m 50 --boundary-file ./sea.nc --
   may be 2000-01-01. Every time in the model counts from that start (`tref`), and a rain
   starts with it. A gap in a series is bridged in time, and the result counts the values
   filled.
+- The water starts at the first level of the nearest boundary point (of a tide, its mean
+  level) wherever the sea reaches from the edge over cells below that level; the rest
+  starts dry, a polder behind a dike too (`sfincs.rst`, `boundary.initial_level`, notice
+  `initial_level`). A dike narrower than a cell is averaged away: look at the grid, or a
+  polder fills through it. For another start take `rstfile` out of `sfincs.inp` and set
+  `zsini`. A model without a water level starts dry whatever its height.
+- A water-level point further from the model than the diagonal of its grid is the warning
+  `boundary_points_far`: swapped coordinates, or a gauge of another shore.
+- The rotation of the Earth is left out (no `latitude` in `sfincs.inp`): right for a town or
+  a valley. In a lagoon or on an open coast of tens of kilometres set `latitude` by hand.
 - The result has a `boundary` part with the files, the points, the edge cells, the
   period and the constituents.
 
@@ -272,14 +282,22 @@ only when SFINCS finished and its map can be read. `results read` gives the larg
 depth and velocity, the area flooded deeper than each threshold, the maximum at each
 station and the water balance. `results export` writes `max_depth`, `max_velocity`,
 `final_depth` or `infiltration` as a GeoTIFF for QGIS, or the `stations` series as CSV.
+`--output-dir` may be the model directory itself, but not a directory below it, since a
+run copies the model directory.
 
 Read the balance first. It is `rain - infiltration - stored = residual`. In a closed
 model the residual is the numerical error, and above 1 % of the rain it is flagged
 (`flags` in the result); with outflow cells it is the water that left. A model forced at
 its boundary (a water level or a point source, `balance.forcing`) exchanges water that
-the map does not hold, so its residual is no check and raises no flag. SFINCS keeps no
-water under its wet/dry threshold, 5 cm by default: a light rain does not run off, so
-test a design storm and not 5 mm.
+the map does not hold, so its residual is no check and raises no flag.
+
+**The first 50 mm of a rain do not run off.** Water moves out of a cell only when it stands
+deeper than SFINCS's wet/dry threshold (`huthresh`), 5 cm in every model that `model
+build` writes, and shallower water is not in the map. A rain of 40 mm therefore stays
+where it fell, on any slope, and floods nothing (the notice `no_flooding`); of a larger
+one each cell keeps the first 50 mm that did not infiltrate. The runoff is too small by
+that much, and the depths and flooded areas with it, the more so the lighter the rain: do
+not read a dry map as a safe one.
 
 ## 7. Run a sewer network on its own
 
@@ -338,13 +356,20 @@ run, as in the rain table. It has a term of its own in the balance
 give the rain of the catchment that the hydrograph came from to the surface as well: no
 check can see that the water is counted twice.
 
+Your own SWMM input (`--inp-file`) runs from its own `START_DATE` and `START_TIME`, so
+the dates of its `[TIMESERIES]` and the patterns of its dry weather flow hold, and for as
+long as the model. The water it brings itself (`[INFLOWS]`, `[DWF]`, `[RDII]`,
+`[GROUNDWATER]`, `[SUBCATCHMENTS]`) is in `network_inflow_m3` too, and a notice names it;
+the runoff of `[SUBCATCHMENTS]` inside the model is a warning, since SFINCS already has
+that rain.
+
 How to read the result (`hydraulik-couple/1`):
 
 - `balance` books the water: rain, infiltration, surface, network, outfall, exchange and
   the external inflow. `total_error_percent` is the residual against the water that came
   in; above 1 % a flag says so, and SWMM's own continuity error is a separate notice.
-- Per node, `exchanged_m3` is the NET volume from the network to the street (negative
-  where the street gave water to the network). `flooded_m3` is GROSS: a flooding manhole
+- Per node, `exchanged_m3` is the NET volume from the street into the network (negative
+  where the network gave water back to the street). `flooded_m3` is GROSS: a flooding manhole
   takes water back whenever the pipe has room, so it can be several times the net volume.
   Use `exchanged_m3`.
 - Notices to act on: `exchange_oscillation` (more than 20 sign changes of one node's
@@ -593,7 +618,7 @@ writing command has `--check` so you can inspect its plan first.
 Hydraulik runs only a SFINCS that you compiled from its GPL-3.0 source; it never uses a
 ready-made image or binary, from Deltares or anyone else ([ADR-0019](decisions/0019-sfincs-only-own-build.md)). The package ships
 the recipe that builds it on Linux, `build-sfincs.sh`; the hint of `hydraulik engines
-check` prints the command with the path of the recipe in your installation. It needs
+list` prints the command with the path of the recipe in your installation. It needs
 gfortran, gcc, make, autoconf, automake, libtool, pkg-config, git, curl and the netCDF-C
 development files, about 1 GB of disk and a few minutes. On Debian or Ubuntu:
 

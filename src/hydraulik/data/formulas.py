@@ -176,10 +176,11 @@ TIER_B: Final = (
         name="pmaxtp_keys",
         function="hydraulik.data.rainfall._quantiles",
         definition="the nested tables of PMAXTP by duration and probability, from "
-        "their text keys: a duration is the digits of its key (t15 is 15 min), a "
-        "probability the first number in its key (p50 is 50 %, 0.5 is 0.5 %)",
+        "their text keys: a duration is the first number in its key (t15 and 15.0 are "
+        "15 min), a probability too (p50 is 50 %, 0.5 is 0.5 %)",
         convention="a whole probability is an integer key, so 50 and 50.0 are one "
-        "key; a value that is not a number, or a key without digits, is left out",
+        "key; a value that is not a number, a key without a number and a duration that "
+        "is no whole number of minutes are left out",
         source=_PMAXTP,
     ),
 )
