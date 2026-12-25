@@ -1,6 +1,7 @@
 """``model couple`` around a fake worker: refusals, staging, water books, notices."""
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -697,7 +698,8 @@ def test_without_the_library_or_pyswmm_nothing_is_done(
         couple_model(model_dir=model, network_file=network, output_dir=out)
 
     assert no_library.value.details["reason"] == "engine_missing"
-    assert "build-sfincs.sh --prefix DIR" in str(no_library.value.hint)
+    # The path is quoted for bash when it holds more than plain characters (Windows).
+    assert re.search(r"build-sfincs\.sh'? --prefix DIR", str(no_library.value.hint))
     assert no_swmm.value.details["reason"] == "extra_missing"
     assert not out.exists()
 
