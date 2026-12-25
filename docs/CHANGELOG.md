@@ -13,6 +13,12 @@ follows [Semantic Versioning](https://semver.org/).
 - A cutout of Kartograf's store that does not say its grid is downloaded again (`store_grid_unknown`). **A terrain downloaded before may be a
   5 m one on cells of 1 m**, with cells of 0 m where two editions meet: Kartograf's CHANGELOG 0.15.4 has the command that finds such files.
 
+### The Polish messages
+
+- More errors say in Polish what to do, as their English hints do; a list is „rozdzielone przecinkami” and no longer „po przecinku”
+  (which reads as decimals); one thing has one name: a station, the edge with a given water level, the file of a boundary condition.
+- `engine_timeout` in Polish named SFINCS for D-Flow FM too; it says „silnik” and both settings.
+
 ### Added: the inputs of `model build` as Kartograf writes them
 
 - `model build --landcover-file` takes several BDOT10k packages, one of each county: a domain across the border of two counties
