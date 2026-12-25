@@ -247,10 +247,16 @@ hydraulik model build --dem-file ./bay.tif --dx-m 50 --boundary-file ./sea.nc --
   may be 2000-01-01. Every time in the model counts from that start (`tref`), and a rain
   starts with it. A gap in a series is bridged in time, and the result counts the values
   filled.
-- Cells below 0 m of the terrain's datum start under water up to 0 m, the start of
-  SFINCS, land behind a dike too; the warning `starts_wet_below_zero` counts them. Set
-  `zsini` or `inifile` in `sfincs.inp` for another start. A model without a water level
-  starts dry whatever its height.
+- The water starts at the first level of the nearest boundary point (of a tide, its mean
+  level) wherever the sea reaches from the edge over cells below that level; the rest
+  starts dry, a polder behind a dike too (`sfincs.rst`, `boundary.initial_level`, notice
+  `initial_level`). A dike narrower than a cell is averaged away: look at the grid, or a
+  polder fills through it. For another start take `rstfile` out of `sfincs.inp` and set
+  `zsini`. A model without a water level starts dry whatever its height.
+- A water-level point further from the model than the diagonal of its grid is the warning
+  `boundary_points_far`: swapped coordinates, or a gauge of another shore.
+- The rotation of the Earth is left out (no `latitude` in `sfincs.inp`): right for a town or
+  a valley. In a lagoon or on an open coast of tens of kilometres set `latitude` by hand.
 - The result has a `boundary` part with the files, the points, the edge cells, the
   period and the constituents.
 

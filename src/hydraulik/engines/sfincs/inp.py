@@ -40,6 +40,7 @@ FILES: Final = {
     "elevation": "sfincs.dep",
     "manning": "sfincs.man",
     "curve_number": "sfincs.scs",
+    "initial_level": "sfincs.rst",
     "precip": "sfincs.precip",
     "observations": "sfincs.obs",
     "water_level_points": "sfincs.bnd",

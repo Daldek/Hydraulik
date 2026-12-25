@@ -773,7 +773,7 @@
     },
     {
       "check": "model build",
-      "computation_version": 8,
+      "computation_version": 9,
       "description": "Writes a SFINCS model into --output-dir: the elevation rasters on a regular grid of --dx-m cells, the rain of `rainfall build`, the boundaries of `boundary build`, Manning n and the SCS curve number from rasters or the BDOT10k land cover, the outflow and water-level edges and the stations. Use it to make the model for `model run` or `model couple`; not to download data (`terrain download`). Limits: a regular grid of at most 25 million cells, no subgrid or quadtree; nothing is guessed: a domain cell without elevation or Manning n is an error, and a water level on another datum than the terrain is refused. Inputs: docs/USAGE.md §5; land-cover values: docs/LAND_COVER.md.",
       "effects": {
         "destructive": false,

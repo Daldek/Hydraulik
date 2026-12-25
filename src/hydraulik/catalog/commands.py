@@ -1017,7 +1017,7 @@ _MODEL_BUILD = CommandSpec(
     result_schema="hydraulik-model/1",
     effects=Effects(read_only=False, writes="replace", idempotent=True),
     check="model build",
-    computation_version=8,
+    computation_version=9,
     rules=(
         "Without --outlet-file and --water-level-edge-file the boundary is closed: "
         "all the rain stays in the model.",

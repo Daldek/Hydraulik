@@ -216,10 +216,10 @@
             "huthresh_m": 0.05
           },
           "depth": {
-            "max_depth_m": 0.30000001192092896,
-            "max_depth_x_m": 1045.0,
-            "max_depth_y_m": 2035.0,
-            "max_velocity_m_per_s": 0.30000001192092896,
+            "max_depth_m": 0.6000000238418579,
+            "max_depth_x_m": 1015.0,
+            "max_depth_y_m": 2015.0,
+            "max_velocity_m_per_s": 0.800000011920929,
             "flooded_area_m2": [
               {
                 "threshold_m": 0.1,
@@ -263,7 +263,7 @@
           }
         ]
       },
-      "sha256": "1a4f537eb93a57eb4c4d99776aefd13e6657060cab1536e8622f695e1aa7aba5"
+      "sha256": "4b1111cf2e351ea2445bd6f9c553ff9fcf2cf4e28fc158e925efe98c2ddf8a58"
     },
     {
       "name": "coupled-run",
