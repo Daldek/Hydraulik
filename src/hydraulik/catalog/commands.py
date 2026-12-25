@@ -1604,7 +1604,7 @@ _MODEL_COUPLE = CommandSpec(
     result_schema="hydraulik-couple/1",
     effects=Effects(read_only=False, writes="replace", idempotent=True),
     check="model couple",
-    computation_version=10,
+    computation_version=11,
     rules=(
         "Run `engines list --require 'model couple'` first: it needs libsfincs and "
         "pyswmm.",

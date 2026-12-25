@@ -357,3 +357,24 @@ def test_the_totals_of_a_run_are_exact_sums_over_its_nodes() -> None:
     assert result.pending_m3 == 2.0**53 + 6.0
     assert result.flooded_m3 == 2.0**53 + 6.0
     assert result.network_inflow_m3 == 2.0**53 + 6.0
+
+
+class _Spreading(FakeSurface):
+    """A surface whose water leaves the exchange cell for its neighbours at once."""
+
+    def advance_to(self, time_s: float) -> float:
+        reached = super().advance_to(time_s)
+        self.levels[0] = self.beds[0] + 0.05 * (self.levels[0] - self.beds[0])
+        return reached
+
+
+def test_water_taken_back_after_an_overshoot_is_no_more_than_the_cell_holds() -> None:
+    surface = _Spreading([10.0], end_s=30.0, step_s=1.6)
+    network = FakeNetwork({"J1": 10.0}, initial_m3=6.0, capacity_m3s=0.0, end_s=30.0)
+
+    result = couple(surface, network, [J1], CouplerSettings(interval_s=1))
+
+    node = result.nodes[0]
+    assert min(node.spill_m3s) < 0.0  # one interval gave more than SWMM had flooded
+    assert surface.created_m3 == 0.0  # SFINCS would have created water
+    assert node.returned_m3 + node.pending_m3 == pytest.approx(node.flooded_m3)
