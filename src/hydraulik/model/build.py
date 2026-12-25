@@ -674,8 +674,8 @@ def _water_level_edge(
                 "water_level_edge_corners",
                 f"{left} cells the water-level edge touches have no regular neighbour "
                 "(msk = 1) and stay regular cells",
-                f"liczba komórek brzegu poziomu wody bez zwykłej komórki obok "
-                f"(msk = 1): {left}; pozostają zwykłymi komórkami",
+                f"liczba komórek brzegu z zadanym poziomem wody bez zwykłej komórki "
+                f"obok (msk = 1): {left}; pozostają zwykłymi komórkami",
             )
         )
     report = {

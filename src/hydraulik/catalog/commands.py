@@ -628,7 +628,7 @@ _MODEL_BUILD = CommandSpec(
                 "overlap, the next fill its gaps."
             ),
             pl=(
-                "Rastry wysokości [m] (GeoTIFF, układ rzutowany z kodem EPSG, dla "
+                "Rastry wysokości [m] (GeoTIFF, układ płaski z kodem EPSG, dla "
                 "Polski EPSG:2180); pierwszy ustala układ i wygrywa tam, gdzie się "
                 "nakładają, następne wypełniają jego luki."
             ),
@@ -1298,7 +1298,7 @@ _MODEL_RUN = CommandSpec(
             "uruchamia w nim zewnętrzny SFINCS (plik wykonywalny z ustawień albo "
             "`sfincs` w PATH, zbudowany przez ciebie ze źródeł na licencji GPL), "
             "odczytuje mapę i dopiero po udanym przebiegu zapisuje sfincs_map.nc, "
-            "sfincs_his.nc (gdy model ma punkty obserwacyjne) i sfincs.log w "
+            "sfincs_his.nc (gdy model ma stacje) i sfincs.log w "
             "--output-dir. Wynik ma maksima, powierzchnie zalane i bilans wody "
             "(opad - infiltracja - zmagazynowana = reszta): model zamknięty musi go "
             "zamykać, przy komórkach odpływu reszta to woda, która odpłynęła. Użyj "

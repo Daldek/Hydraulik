@@ -853,7 +853,7 @@
           "flag": "--dem-file",
           "i18n": {
             "pl": {
-              "description": "Rastry wysokości [m] (GeoTIFF, układ rzutowany z kodem EPSG, dla Polski EPSG:2180); pierwszy ustala układ i wygrywa tam, gdzie się nakładają, następne wypełniają jego luki."
+              "description": "Rastry wysokości [m] (GeoTIFF, układ płaski z kodem EPSG, dla Polski EPSG:2180); pierwszy ustala układ i wygrywa tam, gdzie się nakładają, następne wypełniają jego luki."
             }
           },
           "items": "string",
@@ -1824,7 +1824,7 @@
       "function": "hydraulik.run_model",
       "i18n": {
         "pl": {
-          "description": "Kopiuje katalog modelu (`model build`) do katalogu tymczasowego, uruchamia w nim zewnętrzny SFINCS (plik wykonywalny z ustawień albo `sfincs` w PATH, zbudowany przez ciebie ze źródeł na licencji GPL), odczytuje mapę i dopiero po udanym przebiegu zapisuje sfincs_map.nc, sfincs_his.nc (gdy model ma punkty obserwacyjne) i sfincs.log w --output-dir. Wynik ma maksima, powierzchnie zalane i bilans wody (opad - infiltracja - zmagazynowana = reszta): model zamknięty musi go zamykać, przy komórkach odpływu reszta to woda, która odpłynęła. Użyj dla jednego modelu; nie buduje modelu (`model build`) i nie sprzęga sieci kanalizacyjnej (`model couple`). Przebieg jest zatrzymywany po sfincs.timeout_s.",
+          "description": "Kopiuje katalog modelu (`model build`) do katalogu tymczasowego, uruchamia w nim zewnętrzny SFINCS (plik wykonywalny z ustawień albo `sfincs` w PATH, zbudowany przez ciebie ze źródeł na licencji GPL), odczytuje mapę i dopiero po udanym przebiegu zapisuje sfincs_map.nc, sfincs_his.nc (gdy model ma stacje) i sfincs.log w --output-dir. Wynik ma maksima, powierzchnie zalane i bilans wody (opad - infiltracja - zmagazynowana = reszta): model zamknięty musi go zamykać, przy komórkach odpływu reszta to woda, która odpłynęła. Użyj dla jednego modelu; nie buduje modelu (`model build`) i nie sprzęga sieci kanalizacyjnej (`model couple`). Przebieg jest zatrzymywany po sfincs.timeout_s.",
           "rules": [
             "Przeczytaj uwagi: oflagowany bilans to wynik, któremu nie wolno ufać.",
             "Wyjściem może być sam katalog modelu; wejścia są kopiowane."

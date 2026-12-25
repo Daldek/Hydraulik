@@ -2398,7 +2398,7 @@ def build_landcover(
                 "landcover_unclassified",
                 f"{unclassified:.1f} % of the domain has no BDOT10k polygon: it gets "
                 f"the values of the class {UNCLASSIFIED} (grass)",
-                f"część obszaru bez poligonu BDOT10k: {unclassified:.1f} %; dostała "
+                f"część obszaru bez wielokąta BDOT10k: {unclassified:.1f} %; dostała "
                 f"wartości klasy {UNCLASSIFIED} (trawa)",
             )
         )

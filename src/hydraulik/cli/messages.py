@@ -66,15 +66,15 @@ EN: Final[dict[str, str]] = {
 
 PL: Final[dict[str, str]] = {
     "status.ok": "OK",
-    "status.partial": "częściowo: część jednostek zakończyła się błędem",
-    "status.failed": "niepowodzenie: żadna jednostka się nie powiodła",
+    "status.partial": "częściowo: część elementów zakończyła się błędem",
+    "status.failed": "niepowodzenie: wszystkie elementy zakończyły się błędem",
     "status.cancelled": "anulowano",
     "check.header": "Plan (nic nie zapisano)",
     "result.header": "Wynik",
     "error.label": "Błąd",
     "hint.label": "Wskazówka",
     "notices.header": "Uwagi",
-    "items.header": "Jednostki",
+    "items.header": "Elementy",
     "level.warning": "Uwaga",
     "value.true": "tak",
     "value.false": "nie",
@@ -98,11 +98,11 @@ PL: Final[dict[str, str]] = {
     "help.version": "pokaż wersję i zakończ",
     "help.json": "wypisz jeden dokument JSON (hydraulik-result/1) na stdout",
     "help.lang": (
-        "język pomocy i wyjścia dla ludzi (domyślnie pl albo ustawienie lang); JSON "
-        "jest zawsze po angielsku"
+        "język pomocy i komunikatów (domyślnie pl albo ustawienie lang); JSON jest "
+        "zawsze po angielsku"
     ),
-    "help.verbose": "zapisuj na stderr komunikaty diagnostyczne (debug)",
-    "help.quiet": "zapisuj na stderr tylko błędy",
+    "help.verbose": "wypisuj na stderr także komunikaty diagnostyczne (debug)",
+    "help.quiet": "wypisuj na stderr tylko błędy",
     "help.values": "Wartości:",
     "help.required": "Wymagana.",
     "help.default": "Domyślnie:",
@@ -119,8 +119,8 @@ REASONS_PL: Final[dict[str, str]] = {
     ),
     "output_in_store": "Katalog należy do magazynu innego narzędzia Nogat.",
     "output_inside_model": (
-        "Katalog wyników leży w katalogu modelu, który przebieg kopiuje; podaj sam "
-        "katalog modelu albo katalog obok niego."
+        "Katalog wyników leży w katalogu modelu, a ten jest kopiowany przed "
+        "obliczeniami; podaj sam katalog modelu albo katalog obok niego."
     ),
     "missing_option": "Brakuje wymaganej opcji.",
     "unknown_option": "Nieznana opcja.",
@@ -133,7 +133,7 @@ REASONS_PL: Final[dict[str, str]] = {
         "Wartość poza zakresem fizycznym wzoru; zobacz docs/FORMULAS.md."
     ),
     "precondition_failed": (
-        "Wartości nie spełniają warunku wzoru, bez którego wynik nie istnieje; "
+        "Wartości nie spełniają warunku wzoru, więc wyniku nie da się obliczyć; "
         "zobacz docs/FORMULAS.md."
     ),
     "exclusive_options": "Opcje wykluczają się wzajemnie.",
@@ -143,17 +143,31 @@ REASONS_PL: Final[dict[str, str]] = {
     "unexpected_argument": "Słowo nie należy do żadnej opcji.",
     "engine_missing": "Nie znaleziono silnika; zobacz `hydraulik engines list`.",
     "engine_failed": "Silnik zakończył pracę błędem.",
-    "invalid_settings_file": "Plik ustawień nie jest poprawnym TOML.",
+    "invalid_settings_file": (
+        "Plik ustawień nie jest poprawnym plikiem TOML; popraw jego składnię albo usuń "
+        "go."
+    ),
     "unknown_setting": "Nieznane ustawienie.",
     "invalid_setting": "Nieprawidłowa wartość ustawienia.",
     "path_missing": "Plik lub katalog nie istnieje.",
-    "engine_timeout": "SFINCS przekroczył limit czasu i został zatrzymany.",
+    "engine_timeout": (
+        "Silnik przekroczył limit czasu i został zatrzymany; zwiększ limit "
+        "(sfincs.timeout_s albo dflowfm.timeout_s) albo rozmiar komórek modelu."
+    ),
     "engine_unavailable": "Nie udało się uruchomić silnika.",
-    "extra_missing": "Brakuje pakietu Pythona z dodatku Hydraulika.",
+    "extra_missing": (
+        "Brakuje pakietu Pythona, który instaluje podany niżej dodatek Hydraulika."
+    ),
     "model_missing": "W katalogu nie ma modelu SFINCS (sfincs.inp).",
-    "results_missing": "Nie ma wyników przebiegu SFINCS (sfincs_map.nc).",
+    "results_missing": (
+        "Nie ma wyników obliczeń SFINCS (sfincs_map.nc); wskaż katalog, który zapisało "
+        "`hydraulik model run`."
+    ),
     "map_layout": "Mapa nie jest siatką regularną SFINCS.",
-    "below_huthresh": "Próg głębokości jest niższy niż próg suchy/mokry modelu.",
+    "below_huthresh": (
+        "Próg głębokości jest niższy niż głębokość, od której model uznaje komórkę za "
+        "mokrą (huthresh)."
+    ),
     "invalid_inp": "Plik wejściowy jest niepoprawny.",
     "output_format": "Model nie zapisuje wyników w formacie NetCDF.",
     "unknown_node": "Sieć nie ma takiego węzła.",
@@ -161,7 +175,9 @@ REASONS_PL: Final[dict[str, str]] = {
     "option_not_applicable": "Opcja nie dotyczy wybranego źródła lub kształtu.",
     "invalid_network_table": "Tabela sieci jest niepoprawna.",
     "invalid_hydrograph": "Tabela hydrogramu jest niepoprawna.",
-    "flow_units": "Plik SWMM musi używać jednostek SI (FLOW_UNITS CMS).",
+    "flow_units": (
+        "Plik SWMM musi używać jednostek SI (FLOW_UNITS CMS); przelicz go w SWMM."
+    ),
     "invalid_rain_table": "Tabela opadu jest niepoprawna.",
     "invalid_hyetograph": (
         "Hietogram jest niepoprawny; podaj wynik `hydrolog precip hyetograph`."
@@ -171,22 +187,25 @@ REASONS_PL: Final[dict[str, str]] = {
         "`obserwator pmaxtp fetch --json`."
     ),
     "pmaxtp_no_data": (
-        "PMAXTP nie ma wysokości dla tego czasu trwania i prawdopodobieństwa."
+        "PMAXTP nie podaje wysokości opadu dla tego czasu trwania i "
+        "prawdopodobieństwa; wybierz inne."
     ),
     "hydrolog_failed": "Hydrolog nie policzył hietogramu.",
     "invalid_bbox": (
-        "Prostokąt --bbox to min_x,min_y,max_x,max_y, minima poniżej maksimów."
+        "Prostokąt --bbox to min_x,min_y,max_x,max_y; każde minimum musi być mniejsze "
+        "od swojego maksimum."
     ),
     "invalid_crs": (
         "Nie rozpoznano układu współrzędnych; podaj kod EPSG, np. EPSG:2180."
     ),
     "crs_missing": "Plik nie ma układu współrzędnych; przypisz go danym.",
     "crs_not_supported": (
-        "Model wymaga układu rzutowanego w metrach z kodem EPSG (dla Polski EPSG:2180)."
+        "Model wymaga układu współrzędnych płaskich w metrach, z kodem EPSG (dla "
+        "Polski EPSG:2180)."
     ),
     "area_distorted": (
         "Układ współrzędnych zniekształca tu powierzchnie o ponad 1 %, więc model "
-        "miałby złą ilość wody; przelicz teren do EPSG:2180: "
+        "miałby błędną objętość wody; przelicz teren do EPSG:2180: "
         "gdalwarp -t_srs EPSG:2180 -r bilinear wejscie.tif wyjscie.tif."
     ),
     "raster_unreadable": (
@@ -206,11 +225,18 @@ REASONS_PL: Final[dict[str, str]] = {
         "-9999); zadeklaruj go: gdal_translate -a_nodata -9999 wejscie.tif "
         "wyjscie.tif."
     ),
-    "unit_mismatch": "Pasmo rastra ma jednostkę innej wielkości niż oczekiwana.",
-    "manning_gaps": (
-        "Część obszaru nie ma współczynnika Manninga; raster musi pokrywać obszar."
+    "unit_mismatch": (
+        "Raster ma jednostkę innej wielkości niż oczekiwana; podaj właściwy raster "
+        "albo popraw jednostkę zapisaną w pliku."
     ),
-    "cn_gaps": "Raster infiltracji nie pokrywa żadnej komórki obszaru.",
+    "manning_gaps": (
+        "Część obszaru nie ma współczynnika Manninga; podaj raster pokrywający cały "
+        "obszar albo jedną wartość --manning-n."
+    ),
+    "cn_gaps": (
+        "Raster infiltracji albo gleb nie pokrywa żadnej komórki obszaru; sprawdź jego "
+        "układ współrzędnych i zasięg."
+    ),
     "invalid_hsg": (
         "Raster gleb ma kod, który nie jest grupą hydrologiczną: oczekiwane są 1 (A) "
         "do 4 (D) i 0 dla braku danych."
@@ -231,43 +257,44 @@ REASONS_PL: Final[dict[str, str]] = {
     ),
     "station_outside_domain": "Stacja leży poza obszarem modelu.",
     "water_level_edge_outside_domain": (
-        "Brzeg poziomu wody (--water-level-edge-file) nie dotyka obszaru modelu."
+        "Brzeg z zadanym poziomem wody (--water-level-edge-file) nie dotyka obszaru "
+        "modelu; poprowadź go wzdłuż boku obszaru."
     ),
     "water_level_edge_not_on_edge": (
-        "Brzeg poziomu wody leży wewnątrz obszaru; poziom przyjmują tylko komórki "
-        "brzegowe."
+        "Brzeg z zadanym poziomem wody leży wewnątrz obszaru; poziom przyjmują tylko "
+        "komórki na krawędzi obszaru."
     ),
     "water_level_edge_overlaps_outlet": (
-        "Ta sama komórka byłaby odpływem (--outlet-file) i brzegiem poziomu wody; "
-        "rozdziel je."
+        "Ta sama komórka byłaby odpływem (--outlet-file) i brzegiem z zadanym poziomem "
+        "wody; rozdziel je."
     ),
     "water_level_edge_isolated": (
-        "Komórka brzegu poziomu wody nie ma zwykłej komórki obok, której mogłaby "
-        "przekazać poziom."
+        "Komórka brzegu z zadanym poziomem wody nie sąsiaduje z żadną komórką wnętrza, "
+        "której mogłaby przekazać ten poziom; pomiń ją."
     ),
     "source_outside_domain": (
         "Miejsce dopływu (przepływ z warunku brzegowego) leży poza obszarem modelu."
     ),
     "source_on_boundary": (
-        "Miejsce dopływu leży na komórce brzegowej, której poziom ustala brzeg; "
-        "przesuń je na zwykłą komórkę."
+        "Miejsce dopływu leży w komórce brzegowej, której poziom wody narzuca warunek "
+        "brzegowy; przesuń je w głąb obszaru."
     ),
-    "duplicate_boundary": "Ten sam plik brzegowy podano dwa razy.",
+    "duplicate_boundary": "Ten sam plik warunku brzegowego podano dwa razy.",
     "mixed_water_level_kinds": (
-        "Poziomy wody modelu muszą być wszystkie szeregami czasowymi albo wszystkie "
-        "składowymi pływu."
+        "Poziomy wody modelu muszą być jednego rodzaju: albo same szeregi czasowe, "
+        "albo same składowe pływu."
     ),
     "boundary_quantity_unsupported": (
-        "Plik brzegowy ma wielkość, której ten silnik nie przyjmuje (SFINCS: tylko "
-        "poziom wody i przepływ)."
+        "Plik warunku brzegowego ma wielkość, której ten silnik nie przyjmuje (SFINCS: "
+        "tylko poziom wody i przepływ)."
     ),
     "constituent_unsupported": (
         "Składowej pływu nie ma w tablicy 235 składowych Delft3D; pomiń ją "
         "(--constituents)."
     ),
     "constituents_differ": (
-        "Pliki pływu mają różne składowe; SFINCS czyta jedną listę dla wszystkich "
-        "punktów brzegu."
+        "Pliki pływu mają różne składowe, a SFINCS czyta jedną listę dla wszystkich "
+        "punktów brzegu; podaj wszędzie te same (--constituents)."
     ),
     "no_common_period": (
         "Szeregi czasowe warunków brzegowych nie mają wspólnego okresu."
@@ -278,27 +305,35 @@ REASONS_PL: Final[dict[str, str]] = {
     ),
     "cross_section_outside_domain": "Przekrój nie przecina żadnej komórki obszaru.",
     "cross_section_too_long": (
-        "Przekrój przecina więcej niż 1000 ścian komórek, a SFINCS tylu nie zmieści."
+        "Przekrój przecina ponad 1000 ścian komórek, a SFINCS przyjmuje najwyżej tyle; "
+        "skróć go albo podziel."
     ),
     "invalid_station_table": "Tabela stacji jest niepoprawna (kolumny name, x_m, y_m).",
     "no_exchange_nodes": (
-        "Żaden węzeł sieci nie leży na aktywnej komórce modelu; sprawdź układ i obszar."
+        "Żaden węzeł sieci nie leży na aktywnej komórce modelu; sprawdź, czy sieć i "
+        "model mają ten sam układ współrzędnych i czy obszar modelu obejmuje węzły."
     ),
     "rim_mismatch": (
-        "Rzędna obrzeża węzła różni się od dna komórki o więcej niż --rim-tolerance-m."
+        "Rzędna obrzeża węzła (włazu studzienki) różni się od rzędnej terenu w komórce "
+        "o więcej niż --rim-tolerance-m."
     ),
     "swmm_time": (
-        "SWMM i SFINCS nie są w tej samej chwili; przebiegi muszą trwać tyle samo."
+        "Obliczenia SWMM kończą się w innej chwili niż obliczenia SFINCS; muszą trwać "
+        "tyle samo."
     ),
     "qext_unit_mismatch": (
         "Ustawienie sfincs.qext_unit podaje inną jednostkę niż ta, której używa "
-        "biblioteka SFINCS; usuń je, jednostka jest mierzona."
+        "biblioteka SFINCS; usuń je, bo Hydraulik sam rozpoznaje jednostkę."
     ),
     "qext_unit_unknown": (
-        "Biblioteka SFINCS przyjmuje qext w nieznanej jednostce, więc sprzężenie "
-        "nie ruszy."
+        "Biblioteka SFINCS przyjmuje dopływ (qext) w nierozpoznanej jednostce, więc "
+        "modeli nie da się sprzęgnąć; zbuduj SFINCS 2.4.1 lub nowszy według "
+        "`hydraulik engines list`."
     ),
-    "qext_probe_failed": "Nie udało się wypróbować biblioteki SFINCS.",
+    "qext_probe_failed": (
+        "Nie udało się wypróbować biblioteki SFINCS; zbuduj ją na tym komputerze z "
+        "opcją --enable-shared."
+    ),
     "bmi_failed": (
         "Wywołanie biblioteki SFINCS (BMI) zakończyło się błędem; zobacz sfincs.log."
     ),
@@ -306,14 +341,19 @@ REASONS_PL: Final[dict[str, str]] = {
         "Biblioteka SFINCS numeruje komórki inaczej niż plik indeksu; "
         "obsługiwane są tylko siatki regularne."
     ),
-    "one_model_per_process": "SFINCS uruchamia jeden model na proces.",
-    "model_layout": "Model nie jest regularną siatką w trybie wejścia binarnego.",
+    "one_model_per_process": (
+        "SFINCS liczy w jednym procesie tylko jeden model; następny uruchom w nowym."
+    ),
+    "model_layout": (
+        "Model nie ma regularnej siatki z binarnymi plikami wejściowymi; zbuduj go "
+        "poleceniem `hydraulik model build`."
+    ),
     "invalid_index": "Plik indeksu modelu nie pasuje do siatki.",
     "invalid_job": "Plik zadania sprzężenia jest niepoprawny.",
     "engine_incompatible": (
-        "Zainstalowany Kartograf nie zapisuje zwykłych plików (--output-dir) albo "
-        "nie ma opcji, której to polecenie potrzebuje; użyj wersji z konwencją "
-        "zapisu danych."
+        "Zainstalowany Kartograf nie zapisuje plików do wskazanego katalogu "
+        "(--output-dir) albo nie ma opcji, której to polecenie potrzebuje; zainstaluj "
+        "nowszą wersję."
     ),
     "kartograf_timeout": (
         "Kartograf przekroczył limit czasu i został zatrzymany; zwiększ "
@@ -321,25 +361,28 @@ REASONS_PL: Final[dict[str, str]] = {
     ),
     "kartograf_failed": "Kartograf zakończył pracę bez dokumentu błędu.",
     "kartograf_output": (
-        "Kartograf odpowiedział czymś, co nie jest dokumentem kartograf-result/1."
+        "Odpowiedź Kartografa nie jest dokumentem kartograf-result/1; sprawdź, czy "
+        "jego wersja nie jest za stara."
     ),
     "not_a_file": "--output musi wskazywać plik, nie katalog.",
     "invalid_time": (
-        "Chwila nie jest datą ISO 8601 ze strefą czasu; zapisz ją jak "
+        "To nie jest czas w zapisie ISO 8601 ze strefą czasową; zapisz go jak "
         "2026-01-01T00:00:00Z."
     ),
     "time_without_zone": (
-        "Chwila nie podaje strefy czasu; zakończ ją literą Z (UTC) albo przesunięciem, "
+        "Czas nie ma strefy czasowej; zakończ go literą Z (UTC) albo przesunięciem, "
         "np. +01:00."
     ),
-    "invalid_times": "Chwile szeregu muszą być co najmniej dwie i rosnąć.",
+    "invalid_times": "Szereg musi mieć co najmniej dwa czasy, ułożone rosnąco.",
     "invalid_values": "Szereg albo składowa ma wartość nieskończoną lub brakującą.",
-    "invalid_place": "Każde miejsce musi mieć nazwę i brzeg.",
+    "invalid_place": (
+        "Każde miejsce warunku brzegowego musi mieć nazwę i wskazany brzeg modelu."
+    ),
     "duplicate_place": "Miejsce o tej nazwie występuje dwa razy.",
     "invalid_coordinates": "Miejsce nie ma poprawnych współrzędnych.",
     "place_without_values": "Miejsce nie ma żadnej wartości.",
     "datum_missing": (
-        "Poziom wody nie podaje układu wysokościowego i epoki; podaj je "
+        "Dane poziomu wody nie mają podanego układu wysokościowego i epoki; podaj je "
         "(--datum-name, --datum-epoch)."
     ),
     "names_disagree": (
@@ -347,7 +390,7 @@ REASONS_PL: Final[dict[str, str]] = {
         "obecną."
     ),
     "datum_mismatch": (
-        "Poziomy wody są na różnych układach wysokościowych; przenieś jeden jawnie "
+        "Poziomy wody są w różnych układach wysokościowych; przelicz jeden z nich "
         "(--datum-shift-file z wynikiem `oceanolog sealevel datum`)."
     ),
     "datum_without_water_level": (
@@ -357,35 +400,50 @@ REASONS_PL: Final[dict[str, str]] = {
         "Szereg jest niepoprawny; podaj eksport `obserwator series export`."
     ),
     "unsupported_variable": (
-        "Hydraulik czyta z szeregu tylko sea_level [m] i Q [m3/s]."
+        "Hydraulik czyta z szeregu tylko poziom morza (sea_level [m]) i przepływ "
+        "(Q [m3/s])."
     ),
     "invalid_harmonics": (
         "Składowe pływu są niepoprawne; podaj wynik `oceanolog tide harmonics --json`."
     ),
     "several_analyses": (
-        "Dokument ma kilka analiz; warunek brzegowy bierze jedną (--periods record)."
+        "Dokument ma kilka analiz, a warunek brzegowy powstaje z jednej; uruchom "
+        "`oceanolog tide harmonics --periods record`."
     ),
     "unknown_constituent": "Analiza nie ma takiej składowej pływu.",
     "duplicate_constituent": "Składowa pływu jest podana dwa razy.",
     "no_constituents": (
-        "Nie zostaje żadna składowa pływu; wskaż je (--constituents) albo przeanalizuj "
-        "dłuższy szereg."
+        "Nie zostaje żadna składowa pływu; wskaż składowe (--constituents) albo "
+        "przeanalizuj dłuższy szereg."
     ),
     "invalid_datum_shift": (
         "Dokument przesunięcia układu jest niepoprawny; podaj wynik "
         "`oceanolog sealevel datum --json`."
     ),
-    "invalid_netcdf": "Plik nie jest czytelnym plikiem NetCDF.",
-    "not_a_boundary_file": "Plik NetCDF nie jest plikiem hydraulik-boundary/1.",
+    "invalid_netcdf": (
+        "Pliku nie da się odczytać jako NetCDF: jest uszkodzony albo ma inny format."
+    ),
+    "not_a_boundary_file": (
+        "Plik NetCDF nie jest warunkiem brzegowym (hydraulik-boundary/1); zapisuje go "
+        "`hydraulik boundary build`."
+    ),
     "invalid_boundary": (
-        "Plik brzegowy łamie kontrakt hydraulik-boundary/1; zobacz docs/BOUNDARY.md."
+        "Plik warunku brzegowego nie jest zgodny z formatem hydraulik-boundary/1; "
+        "zobacz docs/BOUNDARY.md."
     ),
     "boundary_kind_unsupported": (
-        "Ta wersja nie czyta tego rodzaju warunku brzegowego (timeSeriesProfile, qh)."
+        "Ta wersja nie czyta takiego warunku brzegowego: profilu pionowego "
+        "(timeSeriesProfile) ani krzywej przepływu (qh)."
     ),
     "ambiguous_model": "W katalogu jest kilka modeli D-Flow FM; wskaż jeden plik .mdu.",
-    "bathymetry_gap": "Próbki batymetrii nie obejmują wszystkich punktów siatki.",
-    "boundary_off_edge": "Linia brzegowa nie leży na brzegu siatki modelu.",
+    "bathymetry_gap": (
+        "Pomiary dna (batymetria) nie obejmują wszystkich punktów siatki; podaj je dla "
+        "całego obszaru."
+    ),
+    "boundary_off_edge": (
+        "Linia warunku brzegowego nie leży na brzegu siatki modelu; poprowadź ją po "
+        "brzegu obszaru."
+    ),
     "check_without_inject": (
         "--check wymaga --inject: samo wypisanie tekstu nie zmienia plików."
     ),
@@ -393,34 +451,41 @@ REASONS_PL: Final[dict[str, str]] = {
     "elevation_gap": "Aktywna komórka modelu nie ma wysokości.",
     "field_missing": "Warstwa nie ma pola, które wskazano.",
     "geographic_crs_unsupported": (
-        "Model D-Flow FM wymaga układu rzutowanego, a podano geograficzny (stopnie)."
+        "Model D-Flow FM wymaga układu współrzędnych płaskich w metrach (dla Polski "
+        "EPSG:2180), a podano geograficzny (stopnie)."
     ),
     "image_missing": "Instalacja D-Flow FM w Dockerze wymaga nazwy obrazu.",
     "inject_needs_block": "--inject działa tylko z --format agents-md-block.",
-    "invalid_domain": "Obszar modelu nie jest jednym poprawnym poligonem.",
+    "invalid_domain": (
+        "Obszar modelu nie jest jednym poprawnym wielokątem; wyspy są w nim otworami."
+    ),
     "invalid_his": "Plik wyników w punktach (his) nie ma oczekiwanego układu.",
     "invalid_map": "Mapa wyników nie ma oczekiwanego układu.",
     "invalid_mdu": "Plik .mdu ma niepoprawną wartość.",
     "invalid_precip": "Nie odczytano wiersza pliku opadu modelu.",
     "invalid_rain": "Opad wymaga dodatniego kroku czasu i nieujemnych wysokości.",
     "invalid_stage_series": (
-        "Szereg poziomów wylotu jest niepoprawny: czas musi rosnąć, a kroki być "
-        "dodatnie."
+        "Szereg poziomów wody w wylocie sieci jest niepoprawny: każdy czas musi być "
+        "późniejszy od poprzedniego."
     ),
-    "invalid_station_name": "Nazwa punktu obserwacji jest pusta albo ma cudzysłów.",
+    "invalid_station_name": "Nazwa stacji jest pusta, za długa albo ma cudzysłów.",
     "invalid_time_units": (
-        "Jednostka czasu pliku nie ma postaci „<jednostka> since <data>”."
+        "Jednostka czasu w pliku nie ma postaci „<jednostka> since <data>”, np. "
+        "„seconds since 2026-01-01”."
     ),
     "invalid_zone": (
-        "Strefa zagęszczenia siatki musi być poligonem z dodatnim rozmiarem."
+        "Strefa zagęszczenia siatki musi być wielokątem z dodatnim rozmiarem komórki."
     ),
     "mdu_missing": "W katalogu nie ma modelu D-Flow FM (.mdu).",
     "mesh_interpolation": (
         "Interpolacja dna zwróciła wartości dla innych węzłów siatki."
     ),
-    "mesh_not_orthogonal": "Siatka nie jest dość ortogonalna dla D-Flow FM.",
+    "mesh_not_orthogonal": (
+        "Siatka nie jest dość ortogonalna dla D-Flow FM; zmień rozmiar komórek, strefy "
+        "zagęszczenia albo otwory w pobliżu podanego punktu."
+    ),
     "no_check_mode": "To polecenie niczego nie zapisuje, więc nie ma planu (--check).",
-    "no_places": "Szereg nie ma żadnego miejsca.",
+    "no_places": "Warunek brzegowy musi mieć co najmniej jedno miejsce.",
     "not_a_directory": "--output-dir musi wskazywać katalog, a nie plik.",
     "outflow_outside_domain": (
         "Komórka odpływu leży poza aktywnym obszarem albo żadna komórka nie jest "
@@ -428,16 +493,18 @@ REASONS_PL: Final[dict[str, str]] = {
     ),
     "output_missing": "Przebieg nie utworzył zapowiedzianego pliku.",
     "output_size_mismatch": (
-        "Zapisany plik ma inny rozmiar niż oczekiwany; wynik nie trafił na miejsce."
+        "Zapisany plik ma inny rozmiar niż oczekiwany, więc wyniku nie zachowano."
     ),
     "output_unwritable": (
         "Nie można zapisać w katalogu wyników; sprawdź uprawnienia i wolne miejsce."
     ),
-    "outside_grid": "Punkt obserwacji leży poza siatką modelu.",
-    "previous_run": "Katalog ma wyniki wcześniejszego przebiegu.",
+    "outside_grid": "Stacja leży poza siatką modelu.",
+    "previous_run": (
+        "Katalog ma wyniki wcześniejszych obliczeń; usuń je albo wybierz pusty katalog."
+    ),
     "settings_file_missing": "Nie ma wskazanego pliku ustawień.",
     "shape_mismatch": (
-        "Wymiary danych nie zgadzają się z siatką albo z listą chwil i miejsc."
+        "Wymiary danych nie zgadzają się z siatką albo z listą czasów i miejsc."
     ),
     "unplanned_output": "Przebieg próbował zapisać plik, którego nie było w planie.",
     "unsafe_output_name": "Nazwa pliku wynikowego jest niedozwolona.",
@@ -459,7 +526,7 @@ DETAILS_PL: Final[dict[str, str]] = {
     "extras": "dodatki",
     "files": "pliki",
     "flag": "opcja",
-    "limit": "granica",
+    "limit": "limit",
     "line": "wiersz",
     "max": "najwięcej",
     "min": "najmniej",
@@ -481,9 +548,9 @@ DETAILS_PL: Final[dict[str, str]] = {
 VALUES_PL: Final[dict[str, str]] = {
     "a number": "liczba",
     "a whole number": "liczba całkowita",
-    "comma-separated integer values": "liczby całkowite po przecinku",
-    "comma-separated number values": "liczby po przecinku",
-    "comma-separated string values": "teksty po przecinku",
+    "comma-separated integer values": "liczby całkowite rozdzielone przecinkami",
+    "comma-separated number values": "liczby rozdzielone przecinkami",
+    "comma-separated string values": "teksty rozdzielone przecinkami",
     "no value": "opcja bez wartości",
 }
 """The words of ``details.expected`` in Polish."""
@@ -491,8 +558,8 @@ VALUES_PL: Final[dict[str, str]] = {
 NOTICES_PL: Final[dict[str, str]] = {
     "outside_applicability": "{formula}: wartości poza zakresem stosowania wzoru",
     "unreferenced_formula": (
-        "{formula}: wzór nie ma przypadku odniesienia ani niezależnego sprawdzenia "
-        "(CMP-5.1)"
+        "{formula}: wzoru nie sprawdzono ani na przypadku odniesienia, ani "
+        "niezależnym obliczeniem"
     ),
 }
 """The notices of the formulas, by their code; the fields are of ``details``."""
