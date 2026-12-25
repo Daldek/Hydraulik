@@ -362,7 +362,9 @@ hydraulik model couple --model-dir ./model --network-file ./network.csv \
 
 The table is the one of step 7 and its time is elapsed time from the start of the model
 run, as in the rain table. It has a term of its own in the balance
-(`network_inflow_m3`); a hydrograph that outlasts the run is cut, with a notice. Do not
+(`network_inflow_m3`); a hydrograph that outlasts the run is cut, with a notice. One that ends
+before the run is zero from then on; above 1 % of its peak the warning
+`inflow_ends_above_zero` says so. Do not
 give the rain of the catchment that the hydrograph came from to the surface as well: no
 check can see that the water is counted twice.
 

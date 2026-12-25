@@ -678,6 +678,47 @@ def test_a_hydrograph_that_outlasts_the_run_is_cut_and_the_plan_says_so(
     assert "so the rest is cut" in step
 
 
+@pytest.mark.parametrize(
+    ("rows", "warned"),
+    [
+        ("0,0.05\n60,0.05\n", True),  # a base flow of one hour, the run lasts two
+        ("0,0\n30,1\n60,0.011\n", True),
+        ("0,0\n30,1\n60,0.01\n", False),  # 1 % of the peak
+        ("0,0\n60,0\n", False),  # no water at all
+        ("0,0.05\n120,0.05\n", False),  # to the end of the run
+    ],
+)
+def test_a_run_that_goes_on_after_an_inflow_above_zero_is_told(
+    tmp_path: Path,
+    model: Path,
+    network: Path,
+    worker: Worker,
+    rows: str,
+    warned: bool,
+) -> None:
+    table = hydrograph(tmp_path, rows)
+
+    document = couple(
+        model, network, tmp_path / "coupled", inflow_file=table, inflow_node="J1"
+    )
+    plan = check_command(
+        "model couple",
+        model_dir=str(model),
+        network_file=str(network),
+        inflow_file=str(table),
+        inflow_node="J1",
+        output_dir=str(tmp_path / "plan"),
+    )
+
+    told = [n for n in document.notices if n["code"] == "inflow_ends_above_zero"]
+    assert [n["level"] for n in told] == ["warning"] * warned
+    assert isinstance(plan, PlanDocument)
+    if warned:
+        assert "3600 s" in told[0]["message"] and "7200 s" in told[0]["message"]
+    step = next(s for s in plan.steps if s.startswith("apply"))
+    assert ("nothing enters after it" in step) is warned
+
+
 def test_an_inflow_node_that_the_source_does_not_have_is_refused_before_any_write(
     tmp_path: Path, model: Path, network: Path, worker: Worker
 ) -> None:
