@@ -212,6 +212,7 @@ def summarise(result: CouplerResult, swmm: dict[str, Any]) -> dict[str, Any]:
         },
         "network_inflow_m3": result.network_inflow_m3,
         "inflows_m3": dict(result.inflows_m3),
+        "lateral_m3": result.lateral_m3,
         "outfall_net_m3": result.outfall_net_m3,
         "outfall_gross_inflow_m3": result.outfall_gross_inflow_m3,
         "surface_final_m3": result.surface_final_m3,
@@ -238,7 +239,7 @@ def write_series(path: Path, result: CouplerResult) -> None:
             for node in result.nodes:
                 writer.writerow(
                     [
-                        f"{time_s:g}",
+                        f"{time_s:.12g}",
                         f"{surface_s:.3f}",
                         node.name,
                         f"{node.zs_m[index]:.5f}",

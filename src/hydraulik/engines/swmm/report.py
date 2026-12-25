@@ -14,14 +14,17 @@ from hydraulik.nogat_formulas import Source, TierBSpec
 
 __all__ = ["TIER_B", "routing_continuity_error_percent"]
 
-_CONTINUITY = re.compile(r"Continuity Error \(%\) \.+\s+(-?[\d.]+)")
+_CONTINUITY = re.compile(
+    r"Flow Routing Continuity.*?Continuity Error \(%\) \.+\s+(-?[\d.]+)", re.DOTALL
+)
 
 
 def routing_continuity_error_percent(report: str | Path) -> float | None:
-    """Return the flow routing continuity error of a SWMM report [percent].
+    r"""Return the flow routing continuity error of a SWMM report [percent].
 
-    The report has one continuity error per quantity that was computed (runoff, then
-    flow routing); the last one is the flow routing. It is the error of SWMM itself:
+    The report has one continuity error per quantity that was computed (runoff, its
+    quality, groundwater, flow routing, the quality of the routing); this is the one of
+    the table "Flow Routing Continuity". It is the error of SWMM itself:
     the coupler's interface adds none, so this is the network-side error of the
     balance (README 3.1).
 
@@ -33,12 +36,13 @@ def routing_continuity_error_percent(report: str | Path) -> float | None:
     Returns
     -------
     float or None
-        The error [percent], or ``None`` if the report has no continuity table (the
-        run did not finish).
+        The error [percent], or ``None`` if the report has no such table (the run did
+        not finish).
 
     Examples
     --------
-    >>> routing_continuity_error_percent("Continuity Error (%) .....        -0.242")
+    >>> table = "Flow Routing Continuity\nContinuity Error (%) .....        -0.242"
+    >>> routing_continuity_error_percent(table)
     -0.242
     """
     if isinstance(report, Path):
@@ -67,10 +71,11 @@ TIER_B: Final[tuple[TierBSpec, ...]] = (
     TierBSpec(
         name="swmm_continuity_error",
         function="hydraulik.engines.swmm.report.routing_continuity_error_percent",
-        definition="The flow routing continuity error of a SWMM run: the last "
-        "Continuity Error (%) of its report.",
-        convention="The report lists runoff before flow routing, so the last one is "
-        "the routing's; none when the run did not finish.",
+        definition="The flow routing continuity error of a SWMM run: the "
+        "Continuity Error (%) of the table Flow Routing Continuity of its report.",
+        convention="The report lists runoff and groundwater before it and the quality "
+        "of the routing after it, each with an error of its own; none when the run did "
+        "not finish.",
         source=Source(
             citation=_SWMM_USER,
             locator="the Status Report: Runoff Quantity Continuity and Flow Routing "

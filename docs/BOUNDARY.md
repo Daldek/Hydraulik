@@ -57,6 +57,10 @@ Dimension `station`, one entry per place.
 | `salinity` | `1e-3` | `sea_water_salinity` | depth-averaged |
 | `temperature` | `degree_Celsius` | `sea_water_temperature` | depth-averaged |
 
+A variable has the unit of this table (of `x`, `y`, `amplitude`, `phase` and
+`mean_level`: the unit named with them). A reader refuses a file whose `units` attribute
+says another one and takes other UDUNITS spellings of the same unit (`m3/s`, `metre`).
+
 No other quantity is a quantity of `/1`; a new one is an addition within `/1` that an
 older reader refuses by name, never ignores.
 

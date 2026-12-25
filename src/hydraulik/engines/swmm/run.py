@@ -112,8 +112,9 @@ class SwmmSummary:
     duration_s : float
         Simulated time [s].
     external_inflow_m3, outflow_m3, flooding_m3 : float
-        Water that entered at nodes (the inflows given to the run), left through the
-        outfalls and flooded out of nodes [m3].
+        Water that entered at nodes as external inflow (the inflows given to the run
+        and the ``[INFLOWS]`` of the input), left through the outfalls and flooded out
+        of nodes [m3].
     final_storage_m3 : float
         Water in nodes and conduits at the end [m3].
     continuity_error_percent : float
@@ -122,6 +123,10 @@ class SwmmSummary:
         Every node.
     links : tuple of SwmmLinkStats
         Every conduit.
+    other_inflow_m3 : float
+        Water that the input itself brings beside the external inflow: dry weather
+        flow, runoff of its subcatchments, groundwater and rain-derived infiltration
+        [m3].
     """
 
     duration_s: float
@@ -132,6 +137,7 @@ class SwmmSummary:
     continuity_error_percent: float
     nodes: tuple[SwmmNodeStats, ...]
     links: tuple[SwmmLinkStats, ...]
+    other_inflow_m3: float = 0.0
 
 
 def _opening_error(report: Path, exc: Exception) -> InputDataError:
@@ -344,6 +350,15 @@ class SwmmStepper:
             continuity_error_percent=float(stats["routing_error"]),
             nodes=nodes,
             links=links,
+            other_inflow_m3=math.fsum(
+                float(stats[name])
+                for name in (
+                    "dry_weather_inflow",
+                    "wet_weather_inflow",
+                    "groundwater_inflow",
+                    "II_inflow",
+                )
+            ),
         )
         self._sim.report()
         self._sim.close()

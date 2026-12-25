@@ -54,6 +54,7 @@ def write_map(
     status: float | None = 0.0,
     with_accumulated: bool = True,
     with_rain: bool = True,
+    earlier_max_m: Float | None = None,
     revision: str = "$Rev: v2.4.1 Galibier+",
     average_dt: float = 2.5,
 ) -> None:
@@ -65,7 +66,9 @@ def write_map(
     ``with_rain=False`` leaves out, as SFINCS does for a model without rain.
     ``water_level`` marks the cells with ``msk = 2``; ``inputs`` are more text
     attributes of ``inp``, padded with blanks to 256 characters as SFINCS writes them
-    (``srcfile``, ``precipfile``).
+    (``srcfile``, ``precipfile``). ``earlier_max_m`` adds a frame of the maxima before
+    the last one, as a run with a short ``dtmaxout`` has: its ``hmax`` [m], a ``vmax``
+    of 2 m/s where it is wet and half of the rain and the infiltration.
     """
     shape = (rows, columns)
     mask = np.ones(shape, dtype=np.int32) if active is None else active.astype(np.int32)
@@ -82,7 +85,8 @@ def write_map(
         ds.createDimension("corner_n", rows + 1)
         ds.createDimension("corner_m", columns + 1)
         ds.createDimension("time", 2)
-        ds.createDimension("timemax", 1)
+        frames = 1 if earlier_max_m is None else 2
+        ds.createDimension("timemax", frames)
         ds.createDimension("runtime", 1)
         cx, cy = np.meshgrid(
             x0 + dx * np.arange(columns + 1), y0 + dx * np.arange(rows + 1)
@@ -104,7 +108,9 @@ def write_map(
         h[0] = np.ma.masked_where(mask == 0, np.zeros(shape))
         h[1] = np.ma.masked_where(mask == 0, depth_m)
         if with_accumulated:
-            ds.createVariable("timemax", "f4", ("timemax",))[:] = [end_time_s]
+            ds.createVariable("timemax", "f4", ("timemax",))[:] = [
+                end_time_s / frames * (frame + 1) for frame in range(frames)
+            ]
             maps: list[tuple[str, Any]] = [("vmax", np.where(depth_m > 0, 0.5, 0.0))]
             if with_rain:
                 maps += [
@@ -115,11 +121,22 @@ def write_map(
                 var = ds.createVariable(
                     name, "f4", ("timemax", "n", "m"), fill_value=FILL
                 )
-                var[0] = np.ma.masked_where(mask == 0, values)
+                var[-1] = np.ma.masked_where(mask == 0, values)
+                if earlier_max_m is not None:
+                    var[0] = np.ma.masked_where(
+                        mask == 0,
+                        np.where(earlier_max_m > 0, 2.0, 0.0)
+                        if name == "vmax"
+                        else 0.5 * np.asarray(values),
+                    )
             hmax = ds.createVariable(
                 "hmax", "f4", ("timemax", "n", "m"), fill_value=FILL
             )
-            hmax[0] = np.ma.masked_where((mask == 0) | (depth_m < huthresh), depth_m)
+            hmax[-1] = np.ma.masked_where((mask == 0) | (depth_m < huthresh), depth_m)
+            if earlier_max_m is not None:
+                hmax[0] = np.ma.masked_where(
+                    (mask == 0) | (earlier_max_m < huthresh), earlier_max_m
+                )
         if status is not None:
             ds.createVariable("status", "f4", ("runtime",))[:] = [status]
         ds.createVariable("total_runtime", "f4", ("runtime",))[:] = [1.5]
@@ -270,11 +287,13 @@ def write_raster(
     cell: float = 1.0,
     epsg: int | str | None = 2180,
     nodata: float | None = -9999.0,
+    scale: float = 1.0,
+    unit: str | None = None,
 ) -> Path:
     """Write a single-band float32 GeoTIFF; ``values`` is north-up, row 0 at ``north``.
 
-    NaN in ``values`` becomes ``nodata``; ``epsg=None`` writes a raster without a CRS,
-    ``"2180+9651"`` one that names its system of heights too.
+    NaN in ``values`` becomes ``nodata``; ``epsg=None`` writes a raster without a CRS;
+    ``scale`` and ``unit`` are what the band declares, the numbers stay as given.
     """
     import rasterio
     from rasterio.transform import from_origin
@@ -293,6 +312,10 @@ def write_raster(
         nodata=nodata,
     ) as target:
         target.write(data.astype("float32"), 1)
+        if scale != 1.0:
+            target.scales = (scale,)
+        if unit is not None:
+            target.units = (unit,)
     return path
 
 

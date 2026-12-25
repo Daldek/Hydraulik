@@ -1,6 +1,6 @@
 {
   "command": "results read",
-  "computation_version": 3,
+  "computation_version": 4,
   "cases": [
     {
       "name": "one-frame-stations",
@@ -216,18 +216,18 @@
             "huthresh_m": 0.05
           },
           "depth": {
-            "max_depth_m": 0.30000001192092896,
-            "max_depth_x_m": 1045.0,
-            "max_depth_y_m": 2035.0,
-            "max_velocity_ms": 0.30000001192092896,
+            "max_depth_m": 0.6000000238418579,
+            "max_depth_x_m": 1015.0,
+            "max_depth_y_m": 2015.0,
+            "max_velocity_ms": 0.800000011920929,
             "flooded_area_m2": [
               {
                 "threshold_m": 0.1,
-                "area_m2": 200.0
+                "area_m2": 300.0
               },
               {
                 "threshold_m": 0.3,
-                "area_m2": 100.0
+                "area_m2": 200.0
               }
             ]
           },
@@ -263,7 +263,7 @@
           }
         ]
       },
-      "sha256": "580ca7622175db0537c2532231285266577961ac2bcb3823c4b3bd0162ad3c48"
+      "sha256": "9dc3743375cb3bf0b923ad3f6cf57b439d8619fbc32af5d6a900b793fbd79864"
     },
     {
       "name": "coupled-run",

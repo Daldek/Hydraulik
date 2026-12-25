@@ -239,7 +239,7 @@ def test_a_pair_that_pmaxtp_does_not_have_is_no_data_and_lists_what_it_has(
 def test_prefixed_keys_and_the_bare_result_are_accepted(tmp_path: Path) -> None:
     document: dict[str, Any] = {
         "method": "AMP",
-        "data": {"ks": {"t60": {"p10": 40.0}}},
+        "data": {"ks": {"t60": {"p10": 40.0}, "15.0": {"p10": 20.0}}},
     }
     (tmp_path / "p.json").write_text(json.dumps(document), encoding="utf-8")
 
@@ -249,6 +249,7 @@ def test_prefixed_keys_and_the_bare_result_are_accepted(tmp_path: Path) -> None:
     assert pmaxtp.edition is None and pmaxtp.fetched_at is None
     assert pmaxtp_depth(pmaxtp, 60, 10).depth_mm == 40.0
     assert pmaxtp_depth(pmaxtp, 60, 10).upper_bound_mm is None
+    assert pmaxtp_depth(pmaxtp, 15, 10).depth_mm == 20.0  # 15.0 is not 150
 
 
 @pytest.mark.parametrize("document", ['{"data": {"sg": {}}}', '{"result": 3}', "{}"])

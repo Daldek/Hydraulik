@@ -48,6 +48,7 @@ from hydraulik.engines.sfincs.model import (
 from hydraulik.exceptions import InputDataError, InvalidInputError
 from hydraulik.model.classes import COVER_VERSION, HSG_LETTERS, load_classes
 from hydraulik.model.landcover import (
+    CLASS_VALUES,
     RAISE,
     WETLAND_LAYER,
     LandCoverResult,
@@ -67,6 +68,7 @@ from hydraulik.model.scs import RETENTION, curve_number_from_retention, retentio
 from hydraulik.nogat_formulas import Source, TierBSpec, convert
 from hydraulik.terrain.grid import (
     Extent,
+    Resampled,
     edge_cells,
     grid_for_extent,
     model_epsg,
@@ -75,6 +77,7 @@ from hydraulik.terrain.grid import (
     raster_height_system,
     read_geometry,
     resample_codes,
+    resample_elevation,
     resample_raster,
 )
 from hydraulik.terrain.projection import AreaScale, require_true_areas
@@ -388,12 +391,41 @@ def _statistics(values: Float, where: Bool) -> dict[str, float]:
     }
 
 
-def _elevation(paths: tuple[Path, ...], grid: RegularGrid) -> tuple[Float, list[Any]]:
+def _unit_notices(path: Path, layer: Resampled, unit: str) -> list[dict[str, str]]:
+    """Return what became of the unit that the band of a raster declares."""
+    if layer.converted_from is not None:
+        return [
+            notice(
+                "info",
+                "unit_converted",
+                f"{path.name} is in {layer.converted_from}: converted to {unit}",
+                f"{path.name} ma jednostkę {layer.converted_from}: przeliczono na "
+                f"{unit}",
+            )
+        ]
+    if layer.unread_unit is not None:
+        return [
+            notice(
+                "warning",
+                "unit_not_read",
+                f"{path.name} has the unit {layer.unread_unit!r}, which is not known: "
+                f"its values are taken as {unit}",
+                f"{path.name} ma nieznaną jednostkę {layer.unread_unit!r}: wartości "
+                f"przyjęto jako {unit}",
+            )
+        ]
+    return []
+
+
+def _elevation(
+    paths: tuple[Path, ...], grid: RegularGrid, notices: list[dict[str, str]]
+) -> tuple[Float, list[Any]]:
     """Put the elevation rasters on the grid; the first wins where they overlap."""
     merged: Float = np.full(grid.shape, np.nan)
     sources: list[dict[str, Any]] = []
     for path in paths:
-        layer = resample_raster(path, grid)
+        layer = resample_elevation(path, grid)
+        notices.extend(_unit_notices(path, layer, "m"))
         fill = np.isnan(merged) & np.isfinite(layer.values)
         merged[fill] = layer.values[fill]
         sources.append(
@@ -628,6 +660,42 @@ def _water_level_edge(
     return kept, report
 
 
+def _initial_level(
+    elevation: Float,
+    active: Bool,
+    forced: bool,
+    notices: list[dict[str, str]],
+) -> float | None:
+    """Return the ``zsini`` that starts the model dry, ``None`` for SFINCS's own 0 m.
+
+    SFINCS starts every cell at the higher of its bed and ``zsini``, and ``zsini`` is
+    0 m when the model does not name it: land below 0 m, a polder of the Żuławy, would
+    start under water. A model driven by a water level keeps the 0 m, since its sea
+    would start empty otherwise, and says which cells start wet.
+    """
+    lowest = float(elevation[active].min())
+    if lowest >= 0.0:
+        return None
+    if not forced:
+        return float(math.floor(lowest))
+    below = int((active & (elevation < 0.0)).sum())
+    notices.append(
+        notice(
+            "warning",
+            "starts_wet_below_zero",
+            f"{below} cells lie below 0 m of the terrain's datum (the lowest at "
+            f"{lowest:.2f} m) and start under water up to 0 m, land behind a dike "
+            "too: SFINCS starts at zsini = 0; set zsini or inifile in sfincs.inp for "
+            "another start",
+            f"liczba komórek poniżej 0 m układu terenu: {below} (najniższa "
+            f"{lowest:.2f} m); na początku są pod wodą do 0 m, także ląd za wałem: "
+            "SFINCS zaczyna od zsini = 0; inny początek ustaw w sfincs.inp (zsini "
+            "albo inifile)",
+        )
+    )
+    return None
+
+
 def _period_notices(period: Period, forcing: SfincsForcing) -> list[dict[str, str]]:
     """Return the notices about the start and the gaps of the boundaries."""
     notices: list[dict[str, str]] = []
@@ -741,7 +809,10 @@ def build_inputs(
         If a file does not exist.
     InputDataError
         If a raster or a table cannot be read, a domain cell has no elevation (reason
-        ``dem_gaps``) or no Manning ``n`` (``manning_gaps``), the soil raster holds a
+        ``dem_gaps``) or no Manning ``n`` (``manning_gaps``) or one outside the range
+        of ``--manning-n`` (``out_of_range``), an elevation raster holds the code of a
+        gap that it does not declare (``nodata_undeclared``), a band is in a unit of
+        another quantity (``unit_mismatch``), the soil raster holds a
         code that is no soil group (``invalid_hsg``), or the land cover or the class
         table cannot be used (``landcover_layers_missing``,
         ``invalid_classes_table``).
@@ -763,9 +834,9 @@ def build_inputs(
     datum = terrain_datum(options)
     period = model_period(options, files, rain)
     grid, shape, domain, scale = plan_grid(options)
-    elevation, sources = _elevation(options.dem, grid)
-    valid = np.isfinite(elevation)
     notices: list[dict[str, str]] = []
+    elevation, sources = _elevation(options.dem, grid, notices)
+    valid = np.isfinite(elevation)
     if shape is None:
         active = valid
     else:
@@ -836,6 +907,26 @@ def build_inputs(
                 reason="manning_gaps",
             )
         manning = layer.values
+        low, high = (
+            CLASS_VALUES.constant("manning_n_min"),
+            CLASS_VALUES.constant("manning_n_max"),
+        )
+        strange = active & ((manning < low) | (manning > high))
+        if strange.any():
+            raise InputDataError(
+                f"{int(strange.sum())} cells of the domain have a Manning n outside "
+                f"{low:g} to {high:g} s/m^(1/3)",
+                details={
+                    "path": str(options.manning_raster),
+                    "cells": int(strange.sum()),
+                    "min": low,
+                    "max": high,
+                    "value": float(manning[strange].max()),
+                },
+                hint="The raster holds n, not the Strickler coefficient 1/n; the range "
+                "is that of --manning-n.",
+                reason="out_of_range",
+            )
         roughness = {
             "source": "raster",
             "path": str(options.manning_raster),
@@ -869,7 +960,8 @@ def build_inputs(
             "path": str(options.curve_number_raster),
         }
     elif options.retention_mm_raster is not None:
-        layer = resample_raster(options.retention_mm_raster, grid)
+        layer = resample_raster(options.retention_mm_raster, grid, unit="mm")
+        notices.extend(_unit_notices(options.retention_mm_raster, layer, "mm"))
         converted = curve_number_from_retention(layer.values[active])
         notices.extend(converted.notices)
         curve_number = np.full(grid.shape, np.nan)
@@ -1025,6 +1117,9 @@ def build_inputs(
         discharge=forcing.discharge,
         manning=manning,
         retention_in=storage_in,
+        initial_level_m=_initial_level(
+            elevation, active, forcing.water_level is not None, notices
+        ),
         observation_points=stations,
         dtout_s=tstop_s,
         dthisout_s=min(60.0, tstop_s),
@@ -1134,6 +1229,22 @@ TIER_B: Final[tuple[TierBSpec, ...]] = (
         convention="UTC seconds; a start rounded up and a stop down to whole seconds; "
         "the rain starts with the model and the model must outlast it.",
         source=_ADR_0014,
+    ),
+    TierBSpec(
+        name="sfincs_initial_level",
+        function="hydraulik.model.build._initial_level",
+        definition="The water level at the start (zsini): the lowest bed of the domain "
+        "rounded down to a whole metre when it lies below 0 m and no water level "
+        "drives the model, so every cell starts dry; else not written, which is 0 m "
+        "in SFINCS.",
+        convention="SFINCS starts each cell at the higher of its bed and zsini; a "
+        "model with a water-level boundary starts at 0 m of the terrain's datum and "
+        "the notice starts_wet_below_zero counts the cells below it.",
+        source=Source(
+            citation="Deltares, SFINCS documentation at the tag v2.4.1, docs/input.rst",
+            locator="Initial conditions, zsini; docs/parameters.rst: the default 0",
+            url="https://github.com/Deltares/SFINCS/blob/v2.4.1/docs/input.rst",
+        ),
     ),
     TierBSpec(
         name="sfincs_run_length",

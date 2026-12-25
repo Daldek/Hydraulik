@@ -1032,7 +1032,7 @@ _MODEL_BUILD = CommandSpec(
     result_schema="hydraulik-model/1",
     effects=Effects(read_only=False, writes="replace", idempotent=True),
     check="model build",
-    computation_version=6,
+    computation_version=7,
     rules=(
         "Without --outlet-file and --water-level-edge-file the boundary is closed: "
         "all the rain stays in the model.",
@@ -1203,7 +1203,7 @@ _MODEL_RUN = CommandSpec(
     result_schema="hydraulik-run/1",
     effects=Effects(read_only=False, writes="replace", idempotent=True),
     check="model run",
-    computation_version=3,
+    computation_version=4,
     rules=(
         "Read the notices: a flagged balance means the result is not to be trusted.",
         "The output may be the model directory itself; the inputs are copied.",
@@ -1331,16 +1331,16 @@ _MODEL_COUPLE = CommandSpec(
             examples=("./sewer.inp",),
             description=(
                 "Your own SWMM input (FLOW_UNITS CMS, [COORDINATES] in the CRS of the "
-                "model). It is run with a fixed routing step, a clock that matches "
-                "SFINCS and the SurDepth of the mode; the copy is network.inp. Exactly "
-                "one of --network-file and --inp-file."
+                "model). It runs from its own start for as long as SFINCS, with a "
+                "fixed routing step and the SurDepth of the mode; the copy is "
+                "network.inp. Exactly one of --network-file and --inp-file."
             ),
             old_names=("inp",),
             pl=(
                 "Własny plik SWMM (FLOW_UNITS CMS, [COORDINATES] w układzie modelu). "
-                "Działa ze stałym krokiem obliczeń, zegarem zgodnym z SFINCS i "
-                "SurDepth danego trybu; kopia to network.inp. Dokładnie jedno z "
-                "--network-file i --inp-file."
+                "Działa od własnego początku tak długo jak SFINCS, ze stałym krokiem "
+                "obliczeń i SurDepth danego trybu; kopia to network.inp. Dokładnie "
+                "jedno z --network-file i --inp-file."
             ),
         ),
         OptionSpec(
@@ -1554,7 +1554,7 @@ _MODEL_COUPLE = CommandSpec(
     result_schema="hydraulik-couple/1",
     effects=Effects(read_only=False, writes="replace", idempotent=True),
     check="model couple",
-    computation_version=6,
+    computation_version=7,
     rules=(
         "Run `engines list --require 'model couple'` first: it needs libsfincs and "
         "pyswmm.",
@@ -1706,7 +1706,7 @@ _RESULTS_READ = CommandSpec(
     result_schema="hydraulik-results/1",
     effects=Effects(),
     check=None,
-    computation_version=3,
+    computation_version=4,
     rules=("A flag of the balance is a warning, not an error: read the notices.",),
     examples=(
         Example(
@@ -1810,6 +1810,7 @@ _RESULTS_EXPORT = CommandSpec(
     result_schema="hydraulik-export/1",
     effects=Effects(read_only=False, writes="replace", idempotent=True),
     check="results export",
+    computation_version=2,
     rules=("max_depth has no data where the water stayed under huthresh.",),
     examples=(
         Example(
@@ -1994,7 +1995,7 @@ _SWMM_RUN = CommandSpec(
     result_schema="hydraulik-swmm/1",
     effects=Effects(read_only=False, writes="replace", idempotent=True),
     check="swmm run",
-    computation_version=4,
+    computation_version=5,
     rules=(
         "Give exactly one of --network-file and --inp-file.",
         (
@@ -2344,7 +2345,7 @@ _RAINFALL_BUILD = CommandSpec(
             "dalej.",
         ],
     },
-    computation_version=4,
+    computation_version=5,
     removed=tuple(
         RemovedOption(name, *_PMAXTP_BY_DOCUMENT)
         for name in ("latitude", "longitude", "method")
@@ -2569,7 +2570,7 @@ _BOUNDARY_BUILD = CommandSpec(
     result_schema="hydraulik-boundary/1",
     effects=Effects(read_only=False, writes="replace", idempotent=True),
     check="boundary build",
-    computation_version=3,
+    computation_version=4,
     rules=(
         "Give exactly one producer's file: --hydrograph-file with --start, "
         "--series-file, or --harmonics-file with --datum-epoch.",
@@ -2680,7 +2681,7 @@ _BOUNDARY_READ = CommandSpec(
     result_schema="hydraulik-boundary/1",
     effects=Effects(),
     check=None,
-    computation_version=2,
+    computation_version=3,
     rules=(
         "Compare the datum of the boundary with the datum of the model's terrain: "
         "a water level on another datum is refused, not converted.",
