@@ -10,11 +10,14 @@ from __future__ import annotations
 
 import functools
 import json
+import re
 from collections.abc import Mapping
 from importlib import resources
 from typing import Any
 
-__all__ = ["height_system", "present_name", "read_field"]
+from hydraulik.exceptions import InputDataError
+
+__all__ = ["decimal_year", "height_system", "present_name", "read_field"]
 
 
 @functools.cache
@@ -82,15 +85,66 @@ def read_field(document: Mapping[str, Any], name: str, project: str) -> Any:
     Returns
     -------
     object
-        The value; ``None`` when the document has the field under no name.
+        The value; ``None`` when the document has the field under no name. A ``null``
+        under one name does not hide the value under another.
+
+    Raises
+    ------
+    InputDataError
+        If two of the names hold different values (``names_disagree``). Two names of one
+        system of heights are the same value.
 
     Examples
     --------
     >>> read_field({"datum": "PL-EVRF2007-NH"}, "vertical_crs", "Oceanolog")
     'PL-EVRF2007-NH'
     """
-    found = present_name(document, name, project)
-    return None if found is None else document[found]
+    names = (name, *_old_names(project).get(name, ()))
+    given = [item for item in names if document.get(item) is not None]
+    if not given:
+        return None
+    value = document[given[0]]
+    for other in given[1:]:
+        if _meaning(name, document[other]) != _meaning(name, value):
+            raise InputDataError(
+                f"the fields {given[0]} and {other} are one field and hold different "
+                "values",
+                details={"field": given[0], "former": other},
+                hint=f"Keep {given[0]} alone.",
+                reason="names_disagree",
+            )
+    return value
+
+
+def _meaning(name: str, value: Any) -> Any:
+    """Return a value in the form in which two names of its field are compared."""
+    if name.endswith("vertical_crs") and isinstance(value, str):
+        return height_system(value)
+    return decimal_year(value) if name == "vertical_epoch" else value
+
+
+def decimal_year(epoch: Any) -> Any:
+    """Return an epoch as Nogat DAT-5.2 writes it: a decimal year as a number.
+
+    Parameters
+    ----------
+    epoch : object
+        ``2000.0`` as a number or, as older files have it, as a text; or a span of
+        years, ``1986-2005``.
+
+    Returns
+    -------
+    object
+        The number, or the epoch as it was given where it is no single year.
+
+    Examples
+    --------
+    >>> decimal_year("2000.0"), decimal_year("1986-2005")
+    (2000.0, '1986-2005')
+    """
+    if isinstance(epoch, str) and re.fullmatch(r"\d{4}(\.\d+)?", epoch.strip()):
+        return float(epoch)
+    return epoch
 
 
 @functools.cache

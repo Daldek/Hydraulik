@@ -2363,8 +2363,8 @@ _BOUNDARY_BUILD = CommandSpec(
         "--output-dir` (hydrolog_node-hydrograph_<id>.csv, a discharge from --start); "
         "--series-file the CSV or JSON of `obserwator series export` (sea_level "
         "becomes a water level, Q a discharge); --harmonics-file the result of "
-        "`oceanolog tide harmonics --json` (a harmonic water level on its "
-        "series_datum). The file has one place, --name at --x and --y, which is also "
+        "`oceanolog tide harmonics --json` (a harmonic water level on the datum it "
+        "names). The file has one place, --name at --x and --y, which is also "
         "its boundary. Levels on different datums are never mixed: a water level "
         "always names its datum and epoch, and only an explicit --datum-shift-file "
         "(the result of `oceanolog sealevel datum --json`) moves it to another datum. "
@@ -2504,12 +2504,12 @@ _BOUNDARY_BUILD = CommandSpec(
             examples=("2000.0",),
             description=(
                 "Epoch of the datum: with --datum-name for an Obserwator sea level, "
-                "or alone for --harmonics-file, whose document names its series_datum."
+                "or alone for --harmonics-file, whose document names its datum."
             ),
             pl=(
                 "Epoka układu wysokościowego: z --datum-name dla poziomu morza z "
                 "Obserwatora albo sama dla --harmonics-file, którego dokument podaje "
-                "swój series_datum."
+                "swój układ."
             ),
         ),
         OptionSpec(
@@ -2520,12 +2520,12 @@ _BOUNDARY_BUILD = CommandSpec(
             description=(
                 "Result of `oceanolog sealevel datum --json` "
                 "(oceanolog-sealevel-datum/1): its shift_m moves the water level from "
-                "its series_datum to its datum."
+                "the datum of its input to the datum of its result."
             ),
             old_names=("datum_shift",),
             pl=(
                 "Wynik `oceanolog sealevel datum --json` (oceanolog-sealevel-datum/1): "
-                "jego shift_m przenosi poziom wody z series_datum na datum."
+                "jego shift_m przenosi poziom wody z układu szeregu na układ wyniku."
             ),
         ),
         OptionSpec(
@@ -2630,7 +2630,7 @@ _BOUNDARY_BUILD = CommandSpec(
             "(hydrolog_node-hydrograph_<id>.csv, przepływ od --start); --series-file "
             "CSV albo JSON z `obserwator series export` (sea_level staje się poziomem "
             "wody, Q przepływem); --harmonics-file wynik `oceanolog tide harmonics "
-            "--json` (harmoniczny poziom wody na jego series_datum). Plik ma jedno "
+            "--json` (harmoniczny poziom wody w układzie, który podaje). Plik ma jedno "
             "miejsce, --name w --x i --y, które jest też jego brzegiem. Poziomów na "
             "różnych układach wysokościowych nigdy się nie miesza: poziom wody zawsze "
             "podaje swój układ i epokę, a na inny układ przenosi go tylko jawne "

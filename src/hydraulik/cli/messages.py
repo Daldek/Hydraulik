@@ -323,6 +323,10 @@ REASONS_PL: Final[dict[str, str]] = {
         "Poziom wody nie podaje układu wysokościowego i epoki; podaj je "
         "(--datum-name, --datum-epoch)."
     ),
+    "names_disagree": (
+        "Dokument ma jedno pole pod dawną i obecną nazwą z różnymi wartościami; zostaw "
+        "obecną."
+    ),
     "datum_mismatch": (
         "Poziomy wody są na różnych układach wysokościowych; przenieś jeden jawnie "
         "(--datum-shift-file z wynikiem `oceanolog sealevel datum`)."
