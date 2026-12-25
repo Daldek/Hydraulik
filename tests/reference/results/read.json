@@ -1,6 +1,6 @@
 {
   "command": "results read",
-  "computation_version": 5,
+  "computation_version": 6,
   "cases": [
     {
       "name": "one-frame-stations",
@@ -34,6 +34,7 @@
             "max_depth_m": 0.4000000059604645,
             "max_depth_x_m": 1015.0,
             "max_depth_y_m": 2005.0,
+            "max_depth_water_level_m": 0.4000000059604645,
             "max_velocity_m_per_s": 0.5,
             "flooded_area_m2": [
               {
@@ -65,7 +66,8 @@
               "max_depth_m": 0.10000000149011612,
               "time_of_max_s": 1200.0
             }
-          ]
+          ],
+          "cross_sections": []
         },
         "notices": [
           {
@@ -86,7 +88,7 @@
           }
         ]
       },
-      "sha256": "cabdcb92410a7638c617cf41d7a59a4eacd8f769fd10cd78fd1285ce5d1789b9"
+      "sha256": "7acb7fbdf6d921eadde72c32ed4c7fe503b89ce7ce6cd68143bac5eda655c3fe"
     },
     {
       "name": "one-frame-thresholds-expected-rain",
@@ -125,6 +127,7 @@
             "max_depth_m": 0.4000000059604645,
             "max_depth_x_m": 1015.0,
             "max_depth_y_m": 2005.0,
+            "max_depth_water_level_m": 0.4000000059604645,
             "max_velocity_m_per_s": 0.5,
             "flooded_area_m2": [
               {
@@ -156,7 +159,8 @@
               "max_depth_m": 0.10000000149011612,
               "time_of_max_s": 1200.0
             }
-          ]
+          ],
+          "cross_sections": []
         },
         "notices": [
           {
@@ -185,7 +189,7 @@
           }
         ]
       },
-      "sha256": "df8399cd319f2cad10ae86ba5950194d58240d9fe8aa2ab16c56b4d40071696f"
+      "sha256": "528d9a52b614606b59257724f74861c5701913668231a735884a31a35e271cf6"
     },
     {
       "name": "frames-without-stations",
@@ -219,6 +223,7 @@
             "max_depth_m": 0.6000000238418579,
             "max_depth_x_m": 1015.0,
             "max_depth_y_m": 2015.0,
+            "max_depth_water_level_m": 0.6000000238418579,
             "max_velocity_m_per_s": 0.800000011920929,
             "flooded_area_m2": [
               {
@@ -242,7 +247,8 @@
             "expected_rain_m3": null,
             "flags": []
           },
-          "stations": []
+          "stations": [],
+          "cross_sections": []
         },
         "notices": [
           {
@@ -263,7 +269,7 @@
           }
         ]
       },
-      "sha256": "4b1111cf2e351ea2445bd6f9c553ff9fcf2cf4e28fc158e925efe98c2ddf8a58"
+      "sha256": "2abbcd6382da1d16f0a6ff7f462ff699ba4b8dd46fd0394d0e414cd6e950a99a"
     },
     {
       "name": "coupled-run",
@@ -297,6 +303,7 @@
             "max_depth_m": 0.0,
             "max_depth_x_m": null,
             "max_depth_y_m": null,
+            "max_depth_water_level_m": null,
             "max_velocity_m_per_s": 0.5,
             "flooded_area_m2": [
               {
@@ -330,7 +337,8 @@
               "max_depth_m": 0.10000000149011612,
               "time_of_max_s": 1200.0
             }
-          ]
+          ],
+          "cross_sections": []
         },
         "notices": [
           {
@@ -359,7 +367,7 @@
           }
         ]
       },
-      "sha256": "8648daf048c6ef86954d0842a6af1a01d23f189ed9e455006c72514d734cbd79"
+      "sha256": "1701a5d3abd7da7ab61185a75258986b42c7a570470f92d3f47c3dfe7997a60f"
     },
     {
       "name": "missing-run",

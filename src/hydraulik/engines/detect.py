@@ -529,8 +529,7 @@ def _library_hint() -> str:
         f"Build SFINCS with Hydraulik's recipe: {_sfincs_recipe_command()} puts "
         f"{_library_name()} in DIR/lib beside DIR/bin/sfincs, where it is found when "
         "HYDRAULIK_SFINCS_EXE names DIR/bin/sfincs; or name your own build of the "
-        "library in HYDRAULIK_SFINCS_LIBRARY. Set HYDRAULIK_SFINCS_QEXT_UNIT=ms for "
-        "SFINCS v2.4.1 or older."
+        "library in HYDRAULIK_SFINCS_LIBRARY."
     )
 
 
@@ -554,7 +553,6 @@ def detect_sfincs_library(settings: Settings) -> EngineStatus:
         ``found`` when ``sfincs.library`` names an existing file or, without it, when
         the build of the SFINCS executable has the library.
     """
-    unit = settings.value("sfincs.qext_unit")
     configured = settings.value("sfincs.library")
     if configured:
         path = Path(str(configured))
@@ -574,7 +572,7 @@ def detect_sfincs_library(settings: Settings) -> EngineStatus:
             "setting",
             str(path.resolve()),
             None,
-            f"library from sfincs.library, qext unit {unit}",
+            "library from sfincs.library",
         )
     executable, _ = _sfincs_executable(settings)
     if executable is None:
@@ -607,7 +605,7 @@ def detect_sfincs_library(settings: Settings) -> EngineStatus:
         "executable",
         str(library),
         None,
-        f"library beside the SFINCS executable {executable}, qext unit {unit}",
+        f"library beside the SFINCS executable {executable}",
     )
 
 

@@ -146,7 +146,6 @@ def test_the_library_is_found_beside_the_executable_of_the_build(
             "executable",
             library,
         )
-        assert "qext unit m3s" in status.detail
 
 
 @posix_only
@@ -185,7 +184,6 @@ def test_a_build_without_the_library_names_the_recipe(
     for status in (without, nothing):
         assert status.hint is not None
         assert str(detect.sfincs_recipe_dir() / "build-sfincs.sh") in status.hint
-        assert "HYDRAULIK_SFINCS_QEXT_UNIT=ms" in status.hint
 
 
 def test_swmm_is_found_when_pyswmm_is_installed() -> None:

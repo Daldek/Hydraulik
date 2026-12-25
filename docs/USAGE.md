@@ -184,6 +184,13 @@ raster means no infiltration there, and a warning counts the cells; a curve numb
 TR-55 asks for another procedure there, and one outside 0 to 100, or a negative
 retention, is refused with the reason `outside_physical_range`), `--outlet-file` (lines,
 points or polygons) makes the cells it touches on the edge of the domain outflow cells,
+`--cross-sections-file` (lines with a column `name`) makes SFINCS write the discharge through
+each line. Draw a line from the left bank to the right one, looking downstream, and the flow
+of the river is positive. The value is that of the moment, every minute by default; water in a
+thin sheet moves in jerks, so to add up its volume take `--series-interval-s 1`. `--map-interval-min` writes the water depth
+in between, not only at the start and the end, and `--maxima-interval-min` the maxima of every
+interval, so that a run that breaks off leaves them; the results take the maximum over all.
+The run must be a whole number of either interval.
 `--observation-points-file` (CSV `name,x_m,y_m`) makes SFINCS write the water level at
 stations, `--recession-min` sets how long the model runs after the rain (60).
 
@@ -279,9 +286,10 @@ hydraulik results export --run-dir ./run --variable stations --output ./stations
 
 `model run` writes `sfincs_map.nc`, `sfincs_his.nc` (with stations) and `sfincs.log`
 only when SFINCS finished and its map can be read. `results read` gives the largest
-depth and velocity, the area flooded deeper than each threshold, the maximum at each
-station and the water balance. `results export` writes `max_depth`, `max_velocity`,
-`final_depth` or `infiltration` as a GeoTIFF for QGIS, or the `stations` series as CSV.
+depth with the highest water level there, the largest velocity, the area flooded deeper
+than each threshold, the maximum at each station and the water balance. `results export`
+writes `max_depth`, `max_water_level` (above the datum of the terrain, for a cross-section
+or a flood line), `max_velocity`, `final_depth` or `infiltration` as a GeoTIFF for QGIS, or the series of the `stations` or `cross_sections` as CSV.
 `--output-dir` may be the model directory itself, but not a directory below it, since a
 run copies the model directory.
 
@@ -338,8 +346,9 @@ network only) and what is missing. Every `--exchange-interval-s` (default 1 s) t
 take water from the cell they lie on and hand back what SWMM floods out of a full node.
 The volumes are exchanged, not the rates, so the interface adds no mass error.
 
-Set `HYDRAULIK_SFINCS_QEXT_UNIT=ms` for SFINCS v2.4.1 and `m3s` for newer builds: a
-wrong unit shows as a balance that does not close.
+The unit in which the SFINCS library takes water from outside (`qext`: m/s in v2.4.1, m3/s in
+newer builds) is measured on a model of nine cells before the run, which takes about a
+second.
 
 Water that comes from outside the model, for example the routed hydrograph of a
 catchment that the grid does not cover, enters one node with `--inflow-file FILE
@@ -629,7 +638,6 @@ mkdir -p ~/build && cd ~/build      # the sources and the build log go here
 bash <recipe>/build-sfincs.sh --prefix ~/opt/sfincs-v2.4.1 --check   # the plan, nothing runs
 bash <recipe>/build-sfincs.sh --prefix ~/opt/sfincs-v2.4.1
 export HYDRAULIK_SFINCS_EXE=~/opt/sfincs-v2.4.1/bin/sfincs
-export HYDRAULIK_SFINCS_QEXT_UNIT=ms   # model couple: qext of v2.4.1 is in m/s
 hydraulik engines list --require 'model run'
 hydraulik engines list --require 'model couple'
 ```
@@ -638,8 +646,8 @@ The recipe builds netCDF-Fortran 4.6.1 into the prefix, clones SFINCS v2.4.1 and
 its commit (`--tag` builds another release), configures it with OpenMP,
 `--disable-openacc` and `--enable-shared`, runs `make` with one job and installs
 `bin/sfincs` and `lib/libsfincs.so`. `engines list` then finds the executable and, beside
-it, the library of `model couple`. Keep the two variables in your shell profile, or set
-`sfincs.exe` and `sfincs.qext_unit` in `nogat.toml`. `NOTES.txt` next to the script has
+it, the library of `model couple`. Keep the variable in your shell profile, or set
+`sfincs.exe` in `nogat.toml`. `NOTES.txt` next to the script has
 the details and what the GPL asks of you when you share the build. A SFINCS you compiled
 otherwise works the same: name it in `HYDRAULIK_SFINCS_EXE`, with its `libsfincs` in
 `<prefix>/lib` or named in `HYDRAULIK_SFINCS_LIBRARY`.
@@ -695,7 +703,7 @@ it in `--output-dir` ([build the model](#5-build-the-model)).
 | `HYDRAULIK_LOG_LEVEL`, `NOGAT_LOG_LEVEL` | `debug`, `info`, `warning`, `error` | `warning` |
 | `HYDRAULIK_SFINCS_EXE` | SFINCS executable that you compiled ([build SFINCS](#build-sfincs)) | `sfincs` on `PATH` |
 | `HYDRAULIK_SFINCS_LIBRARY` | `libsfincs` for the coupling | the library beside the executable (`<prefix>/lib`) |
-| `HYDRAULIK_SFINCS_QEXT_UNIT` | unit of `qext` in that library, `m3s` or `ms` | `m3s` |
+| `HYDRAULIK_SFINCS_QEXT_UNIT` | unit of `qext` in that library, `m3s` or `ms`; another measured unit stops `model couple` | measured |
 | `HYDRAULIK_SFINCS_TIMEOUT_S`, `HYDRAULIK_SFINCS_THREADS` | run timeout, OpenMP threads | 7200, all cores |
 | `HYDRAULIK_DFLOWFM_EXE` | D-Flow FM executable (`dflowfm`) | `dflowfm` on `PATH` |
 | `HYDRAULIK_DFLOWFM_IMAGE` | Docker image used when there is no executable | `hydraulik/dflowfm:dimrset_2027.01` (built by the recipe) |

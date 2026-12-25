@@ -58,15 +58,18 @@ from hydraulik.terrain.grid import write_grid_raster
 __all__ = [
     "EXPORT_VARIABLES",
     "TIER_B",
+    "CrossSection",
     "DepthStatistics",
     "MapRun",
     "Station",
     "SurfaceBalance",
     "depth_statistics",
     "export_geotiff",
+    "read_cross_sections",
     "read_map",
     "read_stations",
     "surface_balance",
+    "write_cross_sections_csv",
     "write_stations_csv",
 ]
 
@@ -88,6 +91,8 @@ Bool = NDArray[np.bool_]
 
 EXPORT_VARIABLES: Final[dict[str, str]] = {
     "max_depth": "Maximum water depth [m]; cells under huthresh are no data",
+    "max_water_level": "Highest water level [m above the datum of the terrain]; cells "
+    "under huthresh are no data",
     "max_velocity": "Maximum flow velocity [m/s]",
     "final_depth": "Water depth at the last output time [m]",
     "infiltration": "Infiltration accumulated to the end of the run [m]",
@@ -166,6 +171,11 @@ class MapRun:
     def cell_area_m2(self) -> float:
         """float: area of one cell [m2]."""
         return self.grid.dx_m * self.grid.dx_m
+
+    @property
+    def max_water_level_m(self) -> Float:
+        """ndarray: highest water level [m], NaN where ``max_depth_m`` is."""
+        return self.bed_m + self.max_depth_m
 
 
 def _filled(variable: Any, index: int | None = None) -> Float:
@@ -390,6 +400,8 @@ class DepthStatistics:
         Largest water depth anywhere [m]; 0 when no cell reached ``huthresh``.
     max_depth_x_m, max_depth_y_m : float or None
         Centre of the cell with that depth.
+    max_depth_water_level_m : float or None
+        Highest water level of that cell [m above the datum of the terrain].
     max_velocity_m_per_s : float
         Largest flow velocity [m/s].
     flooded_area_m2 : dict of float to float
@@ -401,6 +413,7 @@ class DepthStatistics:
     max_depth_m: float
     max_depth_x_m: float | None
     max_depth_y_m: float | None
+    max_depth_water_level_m: float | None
     max_velocity_m_per_s: float
     flooded_area_m2: dict[float, float]
     active_area_m2: float
@@ -444,14 +457,17 @@ def depth_statistics(
     peak = float(depth.max()) if depth.size else 0.0
     x_m: float | None = None
     y_m: float | None = None
+    level: float | None = None
     if peak > 0.0:
         row, column = np.unravel_index(int(np.argmax(depth)), depth.shape)
         x_m, y_m = run.grid.centre_of(int(row), int(column))
+        level = float(run.max_water_level_m[row, column])
     velocity = run.max_velocity_m_per_s[np.isfinite(run.max_velocity_m_per_s)]
     return DepthStatistics(
         max_depth_m=peak,
         max_depth_x_m=x_m,
         max_depth_y_m=y_m,
+        max_depth_water_level_m=level,
         max_velocity_m_per_s=float(velocity.max()) if velocity.size else 0.0,
         flooded_area_m2={
             float(limit): float((depth >= limit).sum()) * run.cell_area_m2
@@ -627,6 +643,12 @@ class Station:
         )
 
 
+def _name(characters: Any) -> str:
+    """Return a name that SFINCS writes as single characters padded with blanks."""
+    raw = b"".join(c if isinstance(c, bytes) else bytes(c) for c in characters)
+    return raw.decode("utf-8", errors="replace").strip("\x00 ")
+
+
 def read_stations(path: str | Path) -> tuple[Station, ...]:
     """Read ``sfincs_his.nc``.
 
@@ -638,7 +660,8 @@ def read_stations(path: str | Path) -> tuple[Station, ...]:
     Returns
     -------
     tuple of Station
-        One per observation point, in file order.
+        One per observation point, in file order; none when the file is there for the
+        cross-sections alone, for which SFINCS adds a point without a place.
 
     Raises
     ------
@@ -647,6 +670,8 @@ def read_stations(path: str | Path) -> tuple[Station, ...]:
     """
     dataset = _open(Path(path))
     with dataset:
+        if _text_attribute(dataset, "inp", "obsfile") in ("", "none"):
+            return ()
         needed = ("station_name", "point_x", "point_y", "point_zb", "time", "point_zs")
         missing = [n for n in needed if n not in dataset.variables]
         if missing:
@@ -663,13 +688,7 @@ def read_stations(path: str | Path) -> tuple[Station, ...]:
         y = _filled(dataset["point_y"]).reshape(-1)
         stations: list[Station] = []
         for index in range(bed.size):
-            raw = b"".join(
-                item if isinstance(item, bytes) else bytes(item)
-                for item in names[index]
-            )
-            name = (
-                raw.decode("utf-8", errors="replace").strip("\x00 ") or f"{index + 1}"
-            )
+            name = _name(names[index]) or f"{index + 1}"
             series = level[:, index]
             stations.append(
                 Station(
@@ -683,6 +702,84 @@ def read_stations(path: str | Path) -> tuple[Station, ...]:
                 )
             )
         return tuple(stations)
+
+
+@dataclass(frozen=True)
+class CrossSection:
+    """The series of one cross-section (``sfincs_his.nc``).
+
+    Attributes
+    ----------
+    name : str
+        Name from ``sfincs.crs``.
+    times_s : ndarray
+        Output times [s from the start].
+    discharge_m3s : ndarray
+        Discharge at each time [m3/s], positive to the left of the direction the line
+        is drawn in.
+    """
+
+    name: str
+    times_s: Float
+    discharge_m3s: Float
+
+
+def read_cross_sections(path: str | Path) -> tuple[CrossSection, ...]:
+    """Read the discharge through the cross-sections of ``sfincs_his.nc``.
+
+    Parameters
+    ----------
+    path : str or Path
+        The file.
+
+    Returns
+    -------
+    tuple of CrossSection
+        One per cross-section, in file order; empty without any.
+
+    Raises
+    ------
+    NotFoundError, InputDataError, MissingDependencyError
+        As :func:`read_map`.
+    """
+    dataset = _open(Path(path))
+    with dataset:
+        if "crosssection_discharge" not in dataset.variables:
+            return ()
+        names = np.ma.filled(np.ma.asarray(dataset["crosssection_name"][:]), b"")
+        times = _filled(dataset["time"])
+        flows = _filled(dataset["crosssection_discharge"]).reshape(times.size, -1)
+        return tuple(
+            CrossSection(_name(names[index]) or f"{index + 1}", times, flows[:, index])
+            for index in range(flows.shape[1])
+        )
+
+
+def write_cross_sections_csv(
+    sections: Sequence[CrossSection], path: Path, attribution: Attribution | None = None
+) -> None:
+    """Write the series as ``time_s,cross_section,discharge_m3_per_s``.
+
+    Parameters
+    ----------
+    sections : sequence of CrossSection
+        The series.
+    path : Path
+        The file to create.
+    attribution : Attribution or None, optional
+        What the data of the run require to be said: the trailing columns
+        ``attribution`` and ``terms_notice``.
+    """
+    _write_series(
+        path,
+        ("time_s", "cross_section", "discharge_m3_per_s"),
+        [
+            (f"{round(float(time_s), 3):.12g}", section.name, f"{flow:.6g}")
+            for section in sections
+            for time_s, flow in zip(section.times_s, section.discharge_m3s, strict=True)
+        ],
+        attribution,
+    )
 
 
 def write_stations_csv(
@@ -700,22 +797,36 @@ def write_stations_csv(
         What the data of the run require to be said: the trailing columns
         ``attribution`` and ``terms_notice``.
     """
+    _write_series(
+        path,
+        ("time_s", "station", "level_m", "depth_m"),
+        [
+            (
+                f"{round(float(time_s), 3):.12g}",
+                station.name,
+                f"{level:.4f}",
+                f"{depth:.4f}",
+            )
+            for station in stations
+            for time_s, level, depth in zip(
+                station.times_s, station.level_m, station.depth_m, strict=True
+            )
+        ],
+        attribution,
+    )
+
+
+def _write_series(
+    path: Path,
+    header: tuple[str, ...],
+    rows: Sequence[tuple[str, ...]],
+    attribution: Attribution | None,
+) -> None:
+    """Write a table with the columns of the attribution after its own."""
     extra = attribution or Attribution()
-    rows = [
-        (
-            f"{round(float(time_s), 3):.12g}",
-            station.name,
-            f"{level:.4f}",
-            f"{depth:.4f}",
-        )
-        for station in stations
-        for time_s, level, depth in zip(
-            station.times_s, station.level_m, station.depth_m, strict=True
-        )
-    ]
     with path.open("w", encoding="utf-8", newline="") as stream:
         writer = csv.writer(stream)
-        writer.writerow(("time_s", "station", "level_m", "depth_m", *extra.header()))
+        writer.writerow((*header, *extra.header()))
         for row, cells in zip(rows, extra.columns(len(rows)), strict=True):
             writer.writerow((*row, *cells))
 
@@ -729,7 +840,8 @@ def export_geotiff(
     ----------
     run : MapRun
         The map.
-    variable : {"max_depth", "max_velocity", "final_depth", "infiltration"}
+    variable : {"max_depth", "max_water_level", "max_velocity", "final_depth", \
+"infiltration"}
         Which map (see :data:`EXPORT_VARIABLES`).
     path : Path
         The file to create; it is overwritten.
@@ -746,6 +858,7 @@ def export_geotiff(
     """
     arrays = {
         "max_depth": run.max_depth_m,
+        "max_water_level": run.max_water_level_m,
         "max_velocity": run.max_velocity_m_per_s,
         "final_depth": run.depth_m,
         "infiltration": run.infiltration_m,
@@ -829,12 +942,21 @@ TIER_B: Final[tuple[TierBSpec, ...]] = (
     TierBSpec(
         name="sfincs_depth_statistics",
         function="hydraulik.engines.sfincs.results.depth_statistics",
-        definition="The largest maximum depth and the centre of its cell, the largest "
-        "maximum velocity, the area where the maximum depth reached each threshold "
-        "(0.1 and 0.3 m by default) and the area of the domain, cells counted times "
-        "the cell area.",
+        definition="The largest maximum depth, the centre of its cell and its highest "
+        "water level, the largest maximum velocity, the area where the maximum depth "
+        "reached each threshold (0.1 and 0.3 m by default) and the area of the domain, "
+        "cells counted times the cell area.",
         convention="A cell under huthresh counts as dry (depth 0); the first cell of "
         "the largest depth in row order; a threshold below huthresh is refused.",
+        source=_SFINCS_OUTPUT,
+    ),
+    TierBSpec(
+        name="sfincs_max_water_level",
+        function="hydraulik.engines.sfincs.results.MapRun.max_water_level_m",
+        definition="The highest water level of a cell: its bed zb plus its maximum "
+        "depth hmax.",
+        convention="Metres above the datum of the terrain; no data where the depth "
+        "stayed under huthresh. SFINCS makes hmax as zsmax - zb, so this is zsmax.",
         source=_SFINCS_OUTPUT,
     ),
     TierBSpec(
@@ -859,6 +981,15 @@ TIER_B: Final[tuple[TierBSpec, ...]] = (
         "first time it occurs (time_of_max_s).",
         convention="Gaps left out (numpy.nanmax, numpy.nanargmax); 0 for an empty "
         "series.",
+        source=_SFINCS_OUTPUT,
+    ),
+    TierBSpec(
+        name="sfincs_cross_section_series",
+        function="hydraulik.engines.sfincs.results.read_cross_sections",
+        definition="The discharge through each cross-section at every output time, "
+        "crosssection_discharge.",
+        convention="m3/s, positive to the left of the direction the line is drawn in; "
+        "a nameless one takes its 1-based number.",
         source=_SFINCS_OUTPUT,
     ),
     TierBSpec(

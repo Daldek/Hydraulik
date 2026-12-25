@@ -174,8 +174,14 @@ def write_his(
     bed: tuple[float, ...] = (0.0,),
     times: tuple[float, ...] = (0.0, 600.0, 1200.0),
     level: Float | None = None,
+    discharge: dict[str, tuple[float, ...]] | None = None,
+    points: bool = True,
 ) -> None:
-    """Write ``sfincs_his.nc`` with ``point_zs`` of shape ``(time, stations)``."""
+    """Write ``sfincs_his.nc`` with ``point_zs`` of shape ``(time, stations)``.
+
+    ``discharge`` adds cross-sections, a name with its series; ``points=False`` says in
+    ``inp`` that the model had none, as SFINCS does beside its placeholder of a point.
+    """
     count = len(names)
     series = (
         np.tile(np.array([0.0, 0.02, 0.1]), (count, 1)).T if level is None else level
@@ -196,6 +202,21 @@ def write_his(
         ds.createVariable("time", "f4", ("time",))[:] = times
         zs = ds.createVariable("point_zs", "f4", ("time", "stations"), fill_value=FILL)
         zs[:] = series
+        inp = ds.createVariable("inp", "i4", ())
+        inp.setncattr("obsfile", ("sfincs.obs" if points else "none").ljust(256))
+        if discharge:
+            ds.createDimension("crosssections", len(discharge))
+            crs_name = ds.createVariable(
+                "crosssection_name", "S1", ("crosssections", "pointnamelength")
+            )
+            for index, name in enumerate(discharge):
+                crs_name[index, :] = np.frombuffer(
+                    name.encode().ljust(256, b" "), dtype="S1"
+                )
+            flows = ds.createVariable(
+                "crosssection_discharge", "f4", ("time", "crosssections")
+            )
+            flows[:] = np.array(list(discharge.values())).T
 
 
 FAKE_SFINCS = textwrap.dedent(

@@ -179,6 +179,16 @@
         "cells": {"type": "integer", "minimum": 1}
       }
     },
+    "cross_sections": {"type": "array", "items": {"type": "string", "minLength": 1}, "description": "The names of the cross-sections of --cross-sections-file."},
+    "output": {
+      "type": "object",
+      "description": "The time between two maps of the depth, two maps of the maxima and two values of the stations and cross-sections [s].",
+      "properties": {
+        "map_interval_s": {"type": "number", "exclusiveMinimum": 0},
+        "maxima_interval_s": {"type": "number", "exclusiveMinimum": 0},
+        "series_interval_s": {"type": "number", "exclusiveMinimum": 0}
+      }
+    },
     "observation_points": {
       "type": "array",
       "items": {

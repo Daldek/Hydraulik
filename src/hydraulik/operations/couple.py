@@ -24,6 +24,7 @@ from hydraulik.engines.detect import detect_sfincs_library
 from hydraulik.engines.sfincs.inp import (
     MAP_NAME,
     STATIONS_NAME,
+    model_start_time,
     patch_inp,
     planned_outputs,
     precip_depth_mm,
@@ -43,6 +44,7 @@ from hydraulik.exceptions import (
     NotFoundError,
     UnsupportedError,
 )
+from hydraulik.model.options import DEFAULT_START
 from hydraulik.operations._support import (
     attribution_names,
     blocker,
@@ -361,12 +363,12 @@ def _notices(
     messages = {
         "balance_residual": (
             f"the water balance of the coupled run does not close: the residual is "
-            f"{percent:.2f} % of the water that entered; check sfincs.qext_unit and "
-            "sfincs.log before using the result"
+            f"{percent:.2f} % of the water that entered; check sfincs.log before "
+            "using the result"
         ),
         "balance_gain": (
             f"the coupled run gained water: the residual is {percent:.2f} % although "
-            "water can only leave; check sfincs.qext_unit"
+            "water can only leave; check sfincs.log"
         ),
         "rain_mismatch": "the rain SFINCS applied differs from the precipitation file",
         "time_mismatch": "the last depth map is not at the end of the run",
@@ -377,12 +379,12 @@ def _notices(
     polish = {
         "balance_residual": (
             f"bilans wody przebiegu sprzężonego się nie domyka: reszta to "
-            f"{percent:.2f} % wody, która dopłynęła; sprawdź sfincs.qext_unit i "
-            "sfincs.log, zanim użyjesz wyniku"
+            f"{percent:.2f} % wody, która dopłynęła; sprawdź sfincs.log, zanim "
+            "użyjesz wyniku"
         ),
         "balance_gain": (
             f"przebiegowi sprzężonemu przybyło wody: reszta to {percent:.2f} %, choć "
-            "woda może tylko odpłynąć; sprawdź sfincs.qext_unit"
+            "woda może tylko odpłynąć; sprawdź sfincs.log"
         ),
         "rain_mismatch": "opad policzony przez SFINCS różni się od pliku opadu",
         "time_mismatch": "ostatnia mapa głębokości nie jest z końca przebiegu",
@@ -537,6 +539,25 @@ def _notices(
                 "obejmuje je balance.network_inflow_m3",
             )
         )
+        swmm_start = inp_module.start_time(job.text) or SWMM_START
+        model_start = model_start_time(job.sfincs_inp)
+        if model_start not in (swmm_start, DEFAULT_START.replace(tzinfo=None)):
+            found.append(
+                notice(
+                    "warning",
+                    "swmm_start_differs",
+                    f"your SWMM input starts at {swmm_start:%Y-%m-%d %H:%M:%S} and the "
+                    f"SFINCS model at {model_start:%Y-%m-%d %H:%M:%S}: they ran from "
+                    "their own starts side by side, so its inflows met another moment "
+                    "of the boundary than their dates say; set START_DATE and "
+                    "START_TIME to the start of the model (UTC)",
+                    f"plik SWMM zaczyna się {swmm_start:%Y-%m-%d %H:%M:%S}, a model "
+                    f"SFINCS {model_start:%Y-%m-%d %H:%M:%S}: szły równolegle, każdy "
+                    "od własnego początku, więc dopływy z pliku trafiły na inną chwilę "
+                    "warunków brzegowych, niż mówią ich daty; ustaw START_DATE i "
+                    "START_TIME na początek modelu (UTC)",
+                )
+            )
     if "SUBCATCHMENTS" in job.own_inflows:
         found.append(
             notice(
@@ -564,6 +585,31 @@ def _notices(
             )
         )
     return found
+
+
+def _qext_unit(library: str, stated: object) -> str:
+    """Return the unit of ``qext`` that the library was measured to take.
+
+    A wrong unit is a wrong exchange by the area of a cell, so a setting that says
+    another one stops the run before it starts.
+    """
+    from hydraulik.coupling.probe import measure_qext_unit
+
+    measured = measure_qext_unit(library)
+    if stated is not None and stated != measured:
+        raise InvalidInputError(
+            f"sfincs.qext_unit is {stated}, and the library {library} takes qext in "
+            f"{measured}",
+            details={
+                "option": "sfincs.qext_unit",
+                "value": stated,
+                "measured": measured,
+                "library": library,
+            },
+            hint="Drop the setting (HYDRAULIK_SFINCS_QEXT_UNIT): the unit is measured.",
+            reason="qext_unit_mismatch",
+        )
+    return measured
 
 
 def _own_inflow_m3(job: _Job, summary: dict[str, Any]) -> float:
@@ -594,6 +640,7 @@ def _document(
     from hydraulik.coupling.balance import coupled_balance, lost_flooding_m3
     from hydraulik.engines.sfincs.results import (
         depth_statistics,
+        read_cross_sections,
         read_map,
         read_stations,
         surface_balance,
@@ -601,6 +648,7 @@ def _document(
     from hydraulik.flags import balance_flag
     from hydraulik.operations._results import (
         DEFAULT_THRESHOLDS_M,
+        describe_cross_sections,
         describe_depth,
         describe_grid,
         describe_stations,
@@ -685,6 +733,9 @@ def _document(
             "grid": describe_grid(run, stats),
             "depth": describe_depth(stats),
             "stations": describe_stations(read_stations(his) if his.is_file() else ()),
+            "cross_sections": describe_cross_sections(
+                read_cross_sections(his) if his.is_file() else ()
+            ),
         },
         network={
             "duration_s": swmm["duration_s"],
@@ -891,7 +942,7 @@ def couple_model(
     from hydraulik.coupling.process import run_worker
     from hydraulik.coupling.worker import CoupleJob
 
-    qext_unit = str(settings.value("sfincs.qext_unit"))
+    qext_unit = _qext_unit(str(library.location), settings.value("sfincs.qext_unit"))
     threads = settings.value("sfincs.threads")
     with Writer(plan) as writer:
         stage_model(job.folder, writer.staging, job.outputs)

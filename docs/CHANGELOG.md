@@ -43,6 +43,15 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Cross-sections and output intervals.** `model build --cross-sections-file` takes lines
+  with a column `name`; SFINCS writes the discharge through each, `results read`, `model run`
+  and `model couple` give its extremes in `cross_sections`, and `results export --variable
+  cross_sections` writes the series. `--map-interval-min` and `--maxima-interval-min` write
+  maps in between, and `--series-interval-s` sets the time between two values at the
+  stations and the cross-sections. The result of `model build` has `cross_sections` and `output`.
+- **The highest water level** beside the maximum depth: `depth.max_depth_water_level_m` in
+  `results read`, `model run` and `model couple` is that of the deepest cell, and `results
+  export --variable max_water_level` maps it, in metres above the datum of the terrain.
 - The help is in Polish by default and in English with `--lang en`: the texts of every
   command, option and value, with examples last. `commands schema` carries the Polish
   text of each option in `i18n.pl`, and `format: date-time` for `--start` and `--end`.
@@ -58,9 +67,9 @@ follows [Semantic Versioning](https://semver.org/).
   `uv run scripts/generate_interface.py` writes it with a copy of Nogat's
   `nogat_interface.py`, and `tests/contract/test_interface_snapshot.py` fails while it
   is stale.
-- Every command declares its `computation_version`: `model build` and `model couple` 9,
-  `rainfall build` and `swmm run` 6, `model run`, `results read` and `boundary build` 5,
-  `boundary read` 4, `terrain download` and `results export` 3, see Changed and Fixed;
+- Every command declares its `computation_version`: `model build` and `model couple` 10,
+  `model run`, `results read`, `rainfall build` and `swmm run` 6, `boundary build` 5, `boundary
+  read` and `results export` 4, `terrain download` 3, see Changed and Fixed;
   `commands list`, `commands schema` and every result envelope publish it (Nogat
   AGI-2.2, AGI-4.2, CMP-2.9).
 - The recipe that builds SFINCS from its GPL source, `hydraulik/_data/sfincs/build-sfincs.sh`
@@ -454,6 +463,15 @@ These faults gave a wrong result without a word; all of them are in 0.1.0.
   second beyond 1,000,000 s.
   `hydraulik.engines.swmm.report.routing_continuity_error_percent` gives the error of the
   flow routing of a model with pollutants, not that of their quality.
+- `model couple` warns (`swmm_start_differs`) when your SWMM input brings water of its own and
+  starts at another time than a SFINCS model with boundaries: both run from their own start.
+- **`model couple` measures the unit of `qext`** of the SFINCS library before the run.
+  Without `sfincs.qext_unit` it assumed m3/s, and with SFINCS v2.4.1, the release of the
+  recipe, the exchange was wrong by the area of a cell; only the balance showed it. A
+  setting that names another unit than the measured one is refused (`qext_unit_mismatch`).
+- **A closed terminal left SFINCS running** and its staging directory behind: `hydraulik`
+  died of SIGHUP and the engine went on. It now stops the engine and cleans up, as for
+  SIGTERM; a command under `nohup` still outlives its terminal.
 - `docs/USAGE.md` gave the sign of `exchanged_m3` the wrong way round: positive is from the
   surface into the network.
 - `computation_version` rises for these: `model build`, `model couple`, `model run`,
@@ -614,7 +632,7 @@ to [ADR-0018](decisions/0018-dflowfm-models-after-the-lagoon-trials.md)). A tool
   `partial` or `failed` when units fail) and the sources with their licences. Tested
   with a fake Kartograf program; the live test skips until Kartograf ships plain mode.
   `rebuild_error` (exceptions) maps an error document back to its exception class (the
-  coupling worker uses it too) and `sigterm_as_error` (output) is shared by the writer.
+  coupling worker uses it too) and `termination_as_error` (output) is shared by the writer.
 - The land-cover tables and the painter of `model build` step two ([ADR-0007](decisions/0007-land-cover-classes.md)), as library
   modules: `classes.csv` (16 classes, each with a Manning `n` for shallow overland flow,
   the SCS curve number for the soil groups A to D and the source of every value,

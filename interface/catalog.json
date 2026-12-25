@@ -773,7 +773,7 @@
     },
     {
       "check": "model build",
-      "computation_version": 9,
+      "computation_version": 10,
       "description": "Writes a SFINCS model into --output-dir: the elevation rasters on a regular grid of --dx-m cells, the rain of `rainfall build`, the boundaries of `boundary build`, Manning n and the SCS curve number from rasters or the BDOT10k land cover, the outflow and water-level edges and the stations. Use it to make the model for `model run` or `model couple`; not to download data (`terrain download`). Limits: a regular grid of at most 25 million cells, no subgrid or quadtree; nothing is guessed: a domain cell without elevation or Manning n is an error, and a water level on another datum than the terrain is refused. Inputs: docs/USAGE.md §5; land-cover values: docs/LAND_COVER.md.",
       "effects": {
         "destructive": false,
@@ -1203,6 +1203,76 @@
           "type": "string"
         },
         {
+          "description": "Lines with a column `name` through which SFINCS writes the discharge; drawn from the left bank to the right one, the flow downstream is positive.",
+          "examples": [
+            "./sections.gpkg"
+          ],
+          "flag": "--cross-sections-file",
+          "i18n": {
+            "pl": {
+              "description": "Linie z kolumną `name`, przez które SFINCS zapisuje przepływ; dla linii narysowanej od lewego do prawego brzegu przepływ w dół rzeki jest dodatni."
+            }
+          },
+          "name": "cross_sections_file",
+          "path_role": "input",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Layer of --cross-sections-file (default: the first).",
+          "flag": "--cross-sections-layer",
+          "i18n": {
+            "pl": {
+              "description": "Warstwa z --cross-sections-file (domyślnie pierwsza)."
+            }
+          },
+          "name": "cross_sections_layer",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "description": "Time between two maps of the water depth [min]; default: only the start and the end. The run must be a whole number of intervals.",
+          "flag": "--map-interval-min",
+          "i18n": {
+            "pl": {
+              "description": "Czas między mapami głębokości wody [min]; domyślnie tylko początek i koniec. Przebieg musi mieć całkowitą liczbę odstępów."
+            }
+          },
+          "min": 0.0,
+          "name": "map_interval_min",
+          "required": false,
+          "type": "number",
+          "unit": "min"
+        },
+        {
+          "description": "Time between two maps of the maxima [min], each of its own interval; default: one for the whole run. The run must be a whole number of intervals.",
+          "flag": "--maxima-interval-min",
+          "i18n": {
+            "pl": {
+              "description": "Czas między mapami maksimów [min], każda z własnego odstępu; domyślnie jedna z całego przebiegu. Przebieg musi mieć całkowitą liczbę odstępów."
+            }
+          },
+          "min": 0.0,
+          "name": "maxima_interval_min",
+          "required": false,
+          "type": "number",
+          "unit": "min"
+        },
+        {
+          "description": "Time between two values at the stations and the cross-sections [s], 60 by default; each is that of the moment, not a mean.",
+          "flag": "--series-interval-s",
+          "i18n": {
+            "pl": {
+              "description": "Czas między wartościami na stacjach i w przekrojach [s], domyślnie 60; każda jest z danej chwili, nie średnia."
+            }
+          },
+          "min": 0.0,
+          "name": "series_interval_s",
+          "required": false,
+          "type": "number",
+          "unit": "s"
+        },
+        {
           "description": "BDOT10k GeoPackage of `terrain download` whose classes give Manning n and, with a soil group, the curve number (checked in hydraulik_manning.tif and hydraulik_curve-number.tif); not with --manning-n or --manning-file.",
           "examples": [
             "./data/landcover/1465.gpkg"
@@ -1366,8 +1436,8 @@
     },
     {
       "check": "model couple",
-      "computation_version": 9,
-      "description": "Couples a SFINCS model directory (`model build`) with a SWMM network (--network-file table, or your own SI input with --inp-file) through the SFINCS BMI and pyswmm: every --exchange-interval-s the nodes take water from the cell they lie on (weir and orifice law of Rubinato et al. 2017) and hand back what SWMM floods out of a full node. The volumes are exchanged, not the rates, so the interface adds no mass error; the result books every volume (rain, infiltration, surface, network, outfall, exchange) and flags a residual above 1 %. --mode swmm_flooding (default): the nodes have no surcharge depth, SWMM floods them and the flooded volume returns to the cell; --mode coordinator: the exchange law spills the node itself, with relaxation. It needs the SFINCS shared library of your own build (beside the SFINCS executable, as the recipe installs it, or sfincs.library; sfincs.qext_unit is `ms` for v2.4.1 and `m3s` for newer builds), pyswmm, and refuses before any work when one is missing. The run happens in a process of its own. An optional inflow hydrograph (--inflow-file, --inflow-node; the table of `time_min,discharge_m3_per_s` that `hydrolog route network` writes for a node) enters one node from outside, as the water of a catchment that the grid does not cover, and has its own term in the balance. Use it to see how a surcharging sewer returns water to the street; for the surface alone use `model run`, for the network alone `swmm run`. It is a screening: the inlet description moves the exchange by 10 to 30 %.",
+      "computation_version": 10,
+      "description": "Couples a SFINCS model directory (`model build`) with a SWMM network (--network-file table, or your own SI input with --inp-file) through the SFINCS BMI and pyswmm: every --exchange-interval-s the nodes take water from the cell they lie on (weir and orifice law of Rubinato et al. 2017) and hand back what SWMM floods out of a full node. The volumes are exchanged, not the rates, so the interface adds no mass error; the result books every volume (rain, infiltration, surface, network, outfall, exchange) and flags a residual above 1 %. --mode swmm_flooding (default): the nodes have no surcharge depth, SWMM floods them and the flooded volume returns to the cell; --mode coordinator: the exchange law spills the node itself, with relaxation. It needs the SFINCS shared library of your own build (beside the SFINCS executable, as the recipe installs it, or sfincs.library) and pyswmm, and refuses before any work when one is missing. The run happens in a process of its own. An optional inflow hydrograph (--inflow-file, --inflow-node; the table of `time_min,discharge_m3_per_s` that `hydrolog route network` writes for a node) enters one node from outside, as the water of a catchment that the grid does not cover, and has its own term in the balance. Use it to see how a surcharging sewer returns water to the street; for the surface alone use `model run`, for the network alone `swmm run`. It is a screening: the inlet description moves the exchange by 10 to 30 %.",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -1411,10 +1481,9 @@
       "function": "hydraulik.couple_model",
       "i18n": {
         "pl": {
-          "description": "Sprzęga katalog modelu SFINCS (`model build`) z siecią SWMM (tabela --network-file albo własny plik w jednostkach SI, --inp-file) przez BMI SFINCS i pyswmm: co --exchange-interval-s węzły pobierają wodę z komórki, na której leżą (prawo przelewu i otworu wg Rubinato i in. 2017) i oddają to, co SWMM wylewa z pełnego węzła. Wymieniane są objętości, nie natężenia, więc granica nie dodaje błędu masy; wynik księguje każdą objętość (opad, infiltracja, powierzchnia, sieć, wylot, wymiana) i oflagowuje resztę powyżej 1 %. --mode swmm_flooding (domyślnie): węzły nie mają głębokości nadpiętrzenia, SWMM je wylewa, a wylana objętość wraca do komórki; --mode coordinator: prawo wymiany samo wylewa węzeł, z relaksacją. Wymaga biblioteki dzielonej SFINCS z twojej własnej kompilacji (obok pliku wykonywalnego SFINCS, jak instaluje ją przepis, albo sfincs.library; sfincs.qext_unit to `ms` dla v2.4.1 i `m3s` dla nowszych), pyswmm i odmawia przed jakąkolwiek pracą, gdy czegoś brakuje. Przebieg odbywa się w osobnym procesie. Opcjonalny hydrogram dopływu (--inflow-file, --inflow-node; tabela `time_min,discharge_m3_per_s`, jaką `hydrolog route network` zapisuje dla węzła) wpływa z zewnątrz do jednego węzła, jako woda zlewni, której siatka nie obejmuje, i ma w bilansie osobny składnik. Użyj, aby zobaczyć, jak przeciążona kanalizacja oddaje wodę na ulicę; samą powierzchnię liczy `model run`, samą sieć `swmm run`. To rozpoznanie: opis wpustu zmienia wymianę o 10 do 30 %.",
+          "description": "Sprzęga katalog modelu SFINCS (`model build`) z siecią SWMM (tabela --network-file albo własny plik w jednostkach SI, --inp-file) przez BMI SFINCS i pyswmm: co --exchange-interval-s węzły pobierają wodę z komórki, na której leżą (prawo przelewu i otworu wg Rubinato i in. 2017) i oddają to, co SWMM wylewa z pełnego węzła. Wymieniane są objętości, nie natężenia, więc granica nie dodaje błędu masy; wynik księguje każdą objętość (opad, infiltracja, powierzchnia, sieć, wylot, wymiana) i oflagowuje resztę powyżej 1 %. --mode swmm_flooding (domyślnie): węzły nie mają głębokości nadpiętrzenia, SWMM je wylewa, a wylana objętość wraca do komórki; --mode coordinator: prawo wymiany samo wylewa węzeł, z relaksacją. Wymaga biblioteki dzielonej SFINCS z twojej własnej kompilacji (obok pliku wykonywalnego SFINCS, jak instaluje ją przepis, albo sfincs.library) oraz pyswmm i odmawia przed jakąkolwiek pracą, gdy czegoś brakuje. Przebieg odbywa się w osobnym procesie. Opcjonalny hydrogram dopływu (--inflow-file, --inflow-node; tabela `time_min,discharge_m3_per_s`, jaką `hydrolog route network` zapisuje dla węzła) wpływa z zewnątrz do jednego węzła, jako woda zlewni, której siatka nie obejmuje, i ma w bilansie osobny składnik. Użyj, aby zobaczyć, jak przeciążona kanalizacja oddaje wodę na ulicę; samą powierzchnię liczy `model run`, samą sieć `swmm run`. To rozpoznanie: opis wpustu zmienia wymianę o 10 do 30 %.",
           "rules": [
             "Najpierw `engines list --require 'model couple'`: potrzebne są libsfincs i pyswmm.",
-            "Ustaw sfincs.qext_unit na ms dla SFINCS v2.4.1 i na m3s dla nowszych; zła jednostka objawia się bilansem, który się nie domyka.",
             "Rzędną obrzeża każdego węzła ustaw na dnie jego komórki (w granicach --rim-tolerance-m), a współrzędne podaj w układzie modelu.",
             "Przeczytaj uwagi: oflagowany bilans, błąd ciągłości powyżej 5 %, oscylacja lub szpilka numeryczna oznaczają, że wynik wymaga ponownego przejrzenia.",
             "Hydrogram z --inflow-file to woda spoza modelu: nie dawaj powierzchni także opadu tej samej zlewni. Jego czas liczy się od początku przebiegu modelu, jak w tabeli opadu."
@@ -1705,7 +1774,6 @@
       },
       "rules": [
         "Run `engines list --require 'model couple'` first: it needs libsfincs and pyswmm.",
-        "Set sfincs.qext_unit to ms for SFINCS v2.4.1 and to m3s for newer builds; a wrong unit shows as a balance that does not close.",
         "Put each node's rim at the bed of its cell (within --rim-tolerance-m) and give the coordinates in the CRS of the model.",
         "Read the notices: a flagged balance, a continuity error above 5 %, an oscillation or a numerical spike mean the result needs a second look.",
         "A hydrograph of --inflow-file is water from outside the model: do not give the rain of the same catchment to the surface as well. Its time is elapsed time from the start of the model run, as in the rain table."
@@ -1714,7 +1782,7 @@
     },
     {
       "check": "model run",
-      "computation_version": 5,
+      "computation_version": 6,
       "description": "Copies the model directory (`model build`) to a staging directory, runs the external SFINCS there (the executable of the settings or `sfincs` on PATH, which you built from its GPL source), reads the map, and only when the run succeeded writes sfincs_map.nc, sfincs_his.nc (when the model has observation points) and sfincs.log into --output-dir. The result has the maxima, the flooded areas and the water balance (rain - infiltration - stored = residual): a closed model must close it, with outflow cells the residual is the water that left. Use it for one model; it does not build a model (`model build`) and does not couple a sewer network (`model couple`). The run is stopped after sfincs.timeout_s.",
       "effects": {
         "destructive": false,
@@ -2124,8 +2192,8 @@
     },
     {
       "check": "results export",
-      "computation_version": 3,
-      "description": "Writes to --output one map of a run as a GeoTIFF in the CRS of the model (max_depth, max_velocity, final_depth, infiltration) or the series of the stations as a CSV table (stations). Use it to open the result in QGIS or to hand a flood map on. It computes nothing new; for the numbers use `results read`. With --check it plans and writes nothing.",
+      "computation_version": 4,
+      "description": "Writes to --output one map of a run as a GeoTIFF in the CRS of the model (max_depth, max_water_level, max_velocity, final_depth, infiltration) or the series of the stations or of the cross-sections as a CSV table (stations, cross_sections). Use it to open the result in QGIS or to hand a flood map on. It computes nothing new; for the numbers use `results read`. With --check it plans and writes nothing.",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -2155,9 +2223,9 @@
       "function": "hydraulik.export_results",
       "i18n": {
         "pl": {
-          "description": "Zapisuje do --output jedną mapę przebiegu jako GeoTIFF w układzie modelu (max_depth, max_velocity, final_depth, infiltration) albo przebiegi na stacjach jako tabelę CSV (stations). Użyj, aby otworzyć wynik w QGIS lub przekazać mapę zalewu dalej. Niczego nie przelicza; liczby daje `results read`. Z --check tylko planuje i nic nie zapisuje.",
+          "description": "Zapisuje do --output jedną mapę przebiegu jako GeoTIFF w układzie modelu (max_depth, max_water_level, max_velocity, final_depth, infiltration) albo przebiegi na stacjach lub w przekrojach jako tabelę CSV (stations, cross_sections). Użyj, aby otworzyć wynik w QGIS lub przekazać mapę zalewu dalej. Niczego nie przelicza; liczby daje `results read`. Z --check tylko planuje i nic nie zapisuje.",
           "rules": [
-            "max_depth nie ma danych tam, gdzie woda nie przekroczyła huthresh."
+            "max_depth i max_water_level nie mają danych tam, gdzie woda nie przekroczyła huthresh."
           ],
           "summary": "Zapisuje mapę przebiegu jako GeoTIFF albo przebiegi na stacjach jako CSV."
         }
@@ -2189,6 +2257,10 @@
               "value": "max_depth"
             },
             {
+              "meaning": "highest water level [m above the datum of the terrain] (GeoTIFF)",
+              "value": "max_water_level"
+            },
+            {
               "meaning": "maximum flow velocity [m/s] (GeoTIFF)",
               "value": "max_velocity"
             },
@@ -2203,6 +2275,10 @@
             {
               "meaning": "level and depth at the stations in time (CSV)",
               "value": "stations"
+            },
+            {
+              "meaning": "discharge through the cross-sections (CSV)",
+              "value": "cross_sections"
             }
           ],
           "flag": "--variable",
@@ -2210,10 +2286,12 @@
             "pl": {
               "description": "Co zapisać.",
               "enum": {
+                "cross_sections": "przepływ przez przekroje w czasie (CSV)",
                 "final_depth": "głębokość wody w ostatniej chwili wyjścia [m] (GeoTIFF)",
                 "infiltration": "infiltracja od początku do końca [m] (GeoTIFF)",
                 "max_depth": "największa głębokość wody [m] (GeoTIFF)",
                 "max_velocity": "największa prędkość przepływu [m/s] (GeoTIFF)",
+                "max_water_level": "najwyższy poziom wody [m nad układem wysokości terenu] (GeoTIFF)",
                 "stations": "poziom i głębokość na stacjach w czasie (CSV)"
               }
             }
@@ -2270,13 +2348,13 @@
         "schema": "hydraulik-export/1"
       },
       "rules": [
-        "max_depth has no data where the water stayed under huthresh."
+        "max_depth and max_water_level have no data where the water stayed under huthresh."
       ],
       "summary": "Write a map of a run as a GeoTIFF, or the station series as a CSV table."
     },
     {
       "check": null,
-      "computation_version": 5,
+      "computation_version": 6,
       "description": "Reads sfincs_map.nc (and sfincs_his.nc) of a run: the grid, the largest depth and velocity, the area flooded deeper than each threshold, the maximum at each station and the water balance with its flags. Use it on a run that `model run` wrote, or on any regular-grid SFINCS output. It changes nothing. Depths under the wet/dry threshold (huthresh) are not in the map, so a threshold below it is refused. A run forced at its boundary (water-level cells or discharge points) lists it in balance.forcing and raises no residual or gain flag: the water that crossed the boundary is not in the map.",
       "effects": {
         "destructive": false,

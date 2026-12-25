@@ -887,3 +887,86 @@ def test_a_terrain_below_zero_starts_dry(tmp_path: Path, dem: Path, rain: Path) 
     # SFINCS starts a cell at the higher of its bed and zsini, 0 m when not given
     lowest = read_model_array(tmp_path / "polder", "sfincs.dep", "float32").min()
     assert float(read_inp(tmp_path / "polder")["zsini"]) <= lowest < 0.0
+
+
+def write_sections(path: Path, **lines: list[tuple[float, float]]) -> Path:
+    import geopandas
+    from shapely.geometry import LineString
+
+    frame = geopandas.GeoDataFrame(
+        {"name": list(lines)},
+        geometry=[LineString(line) for line in lines.values()],
+        crs="EPSG:2180",
+    )
+    frame.to_file(path)
+    return path
+
+
+def test_cross_sections_and_output_intervals_reach_the_model(
+    tmp_path: Path, dem: Path, rain: Path
+) -> None:
+    sections = write_sections(
+        tmp_path / "s.gpkg", upper=[(X0 + 12.5, Y0 + 20), (X0 + 12.5, Y0)]
+    )
+
+    document = build(
+        tmp_path,
+        dem,
+        rain,
+        cross_sections_file=sections,
+        map_interval_min=30.0,
+        maxima_interval_min=60.0,
+        series_interval_s=5.0,
+    )
+
+    # along the centres of a column: moved off them by 0.13 and 0.07 of a cell
+    assert (tmp_path / "model" / "sfincs.crs").read_text().splitlines() == [
+        '"upper"',
+        "2 2",
+        f"{X0 + 12.5 + 0.65:.3f} {Y0 + 20.35:.3f}",
+        f"{X0 + 12.5 + 0.65:.3f} {Y0 + 0.35:.3f}",
+    ]
+    inp = read_inp(tmp_path / "model")
+    assert inp["crsfile"] == "sfincs.crs"
+    assert (float(inp["dtout"]), float(inp["dtmaxout"])) == (1800.0, 3600.0)
+    assert document.cross_sections == ["upper"]
+    assert float(inp["dthisout"]) == 5.0
+    assert document.output == {
+        "map_interval_s": 1800.0,
+        "maxima_interval_s": 3600.0,
+        "series_interval_s": 5.0,
+    }
+
+
+@pytest.mark.parametrize(
+    ("options", "reason"),
+    [
+        ({"map_interval_min": 50.0}, "out_of_range"),  # the run lasts 120 min
+        ({"maxima_interval_min": 240.0}, "out_of_range"),
+        ({"map_interval_min": 0.0}, "out_of_range"),
+        ({"series_interval_s": 7201.0}, "out_of_range"),
+        ({"cross_sections_layer": "a"}, "option_not_applicable"),
+    ],
+)
+def test_an_interval_that_the_run_is_no_multiple_of_is_refused(
+    tmp_path: Path, dem: Path, rain: Path, options: dict[str, Any], reason: str
+) -> None:
+    assert reason_of(lambda: build(tmp_path, dem, rain, **options)) == reason
+
+
+def test_a_cross_section_that_sfincs_could_not_use_is_refused(
+    tmp_path: Path, dem: Path, rain: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    across = [(X0 + 10.0, Y0), (X0 + 10.0, Y0 + 20)]
+    away = write_sections(tmp_path / "a.gpkg", K1=[(X0 - 90, Y0), (X0 - 90, Y0 + 20)])
+    quoted = write_sections(tmp_path / "q.gpkg", **{'K"1': across})
+    fine = write_sections(tmp_path / "f.gpkg", K1=across)
+
+    def attempt(path: Path) -> str:
+        return reason_of(lambda: build(tmp_path, dem, rain, cross_sections_file=path))
+
+    assert attempt(away) == "cross_section_outside_domain"
+    assert attempt(quoted) == "invalid_cross_sections"
+    # SFINCS writes past its array beyond 1000 faces: here 4 rows, 4 faces
+    monkeypatch.setattr("hydraulik.model.build.SECTION_FACES", 3)
+    assert attempt(fine) == "cross_section_too_long"

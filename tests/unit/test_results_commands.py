@@ -40,6 +40,7 @@ def test_reading_a_run_gives_the_grid_the_maxima_the_balance_and_the_stations(
     assert body["schema"] == "hydraulik-results/1"
     assert body["grid"]["epsg"] == 2180 and body["grid"]["active_cells"] == 20
     assert body["depth"]["max_depth_m"] == pytest.approx(0.40)
+    assert body["depth"]["max_depth_water_level_m"] == pytest.approx(0.40)
     assert (body["depth"]["max_depth_x_m"], body["depth"]["max_depth_y_m"]) == (
         1015.0,
         2005.0,
@@ -130,6 +131,10 @@ def test_a_map_is_exported_as_a_geotiff_and_a_second_export_needs_force(
         assert float(raster.read(1, masked=True).max()) == pytest.approx(0.40)
     with pytest.raises(ConflictError):
         export_results(run_dir=run, variable="max_depth", output=target)
+    level = export_results(
+        run_dir=run, variable="max_water_level", output=tmp_path / "level.tif"
+    )
+    assert level.to_dict()["files"][0]["status"] == "written"
     again = export_results(run_dir=run, variable="max_depth", output=target, force=True)
     assert again.to_dict()["files"][0]["status"] == "replaced"
     assert sorted(p.name for p in target.parent.iterdir()) == ["hmax.tif"]
@@ -188,7 +193,7 @@ def test_an_unknown_variable_and_a_directory_as_output_are_refused(
     with pytest.raises(InvalidInputError) as directory:
         export_results(run_dir=run, variable="max_depth", output=tmp_path)
 
-    assert unknown.value.details["allowed"][-1] == "stations"
+    assert unknown.value.details["allowed"][-1] == "cross_sections"
     assert directory.value.details["reason"] == "not_a_file"
 
 
@@ -269,3 +274,37 @@ def test_the_cli_prints_the_envelope_of_a_read_and_of_an_export_plan(
     assert "formula_versions" not in plan  # an export plan applies no threshold
     assert code == 0 and plan["check"] is True
     assert plan["result"]["schema"] == "hydraulik-plan/1" and not target.exists()
+
+
+def test_the_discharge_of_a_cross_section_is_read_and_exported_without_a_station(
+    run: Path, tmp_path: Path
+) -> None:
+    write_his(
+        run / "sfincs_his.nc",
+        discharge={"most Łabędzi": (0.0, 3.5, -1.25), "K1": (0.0, 0.0, 0.5)},
+        points=False,
+    )
+    target = tmp_path / "q.csv"
+
+    body = read_results(run_dir=run).to_dict()
+    export_results(run_dir=run, variable="cross_sections", output=target)
+    with pytest.raises(NotFoundError) as caught:
+        export_results(run_dir=run, variable="stations", output=tmp_path / "s.csv")
+
+    assert body["stations"] == []  # SFINCS writes a point although there is none
+    assert body["cross_sections"][0] == {
+        "name": "most Łabędzi",
+        "max_discharge_m3_per_s": 3.5,
+        "min_discharge_m3_per_s": -1.25,
+        "time_of_max_s": 600.0,
+    }
+    with target.open(encoding="utf-8", newline="") as stream:
+        rows = list(csv.DictReader(stream))
+    assert rows[1] == {
+        "time_s": "600",
+        "cross_section": "most Łabędzi",
+        "discharge_m3_per_s": "3.5",
+    }
+    assert len(rows) == 6
+    assert caught.value.details["reason"] == "results_missing"
+    assert not (tmp_path / "s.csv").exists()

@@ -80,6 +80,7 @@ from hydraulik.terrain.grid import (
     raster_extent,
     raster_height_system,
     read_geometry,
+    read_layer,
     resample_codes,
     resample_elevation,
     resample_raster,
@@ -98,6 +99,13 @@ __all__ = [
 
 Float = NDArray[np.float64]
 Bool = NDArray[np.bool_]
+
+SECTION_SHIFT: Final = (0.13, 0.07)
+"""How far a cross-section is moved east and north, in cells."""
+
+SECTION_FACES: Final = 1000
+"""The faces of cells SFINCS v2.4.1 holds for one cross-section
+(``sfincs_crosssections.f90``, ``crs_uv_index``); it does not check the number."""
 
 
 @dataclass(frozen=True)
@@ -795,6 +803,105 @@ def _far_points(
     )
 
 
+def _interval_s(option: str, minutes: float | None, tstop_s: float) -> float | None:
+    """Return an output interval in seconds; the run is a whole number of them.
+
+    SFINCS writes no map at the end of a run that ends between two outputs, so its
+    last map, and the water stored in it, would be that of an earlier time.
+    """
+    if minutes is None:
+        return None
+    interval = convert(minutes, "min", "s")
+    count = tstop_s / interval
+    if count < 1.0 - 1e-9 or abs(count - round(count)) > 1e-6:
+        raise InvalidInputError(
+            f"--{option.replace('_', '-')}: the run of {tstop_s / 60.0:g} min is not a "
+            f"whole number of intervals of {minutes:g} min",
+            details={"option": option, "value": minutes, "run_min": tstop_s / 60.0},
+            hint="Take a divisor of the length of the run, or end the run elsewhere "
+            "(--recession-min, --end).",
+            reason="out_of_range",
+        )
+    return interval
+
+
+def _crossed_faces(line: Any, grid: RegularGrid, active: Bool) -> int:
+    """Return how many faces between two active cells a line crosses.
+
+    A face counts when the line meets the segment between the centres of its cells, as
+    SFINCS chooses them.
+    """
+    shapely = require("shapely", "model")
+    row, column = np.nonzero(
+        polygon_mask(line.buffer(1.5 * grid.dx_m), grid, all_touched=True) & active
+    )
+    count = 0
+    for down, right in ((0, 1), (1, 0)):
+        inside = (row + down < grid.rows) & (column + right < grid.columns)
+        here = np.stack([column[inside], row[inside]], axis=1)
+        there = here + (right, down)
+        both = active[there[:, 1], there[:, 0]]
+        ends = np.stack([here[both], there[both]], axis=1) + 0.5
+        links = shapely.linestrings(ends * grid.dx_m + (grid.x0_m, grid.y0_m))
+        count += int(shapely.intersects(links, line).sum())
+    return count
+
+
+def _cross_sections(
+    options: BuildOptions, grid: RegularGrid, active: Bool
+) -> tuple[tuple[str, tuple[tuple[float, float], ...]], ...]:
+    """Read the lines of ``--cross-sections-file`` and check that SFINCS can use them.
+
+    Each line is moved by ``SECTION_SHIFT`` of a cell: SFINCS counts the faces on both
+    sides of a cell whose centre lies on the line, so a line drawn along the centres
+    would get twice its discharge.
+    """
+    if options.cross_sections is None:
+        return ()
+    path = options.cross_sections
+    shapely = require("shapely", "model")
+
+    def fail(why: str, reason: str = "invalid_cross_sections") -> InputDataError:
+        return InputDataError(
+            f"{path.name}: {why}",
+            details={"path": str(path)},
+            hint="Give one line per cross-section with its name in the column `name`, "
+            "drawn across the river from the left bank to the right one.",
+            reason=reason,
+        )
+
+    shift = np.asarray(SECTION_SHIFT) * grid.dx_m
+    frame = read_layer(path, options.cross_sections_layer, grid.epsg)
+    if "name" not in frame.columns:
+        raise fail("it has no column `name`")
+    sections: list[tuple[str, tuple[tuple[float, float], ...]]] = []
+    for value, shape in zip(frame["name"], frame.geometry, strict=True):
+        name = "" if value is None or value != value else str(value).strip()
+        if not name or '"' in name or "\n" in name:
+            raise fail(f"the name {name!r} is empty or has a quote")
+        if name in (known for known, _ in sections):
+            raise fail(f"the name {name} occurs twice")
+        line = shapely.force_2d(shape)
+        if line.geom_type == "MultiLineString":
+            line = shapely.line_merge(line)
+        if line.geom_type != "LineString":
+            raise fail(f"{name} is not one line")
+        line = shapely.transform(line, lambda xy: xy + shift)
+        faces = _crossed_faces(line, grid, active)
+        if faces == 0:
+            raise fail(
+                f"{name} crosses no cell of the domain", "cross_section_outside_domain"
+            )
+        if faces > SECTION_FACES:
+            raise fail(
+                f"{name} crosses {faces} faces of cells, and SFINCS holds "
+                f"{SECTION_FACES} per cross-section",
+                "cross_section_too_long",
+            )
+        sections.append((name, tuple((float(x), float(y)) for x, y in line.coords)))
+    return tuple(sections)
+
+
 def _period_notices(period: Period, forcing: SfincsForcing) -> list[dict[str, str]]:
     """Return the notices about the start and the gaps of the boundaries."""
     notices: list[dict[str, str]] = []
@@ -1193,6 +1300,21 @@ def build_inputs(
                 reason="station_outside_domain",
             )
 
+    sections = _cross_sections(options, grid, active)
+    map_interval_s = _interval_s("map_interval_min", options.map_interval_min, tstop_s)
+    maxima_interval_s = _interval_s(
+        "maxima_interval_min", options.maxima_interval_min, tstop_s
+    )
+    series_interval_s = min(60.0, tstop_s)
+    if options.series_interval_s is not None:
+        series_interval_s = options.series_interval_s
+        if series_interval_s > tstop_s:
+            raise InvalidInputError(
+                f"--series-interval-s: the run lasts {tstop_s:g} s",
+                details={"option": "series_interval_s", "value": series_interval_s},
+                reason="out_of_range",
+            )
+
     forcing = forcing_from_boundaries(
         files,
         terrain_datum=datum,
@@ -1219,8 +1341,10 @@ def build_inputs(
         retention_in=storage_in,
         initial_level_m=initial_level,
         observation_points=stations,
-        dtout_s=tstop_s,
-        dthisout_s=min(60.0, tstop_s),
+        cross_sections=sections,
+        dtout_s=map_interval_s or tstop_s,
+        dthisout_s=series_interval_s,
+        dtmaxout_s=maxima_interval_s,
     )
     inputs.validate()
     notices.extend(_period_notices(period, forcing))
@@ -1266,6 +1390,12 @@ def build_inputs(
         "observation_points": [
             {"name": name, "x_m": x_m, "y_m": y_m} for x_m, y_m, name in stations
         ],
+        "cross_sections": [name for name, _ in sections],
+        "output": {
+            "map_interval_s": map_interval_s or tstop_s,
+            "maxima_interval_s": maxima_interval_s or tstop_s,
+            "series_interval_s": series_interval_s,
+        },
         "boundary": _boundary_report(files, forcing, edge_report, initial, period),
     }
     if landcover is not None:
@@ -1344,6 +1474,25 @@ TIER_B: Final[tuple[TierBSpec, ...]] = (
             "layout of the restart file in source/src/sfincs_initial_conditions.F90, "
             "read_binary_restart_file, flavour 3",
             url="https://github.com/Deltares/SFINCS/blob/v2.4.1/docs/input.rst",
+        ),
+    ),
+    TierBSpec(
+        name="cross_section_line",
+        function="hydraulik.model.build._cross_sections",
+        definition="The line of a cross-section in sfincs.crs: that of "
+        "--cross-sections-file in the CRS of the model, moved by 0.13 of a cell east "
+        "and 0.07 north; it must cross 1 to 1000 faces between active cells.",
+        convention="SFINCS sums the discharge of the faces whose two cell centres lie "
+        "on either side of the line, positive to the left of its direction. A centre "
+        "on the line counts for the faces on both of its sides; the shift keeps the "
+        "line off the centres and changes no other face of a line drawn by hand but "
+        "by chance.",
+        source=Source(
+            citation="Deltares. SFINCS v2.4.1, the source code",
+            locator="source/src/sfincs_crosssections.f90, read_crs_file and "
+            "get_discharges_through_crosssections; sfincs_quadtree.F90, "
+            "find_uv_points_intersected_by_polyline",
+            url="https://github.com/Deltares/SFINCS/tree/v2.4.1/source/src",
         ),
     ),
     TierBSpec(

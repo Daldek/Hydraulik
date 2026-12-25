@@ -394,8 +394,9 @@ class ResultsDocument(_Carrier, _Attributed, Document):
         ``active_cells``, ``area_m2``, ``area_basis`` (``projection``: every area of
         the document is that of the grid, not the true one) and ``huthresh_m``.
     depth : dict
-        ``max_depth_m`` and its position, ``max_velocity_m_per_s`` and the flooded
-        area by depth threshold.
+        ``max_depth_m``, its position and the highest water level there
+        (``max_depth_water_level_m``), ``max_velocity_m_per_s`` and the flooded area by
+        depth threshold.
     balance : dict
         ``rain_m3``, ``infiltration_m3``, ``stored_m3``, ``residual_m3``,
         ``residual_percent``, ``open_boundary``, ``forcing`` (``water_level`` and
@@ -403,6 +404,10 @@ class ResultsDocument(_Carrier, _Attributed, Document):
         residual or gain flag), ``expected_rain_m3``, ``flags``.
     stations : list of dict
         ``name``, position, ``max_depth_m`` and ``time_of_max_s`` of each station.
+    cross_sections : list of dict
+        ``name``, ``max_discharge_m3_per_s``, ``min_discharge_m3_per_s`` (the largest
+        flow against the direction counted as positive, when negative) and
+        ``time_of_max_s`` of each cross-section.
     """
 
     SCHEMA: ClassVar[str] = "hydraulik-results/1"
@@ -412,6 +417,7 @@ class ResultsDocument(_Carrier, _Attributed, Document):
     depth: dict[str, Any]
     balance: dict[str, Any]
     stations: list[dict[str, Any]] = field(default_factory=list)
+    cross_sections: list[dict[str, Any]] = field(default_factory=list)
 
 
 @dataclass
@@ -445,8 +451,8 @@ class ExportDocument(_Carrier, _Attributed, Document):
     Attributes
     ----------
     variable : str
-        What was exported (``max_depth``, ``max_velocity``, ``final_depth``,
-        ``infiltration`` or ``stations``).
+        What was exported (``max_depth``, ``max_water_level``, ``max_velocity``,
+        ``final_depth``, ``infiltration``, ``stations`` or ``cross_sections``).
     format : str
         ``geotiff`` or ``csv``.
     source : str
@@ -651,6 +657,12 @@ class ModelDocument(_Carrier, _Attributed, Document):
         outlet.
     observation_points : list of dict
         ``name``, ``x_m`` and ``y_m`` of each station.
+    cross_sections : list of str
+        The names of the cross-sections whose discharge SFINCS writes.
+    output : dict
+        ``map_interval_s``, ``maxima_interval_s`` and ``series_interval_s``, the time
+        between two maps of the depth, two of the maxima and two values of the stations
+        and cross-sections.
     files : list of dict
         The files written: ``path``, ``size_bytes``, ``sha256``, ``status``.
     landcover : dict or None
@@ -689,6 +701,8 @@ class ModelDocument(_Carrier, _Attributed, Document):
     files: list[dict[str, Any]]
     landcover: dict[str, Any] | None = None
     boundary: dict[str, Any] | None = None
+    cross_sections: list[str] = field(default_factory=list)
+    output: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
@@ -718,8 +732,8 @@ class CoupleDocument(_Carrier, _Attributed, Document):
         model is forced at its boundary: then no residual or gain flag is raised),
         ``expected_rain_m3`` and ``flags``.
     surface : dict
-        ``grid``, ``depth`` (maxima and flooded areas) and ``stations`` of the SFINCS
-        map, as in ``hydraulik-results/1``.
+        ``grid``, ``depth`` (maxima and flooded areas), ``stations`` and
+        ``cross_sections`` of the SFINCS run, as in ``hydraulik-results/1``.
     network : dict
         ``duration_s``, ``totals`` (SWMM's water balance and continuity error; its
         ``external_inflow_m3`` is the lateral inflow in all: the inflow hydrograph and

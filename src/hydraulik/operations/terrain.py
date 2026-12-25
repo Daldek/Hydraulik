@@ -47,7 +47,7 @@ from hydraulik.output import (
     Writer,
     plan_directory,
     sha256_file,
-    sigterm_as_error,
+    termination_as_error,
 )
 from hydraulik.settings import load_settings
 
@@ -647,7 +647,7 @@ def download_terrain(
         plan.raise_on_conflict()
     runs: dict[str, KartografRun] = {}
     errors: dict[str, HydraulikError] = {}
-    with sigterm_as_error():
+    with termination_as_error():
         plans = {
             name: cli.run(
                 RECIPES[name].command,

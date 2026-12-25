@@ -272,6 +272,14 @@ REASONS_PL: Final[dict[str, str]] = {
     "no_common_period": (
         "Szeregi czasowe warunków brzegowych nie mają wspólnego okresu."
     ),
+    "invalid_cross_sections": (
+        "Plik przekrojów jest niepoprawny; każdy przekrój to jedna linia z nazwą w "
+        "kolumnie name, narysowana od lewego do prawego brzegu."
+    ),
+    "cross_section_outside_domain": "Przekrój nie przecina żadnej komórki obszaru.",
+    "cross_section_too_long": (
+        "Przekrój przecina więcej niż 1000 ścian komórek, a SFINCS tylu nie zmieści."
+    ),
     "invalid_station_table": "Tabela stacji jest niepoprawna (kolumny name, x_m, y_m).",
     "no_exchange_nodes": (
         "Żaden węzeł sieci nie leży na aktywnej komórce modelu; sprawdź układ i obszar."
@@ -282,6 +290,15 @@ REASONS_PL: Final[dict[str, str]] = {
     "swmm_time": (
         "SWMM i SFINCS nie są w tej samej chwili; przebiegi muszą trwać tyle samo."
     ),
+    "qext_unit_mismatch": (
+        "Ustawienie sfincs.qext_unit podaje inną jednostkę niż ta, której używa "
+        "biblioteka SFINCS; usuń je, jednostka jest mierzona."
+    ),
+    "qext_unit_unknown": (
+        "Biblioteka SFINCS przyjmuje qext w nieznanej jednostce, więc sprzężenie "
+        "nie ruszy."
+    ),
+    "qext_probe_failed": "Nie udało się wypróbować biblioteki SFINCS.",
     "bmi_failed": (
         "Wywołanie biblioteki SFINCS (BMI) zakończyło się błędem; zobacz sfincs.log."
     ),

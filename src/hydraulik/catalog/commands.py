@@ -890,6 +890,72 @@ _MODEL_BUILD = CommandSpec(
             ),
         ),
         OptionSpec(
+            name="cross_sections_file",
+            type="string",
+            path_role="input",
+            examples=("./sections.gpkg",),
+            description=(
+                "Lines with a column `name` through which SFINCS writes the discharge; "
+                "drawn from the left bank to the right one, the flow downstream is "
+                "positive."
+            ),
+            pl=(
+                "Linie z kolumną `name`, przez które SFINCS zapisuje przepływ; dla "
+                "linii narysowanej od lewego do prawego brzegu przepływ w dół rzeki "
+                "jest dodatni."
+            ),
+        ),
+        OptionSpec(
+            name="cross_sections_layer",
+            type="string",
+            description="Layer of --cross-sections-file (default: the first).",
+            pl="Warstwa z --cross-sections-file (domyślnie pierwsza).",
+        ),
+        OptionSpec(
+            name="map_interval_min",
+            type="number",
+            unit="min",
+            min=0.0,
+            description=(
+                "Time between two maps of the water depth [min]; default: only the "
+                "start and the end. The run must be a whole number of intervals."
+            ),
+            pl=(
+                "Czas między mapami głębokości wody [min]; domyślnie tylko początek i "
+                "koniec. Przebieg musi mieć całkowitą liczbę odstępów."
+            ),
+        ),
+        OptionSpec(
+            name="maxima_interval_min",
+            type="number",
+            unit="min",
+            min=0.0,
+            description=(
+                "Time between two maps of the maxima [min], each of its own interval; "
+                "default: one for the whole run. The run must be a whole number of "
+                "intervals."
+            ),
+            pl=(
+                "Czas między mapami maksimów [min], każda z własnego odstępu; "
+                "domyślnie jedna z całego przebiegu. Przebieg musi mieć całkowitą "
+                "liczbę odstępów."
+            ),
+        ),
+        OptionSpec(
+            name="series_interval_s",
+            type="number",
+            unit="s",
+            min=0.0,
+            description=(
+                "Time between two values at the stations and the cross-sections [s], "
+                "60 by default; each is that of the moment, not a mean."
+            ),
+            pl=(
+                "Czas między wartościami na stacjach i w przekrojach [s], domyślnie "
+                "60; każda jest z danej chwili, nie średnia."
+            ),
+        ),
+        OptionSpec(
             name="landcover_file",
             type="string",
             path_role="input",
@@ -1017,7 +1083,7 @@ _MODEL_BUILD = CommandSpec(
     result_schema="hydraulik-model/1",
     effects=Effects(read_only=False, writes="replace", idempotent=True),
     check="model build",
-    computation_version=9,
+    computation_version=10,
     rules=(
         "Without --outlet-file and --water-level-edge-file the boundary is closed: "
         "all the rain stays in the model.",
@@ -1187,7 +1253,7 @@ _MODEL_RUN = CommandSpec(
     result_schema="hydraulik-run/1",
     effects=Effects(read_only=False, writes="replace", idempotent=True),
     check="model run",
-    computation_version=5,
+    computation_version=6,
     rules=(
         "Read the notices: a flagged balance means the result is not to be trusted.",
         "The output may be the model directory itself; the inputs are copied.",
@@ -1261,10 +1327,9 @@ _MODEL_COUPLE = CommandSpec(
         "surcharge depth, SWMM floods them and the flooded volume returns to the "
         "cell; --mode coordinator: the exchange law spills the node itself, with "
         "relaxation. It needs the SFINCS shared library of your own build (beside the "
-        "SFINCS executable, as the recipe installs it, or sfincs.library; "
-        "sfincs.qext_unit is `ms` for v2.4.1 and `m3s` for newer builds), pyswmm, and "
-        "refuses before any work when one is missing. The run happens in a process of "
-        "its own. An optional inflow hydrograph (--inflow-file, --inflow-node; the "
+        "SFINCS executable, as the recipe installs it, or sfincs.library) and pyswmm, "
+        "and refuses before any work when one is missing. The run happens in a process "
+        "of its own. An optional inflow hydrograph (--inflow-file, --inflow-node; the "
         "table of `time_min,discharge_m3_per_s` that `hydrolog route network` writes "
         "for a node) enters one node from outside, as the water of a catchment that "
         "the grid does not cover, and has its own term in the balance. Use it to see "
@@ -1534,12 +1599,10 @@ _MODEL_COUPLE = CommandSpec(
     result_schema="hydraulik-couple/1",
     effects=Effects(read_only=False, writes="replace", idempotent=True),
     check="model couple",
-    computation_version=9,
+    computation_version=10,
     rules=(
         "Run `engines list --require 'model couple'` first: it needs libsfincs and "
         "pyswmm.",
-        "Set sfincs.qext_unit to ms for SFINCS v2.4.1 and to m3s for newer builds; a "
-        "wrong unit shows as a balance that does not close.",
         "Put each node's rim at the bed of its cell (within --rim-tolerance-m) and "
         "give the coordinates in the CRS of the model.",
         "Read the notices: a flagged balance, a continuity error above 5 %, an "
@@ -1603,22 +1666,19 @@ _MODEL_COUPLE = CommandSpec(
             "wraca do komórki; --mode coordinator: prawo wymiany samo wylewa węzeł, z "
             "relaksacją. Wymaga biblioteki dzielonej SFINCS z twojej własnej "
             "kompilacji (obok pliku wykonywalnego SFINCS, jak instaluje ją przepis, "
-            "albo sfincs.library; sfincs.qext_unit to `ms` dla v2.4.1 i `m3s` dla "
-            "nowszych), pyswmm i odmawia przed jakąkolwiek pracą, gdy czegoś brakuje. "
-            "Przebieg odbywa się w osobnym procesie. Opcjonalny hydrogram dopływu "
-            "(--inflow-file, --inflow-node; tabela `time_min,discharge_m3_per_s`, jaką "
-            "`hydrolog route network` zapisuje dla węzła) wpływa z zewnątrz do "
-            "jednego węzła, jako woda zlewni, której siatka nie obejmuje, i ma w "
-            "bilansie osobny składnik. Użyj, aby zobaczyć, jak przeciążona "
-            "kanalizacja oddaje wodę na ulicę; samą powierzchnię liczy `model run`, "
-            "samą sieć `swmm run`. To rozpoznanie: opis wpustu zmienia wymianę o 10 "
-            "do 30 %."
+            "albo sfincs.library) oraz pyswmm i odmawia przed jakąkolwiek pracą, gdy "
+            "czegoś brakuje. Przebieg odbywa się w osobnym procesie. Opcjonalny "
+            "hydrogram dopływu (--inflow-file, --inflow-node; tabela "
+            "`time_min,discharge_m3_per_s`, jaką `hydrolog route network` zapisuje "
+            "dla węzła) wpływa z zewnątrz do jednego węzła, jako woda zlewni, której "
+            "siatka nie obejmuje, i ma w bilansie osobny składnik. Użyj, aby zobaczyć, "
+            "jak przeciążona kanalizacja oddaje wodę na ulicę; samą powierzchnię liczy "
+            "`model run`, samą sieć `swmm run`. To rozpoznanie: opis wpustu zmienia "
+            "wymianę o 10 do 30 %."
         ),
         "rules": [
             "Najpierw `engines list --require 'model couple'`: potrzebne są libsfincs "
             "i pyswmm.",
-            "Ustaw sfincs.qext_unit na ms dla SFINCS v2.4.1 i na m3s dla nowszych; "
-            "zła jednostka objawia się bilansem, który się nie domyka.",
             "Rzędną obrzeża każdego węzła ustaw na dnie jego komórki (w granicach "
             "--rim-tolerance-m), a współrzędne podaj w układzie modelu.",
             "Przeczytaj uwagi: oflagowany bilans, błąd ciągłości powyżej 5 %, "
@@ -1685,7 +1745,7 @@ _RESULTS_READ = CommandSpec(
     result_schema="hydraulik-results/1",
     effects=Effects(),
     check=None,
-    computation_version=5,
+    computation_version=6,
     rules=("A flag of the balance is a warning, not an error: read the notices.",),
     examples=(
         Example(
@@ -1725,10 +1785,11 @@ _RESULTS_EXPORT = CommandSpec(
     summary="Write a map of a run as a GeoTIFF, or the station series as a CSV table.",
     description=(
         "Writes to --output one map of a run as a GeoTIFF in the CRS of the model "
-        "(max_depth, max_velocity, final_depth, infiltration) or the series of the "
-        "stations as a CSV table (stations). Use it to open the result in QGIS or "
-        "to hand a flood map on. It computes nothing new; for the numbers use "
-        "`results read`. With --check it plans and writes nothing."
+        "(max_depth, max_water_level, max_velocity, final_depth, infiltration) or the "
+        "series of the stations or of the cross-sections as a CSV table (stations, "
+        "cross_sections). Use it to open the result in QGIS or to hand a flood map "
+        "on. It computes nothing new; for the numbers "
+        "use `results read`. With --check it plans and writes nothing."
     ),
     options=(
         OptionSpec(
@@ -1746,19 +1807,26 @@ _RESULTS_EXPORT = CommandSpec(
             required=True,
             enum=(
                 ("max_depth", "maximum water depth [m] (GeoTIFF)"),
+                (
+                    "max_water_level",
+                    "highest water level [m above the datum of the terrain] (GeoTIFF)",
+                ),
                 ("max_velocity", "maximum flow velocity [m/s] (GeoTIFF)"),
                 ("final_depth", "water depth at the last output time [m] (GeoTIFF)"),
                 ("infiltration", "infiltration accumulated to the end [m] (GeoTIFF)"),
                 ("stations", "level and depth at the stations in time (CSV)"),
+                ("cross_sections", "discharge through the cross-sections (CSV)"),
             ),
             description="What to export.",
             pl="Co zapisać.",
             pl_enum=(
                 "największa głębokość wody [m] (GeoTIFF)",
+                "najwyższy poziom wody [m nad układem wysokości terenu] (GeoTIFF)",
                 "największa prędkość przepływu [m/s] (GeoTIFF)",
                 "głębokość wody w ostatniej chwili wyjścia [m] (GeoTIFF)",
                 "infiltracja od początku do końca [m] (GeoTIFF)",
                 "poziom i głębokość na stacjach w czasie (CSV)",
+                "przepływ przez przekroje w czasie (CSV)",
             ),
         ),
         OptionSpec(
@@ -1788,8 +1856,11 @@ _RESULTS_EXPORT = CommandSpec(
     result_schema="hydraulik-export/1",
     effects=Effects(read_only=False, writes="replace", idempotent=True),
     check="results export",
-    computation_version=3,
-    rules=("max_depth has no data where the water stayed under huthresh.",),
+    computation_version=4,
+    rules=(
+        "max_depth and max_water_level have no data where the water stayed under "
+        "huthresh.",
+    ),
     examples=(
         Example(
             call=(
@@ -1815,12 +1886,17 @@ _RESULTS_EXPORT = CommandSpec(
         ),
         "description": (
             "Zapisuje do --output jedną mapę przebiegu jako GeoTIFF w układzie "
-            "modelu (max_depth, max_velocity, final_depth, infiltration) albo "
-            "przebiegi na stacjach jako tabelę CSV (stations). Użyj, aby otworzyć "
+            "modelu (max_depth, max_water_level, max_velocity, final_depth, "
+            "infiltration) albo "
+            "przebiegi na stacjach lub w przekrojach jako tabelę CSV (stations, "
+            "cross_sections). Użyj, aby otworzyć "
             "wynik w QGIS lub przekazać mapę zalewu dalej. Niczego nie przelicza; "
             "liczby daje `results read`. Z --check tylko planuje i nic nie zapisuje."
         ),
-        "rules": ["max_depth nie ma danych tam, gdzie woda nie przekroczyła huthresh."],
+        "rules": [
+            "max_depth i max_water_level nie mają danych tam, gdzie woda nie "
+            "przekroczyła huthresh."
+        ],
     },
 )
 

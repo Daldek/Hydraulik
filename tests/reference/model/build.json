@@ -1,6 +1,6 @@
 {
   "command": "model build",
-  "computation_version": 9,
+  "computation_version": 10,
   "cases": [
     {
       "name": "own-rasters-curve-number",
@@ -141,11 +141,17 @@
             }
           ],
           "landcover": null,
-          "boundary": null
+          "boundary": null,
+          "cross_sections": [],
+          "output": {
+            "map_interval_s": 7200.0,
+            "maxima_interval_s": 7200.0,
+            "series_interval_s": 60.0
+          }
         },
         "notices": []
       },
-      "sha256": "04741fb99e0da2234a498bf92b13437af22839151dcf87d63bd2f696cddb02a5"
+      "sha256": "908050677b52cc6abffa66dbc33cf712d03601d9ab64ebfb8b3d00b7ed11c302"
     },
     {
       "name": "own-rasters-retention",
@@ -273,7 +279,13 @@
             }
           ],
           "landcover": null,
-          "boundary": null
+          "boundary": null,
+          "cross_sections": [],
+          "output": {
+            "map_interval_s": 7200.0,
+            "maxima_interval_s": 7200.0,
+            "series_interval_s": 60.0
+          }
         },
         "notices": [
           {
@@ -282,7 +294,7 @@
           }
         ]
       },
-      "sha256": "40ac5d1fda96ab987b9e86922fb7219d53c69ce7c9c6236537e19d6aff115e0e"
+      "sha256": "1afbae3b1a347fe505a4633458c618828066494d9f13b52eb277284fc362771f"
     },
     {
       "name": "defaults-bbox",
@@ -396,7 +408,13 @@
             }
           ],
           "landcover": null,
-          "boundary": null
+          "boundary": null,
+          "cross_sections": [],
+          "output": {
+            "map_interval_s": 5400.0,
+            "maxima_interval_s": 5400.0,
+            "series_interval_s": 60.0
+          }
         },
         "notices": [
           {
@@ -413,7 +431,7 @@
           }
         ]
       },
-      "sha256": "2eb9ead1f9ceae660d2b08fd76057426c5bfeff282b6c44f37f81b72ea9e8e19"
+      "sha256": "648f345d181ccc33579a651fe5135eb1c6f0bdabd8592eb8be240195f6dfd004"
     },
     {
       "name": "two-dems-geometry",
@@ -522,7 +540,13 @@
             }
           ],
           "landcover": null,
-          "boundary": null
+          "boundary": null,
+          "cross_sections": [],
+          "output": {
+            "map_interval_s": 7200.0,
+            "maxima_interval_s": 7200.0,
+            "series_interval_s": 60.0
+          }
         },
         "notices": [
           {
@@ -539,7 +563,7 @@
           }
         ]
       },
-      "sha256": "78a896998894a7dc2e8738347974e3a9df662065422c806af894dc63974f250a"
+      "sha256": "6d15fa6433f200db66a604b96ae1e62caac74a3b9a266d5e66f76d8eb38ef27a"
     },
     {
       "name": "landcover-hsg-default-hsg",
@@ -748,7 +772,13 @@
               "raise_m": 0.0
             }
           },
-          "boundary": null
+          "boundary": null,
+          "cross_sections": [],
+          "output": {
+            "map_interval_s": 7200.0,
+            "maxima_interval_s": 7200.0,
+            "series_interval_s": 60.0
+          }
         },
         "notices": [
           {
@@ -833,7 +863,7 @@
           }
         ]
       },
-      "sha256": "820e4056211fd771642a40b6aa437b1c7c280d7cff764b640978c0ce7328dc27"
+      "sha256": "4c1956b39afdac802cba1c8274ebe88a88170629f04b6f76fbb27f3b107964f1"
     },
     {
       "name": "landcover-classes-building-raise",
@@ -1044,7 +1074,13 @@
               "raise_m": 3.0
             }
           },
-          "boundary": null
+          "boundary": null,
+          "cross_sections": [],
+          "output": {
+            "map_interval_s": 7200.0,
+            "maxima_interval_s": 7200.0,
+            "series_interval_s": 60.0
+          }
         },
         "notices": [
           {
@@ -1129,7 +1165,7 @@
           }
         ]
       },
-      "sha256": "9b580b03be05b5cfa4e32824613ff069854381017720c055ebf8a1c5a6d1dbd9"
+      "sha256": "5ec9a5308141ed0501095239cc12cae4b96456ab87d9ed233bc4e8ad0d1193fa"
     },
     {
       "name": "landcover-without-soil",
@@ -1303,7 +1339,13 @@
               "raise_m": 0.0
             }
           },
-          "boundary": null
+          "boundary": null,
+          "cross_sections": [],
+          "output": {
+            "map_interval_s": 7200.0,
+            "maxima_interval_s": 7200.0,
+            "series_interval_s": 60.0
+          }
         },
         "notices": [
           {
@@ -1380,7 +1422,7 @@
           }
         ]
       },
-      "sha256": "713488093b86c1b3f6b83582b0a8f0d3cd4ba1882ee312b0c39a95748e7d79ee"
+      "sha256": "9561c8adefdb453dfe9d459aa365b3f6b6e51eba9663dc08ecd45a66bbf9320e"
     },
     {
       "name": "rain-with-attribution",
@@ -1479,7 +1521,13 @@
             }
           ],
           "landcover": null,
-          "boundary": null
+          "boundary": null,
+          "cross_sections": [],
+          "output": {
+            "map_interval_s": 5400.0,
+            "maxima_interval_s": 5400.0,
+            "series_interval_s": 60.0
+          }
         },
         "notices": [
           {
@@ -1496,7 +1544,7 @@
           }
         ]
       },
-      "sha256": "acf88eb57d8eb81bbcc4a95adaf648c4eb697886ed0a5e7efec94dd970682841"
+      "sha256": "e40cb0820280ce76564fda407277092fcb0a4a6e1944c44f6a7dc78e525b9f85"
     },
     {
       "name": "boundary-series",
@@ -1703,6 +1751,12 @@
             ],
             "constituents": [],
             "filled_values": 0
+          },
+          "cross_sections": [],
+          "output": {
+            "map_interval_s": 86400.0,
+            "maxima_interval_s": 86400.0,
+            "series_interval_s": 60.0
           }
         },
         "notices": [
@@ -1716,7 +1770,7 @@
           }
         ]
       },
-      "sha256": "010a4538d598a31bebc51f655c2dda1e45bf75809d1ab3259cb3cf3e9241794c"
+      "sha256": "fafc86665b705dffa39969bd9fdd6943c9c18ed251cfc7582f7720a9db3e56e3"
     },
     {
       "name": "boundary-tide",
@@ -1909,6 +1963,12 @@
               "O1"
             ],
             "filled_values": 0
+          },
+          "cross_sections": [],
+          "output": {
+            "map_interval_s": 43200.0,
+            "maxima_interval_s": 43200.0,
+            "series_interval_s": 60.0
           }
         },
         "notices": [
@@ -1922,7 +1982,7 @@
           }
         ]
       },
-      "sha256": "b066cdb192e7422b99bbc3951635fcd4f30dbf2c06bf56e921b311fb3afcc197"
+      "sha256": "c7466f800bc23c2222c38541c4b06f535b82fdd1f8e3f528004ca19c3e3748d7"
     },
     {
       "name": "check-bbox",
