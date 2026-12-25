@@ -1,6 +1,6 @@
 {
   "command": "model couple",
-  "computation_version": 8,
+  "computation_version": 9,
   "cases": [
     {
       "name": "bowl-floods",
@@ -196,7 +196,7 @@
             },
             {
               "path": "$CASE/coupled/hydraulik_coupling.csv",
-              "content_sha256": "e242030bbdd8266a52ffa7dae24d24b7460f6691524b4067097612ba7042923b",
+              "content_sha256": "1c545783bd73a3b4dc0835c764dad50a1073b8e04f0154687326593cb3c25827",
               "status": "written"
             }
           ]
@@ -275,7 +275,7 @@
           }
         ]
       },
-      "sha256": "7297ac9808a3b3141b829606049e7ec4d3c42e3fcd445dd24bd8c7e2dc60c6f4"
+      "sha256": "7b49a6d73568a736f7c009e73c28c601197271dd3d840b3e92aab9f68f7a19db"
     },
     {
       "name": "bowl-coordinator",
@@ -472,7 +472,7 @@
             },
             {
               "path": "$CASE/coupled/hydraulik_coupling.csv",
-              "content_sha256": "ab55159b064d2f468d41cc969426637aaf7d4b102a03c60f498e55871d1e4019",
+              "content_sha256": "efdd5a95a64c9a0fa3466eba84c9f78ff63f990a09ad0b8216fb80948a73a139",
               "status": "written"
             }
           ]
@@ -559,7 +559,7 @@
           }
         ]
       },
-      "sha256": "2f96e218a6b754801b18bf03fe23e83c484c6747e889c4b61a014d9a69ae11d1"
+      "sha256": "98ccc0f0b54ce6ff169706d8bf220e4ae536f3974f1769ab1845751eb0b50feb"
     },
     {
       "name": "hydrograph-floods",
@@ -764,7 +764,7 @@
             },
             {
               "path": "$CASE/coupled/hydraulik_coupling.csv",
-              "content_sha256": "e3299a1ef266d0a86ccdbe094f7c8f9228f69462983e4f16cad089cc33bc20a9",
+              "content_sha256": "a3335dc4b69615a94c183021009e9c869d301a57333a2a280c86a48cca804adf",
               "status": "written"
             }
           ]
@@ -839,7 +839,7 @@
           }
         ]
       },
-      "sha256": "6e13e60ad7ab4ce17e7701319eb7f6869acbdf43e245e6e1b88934efa3ca0238"
+      "sha256": "6cdd27de9f451e18984c3aff69b936379e8339eea8a025c08d3dd681aa6c5ba7"
     },
     {
       "name": "hydrograph-coordinator",
@@ -1045,7 +1045,7 @@
             },
             {
               "path": "$CASE/coupled/hydraulik_coupling.csv",
-              "content_sha256": "be0999d8cad706fef346dbe3d28570b7748331a46cad735920b6be3a341b7062",
+              "content_sha256": "79985f4cc57e9741fc0733b4a6d1f00a7e19686041f2c4b63c0dd2f0026b277e",
               "status": "written"
             }
           ]
@@ -1120,7 +1120,7 @@
           }
         ]
       },
-      "sha256": "c2997426d33d211621ba2b536de2ca3c606bced377e34ec7c3714260be41f5f7"
+      "sha256": "48dc23a8f752390c5c2e6cb63e15c0f4703547cfc00bfa97ea828a7434db6087"
     },
     {
       "name": "own-inp",
@@ -1307,7 +1307,7 @@
             {
               "path": "$CASE/coupled/network.inp",
               "size_bytes": 1151,
-              "sha256": "2354b9304d5ce6af735cba614baa61a91b2284d350df872f1c5f993e02d5a6fb",
+              "sha256": "a6ff84bd4efe625e8f23eb7474c9e5914f0bb3803c1f59c2d8ea52bcc9458a6e",
               "status": "written"
             },
             {
@@ -1316,7 +1316,7 @@
             },
             {
               "path": "$CASE/coupled/hydraulik_coupling.csv",
-              "content_sha256": "e242030bbdd8266a52ffa7dae24d24b7460f6691524b4067097612ba7042923b",
+              "content_sha256": "1c545783bd73a3b4dc0835c764dad50a1073b8e04f0154687326593cb3c25827",
               "status": "written"
             }
           ]
@@ -1399,7 +1399,7 @@
           }
         ]
       },
-      "sha256": "e658fcca68ea683e7f5467340d3db62d68b6ffa26804adfc7af3d221ef5fb8f3"
+      "sha256": "79df999db24e5f4e6314b9f341708fe4180aa644f6468083a5776e9de69f7342"
     }
   ]
 }
