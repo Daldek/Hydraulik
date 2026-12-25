@@ -574,7 +574,9 @@
         "dx_m": 5.0,
         "output_dir": "model",
         "rain_file": "rain.csv",
-        "landcover_file": "bdot10k.gpkg",
+        "landcover_file": [
+          "bdot10k.gpkg"
+        ],
         "hsg_file": "hsg.tif",
         "default_hsg": "C"
       },
@@ -874,7 +876,9 @@
         "dx_m": 5.0,
         "output_dir": "model",
         "rain_file": "rain.csv",
-        "landcover_file": "bdot10k.gpkg",
+        "landcover_file": [
+          "bdot10k.gpkg"
+        ],
         "default_hsg": "B",
         "classes_file": "classes.csv",
         "building_raise_m": 3.0
@@ -1176,7 +1180,9 @@
         "dx_m": 5.0,
         "output_dir": "model",
         "rain_file": "rain.csv",
-        "landcover_file": "bdot10k.gpkg"
+        "landcover_file": [
+          "bdot10k.gpkg"
+        ]
       },
       "canonical": {
         "status": "ok",
@@ -2094,7 +2100,9 @@
         "dx_m": 5.0,
         "output_dir": "model",
         "rain_file": "rain.csv",
-        "landcover_file": "bdot10k.gpkg",
+        "landcover_file": [
+          "bdot10k.gpkg"
+        ],
         "manning_n": 0.05
       },
       "canonical": {

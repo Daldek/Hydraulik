@@ -49,6 +49,17 @@ def _path(value: str | os.PathLike[str] | None) -> Path | None:
     return None if value is None else Path(value)
 
 
+def _paths(
+    value: str | os.PathLike[str] | Sequence[str | os.PathLike[str]] | None,
+) -> tuple[Path, ...]:
+    """Return the paths of an option that takes one file or several."""
+    if value is None:
+        return ()
+    if isinstance(value, str | os.PathLike):
+        return (Path(value),)
+    return tuple(Path(item) for item in value)
+
+
 def _landcover_step(options: BuildOptions) -> str:
     """Return the line of the ``--check`` plan about the land cover.
 
@@ -56,7 +67,7 @@ def _landcover_step(options: BuildOptions) -> str:
     that a plan fails on what a run would fail on.
     """
     for path, what in (
-        (options.landcover, "land-cover file"),
+        *((path, "land-cover file") for path in options.landcover),
         (options.hsg, "soil raster"),
     ):
         if path is not None and not path.is_file():
@@ -71,7 +82,8 @@ def _landcover_step(options: BuildOptions) -> str:
         if options.classes is None
         else f"the class values of {options.classes} ({len(table.overridden)} replaced)"
     )
-    step = f"paint the land cover of {options.landcover} with {values} into Manning n"
+    files = ", ".join(str(path) for path in options.landcover)
+    step = f"paint the land cover of {files} with {values} into Manning n"
     if options.hsg is not None and options.default_hsg is not None:
         step += (
             f" and, with the soil groups of {options.hsg} (group {options.default_hsg} "
@@ -199,7 +211,7 @@ def _prepare(
     map_interval_min: float | None,
     maxima_interval_min: float | None,
     series_interval_s: float | None,
-    landcover_file: str | os.PathLike[str] | None,
+    landcover_file: (str | os.PathLike[str] | Sequence[str | os.PathLike[str]] | None),
     hsg_file: str | os.PathLike[str] | None,
     default_hsg: str | None,
     classes_file: str | os.PathLike[str] | None,
@@ -280,7 +292,7 @@ def _prepare(
             "exclusive_options",
             "SCS retention S in mm and the curve number say the same thing.",
         )
-    if landcover_file is None:
+    if not landcover_file:
         for option, value in (
             ("hsg_file", hsg_file),
             ("default_hsg", default_hsg),
@@ -373,7 +385,7 @@ def _prepare(
         map_interval_min=map_interval_min,
         maxima_interval_min=maxima_interval_min,
         series_interval_s=series_interval_s,
-        landcover=_path(landcover_file),
+        landcover=_paths(landcover_file),
         hsg=_path(hsg_file),
         default_hsg=default_hsg,
         classes=_path(classes_file),
@@ -440,7 +452,7 @@ def _input_attribution(options: BuildOptions, *, tags: bool) -> Attribution:
         options.manning_raster,
         options.curve_number_raster,
         options.retention_mm_raster,
-        options.landcover,
+        *options.landcover,
         options.hsg,
         options.outlet,
         options.water_level_edge,
@@ -489,7 +501,9 @@ def build_model(
     map_interval_min: float | None = None,
     maxima_interval_min: float | None = None,
     series_interval_s: float | None = None,
-    landcover_file: str | os.PathLike[str] | None = None,
+    landcover_file: (
+        str | os.PathLike[str] | Sequence[str | os.PathLike[str]] | None
+    ) = None,
     hsg_file: str | os.PathLike[str] | None = None,
     default_hsg: SoilGroup | None = None,
     classes_file: str | os.PathLike[str] | None = None,
@@ -580,8 +594,9 @@ def build_model(
     series_interval_s : float or None, optional
         Seconds between two values at the stations and the cross-sections, 60 when not
         given. Each is the flow or the level of that moment, not a mean.
-    landcover_file : path-like or None, optional
-        BDOT10k GeoPackage (``terrain download`` writes it to ``landcover/``): Manning
+    landcover_file : path-like, sequence of path-like or None, optional
+        BDOT10k GeoPackage, or one of each county of the domain (``terrain download``
+        writes them to ``landcover/``): Manning
         ``n`` and, with a soil group, the curve number are made from its classes
         (``docs/LAND_COVER.md``) and written as ``hydraulik_manning.tif`` and
         ``hydraulik_curve-number.tif``. Excludes ``manning_n`` and ``manning_file``.
@@ -748,7 +763,7 @@ def _plan(
         f"fill the domain, Manning n, the curve number, the outlet{edge} and the "
         "stations",
     ]
-    if options.landcover is not None:
+    if options.landcover:
         steps.insert(1, _landcover_step(options))
     if options.rain is not None:
         steps.append(f"read {options.rain} and write its rain from the start")

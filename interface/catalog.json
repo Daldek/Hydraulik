@@ -1273,20 +1273,23 @@
           "unit": "s"
         },
         {
-          "description": "BDOT10k GeoPackage of `terrain download` whose classes give Manning n and, with a soil group, the curve number (checked in hydraulik_manning.tif and hydraulik_curve-number.tif); not with --manning-n or --manning-file.",
+          "description": "BDOT10k GeoPackages of `terrain download`, one of each county of the domain; their classes give Manning n and, with a soil group, the CN (checked in hydraulik_manning.tif and hydraulik_curve-number.tif); not with --manning-n or --manning-file.",
           "examples": [
-            "./data/landcover/1465.gpkg"
+            [
+              "./data/landcover/1465.gpkg"
+            ]
           ],
           "flag": "--landcover-file",
           "i18n": {
             "pl": {
-              "description": "GeoPackage BDOT10k z `terrain download`, którego klasy dają n Manninga, a z grupą gleby także liczbę CN (do sprawdzenia w hydraulik_manning.tif i hydraulik_curve-number.tif); nie z --manning-n ani --manning-file."
+              "description": "Pliki GeoPackage BDOT10k z `terrain download`, po jednym na powiat obszaru; ich klasy dają n Manninga, a z grupą gleby także liczbę CN (do sprawdzenia w hydraulik_manning.tif i hydraulik_curve-number.tif); nie z --manning-n ani --manning-file."
             }
           },
+          "items": "string",
           "name": "landcover_file",
           "path_role": "input",
           "required": false,
-          "type": "string"
+          "type": "array"
         },
         {
           "description": "Raster of soil groups (uint8: 1 A to 4 D, 0 no data; nearest cell; a wetland of --landcover-file is D); needs --landcover-file and --rain-file, not with --curve-number-file or --retention-file.",

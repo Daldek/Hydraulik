@@ -648,7 +648,7 @@
               "default": null,
               "name": "--landcover-file",
               "required": false,
-              "type": "string"
+              "type": "array"
             },
             {
               "name": "--lang",
