@@ -1,6 +1,6 @@
 {
   "command": "boundary build",
-  "computation_version": 4,
+  "computation_version": 5,
   "cases": [
     {
       "name": "hydrograph",

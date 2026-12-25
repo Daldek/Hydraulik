@@ -212,6 +212,23 @@ def _notices(job: _Job, summary: SwmmSummary) -> list[dict[str, Any]]:
                 f"({worst.flooding_volume_m3:.1f} m3)",
             )
         )
+    if summary.other_inflow_m3 > 0.0:
+        sections = ", ".join(
+            f"[{name}]"
+            for name in inp_module.own_inflows(job.text)
+            if name != "INFLOWS"
+        )
+        found.append(
+            notice(
+                "info",
+                "other_inflow",
+                f"{summary.other_inflow_m3:.1f} m3 more entered the network by "
+                f"{sections} of the SWMM input: external_inflow_m3 does not hold them",
+                f"z sekcji {sections} pliku SWMM do sieci wpłynęło jeszcze "
+                f"{summary.other_inflow_m3:.1f} m3: external_inflow_m3 ich nie "
+                "obejmuje",
+            )
+        )
     hydrograph = job.hydrograph
     if hydrograph is not None and hydrograph.times_s[-1] > summary.duration_s:
         found.append(
@@ -280,7 +297,9 @@ def run_network(
     SwmmDocument or PlanDocument
         ``hydraulik-swmm/1`` with the totals and the peaks of every node and conduit,
         or the ``hydraulik-plan/1`` of ``check``. The notices carry a continuity error
-        above 5 %, flooded nodes and an inflow that is longer than the run. When the
+        above 5 %, flooded nodes, an inflow that is longer than the run and the water
+        that a SWMM input brings beside its external inflow (dry weather flow,
+        runoff). When the
         inflow table carries an attribution, the document has its lines and
         ``ATTRIBUTION.txt`` is written beside the report.
 

@@ -1,6 +1,6 @@
 {
   "command": "results read",
-  "computation_version": 4,
+  "computation_version": 5,
   "cases": [
     {
       "name": "one-frame-stations",
@@ -223,11 +223,11 @@
             "flooded_area_m2": [
               {
                 "threshold_m": 0.1,
-                "area_m2": 200.0
+                "area_m2": 300.0
               },
               {
                 "threshold_m": 0.3,
-                "area_m2": 100.0
+                "area_m2": 200.0
               }
             ]
           },

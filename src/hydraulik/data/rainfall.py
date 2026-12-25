@@ -322,8 +322,10 @@ def _quantiles(table: object) -> dict[int, dict[float, float]]:
     """Return ``{duration: {probability: mm}}`` from the nested dicts of PMAXTP.
 
     The keys are text (``"15"`` and ``"50"``); a prefix such as ``t15`` or ``p50`` is
-    tolerated. A probability keeps its fraction (``"0.5"`` is 0.5, not 5); a whole one
-    is an ``int`` (``"50"`` is 50), so ``row.get(50)`` finds it.
+    tolerated. A duration is the first number in its key (``"15.0"`` is 15, not 150),
+    and one that is no whole number of minutes is left out. A probability keeps its
+    fraction (``"0.5"`` is 0.5, not 5); a whole one is an ``int`` (``"50"`` is 50), so
+    ``row.get(50)`` finds it.
     """
     found: dict[int, dict[float, float]] = {}
     if not isinstance(table, Mapping):
@@ -331,8 +333,8 @@ def _quantiles(table: object) -> dict[int, dict[float, float]]:
     for duration, row in table.items():
         if not isinstance(row, Mapping):
             continue
-        digits = re.sub(r"\D", "", str(duration))
-        if not digits:
+        minutes = re.search(r"\d+(?:\.\d+)?", str(duration))
+        if minutes is None or not float(minutes.group()).is_integer():
             continue
         values: dict[float, float] = {}
         for probability, value in row.items():
@@ -344,7 +346,7 @@ def _quantiles(table: object) -> dict[int, dict[float, float]]:
             ):
                 number = float(found_number.group())
                 values[int(number) if number.is_integer() else number] = float(value)
-        found[int(digits)] = values
+        found[int(float(minutes.group()))] = values
     return found
 
 

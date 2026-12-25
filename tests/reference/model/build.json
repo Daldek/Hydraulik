@@ -1,6 +1,6 @@
 {
   "command": "model build",
-  "computation_version": 7,
+  "computation_version": 8,
   "cases": [
     {
       "name": "own-rasters-curve-number",
@@ -1697,6 +1697,10 @@
           {
             "level": "info",
             "code": "manning_default"
+          },
+          {
+            "level": "warning",
+            "code": "starts_wet_below_zero"
           }
         ]
       },
@@ -1887,6 +1891,10 @@
           {
             "level": "info",
             "code": "manning_default"
+          },
+          {
+            "level": "warning",
+            "code": "starts_wet_below_zero"
           }
         ]
       },

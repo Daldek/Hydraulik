@@ -54,6 +54,7 @@ def test_a_rain_table_may_carry_other_columns_in_any_order_and_a_bom(
         "time_min,depth_mm\n10,1\n15,1\n",  # does not start at the first step
         "time_min,depth_mm\n5,-1\n",  # negative depth
         "time_min,depth_mm\n0,1\n",  # zero step
+        "time_min,depth_mm\n5,1,5\n10,2,5\n",  # a decimal comma: 1 and 2, not 1.5
     ],
 )
 def test_an_invalid_rain_table_is_a_data_error_that_names_the_file(
@@ -136,6 +137,7 @@ def test_a_single_point_hydrograph_has_no_volume() -> None:
         "time_min,discharge_m3s\n0,1\n0,2\n",  # time does not increase
         "time_min,discharge_m3s\n0,-1\n",  # negative discharge
         "time_min,discharge_m3s\n",  # no rows
+        "time_min,discharge_m3s\n0,0,5\n10,2,5\n",  # a decimal comma
     ],
 )
 def test_an_invalid_hydrograph_is_a_data_error(tmp_path: Path, text: str) -> None:

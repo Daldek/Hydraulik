@@ -396,3 +396,18 @@ def test_rain_on_a_forced_run_is_still_checked_against_the_file(
 
     assert body["balance"]["forcing"] == ["water_level"]
     assert body["balance"]["flags"] == ["rain_mismatch"]  # no balance_residual
+
+
+def test_a_model_of_the_sea_says_which_land_starts_under_water(
+    tmp_path: Path, bay: dict[str, Path]
+) -> None:
+    document = build(tmp_path, bay)
+
+    below = int(
+        np.count_nonzero(
+            read_model_array(tmp_path / "model", "sfincs.dep", "float32") < 0.0
+        )
+    )
+    wet = [n for n in document.notices if n["code"] == "starts_wet_below_zero"]
+    assert below > 0 and "zsini" not in read_inp(tmp_path / "model")
+    assert wet[0]["level"] == "warning" and wet[0]["message"].startswith(f"{below} ")

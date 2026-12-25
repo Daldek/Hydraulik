@@ -6,6 +6,7 @@ import dataclasses
 import os
 import time
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Final, Literal
 
@@ -52,6 +53,7 @@ from hydraulik.operations._support import (
     missing_extras,
     old_name_notices,
     refuse_option,
+    refuse_output_in_model,
     require_extras,
     stage_model,
     unknown_inflow_node,
@@ -83,8 +85,6 @@ Surcharge = Literal["EXTRAN", "SLOT"]
 
 _SWMM_KEYS = (
     "FLOW_ROUTING",
-    "START_DATE",
-    "START_TIME",
     "END_DATE",
     "END_TIME",
     "REPORT_START_DATE",
@@ -94,8 +94,9 @@ _SWMM_KEYS = (
     "MIN_SURFAREA",
 )
 """The ``[OPTIONS]`` that a coupling sets in your SWMM input (the junction ``SurDepth``
-too): the exchange needs a fixed step of at most one stride and a clock that matches
-SFINCS."""
+too): the exchange needs a fixed step of at most one stride and a run as long as that of
+SFINCS. The start is yours, since the dates of the ``[TIMESERIES]`` and the patterns of
+the dry weather flow count from it."""
 
 
 @dataclass(frozen=True)
@@ -115,15 +116,14 @@ class _Job:
     surcharge: str | None
     patched: tuple[str, ...]
     outputs: tuple[str, ...]
+    own_inflows: tuple[str, ...]
     inflow: Hydrograph | None
     inflow_path: Path | None
     inflow_node: str | None
 
 
-def _clock(seconds: float) -> tuple[str, str]:
-    from datetime import timedelta
-
-    moment = SWMM_START + timedelta(seconds=seconds)
+def _clock(start: datetime, seconds: float) -> tuple[str, str]:
+    moment = start + timedelta(seconds=seconds)
     return moment.strftime("%m/%d/%Y"), moment.strftime("%H:%M:%S")
 
 
@@ -131,8 +131,9 @@ def _patch_user_inp(
     text: str, *, duration_s: float, routing_step_s: float, area_m2: float, mode: Mode
 ) -> str:
     """Set what a coupling needs in the user's SWMM input; everything else is theirs."""
-    start_date, start_time = _clock(0.0)
-    end_date, end_time = _clock(duration_s)
+    start = inp_module.start_time(text) or SWMM_START
+    start_date, start_time = _clock(start, 0.0)
+    end_date, end_time = _clock(start, duration_s)
     patched = inp_module.patch_options(
         text,
         {
@@ -336,6 +337,7 @@ def _prepare(
         surcharge,
         patched,
         outputs,
+        inp_module.own_inflows(text) if kind == "inp" else (),
         hydrograph,
         None if inflow_file is None else Path(inflow_file),
         inflow_node,
@@ -520,6 +522,32 @@ def _notices(
                 "pracuje pod ciśnieniem; użyj SLOT (gubi od 2 do 17 % wody)",
             )
         )
+    if job.own_inflows:
+        sections = ", ".join(f"[{name}]" for name in job.own_inflows)
+        own_m3 = _own_inflow_m3(job, summary)
+        found.append(
+            notice(
+                "info",
+                "network_own_inflow",
+                f"your SWMM input brought {own_m3:.1f} m3 into the network by its "
+                f"{sections}: balance.network_inflow_m3 counts them",
+                f"plik SWMM wprowadził do sieci {own_m3:.1f} m3 z sekcji {sections}: "
+                "obejmuje je balance.network_inflow_m3",
+            )
+        )
+    if "SUBCATCHMENTS" in job.own_inflows:
+        found.append(
+            notice(
+                "warning",
+                "swmm_subcatchments",
+                "your SWMM input has [SUBCATCHMENTS]: their runoff comes on top of the "
+                "rain that SFINCS puts on the same ground, so that rain counts twice; "
+                "take them out where the domain of the model covers them",
+                "plik SWMM ma sekcję [SUBCATCHMENTS]: ich odpływ dochodzi do opadu, "
+                "który SFINCS daje na ten sam teren, więc ten opad liczy się dwa razy; "
+                "usuń te, które leżą w obszarze modelu",
+            )
+        )
     if job.kind == "inp":
         found.append(
             notice(
@@ -534,6 +562,20 @@ def _notices(
             )
         )
     return found
+
+
+def _own_inflow_m3(job: _Job, summary: dict[str, Any]) -> float:
+    """Return the water that the user's SWMM input brought into the network itself.
+
+    SWMM counts the ``[INFLOWS]`` of the input and what the coupler gives as one
+    external inflow, and the dry weather flow and the runoff apart.
+    """
+    if not job.own_inflows:
+        return 0.0
+    swmm = summary["swmm"]
+    return float(
+        swmm["external_inflow_m3"] - summary["lateral_m3"] + swmm["other_inflow_m3"]
+    )
 
 
 def _document(
@@ -583,7 +625,7 @@ def _document(
         outfall_gross_inflow_m3=summary["outfall_gross_inflow_m3"],
         pending_m3=summary["pending_m3"],
         lost_flooding_m3=lost_flooding_m3(swmm["flooding_m3"], returned_to_surface),
-        network_inflow_m3=summary["network_inflow_m3"],
+        network_inflow_m3=summary["network_inflow_m3"] + _own_inflow_m3(job, summary),
     )
     flags = [f for f in surface.flags if f not in ("balance_residual", "balance_gain")]
     formulas = list(surface.notices)
@@ -702,9 +744,10 @@ def couple_model(
     network_file, inp_file : path-like or None, optional
         A network table, or your own SWMM input in SI units; exactly one. The
         coordinates of the nodes are in the CRS of the model; the rim of a node must be
-        within ``rim_tolerance_m`` of the bed of its cell. Your SWMM input is run with a
-        fixed routing step, a clock that matches the model and the ``SurDepth`` of the
-        mode (a notice lists them).
+        within ``rim_tolerance_m`` of the bed of its cell. Your SWMM input is run from
+        its own start for as long as the model, with a fixed routing step and the
+        ``SurDepth`` of the mode (a notice lists them); the water it brings itself is
+        in the balance.
     inflow_file : path-like or None, optional
         Hydrograph table (``time_min``, ``discharge_m3s``; the table of a node of
         ``hydrolog route network``): water that comes from outside the model, for
@@ -735,7 +778,8 @@ def couple_model(
         Network table only: ``EXTRAN`` in ``swmm_flooding`` mode, ``SLOT`` in
         ``coordinator`` mode when not given.
     output_dir : path-like
-        Directory for the results; created when missing.
+        Directory for the results; created when missing. It may be the model directory
+        itself, not a directory below it.
     force : bool, optional
         Replace files that exist.
     check : bool, optional
@@ -754,8 +798,9 @@ def couple_model(
     ------
     InvalidInputError
         If the options do not go together, an inflow node is not in the network
-        (``unknown_node``), no node lies on the domain (``no_exchange_nodes``) or a rim
-        differs from its bed (``rim_mismatch``).
+        (``unknown_node``), no node lies on the domain (``no_exchange_nodes``), a rim
+        differs from its bed (``rim_mismatch``) or ``output_dir`` lies below
+        ``model_dir`` (``output_inside_model``).
     NotFoundError
         If the model or the network does not exist.
     UnsupportedError
@@ -792,6 +837,7 @@ def couple_model(
         routing_step_s=routing_step_s,
         surcharge_method=surcharge_method,
     )
+    refuse_output_in_model(job.folder, output_dir)
     attribution = Attribution.of(
         read_attribution_file(job.folder),
         Attribution()

@@ -813,3 +813,77 @@ def test_rasters_of_two_systems_of_heights_are_never_joined(
         )
         == "datum_mismatch"
     )
+
+
+@pytest.mark.parametrize(
+    ("factor", "declared"),
+    [
+        (100.0, {"scale": 0.01}),
+        (100.0, {"unit": "cm"}),
+        (1 / 0.3048, {"unit": "foot"}),
+    ],
+)
+def test_the_scale_and_the_unit_of_a_terrain_are_applied(
+    tmp_path: Path, dem: Path, rain: Path, factor: float, declared: dict[str, Any]
+) -> None:
+    other = write_raster(tmp_path / "o.tif", plane() * factor, west=X0, **declared)
+    build(tmp_path, dem, rain)
+
+    document = build(tmp_path, other, rain, output_dir=tmp_path / "other")
+
+    metres = read_model_array(tmp_path / "model", "sfincs.dep", "float32")
+    z = read_model_array(tmp_path / "other", "sfincs.dep", "float32")
+    assert z == pytest.approx(metres, rel=1e-5)
+    codes = [n["code"] for n in document.notices]
+    assert ("unit_converted" in codes) == ("unit" in declared)
+
+
+def test_a_unit_that_is_not_known_is_a_warning_and_another_quantity_an_error(
+    tmp_path: Path, rain: Path
+) -> None:
+    height = write_raster(tmp_path / "h.tif", plane(), west=X0, unit="m n.p.m.")
+    speed = write_raster(tmp_path / "v.tif", plane(), west=X0, unit="m/s")
+
+    document = build(tmp_path, height, rain)
+
+    assert "unit_not_read" in [n["code"] for n in document.notices]
+    other = tmp_path / "other"
+    assert reason_of(lambda: build(tmp_path, speed, rain, output_dir=other)) == (
+        "unit_mismatch"
+    )
+
+
+@pytest.mark.parametrize("nodata", [None, 0.0])
+def test_the_code_of_a_gap_that_a_terrain_does_not_declare_is_refused(
+    tmp_path: Path, rain: Path, nodata: float | None
+) -> None:
+    z = plane()
+    z[3, 5] = -9999.0  # one cell: the mean of a model cell would be -400 m
+    broken = write_raster(tmp_path / "g.tif", z, west=X0, nodata=nodata)
+
+    if nodata is None:
+        assert reason_of(lambda: build(tmp_path, broken, rain)) == "nodata_undeclared"
+    fine = reason_of(lambda: build(tmp_path, broken, rain, dx_m=1.0))
+    assert fine == "nodata_undeclared"
+
+
+def test_a_raster_of_strickler_coefficients_is_no_manning_raster(
+    tmp_path: Path, dem: Path, rain: Path
+) -> None:
+    raster = write_raster(tmp_path / "k.tif", np.full((20, 40), 25.0))
+
+    assert reason_of(lambda: build(tmp_path, dem, rain, manning_file=raster)) == (
+        "out_of_range"
+    )
+
+
+def test_a_terrain_below_zero_starts_dry(tmp_path: Path, dem: Path, rain: Path) -> None:
+    polder = write_raster(tmp_path / "p.tif", plane() - 5.6, west=X0)
+
+    build(tmp_path, dem, rain)
+    build(tmp_path, polder, rain, output_dir=tmp_path / "polder")
+
+    assert "zsini" not in read_inp(tmp_path / "model")  # every bed is above 0 m
+    # SFINCS starts a cell at the higher of its bed and zsini, 0 m when not given
+    lowest = read_model_array(tmp_path / "polder", "sfincs.dep", "float32").min()
+    assert float(read_inp(tmp_path / "polder")["zsini"]) <= lowest < 0.0

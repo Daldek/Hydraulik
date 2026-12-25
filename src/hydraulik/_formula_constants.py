@@ -110,6 +110,7 @@ CONSTANTS: Final[dict[str, dict[str, float]]] = {
     "datum_epoch": {},
     "sfincs_boundary_times": {},
     "sfincs_model_period": {},
+    "sfincs_initial_level": {},
     "sfincs_run_length": {},
     "model_grid_extent": {},
     "model_elevation_merge": {},

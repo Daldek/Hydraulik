@@ -217,3 +217,20 @@ def test_the_cli_runs_a_network_and_prints_the_envelope(
     assert envelope["command"] == "swmm run"
     assert envelope["result"]["duration_s"] == 3 * 60 + 5 * 60
     assert _names(tmp_path / "swmm") == ["network.inp", "network.rpt"]
+
+
+def test_the_dry_weather_flow_of_the_users_input_is_told_beside_the_totals(
+    tmp_path: Path,
+) -> None:
+    source = tmp_path / "sewer.inp"
+    source.write_text(
+        write_inp(read_network_table(NETWORK), SwmmSettings(900.0))
+        + "[DWF]\nJ1 FLOW 0.01\n",
+        encoding="utf-8",
+    )
+
+    document = run_network(inp_file=source, output_dir=tmp_path / "swmm")
+
+    assert document.to_dict()["totals"]["external_inflow_m3"] == 0.0
+    told = [n["message"] for n in document.notices if n["code"] == "other_inflow"]
+    assert told and told[0].startswith("9.0 m3") and "[DWF]" in told[0]

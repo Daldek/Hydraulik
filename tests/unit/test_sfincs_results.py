@@ -278,3 +278,20 @@ def test_a_small_term_beside_large_ones_stays_in_the_residual(tmp_path: Path) ->
     )
 
     assert balance.residual_m3 == 1.0
+
+
+def test_the_maximum_of_a_run_is_over_every_frame_of_the_maxima(tmp_path: Path) -> None:
+    # SFINCS resets hmax and vmax every dtmaxout: the flood passed in the first frame
+    earlier = np.zeros((ROWS, COLUMNS))
+    earlier[0, 1], earlier[3, 3] = 0.90, 0.30
+    write_map(tmp_path / "m.nc", depth=_depth(), earlier_max_m=earlier)
+
+    run = read_map(tmp_path / "m.nc")
+
+    assert run.max_depth_m[0, 1] == pytest.approx(0.90)
+    assert run.max_depth_m[3, 3] == pytest.approx(0.30)  # masked in the last frame
+    assert run.max_depth_m[2, 3] == pytest.approx(0.12)  # and only in the last one
+    assert run.max_velocity_m_per_s[0, 1] == 2.0
+    # the rain and the infiltration go on, so theirs is the last frame
+    assert run.rain_m[0, 0] == pytest.approx(0.03)
+    assert run.end_time_s == 7200.0
