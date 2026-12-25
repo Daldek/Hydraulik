@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import os
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Final
 
@@ -27,8 +27,8 @@ from hydraulik.exceptions import (
     NotFoundError,
     TerminatedError,
 )
-from hydraulik.operations._support import blocker, refuse_option
-from hydraulik.output import WritePlan, plan_directory, sigterm_as_error
+from hydraulik.operations._support import blocker, file_dicts, refuse_option
+from hydraulik.output import WritePlan, Writer, plan_directory, sigterm_as_error
 from hydraulik.settings import load_settings
 
 __all__ = ["download_terrain"]
@@ -37,6 +37,16 @@ logger = logging.getLogger(__name__)
 
 _REASONS: Final = ("output_in_store", "duplicate_output_name", "output_exists")
 """The reasons of a conflict, in the order DEV-19.6 and DEV-19.11 check them."""
+
+_PRJ_2180: Final = (
+    'PROJCS["ETRF2000-PL_CS92",GEOGCS["ETRF2000-PL",DATUM["ETRF2000_Poland",'
+    'SPHEROID["GRS_1980",6378137.0,298.257222101]],PRIMEM["Greenwich",0.0],'
+    'UNIT["Degree",0.0174532925199433]],PROJECTION["Transverse_Mercator"],'
+    'PARAMETER["False_Easting",500000.0],PARAMETER["False_Northing",-5300000.0],'
+    'PARAMETER["Central_Meridian",19.0],PARAMETER["Scale_Factor",0.9993],'
+    'PARAMETER["Latitude_Of_Origin",0.0],UNIT["Meter",1.0]]'
+)
+"""EPSG:2180 as PROJ writes it for a ``.prj``: an ASC sheet of GUGiK names no CRS."""
 
 
 @dataclass(frozen=True)
@@ -187,6 +197,37 @@ def _check_crs(cli: KartografCli, names: Sequence[str], area: _Area) -> None:
             )
 
 
+def _fetch(
+    cli: KartografCli, recipe: Recipe, area: _Area, directory: Path, force: bool
+) -> KartografRun:
+    """Fetch a product: as one file, or as sheets where its source is coarser there."""
+    run = cli.run(recipe.command, _options(cli, recipe, area, directory, force))
+    if recipe.sheets is None or not run.refused_as_coarser:
+        return run
+    info = cli.schema(recipe.command)
+    if any(info.problem(*option) for option in recipe.sheets.items()):
+        return run
+    sheets = replace(recipe, options=recipe.sheets)
+    run = cli.run(recipe.command, _options(cli, sheets, area, directory, force))
+    names = [Path(f["path"]).name for f in run.files if f["path"].endswith(".asc")]
+    systems = [Path(name).with_suffix(".prj").name for name in names]
+    with Writer(plan_directory(directory, systems, force=force)) as writer:
+        for name in systems:
+            writer.staged_path(name).write_text(_PRJ_2180, encoding="ascii")
+        written = file_dicts(writer.commit()) if systems else []
+    told = notice(
+        "warning",
+        "terrain_in_sheets",
+        "the newest terrain here has a grid of 5 m, so Kartograf gives no 1 m cutout; "
+        f"the newest 1 m edition came in {len(names)} sheet(s) instead, whole and "
+        "perhaps of several years: give each .asc file to model build --dem-file",
+        "najnowszy teren ma tu siatkę 5 m, więc Kartograf nie daje wycinka 1 m; "
+        f"zamiast niego przyszło najnowsze wydanie 1 m, arkusze: {len(names)}, całe i "
+        "być może z różnych lat: podaj każdy plik .asc w model build --dem-file",
+    )
+    return replace(run, files=(*run.files, *written), notices=(told, *run.notices))
+
+
 def _targets(root: Path, runs: Mapping[str, KartografRun]) -> list[dict[str, str]]:
     """Return the targets of the plans of Kartograf as ``hydraulik-plan/1`` targets."""
     targets: list[dict[str, str]] = []
@@ -315,6 +356,9 @@ def _document(
     for name in names:
         recipe = RECIPES[name]
         run = runs.get(name)
+        summary = recipe.summary
+        if run is not None and "--sheet-system=1992" in run.argv:
+            summary = "the newest 1 m terrain model (NMT) as ASC sheets in EPSG:2180"
         products.append(
             {
                 "product": name,
@@ -322,7 +366,7 @@ def _document(
                 "directory": str(root / name),
                 "status": "failed" if run is None else run.status,
                 "files": [] if run is None else [f["path"] for f in run.files],
-                "summary": recipe.summary,
+                "summary": summary,
             }
         )
         items.extend(_unit_items(name, run, errors.get(name)))
@@ -379,7 +423,9 @@ def download_terrain(
 
     Kartograf is started as a program, once per product, and writes plain files with
     its ``--output-dir`` (DEV-19.1) into one sub-directory of ``output_dir`` for each
-    product: ``elevation`` (the 1 m terrain model as one GeoTIFF in EPSG:2180),
+    product: ``elevation`` (the 1 m terrain model as one GeoTIFF in EPSG:2180; where the
+    newest edition has a grid of 5 m, the newest 1 m one as ASC sheets, each with a
+    ``.prj`` that Hydraulik writes, and the notice ``terrain_in_sheets``),
     ``landcover`` (the BDOT10k GeoPackage of the county or counties) and ``soil`` (the
     hydrologic soil groups as a GeoTIFF). Before the first byte is fetched, the plan of
     every product is read with ``--check`` and a conflict in any of them fails the whole
@@ -511,9 +557,7 @@ def download_terrain(
             recipe = RECIPES[name]
             logger.info("terrain download: fetching %s (%s)", name, recipe.command)
             try:
-                runs[name] = cli.run(
-                    recipe.command, _options(cli, recipe, area, root / name, force)
-                )
+                runs[name] = _fetch(cli, recipe, area, root / name, force)
             except (CancelledError, TerminatedError):
                 raise
             except HydraulikError as exc:

@@ -68,6 +68,12 @@ it must be a Kartograf that writes plain files with `--output-dir`.
 hydraulik terrain download --bbox 361500,504000,363000,505500 --crs EPSG:2180 --output-dir ./data --check
 ```
 
+GUGiK cuts out the newest terrain, and in many places that has a grid of 5 m. Kartograf
+from 0.15.4 on refuses such a cut; Hydraulik then fetches the newest 1 m edition in sheets, with
+the warning `terrain_in_sheets`: whole ASC files, perhaps of several years, each with a `.prj`.
+Give each `.asc` to `model build --dem-file`, the newest first, and the area with `--bbox` or
+`--geometry`.
+
 Without `--check` each product goes to its own sub-directory, `data/elevation`,
 `data/landcover` and `data/soil`. The result lists the files with their `sha256` and
 the sources with their licences. Kartograf writes the lines that GUGiK and SoilGrids
