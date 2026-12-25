@@ -35,9 +35,14 @@ from numpy.typing import NDArray
 from hydraulik._optional import require
 from hydraulik.boundary.forcing import BoundaryFile, check_period, common_span
 from hydraulik.boundary.model import Datum, utc_seconds, utc_text
+from hydraulik.data.names import height_system
 from hydraulik.data.tables import RainTable, read_rain_table, read_station_table
 from hydraulik.documents import notice
-from hydraulik.engines.sfincs.boundary import SfincsForcing, forcing_from_boundaries
+from hydraulik.engines.sfincs.boundary import (
+    SfincsForcing,
+    WaterLevelForcing,
+    forcing_from_boundaries,
+)
 from hydraulik.engines.sfincs.model import (
     ModelInputs,
     RegularGrid,
@@ -73,6 +78,7 @@ from hydraulik.terrain.grid import (
     model_epsg,
     polygon_mask,
     raster_extent,
+    raster_height_system,
     read_geometry,
     resample_codes,
     resample_elevation,
@@ -164,6 +170,36 @@ def terrain_datum(options: BuildOptions) -> Datum | None:
     if options.datum_name is None or options.datum_epoch is None:
         return None
     return Datum(options.datum_name, options.datum_epoch)
+
+
+def _check_heights(options: BuildOptions) -> None:
+    """Refuse elevation rasters of two systems of heights (Nogat DAT-5.2).
+
+    A raster that names its system in its CRS must agree with the others that do, and
+    with the datum of the terrain when it is stated. One that names none passes: its
+    system is not known.
+    """
+    stated = terrain_datum(options)
+    first = None if stated is None else (height_system(stated.name), "--datum-name")
+    for path in options.dem:
+        system = raster_height_system(path)
+        if system is None:
+            continue
+        if first is None:
+            first = (system, path.name)
+        elif system != first[0]:
+            raise InvalidInputError(
+                f"the heights of {path.name} are in {system}, those of {first[1]} in "
+                f"{first[0]}",
+                details={
+                    "option": "dem_file",
+                    "path": str(path),
+                    "datums": [first[0], system],
+                },
+                hint="Convert the rasters to one system of heights; Hydraulik never "
+                "joins two.",
+                reason="datum_mismatch",
+            )
 
 
 def model_period(
@@ -298,9 +334,11 @@ def plan_grid(
     NotFoundError, InputDataError, UnsupportedError, InvalidInputError
         If a raster or a vector file is missing or unusable, the CRS of the first
         elevation raster is not a metric EPSG CRS or distorts the areas of the grid,
+        two of them have heights in different systems (``datum_mismatch``),
         ``--bbox`` is malformed, or the grid is empty or too large.
     """
     epsg = model_epsg(options.dem[0])
+    _check_heights(options)
     shape: Any = None
     domain: dict[str, Any] = {"source": "dem"}
     if options.geometry is not None:
@@ -626,40 +664,125 @@ def _water_level_edge(
     return kept, report
 
 
+def _boundary_level(grid: RegularGrid, level: WaterLevelForcing) -> Float:
+    """Return the level of the nearest boundary point at the start, for every cell."""
+    result: Float = np.full(grid.shape, level.level_m[0, 0])
+    if len(level.points) == 1:
+        return result
+    x = grid.x0_m + (np.arange(grid.columns) + 0.5) * grid.dx_m
+    y = grid.y0_m + (np.arange(grid.rows) + 0.5) * grid.dx_m
+    nearest = np.full(grid.shape, np.inf)
+    for point, value in zip(level.points, level.level_m[0], strict=True):
+        distance = (x[None, :] - point.x_m) ** 2 + (y[:, None] - point.y_m) ** 2
+        closer = distance < nearest
+        nearest[closer] = distance[closer]
+        result[closer] = value
+    return result
+
+
+def _joined(start: Bool, within: Bool) -> Bool:
+    """Return the cells of ``within`` joined to one of ``start`` through cell faces."""
+    # a frame of cells outside, so that no neighbour falls off the grid
+    free = np.pad(within, 1, constant_values=False)
+    columns = free.shape[1]
+    reached = np.pad(start & within, 1, constant_values=False).ravel()
+    free = free.ravel() & ~reached
+    front = np.flatnonzero(reached)
+    while front.size:
+        beside = np.concatenate(
+            [front - 1, front + 1, front - columns, front + columns]
+        )
+        front = np.unique(beside[free[beside]])
+        free[front] = False
+        reached[front] = True
+    result: Bool = reached.reshape(-1, columns)[1:-1, 1:-1]
+    return result
+
+
 def _initial_level(
+    grid: RegularGrid,
     elevation: Float,
     active: Bool,
-    forced: bool,
+    edge: Bool | None,
+    level: WaterLevelForcing | None,
     notices: list[dict[str, str]],
-) -> float | None:
-    """Return the ``zsini`` that starts the model dry, ``None`` for SFINCS's own 0 m.
+) -> tuple[float | Float | None, dict[str, Any] | None]:
+    """Return the water level at the start and what it is made of.
 
-    SFINCS starts every cell at the higher of its bed and ``zsini``, and ``zsini`` is
-    0 m when the model does not name it: land below 0 m, a polder of the Żuławy, would
-    start under water. A model driven by a water level keeps the 0 m, since its sea
-    would start empty otherwise, and says which cells start wet.
+    SFINCS starts every cell at the higher of its bed and the level at the start, 0 m
+    when the model does not name one: land below 0 m, a polder of the Żuławy, would
+    start under water. A model without a water level starts dry. One with a water level
+    starts with the first level of the boundary where the sea reaches from the edge,
+    and dry elsewhere, behind a dike too.
     """
-    lowest = float(elevation[active].min())
-    if lowest >= 0.0:
-        return None
-    if not forced:
-        return float(math.floor(lowest))
-    below = int((active & (elevation < 0.0)).sum())
+    if level is None or edge is None:
+        lowest = float(elevation[active].min())
+        return (float(math.floor(lowest)) if lowest < 0.0 else None), None
+    sea = _boundary_level(grid, level)
+    below = active & (elevation < sea)
+    wet = _joined(edge, below)
+    cut_off = int((below & ~wet).sum())
+    low, high = float(level.level_m[0].min()), float(level.level_m[0].max())
+    span = f"{low:.2f} m" if low == high else f"{low:.2f} to {high:.2f} m"
+    span_pl = f"{low:.2f} m" if low == high else f"od {low:.2f} do {high:.2f} m"
+    first = "the mean level of the tide" if level.constituents else "its first level"
+    first_pl = "średnim poziomie pływu" if level.constituents else "pierwszym poziomie"
+    notices.append(
+        notice(
+            "info",
+            "initial_level",
+            f"the water starts at {first} ({span}) in the {int(wet.sum())} cells that "
+            f"it reaches from the edge; {cut_off} other cells below it, behind a dike "
+            "or in a hollow, start dry",
+            f"woda zaczyna przy {first_pl} brzegu ({span_pl}); liczba komórek, do "
+            f"których sięga od brzegu: {int(wet.sum())}; komórki niższe, lecz "
+            f"odcięte wałem albo w zagłębieniu, zaczynają suche: {cut_off}",
+        )
+    )
+    report = {
+        "level_min_m": low,
+        "level_max_m": high,
+        "wet_cells": int(wet.sum()),
+        "dry_cells_below": cut_off,
+    }
+    return np.where(wet, sea, elevation), report
+
+
+def _far_points(
+    grid: RegularGrid,
+    level: WaterLevelForcing | None,
+    notices: list[dict[str, str]],
+) -> None:
+    """Warn of water-level points further from the grid than its diagonal is long."""
+    if level is None:
+        return
+    x = np.asarray([point.x_m for point in level.points])
+    y = np.asarray([point.y_m for point in level.points])
+    east, north = grid.columns * grid.dx_m, grid.rows * grid.dx_m
+    distance = np.hypot(
+        np.maximum(np.maximum(grid.x0_m - x, x - grid.x0_m - east), 0.0),
+        np.maximum(np.maximum(grid.y0_m - y, y - grid.y0_m - north), 0.0),
+    )
+    diagonal = math.hypot(east, north)
+    far = np.flatnonzero(distance > diagonal)
+    if not far.size:
+        return
+    furthest = int(np.argmax(distance))
+    name, away = level.points[furthest].place, distance[furthest] / 1000.0
     notices.append(
         notice(
             "warning",
-            "starts_wet_below_zero",
-            f"{below} cells lie below 0 m of the terrain's datum (the lowest at "
-            f"{lowest:.2f} m) and start under water up to 0 m, land behind a dike "
-            "too: SFINCS starts at zsini = 0; set zsini or inifile in sfincs.inp for "
-            "another start",
-            f"liczba komórek poniżej 0 m układu terenu: {below} (najniższa "
-            f"{lowest:.2f} m); na początku są pod wodą do 0 m, także ląd za wałem: "
-            "SFINCS zaczyna od zsini = 0; inny początek ustaw w sfincs.inp (zsini "
-            "albo inifile)",
+            "boundary_points_far",
+            f"{far.size} of {distance.size} water-level points lie further from the "
+            f"model than its diagonal of {diagonal / 1000.0:.1f} km, {name} the "
+            f"furthest at {away:.1f} km: check their coordinates (x is the easting) "
+            "and whether that water level holds at the edge of the model",
+            f"liczba punktów poziomu wody dalej od modelu niż jego przekątna "
+            f"({diagonal / 1000.0:.1f} km): {far.size} z {distance.size}; najdalej "
+            f"leży {name}, {away:.1f} km: sprawdź współrzędne (x to współrzędna "
+            "wschodnia) i to, czy ten poziom wody obowiązuje na brzegu modelu",
         )
     )
-    return None
 
 
 def _period_notices(period: Period, forcing: SfincsForcing) -> list[dict[str, str]]:
@@ -697,6 +820,7 @@ def _boundary_report(
     files: Sequence[BoundaryFile],
     forcing: SfincsForcing,
     edge: dict[str, Any] | None,
+    initial: dict[str, Any] | None,
     period: Period,
 ) -> dict[str, Any] | None:
     """Return the ``boundary`` entry of the document, ``None`` without a boundary."""
@@ -741,6 +865,7 @@ def _boundary_report(
             for item in files
         ],
         "water_level_edge": edge,
+        "initial_level": initial,
         "tref": utc_text(period.start_s),
         "tstart": utc_text(period.start_s),
         "tstop": utc_text(period.stop_s),
@@ -1070,6 +1195,10 @@ def build_inputs(
         start_s=period.start_s,
         stop_s=period.stop_s,
     )
+    _far_points(grid, forcing.water_level, notices)
+    initial_level, initial = _initial_level(
+        grid, elevation, active, edge, forcing.water_level, notices
+    )
     inputs = ModelInputs(
         grid=grid,
         elevation_m=elevation,
@@ -1083,9 +1212,7 @@ def build_inputs(
         discharge=forcing.discharge,
         manning=manning,
         retention_in=storage_in,
-        initial_level_m=_initial_level(
-            elevation, active, forcing.water_level is not None, notices
-        ),
+        initial_level_m=initial_level,
         observation_points=stations,
         dtout_s=tstop_s,
         dthisout_s=min(60.0, tstop_s),
@@ -1136,7 +1263,7 @@ def build_inputs(
         "observation_points": [
             {"name": name, "x_m": x_m, "y_m": y_m} for x_m, y_m, name in stations
         ],
-        "boundary": _boundary_report(files, forcing, edge_report, period),
+        "boundary": _boundary_report(files, forcing, edge_report, initial, period),
     }
     if landcover is not None:
         report["landcover"] = {**landcover.report, "buildings": buildings}
@@ -1199,18 +1326,32 @@ TIER_B: Final[tuple[TierBSpec, ...]] = (
     TierBSpec(
         name="sfincs_initial_level",
         function="hydraulik.model.build._initial_level",
-        definition="The water level at the start (zsini): the lowest bed of the domain "
-        "rounded down to a whole metre when it lies below 0 m and no water level "
-        "drives the model, so every cell starts dry; else not written, which is 0 m "
-        "in SFINCS.",
-        convention="SFINCS starts each cell at the higher of its bed and zsini; a "
-        "model with a water-level boundary starts at 0 m of the terrain's datum and "
-        "the notice starts_wet_below_zero counts the cells below it.",
+        definition="The water level at the start. With a water-level boundary, per "
+        "cell (sfincs.rst): the first level of the nearest boundary point (of a tide "
+        "its mean level) in the cells whose bed is below it and that are joined to a "
+        "water-level cell (msk = 2) through the faces of such cells; the bed in the "
+        "others, which start dry. Without one, uniform (zsini): the lowest bed of the "
+        "domain rounded down to a whole metre when it lies below 0 m, else not "
+        "written.",
+        convention="SFINCS starts each cell at the higher of its bed and this level, "
+        "and takes 0 m when it is not given.",
         source=Source(
             citation="Deltares, SFINCS documentation at the tag v2.4.1, docs/input.rst",
-            locator="Initial conditions, zsini; docs/parameters.rst: the default 0",
+            locator="Initial water level: zsini, inifile and the restart file; the "
+            "layout of the restart file in source/src/sfincs_initial_conditions.F90, "
+            "read_binary_restart_file, flavour 3",
             url="https://github.com/Deltares/SFINCS/blob/v2.4.1/docs/input.rst",
         ),
+    ),
+    TierBSpec(
+        name="boundary_points_distance",
+        function="hydraulik.model.build._far_points",
+        definition="The distance of each water-level point from the rectangle of the "
+        "grid; the warning boundary_points_far when it is longer than the diagonal of "
+        "that rectangle.",
+        convention="A plausibility check: SFINCS takes the level of the two nearest "
+        "points whatever their distance. The model is built.",
+        source=_ADR_0014,
     ),
     TierBSpec(
         name="sfincs_run_length",

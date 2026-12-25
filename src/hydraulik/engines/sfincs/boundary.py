@@ -262,8 +262,9 @@ def boundary_roles(files: Sequence[BoundaryFile]) -> tuple[str, ...]:
     Returns
     -------
     tuple of str
-        ``water_level_points`` and ``water_level`` for a water level, ``tide`` for a
-        harmonic one, ``discharge_points`` and ``discharge`` for a discharge.
+        ``water_level_points``, ``water_level`` and ``initial_level``, the start of the
+        water, for a water level, ``tide`` for a harmonic one, ``discharge_points`` and
+        ``discharge`` for a discharge.
 
     Examples
     --------
@@ -272,7 +273,7 @@ def boundary_roles(files: Sequence[BoundaryFile]) -> tuple[str, ...]:
     """
     roles: list[str] = []
     if _taken(files, "water_level"):
-        roles += ["water_level_points", "water_level"]
+        roles += ["initial_level", "water_level_points", "water_level"]
         if any(item.boundary.kind == "harmonic" for item in files):
             roles.append("tide")
     if _taken(files, "discharge"):

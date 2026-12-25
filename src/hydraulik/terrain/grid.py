@@ -30,6 +30,7 @@ from numpy.typing import NDArray
 
 from hydraulik._formula_versions import as_tag, current
 from hydraulik._optional import require
+from hydraulik.data.names import height_system
 from hydraulik.engines.sfincs.model import RegularGrid
 from hydraulik.exceptions import (
     InputDataError,
@@ -50,6 +51,7 @@ __all__ = [
     "model_epsg",
     "polygon_mask",
     "raster_extent",
+    "raster_height_system",
     "read_geometry",
     "read_layer",
     "resample_codes",
@@ -146,6 +148,40 @@ def _open(path: Path) -> Any:
         ) from exc
 
 
+def _systems(crs: Any) -> tuple[Any, str | None]:
+    """Return the horizontal CRS of a raster and the key of its system of heights.
+
+    A raster of heights may have both in one compound CRS (``EPSG:2180+9651``, Nogat
+    DAT-5.2). The grid is made in the horizontal part.
+    """
+    pyproj = require("pyproj", "model")
+    whole = pyproj.CRS.from_wkt(crs.to_wkt())
+    if not whole.is_compound:
+        return crs, None
+    horizontal, vertical = whole.sub_crs_list[:2]
+    authority = vertical.to_authority()
+    name = vertical.name if authority is None else ":".join(authority)
+    rasterio = require("rasterio", "model")
+    return rasterio.crs.CRS.from_wkt(horizontal.to_wkt()), height_system(name)
+
+
+def raster_height_system(path: Path) -> str | None:
+    """Return the system of heights that an elevation raster names in its CRS.
+
+    Parameters
+    ----------
+    path : Path
+        The raster.
+
+    Returns
+    -------
+    str or None
+        A key of Nogat DAT-5.2 (``EPSG:9651``); ``None`` when the raster names none.
+    """
+    with _open(path) as source:
+        return None if source.crs is None else _systems(source.crs)[1]
+
+
 def model_epsg(path: Path) -> int:
     """Return the EPSG code of the CRS of a raster, which becomes the CRS of the model.
 
@@ -178,6 +214,7 @@ def model_epsg(path: Path) -> int:
             hint="Assign the CRS of the data to the raster, for Poland EPSG:2180.",
             reason="crs_missing",
         )
+    crs, _ = _systems(crs)
     epsg = crs.to_epsg()
     if epsg is None or not crs.is_projected or crs.linear_units.lower() not in _METRE:
         raise UnsupportedError(
@@ -214,7 +251,7 @@ def raster_extent(path: Path, epsg: int) -> Extent:
                 reason="crs_missing",
             )
         bounds = warp.transform_bounds(
-            source.crs, f"EPSG:{epsg}", *source.bounds, densify_pts=21
+            _systems(source.crs)[0], f"EPSG:{epsg}", *source.bounds, densify_pts=21
         )
     return (float(bounds[0]), float(bounds[1]), float(bounds[2]), float(bounds[3]))
 
@@ -358,11 +395,12 @@ def resample_raster(
                 hint="Assign the CRS of the data to the raster.",
                 reason="crs_missing",
             )
-        if source.crs == rasterio.crs.CRS.from_string(target):
+        crs, _ = _systems(source.crs)
+        if crs == rasterio.crs.CRS.from_string(target):
             cell_size = abs(float(source.res[0]))
         else:
             transform, _, _ = warp.calculate_default_transform(
-                source.crs, target, source.width, source.height, *source.bounds
+                crs, target, source.width, source.height, *source.bounds
             )
             cell_size = abs(float(transform.a))
         method = (
@@ -373,6 +411,7 @@ def resample_raster(
         warp.reproject(
             source=rasterio.band(source, 1),
             destination=destination,
+            src_crs=crs,
             dst_transform=_transform(grid),
             dst_crs=target,
             src_nodata=source.nodata,
@@ -504,6 +543,7 @@ def resample_codes(path: Path, grid: RegularGrid) -> NDArray[np.uint8]:
         warp.reproject(
             source=rasterio.band(source, 1),
             destination=destination,
+            src_crs=_systems(source.crs)[0],
             dst_transform=_transform(grid),
             dst_crs=f"EPSG:{grid.epsg}",
             src_nodata=source.nodata,
