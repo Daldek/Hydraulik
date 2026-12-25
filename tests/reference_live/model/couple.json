@@ -1,6 +1,6 @@
 {
   "command": "model couple",
-  "computation_version": 9,
+  "computation_version": 10,
   "cases": [
     {
       "name": "bowl-floods",
@@ -83,6 +83,7 @@
               "max_depth_m": 0.3884773254394531,
               "max_depth_x_m": 52.5,
               "max_depth_y_m": 52.5,
+              "max_depth_water_level_m": 10.388477325439453,
               "max_velocity_m_per_s": 0.6581324934959412,
               "flooded_area_m2": [
                 {
@@ -103,7 +104,8 @@
                 "max_depth_m": 0.38092803955078125,
                 "time_of_max_s": 1800.0
               }
-            ]
+            ],
+            "cross_sections": []
           },
           "network": {
             "duration_s": 1800.0,
@@ -275,7 +277,7 @@
           }
         ]
       },
-      "sha256": "7b49a6d73568a736f7c009e73c28c601197271dd3d840b3e92aab9f68f7a19db"
+      "sha256": "d4eddcfa52c20c7bfd4894b128d622806723b239e204966bc8ae9871a31c0a50"
     },
     {
       "name": "bowl-coordinator",
@@ -359,6 +361,7 @@
               "max_depth_m": 0.3886861801147461,
               "max_depth_x_m": 52.5,
               "max_depth_y_m": 52.5,
+              "max_depth_water_level_m": 10.388686180114746,
               "max_velocity_m_per_s": 0.6529608964920044,
               "flooded_area_m2": [
                 {
@@ -379,7 +382,8 @@
                 "max_depth_m": 0.3838663101196289,
                 "time_of_max_s": 1800.0
               }
-            ]
+            ],
+            "cross_sections": []
           },
           "network": {
             "duration_s": 1800.0,
@@ -559,7 +563,7 @@
           }
         ]
       },
-      "sha256": "98ccc0f0b54ce6ff169706d8bf220e4ae536f3974f1769ab1845751eb0b50feb"
+      "sha256": "9a93546266f1f4f480eae770d8fc246fe40d6f2ef7f4a8fa41f1cca8042a7da4"
     },
     {
       "name": "hydrograph-floods",
@@ -651,6 +655,7 @@
               "max_depth_m": 0.4413576126098633,
               "max_depth_x_m": 52.5,
               "max_depth_y_m": 52.5,
+              "max_depth_water_level_m": 10.441357612609863,
               "max_velocity_m_per_s": 0.17176038026809692,
               "flooded_area_m2": [
                 {
@@ -671,7 +676,8 @@
                 "max_depth_m": 0.43822765350341797,
                 "time_of_max_s": 2880.0
               }
-            ]
+            ],
+            "cross_sections": []
           },
           "network": {
             "duration_s": 4500.0,
@@ -839,7 +845,7 @@
           }
         ]
       },
-      "sha256": "6cdd27de9f451e18984c3aff69b936379e8339eea8a025c08d3dd681aa6c5ba7"
+      "sha256": "e2a9bbc4a5994f166600c775d39ecc81abffa69e79d19ceb2888d9b74a7c93ae"
     },
     {
       "name": "hydrograph-coordinator",
@@ -932,6 +938,7 @@
               "max_depth_m": 0.4301414489746094,
               "max_depth_x_m": 52.5,
               "max_depth_y_m": 52.5,
+              "max_depth_water_level_m": 10.43014144897461,
               "max_velocity_m_per_s": 0.15653173625469208,
               "flooded_area_m2": [
                 {
@@ -952,7 +959,8 @@
                 "max_depth_m": 0.42711639404296875,
                 "time_of_max_s": 2760.0
               }
-            ]
+            ],
+            "cross_sections": []
           },
           "network": {
             "duration_s": 4500.0,
@@ -1120,7 +1128,7 @@
           }
         ]
       },
-      "sha256": "48dc23a8f752390c5c2e6cb63e15c0f4703547cfc00bfa97ea828a7434db6087"
+      "sha256": "9f86a8a0e9cef84838dda2b0e68c5f00a6d9fd24d0a5ac912a3588fca5519b46"
     },
     {
       "name": "own-inp",
@@ -1203,6 +1211,7 @@
               "max_depth_m": 0.3884773254394531,
               "max_depth_x_m": 52.5,
               "max_depth_y_m": 52.5,
+              "max_depth_water_level_m": 10.388477325439453,
               "max_velocity_m_per_s": 0.6581324934959412,
               "flooded_area_m2": [
                 {
@@ -1223,7 +1232,8 @@
                 "max_depth_m": 0.38092803955078125,
                 "time_of_max_s": 1800.0
               }
-            ]
+            ],
+            "cross_sections": []
           },
           "network": {
             "duration_s": 1800.0,
@@ -1399,7 +1409,7 @@
           }
         ]
       },
-      "sha256": "79df999db24e5f4e6314b9f341708fe4180aa644f6468083a5776e9de69f7342"
+      "sha256": "423fef3991f033449dca832eecaa80a52d06a65d0f2cf08527e709dd44185ff0"
     }
   ]
 }
