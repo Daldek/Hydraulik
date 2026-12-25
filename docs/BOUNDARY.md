@@ -64,11 +64,11 @@ older reader refuses by name, never ignores.
 
 A water level is always above a named datum with its epoch: the attributes
 `vertical_crs` (a key of Nogat DAT-5.2, `EPSG:9651` or `BSCD2000`, or a name outside that
-table, `MSL 1986-2005`) and `vertical_epoch` (for example `2000.0`, `1986-2005`, `2023`)
+table, `MSL 1986-2005`) and `vertical_epoch` (a decimal year as a number, `2000.0`, or a span of years as a text, `1986-2005`)
 of `water_level` (or of `mean_level` of the kind `harmonic`). A reader also takes
 `datum_name` and `datum_epoch`, which Hydraulik wrote before 0.3.0. One file has one datum. Two water levels are on the same datum only
 when their systems of heights are one (a key of Nogat DAT-5.2 and the older names of it:
-`PL-EVRF2007-NH` is `EPSG:9651`) and their epochs are equal; levels on different datums are never
+`PL-EVRF2007-NH` is `EPSG:9651`) and their epochs are equal (`2000` is `2000.0`); levels on different datums are never
 mixed, and a model refuses a boundary whose datum is not the datum of its terrain. The
 only way to another datum is an explicit shift, recorded in `history` (in Hydraulik:
 `shift_datum`, fed by Oceanolog's `sealevel datum`).
@@ -132,5 +132,5 @@ steps, step), `series`, `constituents`, `mean_level_m`, `history` and `provenanc
 |---|---|---|---|
 | Hydrolog `hydrolog-hydrograph-csv` (`hydrolog_node-hydrograph_<id>.csv`) | `from_hydrograph` | `discharge` | `discharge_m3_per_s` (`discharge_m3s` in older tables); elapsed minutes; the caller gives the UTC start and the place |
 | Obserwator `obserwator-series-csv`, `obserwator-series-export/1` | `from_series` | `water_level` (`sea_level`), `discharge` (`Q`) | the exports carry no datum (Obserwator v3.9.4): the caller names the gauge's datum and epoch; one that states `vertical_crs` and `vertical_epoch` needs none. A daily value stands in the middle of the `interval` its variable declares, at 12:00 UTC without one. A time without a zone is UTC in a CSV (notice `assumed_utc`) and refused in JSON |
-| Oceanolog `oceanolog-tide-harmonics/1` | `from_harmonics` | `water_level`, kind `harmonic` | one analysis; `series_datum` is the datum, the caller gives its epoch |
+| Oceanolog `oceanolog-tide-harmonics/1` | `from_harmonics` | `water_level`, kind `harmonic` | one analysis; `series_vertical_crs` (`series_datum` before) is the datum, the caller gives its epoch |
 | Oceanolog `oceanolog-sealevel-datum/1` | `shift_to_datum` | | an explicit shift of a water level to the datum of the document |

@@ -559,9 +559,11 @@ class BoundaryDocument(_Carrier, _Attributed, Document):
         What the file holds and where it comes from, in words.
     crs : str
         ``EPSG:<code>`` of the places.
-    vertical_crs, vertical_epoch : str or None
+    vertical_crs : str or None
         The system of heights of the water level (a key of Nogat DAT-5.2 where it has
-        one) and its epoch; ``None`` without a water level.
+        one); ``None`` without a water level.
+    vertical_epoch : float or str or None
+        Its epoch: a decimal year, or a span of years as a text.
     quantities : list of str
         The quantities of the contract the file holds (``water_level``,
         ``discharge``, ...).
@@ -595,7 +597,7 @@ class BoundaryDocument(_Carrier, _Attributed, Document):
     source: str
     crs: str
     vertical_crs: str | None
-    vertical_epoch: str | None
+    vertical_epoch: float | str | None
     quantities: list[str]
     places: list[dict[str, Any]]
     boundaries: list[dict[str, Any]]

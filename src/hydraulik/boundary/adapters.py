@@ -471,6 +471,8 @@ def _read_series_json(path: Path, text: str) -> _Series:
         value = read_field(spec, name, "Obserwator") or read_field(
             body, name, "Obserwator"
         )
+        if name == "vertical_epoch" and type(value) in (int, float):
+            return str(value)
         if value is not None and not isinstance(value, str):
             raise _bad(path, form, f"{name} is not a text")
         return value or None
@@ -736,7 +738,8 @@ def from_harmonics(
     The document is ``oceanolog-tide-harmonics/1``, bare or the ``result`` of an
     ``oceanolog-result/1`` envelope, with exactly one analysis. Amplitudes and
     Greenwich phase lags (UTC) are taken as given, the mean level Z0 is the
-    analysis's ``mean_m`` on ``series_datum``. A linear trend of the analysis is not
+    analysis's ``mean_m`` on the document's ``series_vertical_crs`` (``series_datum`` in
+    older ones). A linear trend of the analysis is not
     represented: when it is not zero, ``history`` records it.
 
     Parameters
@@ -748,7 +751,7 @@ def from_harmonics(
     crs : str
         ``EPSG:<code>`` of the place.
     datum_epoch : str
-        The epoch of the document's ``series_datum``.
+        The epoch of that system.
     significant_only : bool, optional
         Keep only the constituents the analysis marks ``significant`` (default);
         ignored with ``constituents``.
@@ -758,7 +761,7 @@ def from_harmonics(
     Returns
     -------
     BoundarySet
-        One place, kind ``harmonic``, on ``Datum(series_datum, datum_epoch)``.
+        One place, kind ``harmonic``, on that system at ``datum_epoch``.
 
     Raises
     ------
@@ -766,8 +769,8 @@ def from_harmonics(
         If the file does not exist (reason ``path_missing``).
     InputDataError
         If it is not such a document, a constituent is malformed or named twice
-        (``invalid_harmonics``), it names no ``series_datum`` (``datum_missing``) or
-        no constituent is significant (``no_constituents``).
+        (``invalid_harmonics``), it names no ``series_vertical_crs`` (``datum_missing``)
+        or no constituent is significant (``no_constituents``).
     InvalidInputError
         If it holds several analyses (``several_analyses``), ``constituents`` names
         one the analysis lacks (``unknown_constituent``) or one twice
@@ -790,10 +793,10 @@ def from_harmonics(
     analysis = analyses[0]
     if not isinstance(analysis, Mapping):
         raise _bad(source, form, "the analysis is not an object")
-    series_datum = body.get("series_datum")
+    series_datum = read_field(body, "series_vertical_crs", "Oceanolog")
     if not isinstance(series_datum, str) or not series_datum.strip():
         raise InputDataError(
-            f"{source.name}: the analysis names no series_datum",
+            f"{source.name}: the analysis names no system of its levels",
             details={"path": str(source)},
             hint="Run `oceanolog tide harmonics --series-datum <the gauge's datum>`.",
             reason="datum_missing",
@@ -936,7 +939,8 @@ def shift_to_datum(boundary: BoundarySet, path: str | os.PathLike[str]) -> Bound
     Parameters
     ----------
     boundary : BoundarySet
-        A set with a water level on the document's ``series_datum``.
+        A set with a water level on the document's ``series_vertical_crs`` (or
+        ``series_datum``).
     path : path-like
         The JSON document.
 
@@ -952,10 +956,10 @@ def shift_to_datum(boundary: BoundarySet, path: str | os.PathLike[str]) -> Bound
         If the file does not exist (reason ``path_missing``).
     InputDataError
         If it is not such a document (``invalid_datum_shift``) or names no
-        ``series_datum`` (``datum_missing``).
+        ``series_vertical_crs`` (``datum_missing``).
     InvalidInputError
         If the boundary has no water level (``datum_without_water_level``) or is not
-        on the document's ``series_datum`` (``datum_mismatch``).
+        on the document's ``series_vertical_crs`` (``datum_mismatch``).
     """
     source = _existing(path)
     form = _DATUM_SHIFT
@@ -966,7 +970,7 @@ def shift_to_datum(boundary: BoundarySet, path: str | os.PathLike[str]) -> Bound
             details={"path": str(source)},
             reason="datum_without_water_level",
         )
-    series_datum = body.get("series_datum")
+    series_datum = read_field(body, "series_vertical_crs", "Oceanolog")
     name = read_field(body, "vertical_crs", "Oceanolog")
     rule, shift_m = body.get("datum_rule"), _number(body.get("shift_m"))
     if not isinstance(name, str) or not name.strip():
@@ -975,8 +979,8 @@ def shift_to_datum(boundary: BoundarySet, path: str | os.PathLike[str]) -> Bound
         raise _bad(source, form, "shift_m is not a number")
     if not isinstance(series_datum, str) or not series_datum.strip():
         raise InputDataError(
-            f"{source.name}: names no series_datum, so the levels it shifts are on "
-            "an unknown datum",
+            f"{source.name}: names no system of the levels it shifts, so their datum "
+            "is unknown",
             details={"path": str(source)},
             hint="Run `oceanolog sealevel datum --series-datum <the gauge's datum>`.",
             reason="datum_missing",

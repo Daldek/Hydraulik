@@ -9,13 +9,17 @@ import netCDF4
 import numpy as np
 import pytest
 
-from hydraulik.boundary.adapters import from_series, shift_to_datum
+from hydraulik.boundary.adapters import (
+    from_harmonics,
+    from_series,
+    shift_to_datum,
+)
 from hydraulik.boundary.model import Datum, Place, same_datum
 from hydraulik.boundary.netcdf import read_boundary_file, write_boundary_file
 from hydraulik.data.names import height_system
 from hydraulik.data.rainfall import read_pmaxtp_document
 from hydraulik.data.tables import read_hydrograph
-from hydraulik.exceptions import InvalidInputError
+from hydraulik.exceptions import InputDataError, InvalidInputError
 from hydraulik.testing import boundary_set
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
@@ -123,6 +127,69 @@ def test_a_shift_names_the_system_it_moves_to_in_either_form(tmp_path: Path) -> 
     )
 
     assert shift_to_datum(level, new).datum == shift_to_datum(level, old).datum
+
+
+def _written_by_oceanolog(name: str) -> dict[str, Any]:
+    document: dict[str, Any] = json.loads((BOUNDARY / name).read_text(encoding="utf-8"))
+    return document
+
+
+def test_the_new_files_of_oceanolog_are_read_as_the_old_ones(tmp_path: Path) -> None:
+    """The same cases of its corpus before and after the change of names."""
+    old_harmonics, new_harmonics = (
+        from_harmonics(BOUNDARY / name, place=PLACE, crs=CRS, datum_epoch="2000")
+        for name in (
+            "oceanolog_tide_harmonics_envelope.json",
+            "oceanolog_tide_harmonics_present.json",
+        )
+    )
+    assert new_harmonics.datum == Datum("BSCD2000", "2000")
+    same_datum(new_harmonics.datum, old_harmonics.datum, what="the two files")
+
+    level = from_series(
+        _sea_level(tmp_path), place=PLACE, crs=CRS, datum=Datum("BSCD2000", "2000.0")
+    )
+    old = shift_to_datum(level, BOUNDARY / "oceanolog_sealevel_datum.json")
+    new = shift_to_datum(level, BOUNDARY / "oceanolog_sealevel_datum_present.json")
+    assert new.datum == Datum("MSL", "2023")
+    np.testing.assert_array_equal(new.series["water_level"], old.series["water_level"])
+
+
+@pytest.mark.parametrize(
+    ("fields", "reason"),
+    [
+        ({"series_datum": None}, None),
+        ({"series_datum": "BSCD2000(DHHN2016)"}, None),
+        ({"series_datum": "PL-EVRF2007-NH"}, "names_disagree"),
+        ({"series_vertical_crs": None}, "datum_missing"),
+    ],
+)
+def test_two_names_of_the_input_s_system_agree(
+    tmp_path: Path, fields: dict[str, Any], reason: str | None
+) -> None:
+    document = _written_by_oceanolog("oceanolog_tide_harmonics_present.json")
+    document.get("result", document).update(fields)
+    path = tmp_path / "both.json"
+    path.write_text(json.dumps(document), encoding="utf-8")
+
+    def read() -> Any:
+        return from_harmonics(path, place=PLACE, crs=CRS, datum_epoch="2000.0").datum
+
+    if reason is None:
+        assert read() == Datum("BSCD2000", "2000.0")
+        return
+    with pytest.raises(InputDataError) as caught:
+        read()
+    assert caught.value.details["reason"] == reason
+
+
+@pytest.mark.parametrize("epoch", [2000, 2000.0, "2000.0"])
+def test_an_epoch_is_a_number_or_an_older_text(tmp_path: Path, epoch: Any) -> None:
+    path = _sea_level(tmp_path, vertical_crs="BSCD2000", vertical_epoch=epoch)
+
+    for given in (None, Datum("BSCD2000", "2000")):
+        read = from_series(path, place=PLACE, crs=CRS, datum=given).datum
+        assert read is not None and read.agrees(Datum("BSCD2000", "2000.0"))
 
 
 def test_a_boundary_file_names_its_system_in_either_form(tmp_path: Path) -> None:

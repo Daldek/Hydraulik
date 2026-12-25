@@ -23,6 +23,7 @@ follows [Semantic Versioning](https://semver.org/).
   | `peak_intensity_mm_h` | `peak_intensity_mm_per_h` | `rainfall build`, `model build` |
   | `datum` (`name`, `epoch`) | `vertical_crs`, `vertical_epoch` | `boundary build`, `boundary read`, `model build` |
   | attributes `datum_name`, `datum_epoch` | `vertical_crs`, `vertical_epoch` | the file `hydraulik-boundary/1` |
+  | an epoch as a text, `"2000.0"` | a number, `2000.0`; a span of years stays a text, `"1986-2005"` | the same |
   | `provenance.producer`, `provenance.version` | `provenance.producer.tool`, `provenance.producer.version` | the same; `provenance.computation` names the command |
 
   A system of heights that DAT-5.2 lists is written by its key (`EPSG:9651` for
@@ -177,7 +178,8 @@ follows [Semantic Versioning](https://semver.org/).
   `discharge_m3_per_s`; a series, a shift and a boundary file name the system of heights
   as `vertical_crs` with `vertical_epoch` or as before; a PMAXTP document may have its
   older names of the point. The schemas of the results name both forms, the old ones
-  `deprecated`.
+  `deprecated`. Two names of one field with different values are refused
+  (`names_disagree`), and an epoch may be a number (`2000.0`).
 - **Systems of heights are compared by their key** (DAT-5.2): `PL-EVRF2007-NH` is
   `EPSG:9651`, and both spellings of `BSCD2000(…)` are `BSCD2000`. An elevation raster may
   have both systems in its CRS (`EPSG:2180+9651`); two rasters, or a raster and

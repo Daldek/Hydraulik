@@ -37,7 +37,7 @@ from hydraulik.boundary.model import (
     Place,
     utc_text,
 )
-from hydraulik.data.names import height_system, read_field
+from hydraulik.data.names import decimal_year, height_system, read_field
 from hydraulik.exceptions import (
     InputDataError,
     InvalidInputError,
@@ -175,13 +175,13 @@ def _strings(dataset: Any, name: str, values: list[str]) -> Any:
     return variable
 
 
-def _datum_attributes(datum: Datum | None) -> dict[str, str]:
+def _datum_attributes(datum: Datum | None) -> dict[str, str | float]:
     """Return the system of heights and its epoch, named as Nogat DAT-5.2 does."""
     if datum is None:
         return {}
     return {
         "vertical_crs": height_system(datum.name),
-        "vertical_epoch": datum.epoch,
+        "vertical_epoch": decimal_year(datum.epoch),
     }
 
 
@@ -603,7 +603,9 @@ def describe_boundary(
         "vertical_crs": None
         if boundary.datum is None
         else height_system(boundary.datum.name),
-        "vertical_epoch": None if boundary.datum is None else boundary.datum.epoch,
+        "vertical_epoch": None
+        if boundary.datum is None
+        else decimal_year(boundary.datum.epoch),
         "quantities": list(boundary.quantities),
         "places": places,
         "boundaries": boundaries,

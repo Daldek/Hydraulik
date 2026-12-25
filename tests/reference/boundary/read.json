@@ -16,7 +16,7 @@
           "source": "hydraulik.testing 0.2.0.dev0",
           "crs": "EPSG:2180",
           "vertical_crs": "EPSG:9651",
-          "vertical_epoch": "2000.0",
+          "vertical_epoch": 2000.0,
           "quantities": [
             "water_level",
             "discharge"
@@ -111,7 +111,7 @@
         },
         "notices": []
       },
-      "sha256": "41a7638c9c6b3dcaf52cf7366532b5f140fa3296f2e75a35c96941f0cb21ee71"
+      "sha256": "fa27ec12157b1c49e72c116ccdf684bfaaf6126051f1058507a890169a110c90"
     },
     {
       "name": "time-series-water-level",
@@ -127,7 +127,7 @@
           "source": "hydraulik 0.2.0.dev0 from obserwator-series-csv obserwator_sea_level_hourly.csv",
           "crs": "EPSG:2180",
           "vertical_crs": "BSCD2000",
-          "vertical_epoch": "2000.0",
+          "vertical_epoch": 2000.0,
           "quantities": [
             "water_level"
           ],
@@ -186,7 +186,7 @@
         },
         "notices": []
       },
-      "sha256": "9609ca71a1cffe507eb5e7e30108c3cb38c772b0442f3ed2dbd813f92ae0bb51"
+      "sha256": "01615ca66d9de3420d510864efd7b9d6573636726952311404d298dcc248edc2"
     },
     {
       "name": "time-series-discharge",
@@ -277,7 +277,7 @@
           "source": "hydraulik.testing 0.2.0.dev0",
           "crs": "EPSG:2180",
           "vertical_crs": "EPSG:9651",
-          "vertical_epoch": "2000.0",
+          "vertical_epoch": 2000.0,
           "quantities": [
             "water_level"
           ],
@@ -395,7 +395,7 @@
         },
         "notices": []
       },
-      "sha256": "bfab25f1df6687233cfbf52eefbb379194354c489b73468b8830fa09ec236689"
+      "sha256": "1c205d7c28838250506df4ff85fd48e64387f653c20aee20519dba944e60cd3f"
     },
     {
       "name": "refusal-not-a-boundary",
