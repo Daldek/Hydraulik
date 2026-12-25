@@ -486,7 +486,8 @@ def build_model(
     ----------
     dem_file : sequence of path-like
         Elevation rasters (GeoTIFF) in a metric CRS with an EPSG code; the first sets
-        the CRS of the model and wins where they overlap.
+        the CRS of the model and wins where they overlap. The scale, the offset and the
+        unit that a band declares are applied, so the model is in metres.
     dx_m : float
         Cell size [m].
     rain_file : path-like or None, optional
@@ -594,9 +595,11 @@ def build_model(
     InputDataError
         If a raster, a vector file, a table or a boundary file cannot be read, the
         terrain does not cover the domain (``dem_gaps``) or the Manning raster does not
-        (``manning_gaps``), the soil raster is not one of soil groups
-        (``invalid_hsg``), or the land cover or the class table cannot be used
-        (``landcover_layers_missing``, ``invalid_classes_table``).
+        (``manning_gaps``) or holds no Manning n (``out_of_range``), an elevation raster
+        does not declare the code of its gaps (``nodata_undeclared``), a raster is in a
+        unit of another quantity (``unit_mismatch``), the soil raster is not one of
+        soil groups (``invalid_hsg``), or the land cover or the class table cannot be
+        used (``landcover_layers_missing``, ``invalid_classes_table``).
     UnsupportedError
         If the CRS of the first elevation raster is not a metric EPSG CRS, or a
         boundary holds what SFINCS is not driven by (``boundary_quantity_unsupported``)

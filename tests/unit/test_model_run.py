@@ -11,6 +11,7 @@ from hydraulik.engines.detect import EngineStatus, SfincsInstall
 from hydraulik.exceptions import (
     ConflictError,
     EngineError,
+    InvalidInputError,
     MissingDependencyError,
     UnsupportedError,
 )
@@ -268,3 +269,29 @@ def test_a_model_that_does_not_write_netcdf_is_unsupported(
         run_model(model_dir=model, output_dir=tmp_path / "run")
 
     assert caught.value.details["reason"] == "output_format"
+
+
+@pytest.mark.parametrize("check", [False, True])
+@pytest.mark.parametrize("below", ["run", "a/b", "link/run"])
+def test_an_output_directory_below_the_model_is_refused_before_any_effect(
+    tmp_path: Path, model: Path, engine: SfincsInstall, below: str, check: bool
+) -> None:
+    # the run copies the model directory, so the copy would copy itself
+    (tmp_path / "elsewhere").mkdir()
+    if below.startswith("link"):
+        (model / "link").symlink_to(tmp_path / "elsewhere", target_is_directory=True)
+    before = _names(model)
+
+    with pytest.raises(InvalidInputError) as caught:
+        run_model(model_dir=model, output_dir=model / below, check=check)
+
+    assert caught.value.details["reason"] == "output_inside_model"
+    assert _names(model) == before and _names(tmp_path / "elsewhere") == []
+
+
+def test_the_model_directory_itself_takes_the_results(
+    model: Path, engine: SfincsInstall
+) -> None:
+    run_model(model_dir=model, output_dir=model)
+
+    assert "sfincs_map.nc" in _names(model)

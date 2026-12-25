@@ -206,7 +206,7 @@ hydraulik model build --dem-file ./data/elevation/nmt.tif --dx-m 5 --rain-file .
 - The soil group is the nearest cell of `--hsg-file`; `--default-hsg` fills the cells it does
   not cover, and the soil under a wetland of BDOT10k is group D. Without a soil group
   infiltration is off. On group A, forest (30) and
-  shrubs (35) are below the curve number 40 of TR-55, so a cell mostly under them brings
+  shrubs (30) are below the curve number 40 of TR-55, so a cell mostly under them brings
   the notice `outside_applicability`.
 - A roof is ground that the water crosses unless `--building-raise-m` raises the cells
   that are half or more under roofs. A regular grid has no building footprints, so for an
@@ -241,6 +241,10 @@ hydraulik model build --dem-file ./bay.tif --dx-m 50 --boundary-file ./sea.nc --
   may be 2000-01-01. Every time in the model counts from that start (`tref`), and a rain
   starts with it. A gap in a series is bridged in time, and the result counts the values
   filled.
+- Cells below 0 m of the terrain's datum start under water up to 0 m, the start of
+  SFINCS, land behind a dike too; the warning `starts_wet_below_zero` counts them. Set
+  `zsini` or `inifile` in `sfincs.inp` for another start. A model without a water level
+  starts dry whatever its height.
 - The result has a `boundary` part with the files, the points, the edge cells, the
   period and the constituents.
 
@@ -266,6 +270,8 @@ only when SFINCS finished and its map can be read. `results read` gives the larg
 depth and velocity, the area flooded deeper than each threshold, the maximum at each
 station and the water balance. `results export` writes `max_depth`, `max_velocity`,
 `final_depth` or `infiltration` as a GeoTIFF for QGIS, or the `stations` series as CSV.
+`--output-dir` may be the model directory itself, but not a directory below it, since a
+run copies the model directory.
 
 Read the balance first. It is `rain - infiltration - stored = residual`. In a closed
 model the residual is the numerical error, and above 1 % of the rain it is flagged
@@ -338,13 +344,20 @@ run, as in the rain table. It has a term of its own in the balance
 give the rain of the catchment that the hydrograph came from to the surface as well: no
 check can see that the water is counted twice.
 
+Your own SWMM input (`--inp-file`) runs from its own `START_DATE` and `START_TIME`, so
+the dates of its `[TIMESERIES]` and the patterns of its dry weather flow hold, and for as
+long as the model. The water it brings itself (`[INFLOWS]`, `[DWF]`, `[RDII]`,
+`[GROUNDWATER]`, `[SUBCATCHMENTS]`) is in `network_inflow_m3` too, and a notice names it;
+the runoff of `[SUBCATCHMENTS]` inside the model is a warning, since SFINCS already has
+that rain.
+
 How to read the result (`hydraulik-couple/1`):
 
 - `balance` books the water: rain, infiltration, surface, network, outfall, exchange and
   the external inflow. `total_error_percent` is the residual against the water that came
   in; above 1 % a flag says so, and SWMM's own continuity error is a separate notice.
-- Per node, `exchanged_m3` is the NET volume from the network to the street (negative
-  where the street gave water to the network). `flooded_m3` is GROSS: a flooding manhole
+- Per node, `exchanged_m3` is the NET volume from the street into the network (negative
+  where the network gave water back to the street). `flooded_m3` is GROSS: a flooding manhole
   takes water back whenever the pipe has room, so it can be several times the net volume.
   Use `exchanged_m3`.
 - Notices to act on: `exchange_oscillation` (more than 20 sign changes of one node's

@@ -320,6 +320,13 @@ def _read_series_csv(path: Path, text: str) -> _Series:
     for number, row in enumerate(rows[1:], start=2):
         if not any(cell.strip() for cell in row):
             continue
+        if any(cell.strip() for cell in row[len(header) :]):
+            raise _bad(
+                path,
+                form,
+                "a row has more values than the header; write decimals with a point",
+                row=number,
+            )
         try:
             cell = row[value].strip()
             times.append(row[when].strip())

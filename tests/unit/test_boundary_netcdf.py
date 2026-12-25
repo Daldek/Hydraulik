@@ -185,6 +185,42 @@ def test_times_in_other_units_of_the_cf_calendar_are_read_as_utc(
 
 
 @pytest.mark.parametrize(
+    ("name", "units"),
+    [("water_level", "cm"), ("discharge", "l s-1"), ("x", "km"), ("y", "degrees_east")],
+)
+def test_a_file_in_other_units_than_the_contract_is_refused(
+    tmp_path: Path, name: str, units: str
+) -> None:
+    path = tmp_path / "b.nc"
+    write_boundary_file(path, _sea_and_river())
+    with netCDF4.Dataset(path, "a") as dataset:
+        dataset[name].units = units
+
+    with pytest.raises(InputDataError) as caught:
+        read_boundary_file(path)
+
+    assert caught.value.details["reason"] == "invalid_boundary"
+    assert caught.value.details["unit"] == units
+
+
+def test_another_spelling_of_the_units_of_the_contract_is_the_same_unit(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "b.nc"
+    write_boundary_file(path, _sea_and_river())
+    before = read_boundary_file(path)
+    with netCDF4.Dataset(path, "a") as dataset:
+        dataset["water_level"].units = "meters"
+        dataset["discharge"].units = "m3/s"
+        dataset["x"].delncattr("units")
+
+    read = read_boundary_file(path)
+
+    for name in ("water_level", "discharge"):
+        np.testing.assert_array_equal(read.series[name], before.series[name])
+
+
+@pytest.mark.parametrize(
     ("change", "reason"),
     [
         ({"datum": None}, "datum_missing"),

@@ -1,6 +1,6 @@
 {
   "command": "model build",
-  "computation_version": 5,
+  "computation_version": 6,
   "cases": [
     {
       "name": "own-rasters-curve-number",
@@ -1693,10 +1693,14 @@
           {
             "level": "info",
             "code": "manning_default"
+          },
+          {
+            "level": "warning",
+            "code": "starts_wet_below_zero"
           }
         ]
       },
-      "sha256": "46a18b463e0c6bd12dfe26f6d69b05feda666c2ff7ad4fe118e74702ccca416c"
+      "sha256": "437a5688d54432d08844ebe0b01ef0878fc9a5d2b2fbcf5c6d81a61d91418554"
     },
     {
       "name": "boundary-tide",
@@ -1887,10 +1891,14 @@
           {
             "level": "info",
             "code": "manning_default"
+          },
+          {
+            "level": "warning",
+            "code": "starts_wet_below_zero"
           }
         ]
       },
-      "sha256": "168e0b9efc1291a5a6c5f37a016af5f51c107de30514707d7c62ab6555121a48"
+      "sha256": "e0cedde94cb41d97c018af201278ab0e246442aa250100ced2c3dd3b6c72035a"
     },
     {
       "name": "check-bbox",
