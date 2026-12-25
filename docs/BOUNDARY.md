@@ -64,7 +64,7 @@ older reader refuses by name, never ignores.
 
 A water level is always above a named datum with its epoch: the attributes
 `vertical_crs` (a key of Nogat DAT-5.2, `EPSG:9651` or `BSCD2000`, or a name outside that
-table, `MSL 1986-2005`) and `vertical_epoch` (for example `2000.0`, `1986-2005`, `2023`)
+table, `MSL 1986-2005`) and `vertical_epoch` (a decimal year as a number, `2000.0`, or a span of years as a text, `1986-2005`)
 of `water_level` (or of `mean_level` of the kind `harmonic`). A reader also takes
 `datum_name` and `datum_epoch`, which Hydraulik wrote before 0.3.0. One file has one datum. Two water levels are on the same datum only
 when their systems of heights are one (a key of Nogat DAT-5.2 and the older names of it:

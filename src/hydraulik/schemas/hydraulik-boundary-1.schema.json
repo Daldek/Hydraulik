@@ -37,9 +37,9 @@
       "description": "The system of heights of the water level: a key of Nogat DAT-5.2 (`EPSG:9651`, `BSCD2000`); null without a water level."
     },
     "vertical_epoch": {
-      "type": ["string", "null"],
+      "type": ["number", "string", "null"],
       "minLength": 1,
-      "description": "The epoch or the years that define `vertical_crs`."
+      "description": "The epoch that defines `vertical_crs`: a decimal year (2000.0), or a span of years as a text (`1986-2005`)."
     },
     "quantities": {
       "type": "array",

@@ -88,9 +88,9 @@
           "description": "The system of heights of the elevation rasters, a key of Nogat DAT-5.2; null when it was not stated."
         },
         "vertical_epoch": {
-          "type": ["string", "null"],
+          "type": ["number", "string", "null"],
           "minLength": 1,
-          "description": "The epoch or the years that define `vertical_crs`."
+          "description": "The epoch that defines `vertical_crs`: a decimal year (2000.0), or a span of years as a text (`1986-2005`)."
         }
       }
     },
@@ -308,7 +308,7 @@
               "kind": {"enum": ["timeSeries", "harmonic"]},
               "crs": {"type": "string", "pattern": "^EPSG:[1-9][0-9]*$"},
               "vertical_crs": {"type": ["string", "null"], "minLength": 1},
-              "vertical_epoch": {"type": ["string", "null"], "minLength": 1},
+              "vertical_epoch": {"type": ["number", "string", "null"], "minLength": 1},
               "places": {
                 "type": "array",
                 "minItems": 1,

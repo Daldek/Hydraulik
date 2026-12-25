@@ -35,7 +35,7 @@ from numpy.typing import NDArray
 from hydraulik._optional import require
 from hydraulik.boundary.forcing import BoundaryFile, check_period, common_span
 from hydraulik.boundary.model import Datum, utc_seconds, utc_text
-from hydraulik.data.names import height_system
+from hydraulik.data.names import decimal_year, height_system
 from hydraulik.data.tables import RainTable, read_rain_table, read_station_table
 from hydraulik.documents import notice
 from hydraulik.engines.sfincs.boundary import SfincsForcing, forcing_from_boundaries
@@ -147,11 +147,14 @@ class Period:
         return datetime.fromtimestamp(self.start_s, UTC)
 
 
-def _heights(datum: Datum | None) -> dict[str, str | None]:
+def _heights(datum: Datum | None) -> dict[str, str | float | None]:
     """Return ``vertical_crs`` and ``vertical_epoch`` of a document (DAT-5.2)."""
     if datum is None:
         return {"vertical_crs": None, "vertical_epoch": None}
-    return {"vertical_crs": height_system(datum.name), "vertical_epoch": datum.epoch}
+    return {
+        "vertical_crs": height_system(datum.name),
+        "vertical_epoch": decimal_year(datum.epoch),
+    }
 
 
 def terrain_datum(options: BuildOptions) -> Datum | None:

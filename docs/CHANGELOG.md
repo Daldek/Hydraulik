@@ -23,6 +23,7 @@ follows [Semantic Versioning](https://semver.org/).
   | `peak_intensity_mm_h` | `peak_intensity_mm_per_h` | `rainfall build`, `model build` |
   | `datum` (`name`, `epoch`) | `vertical_crs`, `vertical_epoch` | `boundary build`, `boundary read`, `model build` |
   | attributes `datum_name`, `datum_epoch` | `vertical_crs`, `vertical_epoch` | the file `hydraulik-boundary/1` |
+  | an epoch as a text, `"2000.0"` | a number, `2000.0`; a span of years stays a text, `"1986-2005"` | the same |
   | `provenance.producer`, `provenance.version` | `provenance.producer.tool`, `provenance.producer.version` | the same; `provenance.computation` names the command |
 
   A system of heights that DAT-5.2 lists is written by its key (`EPSG:9651` for

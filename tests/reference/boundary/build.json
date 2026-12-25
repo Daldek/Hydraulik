@@ -114,7 +114,7 @@
           "source": "hydraulik 0.2.0 from obserwator-series-csv obserwator_sea_level_hourly.csv",
           "crs": "EPSG:2180",
           "vertical_crs": "BSCD2000",
-          "vertical_epoch": "2000.0",
+          "vertical_epoch": 2000.0,
           "quantities": [
             "water_level"
           ],
@@ -176,14 +176,14 @@
           "files": [
             {
               "path": "$CASE/sea.nc",
-              "content_sha256": "e0f0149ad8a5422cf6b4bb6e9eb282c4112aa545bf215cf4e4cdfc05d4c6a355",
+              "content_sha256": "fee2312d4641438227a49afcabbb3aac516cec0fd32855489f1d4615e0e00f51",
               "status": "written"
             }
           ]
         },
         "notices": []
       },
-      "sha256": "2436f7dc6eb63e12e508382f6e4a29a02941e289f0d15854f07d8c67acc56e63"
+      "sha256": "f32542eb0f37dcbe0d17d257a68cf56fecb09599b3d10c59175d7e03fc62ff4a"
     },
     {
       "name": "series-sea-level-json",
@@ -206,7 +206,7 @@
           "source": "hydraulik 0.2.0 from obserwator-series-export/1 obserwator_sea_level_hourly.json",
           "crs": "EPSG:2180",
           "vertical_crs": "BSCD2000",
-          "vertical_epoch": "2000.0",
+          "vertical_epoch": 2000.0,
           "quantities": [
             "water_level"
           ],
@@ -268,14 +268,14 @@
           "files": [
             {
               "path": "$CASE/sea.nc",
-              "content_sha256": "fa4b8bd44547f603e006b670872062c7971d735710a147d88e61b32d2644174c",
+              "content_sha256": "1262ed44e84fd951c783f210d49b1a70ff9878e4186de437cc87fad5083b2ea3",
               "status": "written"
             }
           ]
         },
         "notices": []
       },
-      "sha256": "c5409d7a436dd07748d8e0b009d64c8c89ce204b8f0c943493755bf31f1660c1"
+      "sha256": "7007515924b170e999a2ea68f4995947892820d944a892cc58a5580f48ca8450"
     },
     {
       "name": "series-sea-level-shifted",
@@ -299,7 +299,7 @@
           "source": "hydraulik 0.2.0 from obserwator-series-csv obserwator_sea_level_hourly.csv",
           "crs": "EPSG:2180",
           "vertical_crs": "PNP Warnemünde (NHN - 4.979 m)",
-          "vertical_epoch": "2000.0",
+          "vertical_epoch": 2000.0,
           "quantities": [
             "water_level"
           ],
@@ -367,14 +367,14 @@
           "files": [
             {
               "path": "$CASE/sea.nc",
-              "content_sha256": "f0ff42c783dd17ffe9be27d4043efe2e85d8abad99938f60ab67bc3e61579d22",
+              "content_sha256": "fb7194855be7e7edc7dbbe4346beeb1d96b3888943d7ad833e3da9578739d542",
               "status": "written"
             }
           ]
         },
         "notices": []
       },
-      "sha256": "329f641687944ba335e0a8fd45561f8af4ba4622b129669efbfdf0ba51552ca3"
+      "sha256": "48c4f38827f109c67a505f1ded94409584f65bfa58ff261e954b2ff2d9eab1ba"
     },
     {
       "name": "series-discharge-csv",
@@ -576,7 +576,7 @@
           "source": "hydraulik 0.2.0 from oceanolog-tide-harmonics/1 oceanolog_tide_harmonics.json",
           "crs": "EPSG:2180",
           "vertical_crs": "BSCD2000",
-          "vertical_epoch": "2000.0",
+          "vertical_epoch": 2000.0,
           "quantities": [
             "water_level"
           ],
@@ -648,14 +648,14 @@
           "files": [
             {
               "path": "$CASE/tide.nc",
-              "content_sha256": "b9fa2924dc39057200cd50ed9ef92f8d301bb6700c95b8e60bfc690015b5f5b1",
+              "content_sha256": "81ee715398dec95758e6feef96711b2e3abcb934f71fb60f69de834e53d07dc4",
               "status": "written"
             }
           ]
         },
         "notices": []
       },
-      "sha256": "a262609634bffd725f1c58bacd2868a9c436582cfb8d8fe9d52542310f1d0620"
+      "sha256": "1ef345eb8ef9e52c85f2af8f13829c2e0c724790a48901b01a535233259dea93"
     },
     {
       "name": "harmonics-selected-shifted",
@@ -682,7 +682,7 @@
           "source": "hydraulik 0.2.0 from oceanolog-tide-harmonics/1 oceanolog_tide_harmonics_envelope.json",
           "crs": "EPSG:2180",
           "vertical_crs": "mean sea level 2023",
-          "vertical_epoch": "2023",
+          "vertical_epoch": 2023.0,
           "quantities": [
             "water_level"
           ],
@@ -760,14 +760,14 @@
           "files": [
             {
               "path": "$CASE/tide.nc",
-              "content_sha256": "701b723376f8de78bb4600bdd274e3753d1ffcf86954b1c4962056c785326017",
+              "content_sha256": "bfec8a72677bd678cb5130e444c87aa59099d945759e0aae3874cedc4cec7a5f",
               "status": "written"
             }
           ]
         },
         "notices": []
       },
-      "sha256": "e4f45674b123eba6b31fe72a28df56fb041b4f20d6e41f417039cd8a0d8b445c"
+      "sha256": "9648d53dc16b95565f4c94c02020081469d0ebd11f8c16c8054a76b158c2612b"
     },
     {
       "name": "check-series",

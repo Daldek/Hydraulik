@@ -2,7 +2,7 @@
   "exports": [
     {
       "name": "BoundaryDocument",
-      "signature": "class (kind: str, title: str, source: str, crs: str, vertical_crs: str | None, vertical_epoch: str | None, quantities: list[str], places: list[dict[str, Any]], boundaries: list[dict[str, Any]], time: dict[str, Any] | None, series: dict[str, Any], constituents: list[dict[str, Any]] | None, mean_level_m: list[float] | None, history: list[str], provenance: dict[str, Any], files: list[dict[str, Any]], *, attribution: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, terms_notice: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>)"
+      "signature": "class (kind: str, title: str, source: str, crs: str, vertical_crs: str | None, vertical_epoch: float | str | None, quantities: list[str], places: list[dict[str, Any]], boundaries: list[dict[str, Any]], time: dict[str, Any] | None, series: dict[str, Any], constituents: list[dict[str, Any]] | None, mean_level_m: list[float] | None, history: list[str], provenance: dict[str, Any], files: list[dict[str, Any]], *, attribution: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, terms_notice: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>)"
     },
     {
       "name": "CommandListDocument",

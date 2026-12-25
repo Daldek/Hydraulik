@@ -1548,7 +1548,7 @@
               }
             ],
             "vertical_crs": "EPSG:9651",
-            "vertical_epoch": "2000.0"
+            "vertical_epoch": 2000.0
           },
           "roughness": {
             "source": "uniform",
@@ -1616,7 +1616,7 @@
                 "kind": "timeSeries",
                 "crs": "EPSG:2180",
                 "vertical_crs": "EPSG:9651",
-                "vertical_epoch": "2000.0",
+                "vertical_epoch": 2000.0,
                 "places": [
                   {
                     "name": "sea_1",
@@ -1700,7 +1700,7 @@
           }
         ]
       },
-      "sha256": "7c056c7b62312198f01c1135b1acfa356924d7bd927100ebc7dd975c47875e14"
+      "sha256": "3c1a308a6a6db8db4adb09da01f76551129e8b51b3a1a66f78281b4c8cc26041"
     },
     {
       "name": "boundary-tide",
@@ -1754,7 +1754,7 @@
               }
             ],
             "vertical_crs": "EPSG:9651",
-            "vertical_epoch": "2000.0"
+            "vertical_epoch": 2000.0
           },
           "roughness": {
             "source": "uniform",
@@ -1816,7 +1816,7 @@
                 "kind": "harmonic",
                 "crs": "EPSG:2180",
                 "vertical_crs": "EPSG:9651",
-                "vertical_epoch": "2000.0",
+                "vertical_epoch": 2000.0,
                 "places": [
                   {
                     "name": "sea_1",
@@ -1890,7 +1890,7 @@
           }
         ]
       },
-      "sha256": "efb9eceeeddf3032962d792bb4f2fcdebecb44a11323090a97944492bb83669b"
+      "sha256": "ed8425090caed4476c55c13348f6309d26ee701e9461b7d77ec73e6d925db61e"
     },
     {
       "name": "check-bbox",

@@ -101,7 +101,7 @@ def test_a_time_series_boundary_drives_the_sea_edge_and_the_river_for_its_span(
     assert boundary["constituents"] == [] and boundary["filled_values"] == 0
     for heights in (boundary["files"][0], document.elevation):
         assert heights["vertical_crs"] == "EPSG:9651"
-        assert heights["vertical_epoch"] == "2000.0"
+        assert heights["vertical_epoch"] == 2000.0
     model = tmp_path / "model"
     inp = read_inp(model)
     assert (inp["tref"], inp["tstart"], inp["tstop"]) == (
