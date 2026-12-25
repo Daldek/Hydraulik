@@ -58,7 +58,7 @@ follows [Semantic Versioning](https://semver.org/).
   `uv run scripts/generate_interface.py` writes it with a copy of Nogat's
   `nogat_interface.py`, and `tests/contract/test_interface_snapshot.py` fails while it
   is stale.
-- Every command declares its `computation_version`: `model build` 9, `model couple` 8,
+- Every command declares its `computation_version`: `model build` and `model couple` 9,
   `rainfall build` and `swmm run` 6, `model run`, `results read` and `boundary build` 5,
   `boundary read` 4, `terrain download` and `results export` 3, see Changed and Fixed;
   `commands list`, `commands schema` and every result envelope publish it (Nogat

@@ -478,7 +478,8 @@ def test_your_own_swmm_input_is_run_patched_and_the_copy_says_how(
     assert options["FLOW_ROUTING"] == "DYNWAVE"
     # the start is the user's: the dates of a [TIMESERIES] count from it
     assert (options["START_DATE"], options["START_TIME"]) == ("06/01/2020", "00:00:00")
-    assert (options["END_DATE"], options["END_TIME"]) == ("06/01/2020", "02:00:00")
+    # two hours and a second: SWMM may round the length of a run down
+    assert (options["END_DATE"], options["END_TIME"]) == ("06/01/2020", "02:00:01")
     assert options["ROUTING_STEP"] == "0.5" and options["VARIABLE_STEP"] == "0"
     assert options["MIN_SURFAREA"] == "1.167"
     assert {j.surcharge_depth_m for j in swmm_inp.junctions(text)} == {0.0}
