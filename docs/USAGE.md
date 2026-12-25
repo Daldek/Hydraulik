@@ -346,8 +346,9 @@ network only) and what is missing. Every `--exchange-interval-s` (default 1 s) t
 take water from the cell they lie on and hand back what SWMM floods out of a full node.
 The volumes are exchanged, not the rates, so the interface adds no mass error.
 
-Set `HYDRAULIK_SFINCS_QEXT_UNIT=ms` for SFINCS v2.4.1 and `m3s` for newer builds: a
-wrong unit shows as a balance that does not close.
+The unit in which the SFINCS library takes water from outside (`qext`: m/s in v2.4.1, m3/s in
+newer builds) is measured on a model of nine cells before the run, which takes about a
+second.
 
 Water that comes from outside the model, for example the routed hydrograph of a
 catchment that the grid does not cover, enters one node with `--inflow-file FILE
@@ -637,7 +638,6 @@ mkdir -p ~/build && cd ~/build      # the sources and the build log go here
 bash <recipe>/build-sfincs.sh --prefix ~/opt/sfincs-v2.4.1 --check   # the plan, nothing runs
 bash <recipe>/build-sfincs.sh --prefix ~/opt/sfincs-v2.4.1
 export HYDRAULIK_SFINCS_EXE=~/opt/sfincs-v2.4.1/bin/sfincs
-export HYDRAULIK_SFINCS_QEXT_UNIT=ms   # model couple: qext of v2.4.1 is in m/s
 hydraulik engines list --require 'model run'
 hydraulik engines list --require 'model couple'
 ```
@@ -646,8 +646,8 @@ The recipe builds netCDF-Fortran 4.6.1 into the prefix, clones SFINCS v2.4.1 and
 its commit (`--tag` builds another release), configures it with OpenMP,
 `--disable-openacc` and `--enable-shared`, runs `make` with one job and installs
 `bin/sfincs` and `lib/libsfincs.so`. `engines list` then finds the executable and, beside
-it, the library of `model couple`. Keep the two variables in your shell profile, or set
-`sfincs.exe` and `sfincs.qext_unit` in `nogat.toml`. `NOTES.txt` next to the script has
+it, the library of `model couple`. Keep the variable in your shell profile, or set
+`sfincs.exe` in `nogat.toml`. `NOTES.txt` next to the script has
 the details and what the GPL asks of you when you share the build. A SFINCS you compiled
 otherwise works the same: name it in `HYDRAULIK_SFINCS_EXE`, with its `libsfincs` in
 `<prefix>/lib` or named in `HYDRAULIK_SFINCS_LIBRARY`.
@@ -703,7 +703,7 @@ it in `--output-dir` ([build the model](#5-build-the-model)).
 | `HYDRAULIK_LOG_LEVEL`, `NOGAT_LOG_LEVEL` | `debug`, `info`, `warning`, `error` | `warning` |
 | `HYDRAULIK_SFINCS_EXE` | SFINCS executable that you compiled ([build SFINCS](#build-sfincs)) | `sfincs` on `PATH` |
 | `HYDRAULIK_SFINCS_LIBRARY` | `libsfincs` for the coupling | the library beside the executable (`<prefix>/lib`) |
-| `HYDRAULIK_SFINCS_QEXT_UNIT` | unit of `qext` in that library, `m3s` or `ms` | `m3s` |
+| `HYDRAULIK_SFINCS_QEXT_UNIT` | unit of `qext` in that library, `m3s` or `ms`; another measured unit stops `model couple` | measured |
 | `HYDRAULIK_SFINCS_TIMEOUT_S`, `HYDRAULIK_SFINCS_THREADS` | run timeout, OpenMP threads | 7200, all cores |
 | `HYDRAULIK_DFLOWFM_EXE` | D-Flow FM executable (`dflowfm`) | `dflowfm` on `PATH` |
 | `HYDRAULIK_DFLOWFM_IMAGE` | Docker image used when there is no executable | `hydraulik/dflowfm:dimrset_2027.01` (built by the recipe) |

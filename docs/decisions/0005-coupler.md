@@ -86,3 +86,12 @@ return to the cell):
   and `HYDRAULIK_SFINCS_QEXT_UNIT`). Only Linux was exercised.
 - A model for which `get_sfincs_cell_index` differs from the index file (subgrid, quadtree)
   is refused, not guessed.
+
+## Errata
+
+- 2026-12-25: the unit of `qext` is measured, not left to the setting and the balance: a
+  process of its own gives one cell of a closed model of nine cells a known `qext` and
+  compares the water that appears (`hydraulik.coupling.probe`). `sfincs.qext_unit` has no
+  default any more; when it is set and another unit is measured, the run is refused. This
+  also replaces the sentence of [ADR-0019](0019-sfincs-only-own-build.md) that the unit is
+  the user's to set.

@@ -463,6 +463,10 @@ These faults gave a wrong result without a word; all of them are in 0.1.0.
   second beyond 1,000,000 s.
   `hydraulik.engines.swmm.report.routing_continuity_error_percent` gives the error of the
   flow routing of a model with pollutants, not that of their quality.
+- **`model couple` measures the unit of `qext`** of the SFINCS library before the run.
+  Without `sfincs.qext_unit` it assumed m3/s, and with SFINCS v2.4.1, the release of the
+  recipe, the exchange was wrong by the area of a cell; only the balance showed it. A
+  setting that names another unit than the measured one is refused (`qext_unit_mismatch`).
 - **A closed terminal left SFINCS running** and its staging directory behind: `hydraulik`
   died of SIGHUP and the engine went on. It now stops the engine and cleans up, as for
   SIGTERM; a command under `nohup` still outlives its terminal.

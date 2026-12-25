@@ -3,9 +3,8 @@
 Build SFINCS with Hydraulik's recipe (``build-sfincs.sh``, ADR-0019) and set
 ``HYDRAULIK_SFINCS_EXE`` to its ``bin/sfincs``: the ``libsfincs`` beside it is found.
 Or set ``HYDRAULIK_SFINCS_LIBRARY`` to a ``libsfincs`` that you built with
-``--enable-shared``. Set ``HYDRAULIK_SFINCS_QEXT_UNIT`` to ``ms`` (v2.4.1) or ``m3s``
-(``main``), then ``pytest -m live``. The variables are read when the module is imported,
-because the test fixtures clear the environment of every test.
+``--enable-shared``, then ``pytest -m live``. The variables are read when the module is
+imported, because the test fixtures clear the environment of every test.
 
 The surface is a bowl of 20 x 20 cells of 5 m with a manhole in the middle that is too
 small for the rain, so the node fills, floods, and SWMM's flooding returns to the cell.
@@ -35,7 +34,6 @@ from hydraulik.model.options import DEFAULT_START
 
 LIBRARY = os.environ.get("HYDRAULIK_SFINCS_LIBRARY")
 EXE = os.environ.get("HYDRAULIK_SFINCS_EXE")
-UNIT = os.environ.get("HYDRAULIK_SFINCS_QEXT_UNIT", "m3s")
 
 pytestmark = [
     pytest.mark.live,
@@ -66,7 +64,6 @@ def make_bowl(
     ):
         if value:
             monkeypatch.setenv(name, value)
-    monkeypatch.setenv("HYDRAULIK_SFINCS_QEXT_UNIT", UNIT)
     grid = RegularGrid(0.0, 0.0, 5.0, 20, 20, 2180)
     rows, columns = np.indices(grid.shape)
     x, y = (columns + 0.5) * 5.0, (rows + 0.5) * 5.0
@@ -167,27 +164,25 @@ def test_flooded_water_returns_to_the_street_and_the_books_close(
     assert result["surface"]["stations"][0]["name"] == "node"
 
 
-def test_a_wrong_qext_unit_shows_as_a_balance_that_does_not_close(
+def test_a_wrong_qext_unit_is_refused_before_the_run(
     tmp_path: Path,
     bowl: tuple[Path, Path],
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     model, network = bowl
-    monkeypatch.setenv("HYDRAULIK_SFINCS_QEXT_UNIT", "ms" if UNIT == "m3s" else "m3s")
-
-    code, envelope = couple(
-        capsys, model, network, tmp_path / "wrong", "--exchange-interval-s", "5"
+    code, envelope = couple(capsys, model, network, tmp_path / "measured", "--check")
+    assert code == 0, envelope
+    monkeypatch.setenv("HYDRAULIK_SFINCS_QEXT_UNIT", "ms")
+    first, _ = couple(
+        capsys, model, network, tmp_path / "a", "--exchange-interval-s", "5"
+    )
+    monkeypatch.setenv("HYDRAULIK_SFINCS_QEXT_UNIT", "m3s")
+    second, _ = couple(
+        capsys, model, network, tmp_path / "b", "--exchange-interval-s", "5"
     )
 
-    assert code == 0  # a balance that does not close is a warning, not an error
-    balance = envelope["result"]["balance"]
-    assert "balance_residual" in balance["flags"]
-    assert (
-        abs(balance["total_error_percent"]) > 2.0
-    )  # far above the 1 % that is flagged
-    warning = next(n for n in envelope["notices"] if n["code"] == "balance_residual")
-    assert "sfincs.qext_unit" in warning["message"]
+    assert sorted([first, second]) == [0, 2]  # the library takes one of the two
 
 
 def test_the_coordinator_mode_closes_the_books_too(

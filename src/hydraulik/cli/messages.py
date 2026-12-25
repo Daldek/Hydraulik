@@ -290,6 +290,15 @@ REASONS_PL: Final[dict[str, str]] = {
     "swmm_time": (
         "SWMM i SFINCS nie są w tej samej chwili; przebiegi muszą trwać tyle samo."
     ),
+    "qext_unit_mismatch": (
+        "Ustawienie sfincs.qext_unit podaje inną jednostkę niż ta, której używa "
+        "biblioteka SFINCS; usuń je, jednostka jest mierzona."
+    ),
+    "qext_unit_unknown": (
+        "Biblioteka SFINCS przyjmuje qext w nieznanej jednostce, więc sprzężenie "
+        "nie ruszy."
+    ),
+    "qext_probe_failed": "Nie udało się wypróbować biblioteki SFINCS.",
     "bmi_failed": (
         "Wywołanie biblioteki SFINCS (BMI) zakończyło się błędem; zobacz sfincs.log."
     ),

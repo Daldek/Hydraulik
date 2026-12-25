@@ -193,6 +193,9 @@ def worker(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Worker:
         "hydraulik.operations.couple.detect_sfincs_library", lambda settings: status
     )
     monkeypatch.setattr("hydraulik.coupling.process.run_worker", fake)
+    monkeypatch.setattr(
+        "hydraulik.coupling.probe.measure_qext_unit", lambda library: "ms"
+    )
     return fake
 
 
@@ -306,7 +309,7 @@ def test_the_document_validates_and_the_job_carries_the_defaults(
 
     Draft202012Validator(schema).validate(document.to_dict())
     job = worker.seen["job"]
-    assert job["qext_unit"] == "m3s" and job["library"] == LIBRARY
+    assert job["qext_unit"] == "ms" and job["library"] == LIBRARY
     assert job["settings"]["interval_s"] == 1 and job["settings"]["relaxation"] == 1.0
     assert job["settings"]["mode"] == "swmm_flooding"
     assert job["settings"]["inlet"]["area_m2"] == pytest.approx(1.167)
@@ -331,7 +334,24 @@ def test_the_coordinator_mode_relaxes_and_uses_the_slot_method(
     assert surcharge == [100.0]  # the coordinator holds the water: no flooding
 
 
-def test_a_balance_that_does_not_close_is_a_warning_that_names_the_unit(
+def test_a_setting_that_names_another_unit_than_the_library_takes_is_refused(
+    tmp_path: Path,
+    model: Path,
+    network: Path,
+    worker: Worker,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("HYDRAULIK_SFINCS_QEXT_UNIT", "m3s")
+
+    with pytest.raises(InvalidInputError) as caught:
+        couple(model, network, tmp_path / "coupled")
+
+    assert caught.value.details["reason"] == "qext_unit_mismatch"
+    assert caught.value.details["measured"] == "ms"
+    assert worker.seen == {} and not (tmp_path / "coupled").exists()
+
+
+def test_a_balance_that_does_not_close_is_a_warning(
     tmp_path: Path, model: Path, network: Path, worker: Worker
 ) -> None:
     worker.summary["surface_final_m3"] = 270.0  # 15 m3 of the rain are nowhere
@@ -341,7 +361,7 @@ def test_a_balance_that_does_not_close_is_a_warning_that_names_the_unit(
     assert document.balance["flags"] == ["balance_residual"]
     warning = document.notices[0]
     assert warning["code"] == "balance_residual" and warning["level"] == "warning"
-    assert "sfincs.qext_unit" in warning["message"]
+    assert "5.00 %" in warning["message"]
     assert document.balance["total_error_percent"] == pytest.approx(5.0)
 
 

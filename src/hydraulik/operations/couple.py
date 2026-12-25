@@ -361,12 +361,12 @@ def _notices(
     messages = {
         "balance_residual": (
             f"the water balance of the coupled run does not close: the residual is "
-            f"{percent:.2f} % of the water that entered; check sfincs.qext_unit and "
-            "sfincs.log before using the result"
+            f"{percent:.2f} % of the water that entered; check sfincs.log before "
+            "using the result"
         ),
         "balance_gain": (
             f"the coupled run gained water: the residual is {percent:.2f} % although "
-            "water can only leave; check sfincs.qext_unit"
+            "water can only leave; check sfincs.log"
         ),
         "rain_mismatch": "the rain SFINCS applied differs from the precipitation file",
         "time_mismatch": "the last depth map is not at the end of the run",
@@ -377,12 +377,12 @@ def _notices(
     polish = {
         "balance_residual": (
             f"bilans wody przebiegu sprzężonego się nie domyka: reszta to "
-            f"{percent:.2f} % wody, która dopłynęła; sprawdź sfincs.qext_unit i "
-            "sfincs.log, zanim użyjesz wyniku"
+            f"{percent:.2f} % wody, która dopłynęła; sprawdź sfincs.log, zanim "
+            "użyjesz wyniku"
         ),
         "balance_gain": (
             f"przebiegowi sprzężonemu przybyło wody: reszta to {percent:.2f} %, choć "
-            "woda może tylko odpłynąć; sprawdź sfincs.qext_unit"
+            "woda może tylko odpłynąć; sprawdź sfincs.log"
         ),
         "rain_mismatch": "opad policzony przez SFINCS różni się od pliku opadu",
         "time_mismatch": "ostatnia mapa głębokości nie jest z końca przebiegu",
@@ -564,6 +564,31 @@ def _notices(
             )
         )
     return found
+
+
+def _qext_unit(library: str, stated: object) -> str:
+    """Return the unit of ``qext`` that the library was measured to take.
+
+    A wrong unit is a wrong exchange by the area of a cell, so a setting that says
+    another one stops the run before it starts.
+    """
+    from hydraulik.coupling.probe import measure_qext_unit
+
+    measured = measure_qext_unit(library)
+    if stated is not None and stated != measured:
+        raise InvalidInputError(
+            f"sfincs.qext_unit is {stated}, and the library {library} takes qext in "
+            f"{measured}",
+            details={
+                "option": "sfincs.qext_unit",
+                "value": stated,
+                "measured": measured,
+                "library": library,
+            },
+            hint="Drop the setting (HYDRAULIK_SFINCS_QEXT_UNIT): the unit is measured.",
+            reason="qext_unit_mismatch",
+        )
+    return measured
 
 
 def _own_inflow_m3(job: _Job, summary: dict[str, Any]) -> float:
@@ -896,7 +921,7 @@ def couple_model(
     from hydraulik.coupling.process import run_worker
     from hydraulik.coupling.worker import CoupleJob
 
-    qext_unit = str(settings.value("sfincs.qext_unit"))
+    qext_unit = _qext_unit(str(library.location), settings.value("sfincs.qext_unit"))
     threads = settings.value("sfincs.threads")
     with Writer(plan) as writer:
         stage_model(job.folder, writer.staging, job.outputs)

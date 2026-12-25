@@ -140,6 +140,7 @@ CONSTANTS: Final[dict[str, dict[str, float]]] = {
     "lost_flooding": {"lost_flooding_floor": 1e-09},
     "coupling_summary": {},
     "coupling_node_summary": {},
+    "qext_unit_probe": {},
     "swmm_continuity_error": {},
     "swmm_rim": {},
     "swmm_outfall_flow": {},
