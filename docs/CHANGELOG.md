@@ -43,6 +43,9 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **The highest water level** beside the maximum depth: `depth.max_depth_water_level_m` in
+  `results read`, `model run` and `model couple` is that of the deepest cell, and `results
+  export --variable max_water_level` maps it, in metres above the datum of the terrain.
 - The help is in Polish by default and in English with `--lang en`: the texts of every
   command, option and value, with examples last. `commands schema` carries the Polish
   text of each option in `i18n.pl`, and `format: date-time` for `--start` and `--end`.

@@ -1187,7 +1187,7 @@ _MODEL_RUN = CommandSpec(
     result_schema="hydraulik-run/1",
     effects=Effects(read_only=False, writes="replace", idempotent=True),
     check="model run",
-    computation_version=5,
+    computation_version=6,
     rules=(
         "Read the notices: a flagged balance means the result is not to be trusted.",
         "The output may be the model directory itself; the inputs are copied.",
@@ -1685,7 +1685,7 @@ _RESULTS_READ = CommandSpec(
     result_schema="hydraulik-results/1",
     effects=Effects(),
     check=None,
-    computation_version=5,
+    computation_version=6,
     rules=("A flag of the balance is a warning, not an error: read the notices.",),
     examples=(
         Example(
@@ -1725,10 +1725,10 @@ _RESULTS_EXPORT = CommandSpec(
     summary="Write a map of a run as a GeoTIFF, or the station series as a CSV table.",
     description=(
         "Writes to --output one map of a run as a GeoTIFF in the CRS of the model "
-        "(max_depth, max_velocity, final_depth, infiltration) or the series of the "
-        "stations as a CSV table (stations). Use it to open the result in QGIS or "
-        "to hand a flood map on. It computes nothing new; for the numbers use "
-        "`results read`. With --check it plans and writes nothing."
+        "(max_depth, max_water_level, max_velocity, final_depth, infiltration) or the "
+        "series of the stations as a CSV table (stations). Use it to open the result "
+        "in QGIS or to hand a flood map on. It computes nothing new; for the numbers "
+        "use `results read`. With --check it plans and writes nothing."
     ),
     options=(
         OptionSpec(
@@ -1746,6 +1746,10 @@ _RESULTS_EXPORT = CommandSpec(
             required=True,
             enum=(
                 ("max_depth", "maximum water depth [m] (GeoTIFF)"),
+                (
+                    "max_water_level",
+                    "highest water level [m above the datum of the terrain] (GeoTIFF)",
+                ),
                 ("max_velocity", "maximum flow velocity [m/s] (GeoTIFF)"),
                 ("final_depth", "water depth at the last output time [m] (GeoTIFF)"),
                 ("infiltration", "infiltration accumulated to the end [m] (GeoTIFF)"),
@@ -1755,6 +1759,7 @@ _RESULTS_EXPORT = CommandSpec(
             pl="Co zapisać.",
             pl_enum=(
                 "największa głębokość wody [m] (GeoTIFF)",
+                "najwyższy poziom wody [m nad układem wysokości terenu] (GeoTIFF)",
                 "największa prędkość przepływu [m/s] (GeoTIFF)",
                 "głębokość wody w ostatniej chwili wyjścia [m] (GeoTIFF)",
                 "infiltracja od początku do końca [m] (GeoTIFF)",
@@ -1788,8 +1793,11 @@ _RESULTS_EXPORT = CommandSpec(
     result_schema="hydraulik-export/1",
     effects=Effects(read_only=False, writes="replace", idempotent=True),
     check="results export",
-    computation_version=3,
-    rules=("max_depth has no data where the water stayed under huthresh.",),
+    computation_version=4,
+    rules=(
+        "max_depth and max_water_level have no data where the water stayed under "
+        "huthresh.",
+    ),
     examples=(
         Example(
             call=(
@@ -1815,12 +1823,16 @@ _RESULTS_EXPORT = CommandSpec(
         ),
         "description": (
             "Zapisuje do --output jedną mapę przebiegu jako GeoTIFF w układzie "
-            "modelu (max_depth, max_velocity, final_depth, infiltration) albo "
+            "modelu (max_depth, max_water_level, max_velocity, final_depth, "
+            "infiltration) albo "
             "przebiegi na stacjach jako tabelę CSV (stations). Użyj, aby otworzyć "
             "wynik w QGIS lub przekazać mapę zalewu dalej. Niczego nie przelicza; "
             "liczby daje `results read`. Z --check tylko planuje i nic nie zapisuje."
         ),
-        "rules": ["max_depth nie ma danych tam, gdzie woda nie przekroczyła huthresh."],
+        "rules": [
+            "max_depth i max_water_level nie mają danych tam, gdzie woda nie "
+            "przekroczyła huthresh."
+        ],
     },
 )
 

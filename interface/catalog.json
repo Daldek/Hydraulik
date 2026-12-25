@@ -1714,7 +1714,7 @@
     },
     {
       "check": "model run",
-      "computation_version": 5,
+      "computation_version": 6,
       "description": "Copies the model directory (`model build`) to a staging directory, runs the external SFINCS there (the executable of the settings or `sfincs` on PATH, which you built from its GPL source), reads the map, and only when the run succeeded writes sfincs_map.nc, sfincs_his.nc (when the model has observation points) and sfincs.log into --output-dir. The result has the maxima, the flooded areas and the water balance (rain - infiltration - stored = residual): a closed model must close it, with outflow cells the residual is the water that left. Use it for one model; it does not build a model (`model build`) and does not couple a sewer network (`model couple`). The run is stopped after sfincs.timeout_s.",
       "effects": {
         "destructive": false,
@@ -2124,8 +2124,8 @@
     },
     {
       "check": "results export",
-      "computation_version": 3,
-      "description": "Writes to --output one map of a run as a GeoTIFF in the CRS of the model (max_depth, max_velocity, final_depth, infiltration) or the series of the stations as a CSV table (stations). Use it to open the result in QGIS or to hand a flood map on. It computes nothing new; for the numbers use `results read`. With --check it plans and writes nothing.",
+      "computation_version": 4,
+      "description": "Writes to --output one map of a run as a GeoTIFF in the CRS of the model (max_depth, max_water_level, max_velocity, final_depth, infiltration) or the series of the stations as a CSV table (stations). Use it to open the result in QGIS or to hand a flood map on. It computes nothing new; for the numbers use `results read`. With --check it plans and writes nothing.",
       "effects": {
         "destructive": false,
         "idempotent": true,
@@ -2155,9 +2155,9 @@
       "function": "hydraulik.export_results",
       "i18n": {
         "pl": {
-          "description": "Zapisuje do --output jedną mapę przebiegu jako GeoTIFF w układzie modelu (max_depth, max_velocity, final_depth, infiltration) albo przebiegi na stacjach jako tabelę CSV (stations). Użyj, aby otworzyć wynik w QGIS lub przekazać mapę zalewu dalej. Niczego nie przelicza; liczby daje `results read`. Z --check tylko planuje i nic nie zapisuje.",
+          "description": "Zapisuje do --output jedną mapę przebiegu jako GeoTIFF w układzie modelu (max_depth, max_water_level, max_velocity, final_depth, infiltration) albo przebiegi na stacjach jako tabelę CSV (stations). Użyj, aby otworzyć wynik w QGIS lub przekazać mapę zalewu dalej. Niczego nie przelicza; liczby daje `results read`. Z --check tylko planuje i nic nie zapisuje.",
           "rules": [
-            "max_depth nie ma danych tam, gdzie woda nie przekroczyła huthresh."
+            "max_depth i max_water_level nie mają danych tam, gdzie woda nie przekroczyła huthresh."
           ],
           "summary": "Zapisuje mapę przebiegu jako GeoTIFF albo przebiegi na stacjach jako CSV."
         }
@@ -2189,6 +2189,10 @@
               "value": "max_depth"
             },
             {
+              "meaning": "highest water level [m above the datum of the terrain] (GeoTIFF)",
+              "value": "max_water_level"
+            },
+            {
               "meaning": "maximum flow velocity [m/s] (GeoTIFF)",
               "value": "max_velocity"
             },
@@ -2214,6 +2218,7 @@
                 "infiltration": "infiltracja od początku do końca [m] (GeoTIFF)",
                 "max_depth": "największa głębokość wody [m] (GeoTIFF)",
                 "max_velocity": "największa prędkość przepływu [m/s] (GeoTIFF)",
+                "max_water_level": "najwyższy poziom wody [m nad układem wysokości terenu] (GeoTIFF)",
                 "stations": "poziom i głębokość na stacjach w czasie (CSV)"
               }
             }
@@ -2270,13 +2275,13 @@
         "schema": "hydraulik-export/1"
       },
       "rules": [
-        "max_depth has no data where the water stayed under huthresh."
+        "max_depth and max_water_level have no data where the water stayed under huthresh."
       ],
       "summary": "Write a map of a run as a GeoTIFF, or the station series as a CSV table."
     },
     {
       "check": null,
-      "computation_version": 5,
+      "computation_version": 6,
       "description": "Reads sfincs_map.nc (and sfincs_his.nc) of a run: the grid, the largest depth and velocity, the area flooded deeper than each threshold, the maximum at each station and the water balance with its flags. Use it on a run that `model run` wrote, or on any regular-grid SFINCS output. It changes nothing. Depths under the wet/dry threshold (huthresh) are not in the map, so a threshold below it is refused. A run forced at its boundary (water-level cells or discharge points) lists it in balance.forcing and raises no residual or gain flag: the water that crossed the boundary is not in the map.",
       "effects": {
         "destructive": false,

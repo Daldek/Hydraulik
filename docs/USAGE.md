@@ -279,9 +279,10 @@ hydraulik results export --run-dir ./run --variable stations --output ./stations
 
 `model run` writes `sfincs_map.nc`, `sfincs_his.nc` (with stations) and `sfincs.log`
 only when SFINCS finished and its map can be read. `results read` gives the largest
-depth and velocity, the area flooded deeper than each threshold, the maximum at each
-station and the water balance. `results export` writes `max_depth`, `max_velocity`,
-`final_depth` or `infiltration` as a GeoTIFF for QGIS, or the `stations` series as CSV.
+depth with the highest water level there, the largest velocity, the area flooded deeper
+than each threshold, the maximum at each station and the water balance. `results export`
+writes `max_depth`, `max_water_level` (above the datum of the terrain, for a cross-section
+or a flood line), `max_velocity`, `final_depth` or `infiltration` as a GeoTIFF for QGIS, or the `stations` series as CSV.
 `--output-dir` may be the model directory itself, but not a directory below it, since a
 run copies the model directory.
 

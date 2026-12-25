@@ -40,6 +40,7 @@ def test_reading_a_run_gives_the_grid_the_maxima_the_balance_and_the_stations(
     assert body["schema"] == "hydraulik-results/1"
     assert body["grid"]["epsg"] == 2180 and body["grid"]["active_cells"] == 20
     assert body["depth"]["max_depth_m"] == pytest.approx(0.40)
+    assert body["depth"]["max_depth_water_level_m"] == pytest.approx(0.40)
     assert (body["depth"]["max_depth_x_m"], body["depth"]["max_depth_y_m"]) == (
         1015.0,
         2005.0,
@@ -130,6 +131,10 @@ def test_a_map_is_exported_as_a_geotiff_and_a_second_export_needs_force(
         assert float(raster.read(1, masked=True).max()) == pytest.approx(0.40)
     with pytest.raises(ConflictError):
         export_results(run_dir=run, variable="max_depth", output=target)
+    level = export_results(
+        run_dir=run, variable="max_water_level", output=tmp_path / "level.tif"
+    )
+    assert level.to_dict()["files"][0]["status"] == "written"
     again = export_results(run_dir=run, variable="max_depth", output=target, force=True)
     assert again.to_dict()["files"][0]["status"] == "replaced"
     assert sorted(p.name for p in target.parent.iterdir()) == ["hmax.tif"]

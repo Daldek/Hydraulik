@@ -127,6 +127,7 @@ CONSTANTS: Final[dict[str, dict[str, float]]] = {
     "sfincs_map_read": {},
     "sfincs_surface_balance": {"percent": 100.0},
     "sfincs_depth_statistics": {},
+    "sfincs_max_water_level": {},
     "sfincs_cell_area": {},
     "sfincs_station_series": {},
     "sfincs_station_maximum": {},

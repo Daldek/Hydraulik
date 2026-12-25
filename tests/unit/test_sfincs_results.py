@@ -295,3 +295,22 @@ def test_the_maximum_of_a_run_is_over_every_frame_of_the_maxima(tmp_path: Path) 
     # the rain and the infiltration go on, so theirs is the last frame
     assert run.rain_m[0, 0] == pytest.approx(0.03)
     assert run.end_time_s == 7200.0
+
+
+def test_the_highest_water_level_is_the_bed_plus_the_depth_where_it_was_wet(
+    tmp_path: Path,
+) -> None:
+    rasterio = pytest.importorskip("rasterio")
+    bed = np.arange(20, dtype=float).reshape(4, 5) + 100.0
+    depth = np.zeros((4, 5))
+    depth[0, 1], depth[2, 2], depth[3, 3] = 0.4, 0.9, 0.02  # the last under huthresh
+    write_map(tmp_path / "m.nc", bed=bed, depth=depth)
+
+    run = read_map(tmp_path / "m.nc")
+    export_geotiff(run, "max_water_level", tmp_path / "level.tif")
+
+    assert depth_statistics(run).max_depth_water_level_m == pytest.approx(112.9)
+    with rasterio.open(tmp_path / "level.tif") as raster:
+        level = raster.read(1, masked=True)[::-1]  # the raster is north-up
+    assert level.count() == 2
+    assert (level[0, 1], level[2, 2]) == pytest.approx((101.4, 112.9))

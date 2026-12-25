@@ -88,6 +88,8 @@ Bool = NDArray[np.bool_]
 
 EXPORT_VARIABLES: Final[dict[str, str]] = {
     "max_depth": "Maximum water depth [m]; cells under huthresh are no data",
+    "max_water_level": "Highest water level [m above the datum of the terrain]; cells "
+    "under huthresh are no data",
     "max_velocity": "Maximum flow velocity [m/s]",
     "final_depth": "Water depth at the last output time [m]",
     "infiltration": "Infiltration accumulated to the end of the run [m]",
@@ -166,6 +168,11 @@ class MapRun:
     def cell_area_m2(self) -> float:
         """float: area of one cell [m2]."""
         return self.grid.dx_m * self.grid.dx_m
+
+    @property
+    def max_water_level_m(self) -> Float:
+        """ndarray: highest water level [m], NaN where ``max_depth_m`` is."""
+        return self.bed_m + self.max_depth_m
 
 
 def _filled(variable: Any, index: int | None = None) -> Float:
@@ -390,6 +397,8 @@ class DepthStatistics:
         Largest water depth anywhere [m]; 0 when no cell reached ``huthresh``.
     max_depth_x_m, max_depth_y_m : float or None
         Centre of the cell with that depth.
+    max_depth_water_level_m : float or None
+        Highest water level of that cell [m above the datum of the terrain].
     max_velocity_m_per_s : float
         Largest flow velocity [m/s].
     flooded_area_m2 : dict of float to float
@@ -401,6 +410,7 @@ class DepthStatistics:
     max_depth_m: float
     max_depth_x_m: float | None
     max_depth_y_m: float | None
+    max_depth_water_level_m: float | None
     max_velocity_m_per_s: float
     flooded_area_m2: dict[float, float]
     active_area_m2: float
@@ -444,14 +454,17 @@ def depth_statistics(
     peak = float(depth.max()) if depth.size else 0.0
     x_m: float | None = None
     y_m: float | None = None
+    level: float | None = None
     if peak > 0.0:
         row, column = np.unravel_index(int(np.argmax(depth)), depth.shape)
         x_m, y_m = run.grid.centre_of(int(row), int(column))
+        level = float(run.max_water_level_m[row, column])
     velocity = run.max_velocity_m_per_s[np.isfinite(run.max_velocity_m_per_s)]
     return DepthStatistics(
         max_depth_m=peak,
         max_depth_x_m=x_m,
         max_depth_y_m=y_m,
+        max_depth_water_level_m=level,
         max_velocity_m_per_s=float(velocity.max()) if velocity.size else 0.0,
         flooded_area_m2={
             float(limit): float((depth >= limit).sum()) * run.cell_area_m2
@@ -729,7 +742,8 @@ def export_geotiff(
     ----------
     run : MapRun
         The map.
-    variable : {"max_depth", "max_velocity", "final_depth", "infiltration"}
+    variable : {"max_depth", "max_water_level", "max_velocity", "final_depth", \
+"infiltration"}
         Which map (see :data:`EXPORT_VARIABLES`).
     path : Path
         The file to create; it is overwritten.
@@ -746,6 +760,7 @@ def export_geotiff(
     """
     arrays = {
         "max_depth": run.max_depth_m,
+        "max_water_level": run.max_water_level_m,
         "max_velocity": run.max_velocity_m_per_s,
         "final_depth": run.depth_m,
         "infiltration": run.infiltration_m,
@@ -829,12 +844,21 @@ TIER_B: Final[tuple[TierBSpec, ...]] = (
     TierBSpec(
         name="sfincs_depth_statistics",
         function="hydraulik.engines.sfincs.results.depth_statistics",
-        definition="The largest maximum depth and the centre of its cell, the largest "
-        "maximum velocity, the area where the maximum depth reached each threshold "
-        "(0.1 and 0.3 m by default) and the area of the domain, cells counted times "
-        "the cell area.",
+        definition="The largest maximum depth, the centre of its cell and its highest "
+        "water level, the largest maximum velocity, the area where the maximum depth "
+        "reached each threshold (0.1 and 0.3 m by default) and the area of the domain, "
+        "cells counted times the cell area.",
         convention="A cell under huthresh counts as dry (depth 0); the first cell of "
         "the largest depth in row order; a threshold below huthresh is refused.",
+        source=_SFINCS_OUTPUT,
+    ),
+    TierBSpec(
+        name="sfincs_max_water_level",
+        function="hydraulik.engines.sfincs.results.MapRun.max_water_level_m",
+        definition="The highest water level of a cell: its bed zb plus its maximum "
+        "depth hmax.",
+        convention="Metres above the datum of the terrain; no data where the depth "
+        "stayed under huthresh. SFINCS makes hmax as zsmax - zb, so this is zsmax.",
         source=_SFINCS_OUTPUT,
     ),
     TierBSpec(

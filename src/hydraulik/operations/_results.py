@@ -121,6 +121,7 @@ def describe_depth(stats: Any) -> dict[str, Any]:
         "max_depth_m": stats.max_depth_m,
         "max_depth_x_m": stats.max_depth_x_m,
         "max_depth_y_m": stats.max_depth_y_m,
+        "max_depth_water_level_m": stats.max_depth_water_level_m,
         "max_velocity_m_per_s": stats.max_velocity_m_per_s,
         "flooded_area_m2": [
             {"threshold_m": limit, "area_m2": area}

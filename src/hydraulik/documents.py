@@ -394,8 +394,9 @@ class ResultsDocument(_Carrier, _Attributed, Document):
         ``active_cells``, ``area_m2``, ``area_basis`` (``projection``: every area of
         the document is that of the grid, not the true one) and ``huthresh_m``.
     depth : dict
-        ``max_depth_m`` and its position, ``max_velocity_m_per_s`` and the flooded
-        area by depth threshold.
+        ``max_depth_m``, its position and the highest water level there
+        (``max_depth_water_level_m``), ``max_velocity_m_per_s`` and the flooded area by
+        depth threshold.
     balance : dict
         ``rain_m3``, ``infiltration_m3``, ``stored_m3``, ``residual_m3``,
         ``residual_percent``, ``open_boundary``, ``forcing`` (``water_level`` and
@@ -445,8 +446,8 @@ class ExportDocument(_Carrier, _Attributed, Document):
     Attributes
     ----------
     variable : str
-        What was exported (``max_depth``, ``max_velocity``, ``final_depth``,
-        ``infiltration`` or ``stations``).
+        What was exported (``max_depth``, ``max_water_level``, ``max_velocity``,
+        ``final_depth``, ``infiltration`` or ``stations``).
     format : str
         ``geotiff`` or ``csv``.
     source : str

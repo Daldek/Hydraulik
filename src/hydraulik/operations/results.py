@@ -19,7 +19,13 @@ from hydraulik.output import Writer, plan_file
 
 __all__ = ["export_results", "read_results"]
 
-_MAPS = ("max_depth", "max_velocity", "final_depth", "infiltration")
+_MAPS = (
+    "max_depth",
+    "max_water_level",
+    "max_velocity",
+    "final_depth",
+    "infiltration",
+)
 _VARIABLES = (*_MAPS, "stations")
 
 
@@ -95,10 +101,12 @@ def export_results(
     ----------
     run_dir : path-like
         The directory of a run or its ``sfincs_map.nc``.
-    variable : {"max_depth", "max_velocity", "final_depth", "infiltration", "stations"}
+    variable : {"max_depth", "max_water_level", "max_velocity", "final_depth", \
+"infiltration", "stations"}
         What to export. The maps are GeoTIFF in the CRS of the model, no data outside
-        the domain (and, for ``max_depth``, where the water stayed under ``huthresh``);
-        ``stations`` is a CSV table with the level and depth at every output time.
+        the domain (and, for ``max_depth`` and ``max_water_level``, where the water
+        stayed under ``huthresh``); ``stations`` is a CSV table with the level and depth
+        at every output time.
     output : path-like
         The file to write; its directory is created when missing.
     force : bool, optional

@@ -1,6 +1,6 @@
 {
   "command": "results read",
-  "computation_version": 5,
+  "computation_version": 6,
   "cases": [
     {
       "name": "one-frame-stations",
@@ -34,6 +34,7 @@
             "max_depth_m": 0.4000000059604645,
             "max_depth_x_m": 1015.0,
             "max_depth_y_m": 2005.0,
+            "max_depth_water_level_m": 0.4000000059604645,
             "max_velocity_m_per_s": 0.5,
             "flooded_area_m2": [
               {
@@ -86,7 +87,7 @@
           }
         ]
       },
-      "sha256": "cabdcb92410a7638c617cf41d7a59a4eacd8f769fd10cd78fd1285ce5d1789b9"
+      "sha256": "fbb914556310447a27910e557e1467c52c475528b55c7c6a58f5b26337853e34"
     },
     {
       "name": "one-frame-thresholds-expected-rain",
@@ -125,6 +126,7 @@
             "max_depth_m": 0.4000000059604645,
             "max_depth_x_m": 1015.0,
             "max_depth_y_m": 2005.0,
+            "max_depth_water_level_m": 0.4000000059604645,
             "max_velocity_m_per_s": 0.5,
             "flooded_area_m2": [
               {
@@ -185,7 +187,7 @@
           }
         ]
       },
-      "sha256": "df8399cd319f2cad10ae86ba5950194d58240d9fe8aa2ab16c56b4d40071696f"
+      "sha256": "59f3cd0529816fa5cfc52ce5e596f5199666c3875c9721bd65ef36515c96a2e9"
     },
     {
       "name": "frames-without-stations",
@@ -219,6 +221,7 @@
             "max_depth_m": 0.6000000238418579,
             "max_depth_x_m": 1015.0,
             "max_depth_y_m": 2015.0,
+            "max_depth_water_level_m": 0.6000000238418579,
             "max_velocity_m_per_s": 0.800000011920929,
             "flooded_area_m2": [
               {
@@ -263,7 +266,7 @@
           }
         ]
       },
-      "sha256": "4b1111cf2e351ea2445bd6f9c553ff9fcf2cf4e28fc158e925efe98c2ddf8a58"
+      "sha256": "2f4d7dac690bbff73e169c9d70c7a29753ca8ab994d5996ec0006e607ddeaf29"
     },
     {
       "name": "coupled-run",
@@ -297,6 +300,7 @@
             "max_depth_m": 0.0,
             "max_depth_x_m": null,
             "max_depth_y_m": null,
+            "max_depth_water_level_m": null,
             "max_velocity_m_per_s": 0.5,
             "flooded_area_m2": [
               {
@@ -359,7 +363,7 @@
           }
         ]
       },
-      "sha256": "8648daf048c6ef86954d0842a6af1a01d23f189ed9e455006c72514d734cbd79"
+      "sha256": "75ce82cf1009b5bb8a022b1ebaddc306d1a15293fca2c68ded9b0ea1f556cab4"
     },
     {
       "name": "missing-run",

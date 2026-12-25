@@ -42,6 +42,7 @@
         "max_depth_m": {"type": "number", "minimum": 0},
         "max_depth_x_m": {"type": ["number", "null"]},
         "max_depth_y_m": {"type": ["number", "null"]},
+        "max_depth_water_level_m": {"type": ["number", "null"], "description": "The highest water level of the cell with the largest depth, above the datum of the terrain."},
         "max_velocity_m_per_s": {"type": "number", "minimum": 0},
         "flooded_area_m2": {
           "type": "array",
