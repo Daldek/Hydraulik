@@ -363,7 +363,11 @@ def _call(command: str, args: list[str], scenario: dict[str, Any]) -> int:
                 "message": f"the fake could not fetch {path.name}",
             }
         )
-    result = {"schema": "kartograf-download/1", "files": files, "skipped": skipped}
+    result: dict[str, Any] = {
+        "schema": "kartograf-download/1",
+        "files": files,
+        "skipped": skipped,
+    }
     notices = [
         {"level": "info", "code": "fake_notice", "message": f"fake notice of {command}"}
     ]
