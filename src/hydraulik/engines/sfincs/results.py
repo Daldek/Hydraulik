@@ -306,15 +306,21 @@ def read_map(path: str | Path) -> MapRun:
 
         depth_times = _filled(dataset["time"])
         depth = masked(_filled(dataset["h"], -1))
-        accumulated = "timemax" in dataset.variables
-        end_time = (
-            float(_filled(dataset["timemax"])[-1]) if accumulated else float("nan")
+        # SFINCS makes the timemax frames before the run and leaves those empty that it
+        # did not come to, with time steps longer than dtmaxout
+        times_max = (
+            _filled(dataset["timemax"])
+            if "timemax" in dataset.variables
+            else np.empty(0)
         )
+        written = np.flatnonzero(np.isfinite(times_max))
+        last_frame = int(written[-1]) if written.size else -1
+        end_time = float(times_max[last_frame]) if written.size else float("nan")
 
         def last(name: str) -> Float:
             if name not in dataset.variables:
                 return np.full(grid.shape, np.nan)
-            return masked(_filled(dataset[name], -1))
+            return masked(_filled(dataset[name], last_frame))
 
         def highest(name: str) -> Float:
             found = np.full(grid.shape, np.nan)

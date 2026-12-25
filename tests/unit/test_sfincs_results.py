@@ -297,6 +297,23 @@ def test_the_maximum_of_a_run_is_over_every_frame_of_the_maxima(tmp_path: Path) 
     assert run.end_time_s == 7200.0
 
 
+def test_a_frame_of_the_maxima_that_sfincs_left_empty_is_no_result(
+    tmp_path: Path,
+) -> None:
+    # with steps longer than dtmaxout SFINCS writes fewer frames than it made
+    netCDF4 = pytest.importorskip("netCDF4")
+    write_map(tmp_path / "m.nc", depth=_depth(), earlier_max_m=_depth())
+    with netCDF4.Dataset(tmp_path / "m.nc", "a") as ds:
+        for name in ("timemax", "cumprcp", "cuminf", "hmax", "vmax"):
+            ds[name][-1] = np.ma.masked
+
+    run = read_map(tmp_path / "m.nc")
+
+    assert run.end_time_s == 3600.0
+    assert run.rain_m[0, 0] == pytest.approx(0.015)
+    assert "no_rain_output" not in surface_balance(run).flags
+
+
 def test_the_highest_water_level_is_the_bed_plus_the_depth_where_it_was_wet(
     tmp_path: Path,
 ) -> None:

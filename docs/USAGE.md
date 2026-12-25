@@ -189,8 +189,9 @@ each line. Draw a line from the left bank to the right one, looking downstream, 
 of the river is positive. The value is that of the moment, every minute by default; water in a
 thin sheet moves in jerks, so to add up its volume take `--series-interval-s 1`. `--map-interval-min` writes the water depth
 in between, not only at the start and the end, and `--maxima-interval-min` the maxima of every
-interval, so that a run that breaks off leaves them; the results take the maximum over all.
-The run must be a whole number of either interval.
+interval; the results take the maximum over all. The run must be a whole number of either
+interval. A short interval also shortens the time step of SFINCS, which writes once a step at
+most, so a run on large cells takes longer.
 `--observation-points-file` (CSV `name,x_m,y_m`) makes SFINCS write the water level at
 stations, `--recession-min` sets how long the model runs after the rain (60).
 

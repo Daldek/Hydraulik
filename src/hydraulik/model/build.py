@@ -103,6 +103,10 @@ Bool = NDArray[np.bool_]
 SECTION_SHIFT: Final = (0.13, 0.07)
 """How far a cross-section is moved east and north, in cells."""
 
+SECTION_STEPS: Final = ((0, 0), (1, 1), (1, 0), (0, 1), (2, 1), (1, 2))
+"""How much further it may be moved east and north, in steps of the 4-byte numbers that
+SFINCS keeps its coordinates in: 0.03 m in PL-1992, 0.5 m in PL-2000."""
+
 SECTION_FACES: Final = 1000
 """The faces of cells SFINCS v2.4.1 holds for one cross-section
 (``sfincs_crosssections.f90``, ``crs_uv_index``); it does not check the number."""
@@ -825,6 +829,33 @@ def _interval_s(option: str, minutes: float | None, tstop_s: float) -> float | N
     return interval
 
 
+def _line_as_read(
+    vertices: Float, grid: RegularGrid
+) -> tuple[Float, Any] | tuple[None, None]:
+    """Return the vertices of a cross-section and the line that SFINCS makes of them.
+
+    SFINCS counts the faces on both sides of a cell whose centre lies on the line, so a
+    line drawn along the centres would get twice its discharge: the line is moved off
+    them. It reads the coordinates as 4-byte reals, so the move is tried on those.
+    ``None`` when these cannot tell the line from the centres.
+    """
+    shapely = require("shapely", "model")
+    corner = np.asarray((grid.x0_m, grid.y0_m))
+    step = float(np.spacing(np.float32(np.abs(vertices).max())))
+    if step > grid.dx_m / 2.0:
+        return None, None  # the centres of two cells can be one number
+    for more in SECTION_STEPS:
+        moved = vertices + np.asarray(SECTION_SHIFT) * grid.dx_m + step * np.array(more)
+        read = np.round(moved, 3).astype(np.float32).astype(np.float64)
+        line = shapely.linestrings(read)
+        near = polygon_mask(line.buffer(grid.dx_m), grid, all_touched=True)
+        cells = np.argwhere(near)[:, ::-1]
+        centres = (corner + (cells + 0.5) * grid.dx_m).astype(np.float32)
+        if not shapely.intersects(shapely.points(centres), line).any():
+            return moved, line
+    return None, None
+
+
 def _crossed_faces(line: Any, grid: RegularGrid, active: Bool) -> int:
     """Return how many faces between two active cells a line crosses.
 
@@ -852,9 +883,7 @@ def _cross_sections(
 ) -> tuple[tuple[str, tuple[tuple[float, float], ...]], ...]:
     """Read the lines of ``--cross-sections-file`` and check that SFINCS can use them.
 
-    Each line is moved by ``SECTION_SHIFT`` of a cell: SFINCS counts the faces on both
-    sides of a cell whose centre lies on the line, so a line drawn along the centres
-    would get twice its discharge.
+    Each line is moved off the centres of the cells (:func:`_line_as_read`).
     """
     if options.cross_sections is None:
         return ()
@@ -870,7 +899,6 @@ def _cross_sections(
             reason=reason,
         )
 
-    shift = np.asarray(SECTION_SHIFT) * grid.dx_m
     frame = read_layer(path, options.cross_sections_layer, grid.epsg)
     if "name" not in frame.columns:
         raise fail("it has no column `name`")
@@ -886,7 +914,13 @@ def _cross_sections(
             line = shapely.line_merge(line)
         if line.geom_type != "LineString":
             raise fail(f"{name} is not one line")
-        line = shapely.transform(line, lambda xy: xy + shift)
+        vertices, line = _line_as_read(shapely.get_coordinates(line), grid)
+        if vertices is None:
+            raise fail(
+                f"SFINCS keeps coordinates as 4-byte numbers, too coarse in EPSG:"
+                f"{grid.epsg} to place {name} among cells of {grid.dx_m:g} m; take "
+                "larger cells or a CRS with smaller coordinates (EPSG:2180)"
+            )
         faces = _crossed_faces(line, grid, active)
         if faces == 0:
             raise fail(
@@ -898,7 +932,7 @@ def _cross_sections(
                 f"{SECTION_FACES} per cross-section",
                 "cross_section_too_long",
             )
-        sections.append((name, tuple((float(x), float(y)) for x, y in line.coords)))
+        sections.append((name, tuple((float(x), float(y)) for x, y in vertices)))
     return tuple(sections)
 
 
@@ -1326,6 +1360,11 @@ def build_inputs(
     initial_level, initial = _initial_level(
         grid, elevation, active, edge, forcing.water_level, notices
     )
+    # SFINCS writes each output at most once a time step, which is alpha times dtmax at
+    # most: with longer steps the outputs would come late and too few
+    shortest_s = min(
+        series_interval_s, map_interval_s or tstop_s, maxima_interval_s or tstop_s
+    )
     inputs = ModelInputs(
         grid=grid,
         elevation_m=elevation,
@@ -1345,6 +1384,7 @@ def build_inputs(
         dtout_s=map_interval_s or tstop_s,
         dthisout_s=series_interval_s,
         dtmaxout_s=maxima_interval_s,
+        dtmax_s=min(ModelInputs.dtmax_s, shortest_s / ModelInputs.alpha),
     )
     inputs.validate()
     notices.extend(_period_notices(period, forcing))
@@ -1481,7 +1521,9 @@ TIER_B: Final[tuple[TierBSpec, ...]] = (
         function="hydraulik.model.build._cross_sections",
         definition="The line of a cross-section in sfincs.crs: that of "
         "--cross-sections-file in the CRS of the model, moved by 0.13 of a cell east "
-        "and 0.07 north; it must cross 1 to 1000 faces between active cells.",
+        "and 0.07 north, and by up to two steps of a float32 more where the rounding "
+        "of SFINCS would put it back on a centre; it must cross 1 to 1000 faces "
+        "between active cells.",
         convention="SFINCS sums the discharge of the faces whose two cell centres lie "
         "on either side of the line, positive to the left of its direction. A centre "
         "on the line counts for the faces on both of its sides; the shift keeps the "
