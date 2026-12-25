@@ -33,6 +33,14 @@ def test_a_rain_table_written_by_hydraulik_is_read_back(tmp_path: Path) -> None:
     assert table.peak_intensity_mm_per_h == pytest.approx(48.0)  # 4 mm in 5 min
 
 
+def test_a_rain_table_of_a_step_with_no_end_is_read_back(tmp_path: Path) -> None:
+    """The times of a 20 s step are regular when they are read."""
+    path = _write(tmp_path, render_rain_table(1 / 3, [1.0] * 90))
+    table = read_rain_table(path)
+    assert table.duration_min == pytest.approx(30.0)
+    assert len(table.depth_mm) == 90
+
+
 def test_a_rain_table_may_carry_other_columns_in_any_order_and_a_bom(
     tmp_path: Path,
 ) -> None:
