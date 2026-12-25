@@ -24,6 +24,7 @@ from hydraulik.engines.detect import detect_sfincs_library
 from hydraulik.engines.sfincs.inp import (
     MAP_NAME,
     STATIONS_NAME,
+    model_start_time,
     patch_inp,
     planned_outputs,
     precip_depth_mm,
@@ -43,6 +44,7 @@ from hydraulik.exceptions import (
     NotFoundError,
     UnsupportedError,
 )
+from hydraulik.model.options import DEFAULT_START
 from hydraulik.operations._support import (
     attribution_names,
     blocker,
@@ -537,6 +539,25 @@ def _notices(
                 "obejmuje je balance.network_inflow_m3",
             )
         )
+        swmm_start = inp_module.start_time(job.text) or SWMM_START
+        model_start = model_start_time(job.sfincs_inp)
+        if model_start not in (swmm_start, DEFAULT_START.replace(tzinfo=None)):
+            found.append(
+                notice(
+                    "warning",
+                    "swmm_start_differs",
+                    f"your SWMM input starts at {swmm_start:%Y-%m-%d %H:%M:%S} and the "
+                    f"SFINCS model at {model_start:%Y-%m-%d %H:%M:%S}: they ran from "
+                    "their own starts side by side, so its inflows met another moment "
+                    "of the boundary than their dates say; set START_DATE and "
+                    "START_TIME to the start of the model (UTC)",
+                    f"plik SWMM zaczyna się {swmm_start:%Y-%m-%d %H:%M:%S}, a model "
+                    f"SFINCS {model_start:%Y-%m-%d %H:%M:%S}: szły równolegle, każdy "
+                    "od własnego początku, więc dopływy z pliku trafiły na inną chwilę "
+                    "warunków brzegowych, niż mówią ich daty; ustaw START_DATE i "
+                    "START_TIME na początek modelu (UTC)",
+                )
+            )
     if "SUBCATCHMENTS" in job.own_inflows:
         found.append(
             notice(

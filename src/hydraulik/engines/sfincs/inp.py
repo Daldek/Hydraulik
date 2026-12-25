@@ -21,6 +21,7 @@ __all__ = [
     "LOG_NAME",
     "MAP_NAME",
     "STATIONS_NAME",
+    "model_start_time",
     "patch_inp",
     "planned_outputs",
     "precip_depth_mm",
@@ -202,6 +203,41 @@ def planned_outputs(inp: dict[str, str]) -> tuple[str, ...]:
         names.append(STATIONS_NAME)
     names.append(LOG_NAME)
     return tuple(names)
+
+
+def model_start_time(inp: dict[str, str]) -> datetime:
+    """Return the start of the simulation, ``tstart`` or, without it, ``tref``.
+
+    Parameters
+    ----------
+    inp : dict
+        The result of :func:`read_inp`.
+
+    Returns
+    -------
+    datetime
+        The start as SFINCS reads it, without a time zone (UTC in a model of
+        ``model build``).
+
+    Raises
+    ------
+    InputDataError
+        If neither is a time of SFINCS (reason ``invalid_inp``).
+
+    Examples
+    --------
+    >>> model_start_time({"tref": "20260101 000000", "tstart": "20260101 063000"})
+    datetime.datetime(2026, 1, 1, 6, 30)
+    """
+    text = inp.get("tstart", inp.get("tref", ""))
+    try:
+        return datetime.strptime(text, _TIME_FORMAT)
+    except ValueError as exc:
+        raise InputDataError(
+            f"{INP_NAME}: {text!r} is not a time YYYYMMDD HHMMSS",
+            details={"option": "tstart", "value": text},
+            reason="invalid_inp",
+        ) from exc
 
 
 def precip_depth_mm(path: str | Path) -> float:

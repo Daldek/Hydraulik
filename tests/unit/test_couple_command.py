@@ -17,7 +17,7 @@ from hydraulik.attribution import PMAXTP, Attribution  # noqa: E402
 from hydraulik.cli import main  # noqa: E402
 from hydraulik.documents import CoupleDocument, PlanDocument  # noqa: E402
 from hydraulik.engines.detect import EngineStatus  # noqa: E402
-from hydraulik.engines.sfincs.inp import read_inp  # noqa: E402
+from hydraulik.engines.sfincs.inp import patch_inp, read_inp  # noqa: E402
 from hydraulik.engines.sfincs.model import write_model  # noqa: E402
 from hydraulik.engines.swmm import inp as swmm_inp  # noqa: E402
 from hydraulik.exceptions import (  # noqa: E402
@@ -536,6 +536,27 @@ def test_the_water_your_swmm_input_brings_itself_is_in_the_books(
     levels = {n["code"]: n["level"] for n in document.notices}
     assert levels["network_own_inflow"] == "info"
     assert levels["swmm_subcatchments"] == "warning"
+
+
+@pytest.mark.parametrize(
+    ("tref", "warned"),
+    [("20200601 000000", False), ("20260101 000000", True), ("20000101 000000", False)],
+)
+def test_dated_water_of_your_swmm_input_at_another_start_is_a_warning(
+    tmp_path: Path, model: Path, worker: Worker, tref: str, warned: bool
+) -> None:
+    sewer = tmp_path / "sewer.inp"
+    sewer.write_text(SEWER + "[INFLOWS]\nJ1 FLOW TS\n", encoding="utf-8")
+    end = f"{tref[:9]}020000"
+    patch_inp(model, {"tref": tref, "tstart": tref, "tstop": end})
+
+    document = couple_model(
+        model_dir=model, inp_file=sewer, output_dir=tmp_path / "coupled"
+    )
+
+    # a model of a design rain starts at 2000-01-01, which is no date of anything
+    codes = [n["code"] for n in document.notices]
+    assert ("swmm_start_differs" in codes) == warned
 
 
 def test_an_output_directory_below_the_model_is_refused_before_any_effect(
