@@ -6,6 +6,13 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### The grid of the downloaded terrain
+
+- **`terrain download` gives a terrain of 1 m where the newest edition has 5 m**: Kartograf 0.15.4 refuses the cutout there, which is so in
+  about half of the country, and the newest 1 m edition comes in ASC sheets, each with a `.prj`, and the warning `terrain_in_sheets`.
+- **A terrain downloaded before may be a 5 m one on cells of 1 m**, with cells of 0 m where two editions meet: the CHANGELOG of Kartograf 0.15.4
+  has the command that finds such files.
+
 ### Documentation
 
 - USAGE says what the wet/dry threshold of 5 cm does to a rain on the grid: the first 50 mm
