@@ -98,9 +98,9 @@ class BuildOptions:
     series_interval_s : float or None
         Seconds between two values at the stations and the cross-sections; 60, or the
         whole of a shorter run, when ``None``.
-    landcover : Path or None
-        BDOT10k GeoPackage; Manning ``n`` (and, with a soil group, the curve number) are
-        painted from its classes.
+    landcover : tuple of Path
+        BDOT10k GeoPackages, one of each county; Manning ``n`` (and, with a soil
+        group, the curve number) are painted from their classes.
     hsg : Path or None
         Raster of hydrologic soil groups (uint8, 1 A to 4 D, 0 no data).
     default_hsg : str or None
@@ -140,7 +140,7 @@ class BuildOptions:
     map_interval_min: float | None = None
     maxima_interval_min: float | None = None
     series_interval_s: float | None = None
-    landcover: Path | None = None
+    landcover: tuple[Path, ...] = ()
     hsg: Path | None = None
     default_hsg: str | None = None
     classes: Path | None = None
@@ -149,7 +149,7 @@ class BuildOptions:
     @property
     def landcover_infiltration(self) -> bool:
         """bool: whether the curve number is made from the land cover and the soil."""
-        return self.landcover is not None and (
+        return bool(self.landcover) and (
             self.hsg is not None or self.default_hsg is not None
         )
 
@@ -183,7 +183,7 @@ class BuildOptions:
         roles = ["inp", "index", "mask", "elevation"]
         if self.rain is not None:
             roles.append("precip")
-        if self.manning_raster is not None or self.landcover is not None:
+        if self.manning_raster is not None or self.landcover:
             roles.append("manning")
         if (
             self.curve_number_raster is not None
@@ -197,7 +197,7 @@ class BuildOptions:
             roles.append("cross_sections")
         roles += list(boundary_roles)
         names = [FILES[role] for role in roles]
-        if self.landcover is not None:
+        if self.landcover:
             names.append(MANNING_RASTER)
             if self.landcover_infiltration:
                 names.append(CURVE_NUMBER_RASTER)

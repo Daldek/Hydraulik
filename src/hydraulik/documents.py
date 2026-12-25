@@ -666,14 +666,14 @@ class ModelDocument(_Carrier, _Attributed, Document):
     files : list of dict
         The files written: ``path``, ``size_bytes``, ``sha256``, ``status``.
     landcover : dict or None
-        ``None`` without ``--landcover-file``; otherwise ``path`` of the GeoPackage, the
-        class ``table`` (``source``, ``overridden``, ``cover_cn_version``), ``layers``
-        (``missing``), the ``classes`` with their ``area_m2`` and ``percent`` of the
-        domain, ``unclassified_percent``, the ``roads`` painted and skipped, the
-        ``unmapped`` attribute values (``value`` ``None``: the layer has no column
-        ``field``, and all its features are painted as those without their kind),
-        ``painting_cell_m`` and ``buildings`` (``cells`` that are ``share`` or more
-        under roofs, ``raise_m``).
+        ``None`` without ``--landcover-file``; otherwise ``path`` of the GeoPackage
+        (the first of several, all in ``paths``), the class ``table`` (``source``,
+        ``overridden``, ``cover_cn_version``), ``layers`` (``missing``), the
+        ``classes`` with their ``area_m2`` and ``percent`` of the domain,
+        ``unclassified_percent``, the ``roads`` painted and skipped, the ``unmapped``
+        attribute values (``value`` ``None``: the layer has no column ``field``, and all
+        its features are painted as those without their kind), ``painting_cell_m`` and
+        ``buildings`` (``cells`` that are ``share`` or more under roofs, ``raise_m``).
     boundary : dict or None
         ``None`` without ``--boundary-file``; otherwise the ``files`` (each its
         ``path``, ``kind``, ``crs``, ``vertical_crs``, ``vertical_epoch`` and

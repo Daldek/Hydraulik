@@ -229,7 +229,8 @@
         "buildings"
       ],
       "properties": {
-        "path": {"type": "string"},
+        "path": {"type": "string", "description": "The GeoPackage; the first of several."},
+        "paths": {"type": "array", "minItems": 2, "items": {"type": "string"}, "description": "Every GeoPackage, when there are several."},
         "table": {
           "type": "object",
           "required": ["source", "overridden"],

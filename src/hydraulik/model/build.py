@@ -533,7 +533,7 @@ def _soil_groups(
                 "(--default-hsg)"
             )
             notices.append(notice("info", "hsg_default", message, polish))
-    assert options.landcover is not None  # the operation refuses a soil group alone
+    assert options.landcover  # the operation refuses a soil group alone
     wetlands = wetland_cells(options.landcover, grid)
     wet = None if wetlands is None else active & wetlands
     if wet is not None and wet.any():
@@ -1106,7 +1106,7 @@ def build_inputs(
     landcover: LandCoverResult | None = None
     soil: dict[str, Any] | None = None
     buildings: dict[str, Any] | None = None
-    if options.landcover is not None:
+    if options.landcover:
         class_table = load_classes(options.classes)
         groups: NDArray[np.int8] | None = None
         if options.landcover_infiltration:
@@ -1443,13 +1443,14 @@ def build_inputs(
     else:
         report["landcover"] = None
     rasters: dict[str, tuple[Float, dict[str, str]]] = {}
-    if landcover is not None and options.landcover is not None:
+    if landcover is not None:
+        source = ", ".join(path.name for path in options.landcover)
         rasters[MANNING_RASTER] = (
             landcover.manning,
             {
                 "variable": "manning_n",
                 "description": "Manning n [s/m^(1/3)] of the land cover",
-                "source": options.landcover.name,
+                "source": source,
             },
         )
         if landcover.curve_number is not None:
@@ -1458,7 +1459,7 @@ def build_inputs(
                 {
                     "variable": "curve_number",
                     "description": "SCS curve number of the land cover and the soil",
-                    "source": options.landcover.name,
+                    "source": source,
                     "cover_cn_version": str(COVER_VERSION),
                 },
             )

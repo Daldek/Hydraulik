@@ -6,6 +6,13 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added: the inputs of `model build` as Kartograf writes them
+
+- `model build --landcover-file` takes several BDOT10k packages, one of each county: a domain across the border of two counties
+  could not be covered, since `terrain download` writes a file for each. The result names them in `landcover.paths`.
+- An ASC sheet of the terrain without a coordinate system is refused with the way to give it one: `kartograf elevation download
+  --prj` writes `<sheet>.prj` beside it, and `--dem-file` takes the sheet then.
+
 ### Changed: the present field names are written
 
 - **The present field names of Nogat's data model are written** (DAT §10,

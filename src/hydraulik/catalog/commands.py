@@ -957,20 +957,21 @@ _MODEL_BUILD = CommandSpec(
         ),
         OptionSpec(
             name="landcover_file",
-            type="string",
+            type="array",
+            items="string",
             path_role="input",
-            examples=("./data/landcover/1465.gpkg",),
+            examples=(["./data/landcover/1465.gpkg"],),
             description=(
-                "BDOT10k GeoPackage of `terrain download` whose classes give Manning "
-                "n and, with a soil group, the curve number (checked in "
-                "hydraulik_manning.tif and hydraulik_curve-number.tif); not with "
-                "--manning-n or --manning-file."
+                "BDOT10k GeoPackages of `terrain download`, one of each county of the "
+                "domain; their classes give Manning n and, with a soil group, the CN "
+                "(checked in hydraulik_manning.tif and "
+                "hydraulik_curve-number.tif); not with --manning-n or --manning-file."
             ),
             pl=(
-                "GeoPackage BDOT10k z `terrain download`, którego klasy dają n "
-                "Manninga, a z grupą gleby także liczbę CN (do sprawdzenia w "
-                "hydraulik_manning.tif i hydraulik_curve-number.tif); nie z "
-                "--manning-n ani --manning-file."
+                "Pliki GeoPackage BDOT10k z `terrain download`, po jednym na powiat "
+                "obszaru; ich klasy dają n Manninga, a z grupą gleby także liczbę CN "
+                "(do sprawdzenia w hydraulik_manning.tif i "
+                "hydraulik_curve-number.tif); nie z --manning-n ani --manning-file."
             ),
         ),
         OptionSpec(
