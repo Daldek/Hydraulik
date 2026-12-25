@@ -124,6 +124,10 @@ class Recipe:
     unit_option : str or None
         Kartograf's option that fetches one file of several by its unit (a county);
         ``None`` for a product that is one file.
+    sheets : dict or None
+        The options that fetch the product as map sheets, for a place where Kartograf
+        refuses it as one file because the source has a coarser grid there
+        (:meth:`KartografRun.refused_as_coarser`); ``None`` where there is no such way.
     """
 
     product: str
@@ -133,6 +137,7 @@ class Recipe:
     source: Source
     segment: str
     unit_option: str | None = None
+    sheets: Mapping[str, Any] | None = None
 
 
 RECIPES: Final[dict[str, Recipe]] = {
@@ -149,6 +154,14 @@ RECIPES: Final[dict[str, Recipe]] = {
         "the 1 m terrain model (NMT) as one GeoTIFF in EPSG:2180",
         _GUGIK,
         "nmt/pl_1992_1m_evrf2007",
+        sheets={
+            "product": "nmt",
+            "country": "pl",
+            "sheet_system": "1992",
+            "resolution": "1m",
+            "vertical_crs": "EVRF2007",
+            "prj": True,
+        },
     ),
     "landcover": Recipe(
         "landcover",
@@ -417,6 +430,13 @@ class KartografRun:
     notices: tuple[dict[str, str], ...]
     targets: tuple[dict[str, str], ...]
 
+    @property
+    def refused_as_coarser(self) -> bool:
+        """bool: whether nothing came since the source has a coarser grid there."""
+        return not self.files and any(
+            item.get("reason") == "resolution_mismatch" for item in self.items
+        )
+
 
 @dataclass(frozen=True)
 class StoredFile:
@@ -432,12 +452,17 @@ class StoredFile:
         The digest of its bytes.
     attribution : Attribution
         The lines of the provider for the file.
+    grid_measured : bool
+        Whether the sidecar says which grid the heights were found to have
+        (``extra.grid``, Kartograf 0.15.4): a cutout without it may be a 5 m terrain on
+        cells of 1 m.
     """
 
     path: Path
     label: str
     sha256: str
     attribution: Attribution
+    grid_measured: bool = False
 
 
 @dataclass(frozen=True)
@@ -665,8 +690,13 @@ def _stored_file(
     if not lines:  # one joined text in the sidecars of earlier versions (DAT-7.2)
         licence = sidecar.get("license") or {}
         lines = str(licence.get("attribution") or "").splitlines()
+    extra = sidecar.get("extra")
     return StoredFile(
-        Path(path), str(entry.get("label")), digest, Attribution.from_lines(lines)
+        Path(path),
+        str(entry.get("label")),
+        digest,
+        Attribution.from_lines(lines),
+        isinstance(extra, dict) and isinstance(extra.get("grid"), dict),
     )
 
 

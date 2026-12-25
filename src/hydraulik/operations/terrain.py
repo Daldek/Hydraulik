@@ -234,9 +234,26 @@ def _in_store(cli: KartografCli, recipe: Recipe, plan: KartografRun) -> _Stored:
     except HydraulikError as exc:
         return _Stored({}, tuple(names), (_store_warning(str(exc)),))
     files = {name: file for name, file in found.items() if file is not None}
+    notices: tuple[dict[str, str], ...] = ()
+    if recipe.sheets is not None:
+        unknown = [name for name, file in files.items() if not file.grid_measured]
+        notices = tuple(_grid_warning(name) for name in unknown)
+        files = {name: file for name, file in files.items() if name not in unknown}
     if len(files) < len(names) and recipe.unit_option is None:
         files = {}
-    return _Stored(files, tuple(name for name in names if name not in files))
+    missing = tuple(name for name in names if name not in files)
+    return _Stored(files, missing, notices)
+
+
+def _grid_warning(name: str) -> dict[str, str]:
+    return notice(
+        "warning",
+        "store_grid_unknown",
+        f"{name} is in the store of Kartograf, but nothing says that its heights have "
+        "the grid of 1 m (a cutout from before Kartograf 0.15.4), so it is downloaded",
+        f"{name} jest w magazynie Kartografa, ale nic nie mówi, że jego wysokości mają "
+        "siatkę 1 m (wycinek sprzed Kartografa 0.15.4), więc jest pobierany",
+    )
 
 
 def _store_warning(why: str) -> dict[str, str]:
@@ -306,6 +323,8 @@ def _fetch(
     whole = _options(cli, recipe, area, directory, force)
     if not stored.files:
         run = cli.run(recipe.command, whole)
+        if run.refused_as_coarser and _has_sheets(cli, recipe):
+            run = _fetch_sheets(cli, recipe, area, directory, force)
         return replace(run, notices=(*stored.notices, *run.notices))
     try:
         parts = [_copy(recipe, stored.files, directory, force)]
@@ -341,6 +360,37 @@ def _fetch(
         notices=tuple(entry for part in parts for entry in part.notices),
         targets=(),
     )
+
+
+def _has_sheets(cli: KartografCli, recipe: Recipe) -> bool:
+    """Whether the installed Kartograf can fetch the product as sheets with a CRS."""
+    if recipe.sheets is None:
+        return False
+    info = cli.schema(recipe.command)
+    return all(info.problem(*option) is None for option in recipe.sheets.items())
+
+
+def _fetch_sheets(
+    cli: KartografCli, recipe: Recipe, area: _Area, directory: Path, force: bool
+) -> KartografRun:
+    """Fetch the product as sheets, where its source has no finer grid as one file."""
+    assert recipe.sheets is not None
+    options = _options(
+        cli, replace(recipe, options=recipe.sheets), area, directory, force
+    )
+    run = cli.run(recipe.command, options)
+    sheets = [f["path"] for f in run.files if f["path"].lower().endswith(".asc")]
+    told = notice(
+        "warning",
+        "terrain_in_sheets",
+        "the newest terrain here has a grid of 5 m, so Kartograf gives no 1 m cutout; "
+        f"the newest 1 m edition came in {len(sheets)} sheet(s) instead, whole and "
+        "perhaps of several years: give each .asc file to model build --dem-file",
+        "najnowszy teren ma tu siatkę 5 m, więc Kartograf nie daje wycinka 1 m; "
+        f"zamiast niego przyszło najnowsze wydanie 1 m, arkusze: {len(sheets)}, całe i "
+        "być może z różnych lat: podaj każdy plik .asc w model build --dem-file",
+    )
+    return replace(run, notices=(told, *run.notices))
 
 
 def _targets(root: Path, runs: Mapping[str, KartografRun]) -> list[dict[str, str]]:
@@ -471,6 +521,9 @@ def _document(
     for name in names:
         recipe = RECIPES[name]
         run = runs.get(name)
+        summary = recipe.summary
+        if run is not None and "--sheet-system=1992" in run.argv:
+            summary = "the newest 1 m terrain model (NMT) as ASC sheets in EPSG:2180"
         products.append(
             {
                 "product": name,
@@ -478,7 +531,7 @@ def _document(
                 "directory": str(root / name),
                 "status": "failed" if run is None else run.status,
                 "files": [] if run is None else [f["path"] for f in run.files],
-                "summary": recipe.summary,
+                "summary": summary,
             }
         )
         items.extend(_unit_items(name, run, errors.get(name)))
@@ -535,7 +588,9 @@ def download_terrain(
 
     Kartograf is started as a program, once per product, and writes plain files with
     its ``--output-dir`` (DEV-19.1) into one sub-directory of ``output_dir`` for each
-    product: ``elevation`` (the 1 m terrain model as one GeoTIFF in EPSG:2180),
+    product: ``elevation`` (the 1 m terrain model as one GeoTIFF in EPSG:2180; where the
+    newest edition has a grid of 5 m, the newest 1 m one as sheets, ASC with ``.prj``,
+    and the notice ``terrain_in_sheets``),
     ``landcover`` (the BDOT10k GeoPackage of the county or counties) and ``soil`` (the
     hydrologic soil groups as a GeoTIFF). Before the first byte is fetched, the plan of
     every product is read with ``--check`` and a conflict in any of them fails the whole
