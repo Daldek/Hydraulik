@@ -48,7 +48,7 @@ ABSENT = {
     "routes.json": "Hydraulik has no HTTP server",
 }
 # The commands of Hydrolog whose results Hydraulik reads (``rainfall build
-# --hyetograph-file``, ``boundary build --hydrograph``, ``model couple``), with the
+# --hyetograph-file``, ``boundary build --hydrograph-file``, ``model couple``), with the
 # options that make the file it reads.
 HYDROLOG_CALLS = (
     "hydrolog precip hyetograph --json",
@@ -106,7 +106,8 @@ def calls() -> Mapping[str, Any]:
 
     ``terrain download`` runs ``kartograf <command>`` of each product of
     :data:`hydraulik.data.kartograf.RECIPES` with the options the recipe fixes, the
-    area (``--bbox`` with ``--bbox-crs``, or ``--geometry`` with ``--layer``),
+    area (``--bbox`` with ``--crs``, or ``--bbox-crs`` where the schema of an older
+    Kartograf has no ``crs``, or ``--geometry`` with ``--layer``),
     ``--output-dir``, ``--force``, ``--check`` and ``--json``, after reading the
     command's schema with ``kartograf commands schema --command``. Hydrolog is not
     run: Hydraulik reads the results of the commands of :data:`HYDROLOG_CALLS`, which
@@ -118,7 +119,7 @@ def calls() -> Mapping[str, Any]:
     for recipe in RECIPES.values():
         fixed = [_flag(name) for name in recipe.options]
         run = ["--output-dir", "--force", "--check", "--json"]
-        for area in (["--bbox", "--bbox-crs"], ["--geometry", "--layer"]):
+        for area in (["--bbox", "--crs"], ["--geometry", "--layer"]):
             line = ["kartograf", recipe.command, *fixed, *area, *run]
             commands.append({"producer": "kartograf", "line": " ".join(line)})
         schema = f"kartograf commands schema --command '{recipe.command}' --json"
@@ -129,10 +130,17 @@ def calls() -> Mapping[str, Any]:
 
 def _cli(reference: ModuleType) -> dict[str, Any]:
     """Read the tree of ``hydraulik``."""
+    from hydraulik.catalog.commands import COMMANDS
+    from hydraulik.catalog.spec import REMOVED_IN
     from hydraulik.cli.parser import build_parser
 
     snapshot: dict[str, Any] = reference.read_cli(
-        "hydraulik", argparse_programs={"hydraulik": build_parser()}
+        "hydraulik",
+        argparse_programs={"hydraulik": build_parser()},
+        old_commands={
+            "hydraulik": {old: spec.name for spec in COMMANDS for old in spec.old_names}
+        },
+        removed_in=REMOVED_IN,
     )
     return snapshot
 
@@ -140,21 +148,12 @@ def _cli(reference: ModuleType) -> dict[str, Any]:
 def _config(reference: ModuleType) -> dict[str, Any]:
     """Read ``config show --json`` at its defaults, ``data_dir`` as a placeholder.
 
-    Hydraulik's ``hydraulik-config/1`` lists its settings as ``settings[]`` of
-    ``{key, value, source}``; the reader takes them by key. Hydraulik has no
-    credential (``hydraulik.settings``).
+    Hydraulik has no credential (``hydraulik.settings``).
     """
-    import json
-
     import platformdirs
 
-    shown = json.loads(_run(["hydraulik", "config", "show", "--json"]))["result"]
-    keys = {
-        entry["key"]: {"value": entry["value"], "source": entry["source"]}
-        for entry in shown["settings"]
-    }
     snapshot: dict[str, Any] = reference.read_config(
-        {"keys": keys},
+        _run(["hydraulik", "config", "show", "--json"]),
         "hydraulik",
         placeholders={"<data_dir>": str(platformdirs.user_data_path("nogat"))},
     )

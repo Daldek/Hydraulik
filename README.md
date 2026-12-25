@@ -23,13 +23,13 @@ hydraulik --version
 
 ## First use
 
-1. See which engines Hydraulik finds: `hydraulik engines check`.
+1. See which engines Hydraulik finds: `hydraulik engines list`.
 2. Make a design rain:
-   `hydraulik rainfall build --hyetograph-type beta --total-mm 40 --duration-min 120 --output ./rain.csv`.
+   `hydraulik rainfall build --hyetograph-type beta --total-mm 60 --duration-min 120 --output ./rain.csv`.
 3. Build a model from your own elevation GeoTIFF in a projected metric CRS:
-   `hydraulik model build --dem ./terrain.tif --dx-m 5 --rain ./rain.csv --output-dir ./model`.
-4. Run it: `hydraulik model run --model ./model --output-dir ./run`.
-5. Read the maxima, flooded areas and water balance: `hydraulik results read --run ./run`.
+   `hydraulik model build --dem-file ./terrain.tif --dx-m 5 --rain-file ./rain.csv --output-dir ./model`.
+4. Run it: `hydraulik model run --model-dir ./model --output-dir ./run`.
+5. Read the maxima, flooded areas and water balance: `hydraulik results read --run-dir ./run`.
 
 ## More
 

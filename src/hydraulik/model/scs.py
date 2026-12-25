@@ -3,7 +3,7 @@
 :data:`RETENTION` (``scs_retention``) declares the potential maximum retention ``S``
 in inches of a curve number, which ``sfincs.scs`` holds, and :func:`retention_in`
 computes it; :data:`CURVE_NUMBER` (``scs_curve_number``) declares the curve number of
-a retention in mm, which ``--retention-mm-raster`` gives, and
+a retention in mm, which ``--retention-file`` gives, and
 :func:`curve_number_from_retention` computes it. ``docs/FORMULAS.md`` shows their
 equations, constants, ranges and sources. SFINCS applies the infiltration itself, with
 this ``S`` and the ratio of the initial abstraction that the spec of ``scs_retention``

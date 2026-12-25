@@ -75,12 +75,12 @@ def test_the_model_carries_one_g_then_sg_then_other_lines_and_the_terms_last(
     model = tmp_path / "model"
 
     document = build_model(
-        dem=[data["elevation"]],
-        landcover=data["landcover"],
-        hsg=data["soil"],
+        dem_file=[data["elevation"]],
+        landcover_file=data["landcover"],
+        hsg_file=data["soil"],
         dx_m=5.0,
-        rain=rain(tmp_path, PMAXTP),
-        observation_points=stations(tmp_path / "survey", OWN),
+        rain_file=rain(tmp_path, PMAXTP),
+        observation_points_file=stations(tmp_path / "survey", OWN),
         output_dir=model,
     )
 
@@ -106,10 +106,10 @@ def test_the_tags_of_a_raster_join_the_lines_of_the_files_beside_the_inputs(
         target.update_tags(**Attribution((S,), (RD,)).to_tags())
 
     document = build_model(
-        dem=[data["elevation"]],
-        curve_number_raster=curve,
+        dem_file=[data["elevation"]],
+        curve_number_file=curve,
         dx_m=5.0,
-        rain=rain(tmp_path),
+        rain_file=rain(tmp_path),
         output_dir=tmp_path / "model",
     )
 
@@ -121,11 +121,11 @@ def test_check_plans_the_attribution_file_when_the_inputs_alone_carry_lines(
     tmp_path: Path, data: dict[str, Path]
 ) -> None:
     plan = build_model(
-        dem=[data["elevation"]],
-        landcover=data["landcover"],
-        hsg=data["soil"],
+        dem_file=[data["elevation"]],
+        landcover_file=data["landcover"],
+        hsg_file=data["soil"],
         dx_m=5.0,
-        rain=rain(tmp_path),
+        rain_file=rain(tmp_path),
         output_dir=tmp_path / "model",
         check=True,
     )

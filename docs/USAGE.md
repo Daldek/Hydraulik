@@ -15,7 +15,13 @@ Rules that hold for every command:
   exists stops the call, before the first byte is written, unless you give `--force`.
 - `--json` prints one `hydraulik-result/1` envelope on stdout; logs go to stderr. On an
   error stdout is empty and the last line of stderr is the `hydraulik-error/1` document,
-  with `code`, `details.reason` and a `hint`.
+  with `code`, `details.reason` and a `hint`; `details.flag` is the option as you typed
+  it. The document is one line.
+- An option is given in full and once; a list takes commas, its flag again, or both
+  (`--dem-file a.tif,b.tif --dem-file c.tif`). `--json`, `--lang`, `--verbose` (`-v`) and
+  `--quiet` (`-q`) stand before the group or after the command.
+- A name that an earlier version used (`--dem`, `engines check`) works until the version
+  that the notice `deprecated` names; the `--help` of the command lists its old names.
 - The envelope carries the command's `computation_version` and, when a formula of
   [FORMULAS.md](https://github.com/Daldek/Hydraulik/blob/main/docs/FORMULAS.md) gave the
   result, `formula_versions`: the version of each, by its name. The hyetographs of
@@ -27,7 +33,7 @@ Rules that hold for every command:
   value not yet confirmed (the land classes, the values of the cells,
   the thresholds of the balance, the diagnostics and SWMM's continuity error) carries
   the `info` notice `unreferenced_formula`, once per formula.
-- Human-readable text is Polish unless `--lang en` or `HYDRAULIK_LANG=en`; JSON is
+- Human-readable text, the help too, is Polish unless `--lang en` or `HYDRAULIK_LANG=en`; JSON is
   English always.
 - Times in every table are minutes elapsed since the start of the run
   (`time_min`), discharges are `m3/s`, depths `mm`, coordinates metres in the CRS of the
@@ -41,8 +47,8 @@ data and engines of your own.
 ## 1. Check what the machine has
 
 ```sh
-hydraulik engines check
-hydraulik engines check --require 'model run'
+hydraulik engines list
+hydraulik engines list --require 'model run'
 ```
 
 The first call lists your own SFINCS build (the executable and, beside it, the library
@@ -62,6 +68,12 @@ it must be a Kartograf that writes plain files with `--output-dir`.
 hydraulik terrain download --bbox 361500,504000,363000,505500 --crs EPSG:2180 --output-dir ./data --check
 ```
 
+GUGiK cuts out the newest terrain, and in many places that has a grid of 5 m. Kartograf
+from 0.15.4 on refuses such a cut; Hydraulik then fetches the newest 1 m edition in sheets, with
+the warning `terrain_in_sheets`: whole ASC files, perhaps of several years, each with a `.prj`.
+Give each `.asc` to `model build --dem-file`, the newest first, and the area with `--bbox` or
+`--geometry`.
+
 Without `--check` each product goes to its own sub-directory, `data/elevation`,
 `data/landcover` and `data/soil`. The result lists the files with their `sha256` and
 the sources with their licences. Kartograf writes the lines that GUGiK and SoilGrids
@@ -69,7 +81,7 @@ require (G and SG of Nogat DEV §20) into `ATTRIBUTION.txt` beside the files of 
 sub-directory; the result has them in `attribution` and `sources`, and `model build`
 carries them into the model. A product that fails after another succeeded gives status
 `partial`; `--products` selects some of the three. Your own rasters work as well, so
-this step is optional. A Kartograf without plain files is refused, and `engines check
+this step is optional. A Kartograf without plain files is refused, and `engines list
 --require 'terrain download'` says which one you have.
 
 ## 3. Make the design rain
@@ -80,8 +92,8 @@ IMGW or a provider-specific licence. Optional provider data add `attribution`
 and `terms_notice` columns with the lines their terms require.
 
 ```bash
-hydraulik rainfall build --hyetograph-type beta --total-mm 40 --duration-min 120 --output ./rain.csv --check
-hydraulik rainfall build --pmaxtp tests/fixtures/rain/pmaxtp_fetch.json --hyetograph-type euler_ii --duration-min 60 --timestep-min 15 --probability-percent 10 --output ./rain.csv --check
+hydraulik rainfall build --hyetograph-type beta --total-mm 60 --duration-min 120 --output ./rain.csv --check
+hydraulik rainfall build --pmaxtp-file tests/fixtures/rain/pmaxtp_fetch.json --hyetograph-type euler_ii --duration-min 60 --timestep-min 15 --probability-percent 10 --output ./rain.csv --check
 ```
 
 The second call optionally takes the depth for a 60 minute rain of probability
@@ -91,7 +103,7 @@ newer (`--method AMP` for the annual maxima), and pass its file on:
 
 ```sh
 obserwator pmaxtp fetch --latitude 52.23 --longitude 21.01 --json > pmaxtp.json
-hydraulik rainfall build --pmaxtp ./pmaxtp.json --hyetograph-type beta \
+hydraulik rainfall build --pmaxtp-file ./pmaxtp.json --hyetograph-type beta \
     --probability-percent 10 --duration-min 60 --output ./rain.csv
 ```
 
@@ -110,10 +122,10 @@ of processed data, the monograph, the link to the PMAXTP terms): they are in
 `attribution` and `terms_notice` of the result and of the table, and they follow the
 rain into the model (`ATTRIBUTION.txt`), the run and every map or table exported from
 it. A shape that Hydrolog already computed (`hydrolog precip hyetograph --json`) goes in
-with `--hyetograph FILE`, its own `attribution` and `terms_notice` with it.
+with `--hyetograph-file FILE`, its own `attribution` and `terms_notice` with it.
 
 ```sh
-hydraulik rainfall build --hyetograph ./hyetograph.json --output ./rain.csv
+hydraulik rainfall build --hyetograph-file ./hyetograph.json --output ./rain.csv
 ```
 
 ## 4. Prepare the boundaries
@@ -126,25 +138,25 @@ datum with its epoch. A model of the sea (Koga) writes such files itself; `bound
 build` makes one from a producer's file, one place per file:
 
 ```bash
-hydraulik boundary build --series tests/fixtures/boundary/obserwator_sea_level_hourly.csv --name sea --x 501000 --y 601000 --crs EPSG:2180 --datum-name 'BSCD2000(DHHN2016)' --datum-epoch 2000.0 --datum-shift tests/fixtures/boundary/oceanolog_sealevel_datum_shift.json --output ./sea.nc --check
-hydraulik boundary build --harmonics tests/fixtures/boundary/oceanolog_tide_harmonics_envelope.json --name sea --x 501000 --y 601000 --crs EPSG:2180 --datum-epoch 2000.0 --constituents M2,O1 --output ./tide.nc --check
-hydraulik boundary build --hydrograph tests/fixtures/boundary/hydrolog_node-hydrograph_J2.csv --name river --x 501000 --y 600050 --crs EPSG:2180 --start 2026-01-01T00:00:00Z --output ./river.nc --check
+hydraulik boundary build --series-file tests/fixtures/boundary/obserwator_sea_level_hourly.csv --name sea --x 501000 --y 601000 --crs EPSG:2180 --datum-name 'BSCD2000(DHHN2016)' --datum-epoch 2000.0 --datum-shift-file tests/fixtures/boundary/oceanolog_sealevel_datum_shift.json --output ./sea.nc --check
+hydraulik boundary build --harmonics-file tests/fixtures/boundary/oceanolog_tide_harmonics_envelope.json --name sea --x 501000 --y 601000 --crs EPSG:2180 --datum-epoch 2000.0 --constituents M2,O1 --output ./tide.nc --check
+hydraulik boundary build --hydrograph-file tests/fixtures/boundary/hydrolog_node-hydrograph_J2.csv --name river --x 501000 --y 600050 --crs EPSG:2180 --start 2026-01-01T00:00:00Z --output ./river.nc --check
 ```
 
-- `--series` is a sea level or a discharge that `obserwator series export` wrote (CSV or
+- `--series-file` is a sea level or a discharge that `obserwator series export` wrote (CSV or
   JSON). Obserwator's exports name no datum yet, so a sea level needs `--datum-name` and
   `--datum-epoch`: the datum of the gauge in Obserwator's catalog.
-- `--harmonics` is the result of `oceanolog tide harmonics`: the tide as constituents
+- `--harmonics-file` is the result of `oceanolog tide harmonics`: the tide as constituents
   with its mean level, on the datum the document names; `--datum-epoch` gives its epoch.
   Without `--constituents` the significant ones are kept.
-- `--hydrograph` is a node table of `hydrolog route network`; `--start` is the UTC
+- `--hydrograph-file` is a node table of `hydrolog route network`; `--start` is the UTC
   instant of its minute 0.
-- Levels on two datums are never mixed. The only way to another datum is `--datum-shift`
+- Levels on two datums are never mixed. The only way to another datum is `--datum-shift-file`
   with the result of `oceanolog sealevel datum`, and the shift becomes a line of the
   file's `history`.
 - The attribution and terms of the input travel in the file and on into the model.
 
-`hydraulik boundary read --boundary ./sea.nc` describes a file: its places and
+`hydraulik boundary read --boundary-file ./sea.nc` describes a file: its places and
 boundaries, datum, period, a summary of each series or the constituents, history and
 provenance.
 
@@ -161,18 +173,18 @@ million cells. The domain is every cell with elevation, or `--geometry` (a polyg
 With your own rasters, and a boundary that is closed (all rain stays in the model):
 
 ```sh
-hydraulik model build --dem ./nmt_1m.tif --dx-m 5 --rain ./rain.csv \
-    --curve-number-raster ./cn.tif --output-dir ./model
+hydraulik model build --dem-file ./nmt_1m.tif --dx-m 5 --rain-file ./rain.csv \
+    --curve-number-file ./cn.tif --output-dir ./model
 ```
 
-`--manning N` or `--manning-raster` set the roughness (0.04 without them),
-`--curve-number-raster` or `--retention-mm-raster` switch infiltration on (a gap in the
+`--manning-n N` or `--manning-file` set the roughness (0.04 without them),
+`--curve-number-file` or `--retention-file` switch infiltration on (a gap in the
 raster means no infiltration there, and a warning counts the cells; a curve number below
 40, or a retention above 381 mm, is used with the notice `outside_applicability`, since
 TR-55 asks for another procedure there, and one outside 0 to 100, or a negative
-retention, is refused with the reason `outside_physical_range`), `--outlet` (lines,
+retention, is refused with the reason `outside_physical_range`), `--outlet-file` (lines,
 points or polygons) makes the cells it touches on the edge of the domain outflow cells,
-`--observation-points` (CSV `name,x_m,y_m`) makes SFINCS write the water level at
+`--observation-points-file` (CSV `name,x_m,y_m`) makes SFINCS write the water level at
 stations, `--recession-min` sets how long the model runs after the rain (60).
 
 To keep your models together, put them under the models root that `hydraulik config
@@ -180,7 +192,7 @@ show` reports (`HYDRAULIK_ROOT`, default `<data_dir>/models`). Hydraulik writes 
 only when you name it:
 
 ```sh
-hydraulik model build --dem ./nmt_1m.tif --dx-m 5 --rain ./rain.csv \
+hydraulik model build --dem-file ./nmt_1m.tif --dx-m 5 --rain-file ./rain.csv \
     -o "$(hydraulik config show --json | jq -r .result.store.root)/kamiennik"
 ```
 
@@ -188,19 +200,19 @@ With the land cover and soil of step 2, Manning `n` and the curve number are mad
 you:
 
 ```sh
-hydraulik model build --dem ./data/elevation/nmt.tif --dx-m 5 --rain ./rain.csv \
-    --landcover ./data/landcover/bdot10k.gpkg --hsg ./data/soil/hsg.tif \
+hydraulik model build --dem-file ./data/elevation/nmt.tif --dx-m 5 --rain-file ./rain.csv \
+    --landcover-file ./data/landcover/bdot10k.gpkg --hsg-file ./data/soil/hsg.tif \
     --default-hsg C --building-raise-m 3 --output-dir ./model
 ```
 
 - The features are painted as classes on a grid of about 1 m and averaged into every
   cell. [LAND_COVER.md](LAND_COVER.md) has every value and its source; they are
-  literature values that nobody has calibrated for Polish catchments, and `--classes`
+  literature values that nobody has calibrated for Polish catchments, and `--classes-file`
   replaces any of them from a CSV.
-- The soil group is the nearest cell of `--hsg`; `--default-hsg` fills the cells it does
+- The soil group is the nearest cell of `--hsg-file`; `--default-hsg` fills the cells it does
   not cover, and the soil under a wetland of BDOT10k is group D. Without a soil group
   infiltration is off. On group A, forest (30) and
-  shrubs (35) are below the curve number 40 of TR-55, so a cell mostly under them brings
+  shrubs (30) are below the curve number 40 of TR-55, so a cell mostly under them brings
   the notice `outside_applicability`.
 - A roof is ground that the water crosses unless `--building-raise-m` raises the cells
   that are half or more under roofs. A regular grid has no building footprints, so for an
@@ -215,26 +227,36 @@ With a water level, a tide or river discharges from step 4 (and with a rain, or 
 one):
 
 ```sh
-hydraulik model build --dem ./bay.tif --dx-m 50 --boundary ./sea.nc --boundary ./river.nc \
-    --water-level-edge ./sea_edge.gpkg --datum-name PL-EVRF2007-NH --datum-epoch 2000.0 \
+hydraulik model build --dem-file ./bay.tif --dx-m 50 --boundary-file ./sea.nc --boundary-file ./river.nc \
+    --water-level-edge-file ./sea_edge.gpkg --datum-name PL-EVRF2007-NH --datum-epoch 2000.0 \
     --output-dir ./model
 ```
 
-- `--boundary` is repeatable. The places of every water-level boundary become the points
+- `--boundary-file` is repeatable. The places of every water-level boundary become the points
   of `sfincs.bnd`, their series `sfincs.bzs`; a tide goes into `sfincs.bca` with
   Delft3D's constituent names (a name SFINCS does not know is refused) and its mean level
-  into `sfincs.bzs`. The edge cells that `--water-level-edge` touches take that level,
-  as `--outlet` chooses its cells. A discharge place is a point source (`sfincs.src`,
+  into `sfincs.bzs`. The edge cells that `--water-level-edge-file` touches take that level,
+  as `--outlet-file` chooses its cells. A discharge place is a point source (`sfincs.src`,
   `sfincs.dis`) and must lie inside the domain, off its edge.
 - `--datum-name` and `--datum-epoch` name the datum of the terrain: every water level
   must be on it, else `datum_mismatch`; shift a level beforehand with `boundary build
-  --datum-shift`. The water levels are all time series or all a tide; `u`, `v`,
+  --datum-shift-file`. The water levels are all time series or all a tide; `u`, `v`,
   `salinity` and `temperature` are refused (SFINCS does not take them).
-- The model runs over the common span of the time series, or from `--start` to `--stop`
-  inside it (UTC, ISO 8601); a tide alone needs `--stop`, and `--start` unless its day
+- The model runs over the common span of the time series, or from `--start` to `--end`
+  inside it (UTC, ISO 8601); a tide alone needs `--end`, and `--start` unless its day
   may be 2000-01-01. Every time in the model counts from that start (`tref`), and a rain
   starts with it. A gap in a series is bridged in time, and the result counts the values
   filled.
+- The water starts at the first level of the nearest boundary point (of a tide, its mean
+  level) wherever the sea reaches from the edge over cells below that level; the rest
+  starts dry, a polder behind a dike too (`sfincs.rst`, `boundary.initial_level`, notice
+  `initial_level`). A dike narrower than a cell is averaged away: look at the grid, or a
+  polder fills through it. For another start take `rstfile` out of `sfincs.inp` and set
+  `zsini`. A model without a water level starts dry whatever its height.
+- A water-level point further from the model than the diagonal of its grid is the warning
+  `boundary_points_far`: swapped coordinates, or a gauge of another shore.
+- The rotation of the Earth is left out (no `latitude` in `sfincs.inp`): right for a town or
+  a valley. In a lagoon or on an open coast of tens of kilometres set `latitude` by hand.
 - The result has a `boundary` part with the files, the points, the edge cells, the
   period and the constituents.
 
@@ -248,11 +270,11 @@ lines unless you copy the `ATTRIBUTION.txt` of its source beside it.
 ## 6. Run SFINCS and read the results
 
 ```sh
-hydraulik engines check --require 'model run'
-hydraulik model run --model ./model --output-dir ./run
-hydraulik results read --run ./run --thresholds-m 0.1,0.3,0.5
-hydraulik results export --run ./run --variable max_depth --output ./hmax.tif
-hydraulik results export --run ./run --variable stations --output ./stations.csv
+hydraulik engines list --require 'model run'
+hydraulik model run --model-dir ./model --output-dir ./run
+hydraulik results read --run-dir ./run --thresholds-m 0.1,0.3,0.5
+hydraulik results export --run-dir ./run --variable max_depth --output ./hmax.tif
+hydraulik results export --run-dir ./run --variable stations --output ./stations.csv
 ```
 
 `model run` writes `sfincs_map.nc`, `sfincs_his.nc` (with stations) and `sfincs.log`
@@ -260,14 +282,22 @@ only when SFINCS finished and its map can be read. `results read` gives the larg
 depth and velocity, the area flooded deeper than each threshold, the maximum at each
 station and the water balance. `results export` writes `max_depth`, `max_velocity`,
 `final_depth` or `infiltration` as a GeoTIFF for QGIS, or the `stations` series as CSV.
+`--output-dir` may be the model directory itself, but not a directory below it, since a
+run copies the model directory.
 
 Read the balance first. It is `rain - infiltration - stored = residual`. In a closed
 model the residual is the numerical error, and above 1 % of the rain it is flagged
 (`flags` in the result); with outflow cells it is the water that left. A model forced at
 its boundary (a water level or a point source, `balance.forcing`) exchanges water that
-the map does not hold, so its residual is no check and raises no flag. SFINCS keeps no
-water under its wet/dry threshold, 5 cm by default: a light rain does not run off, so
-test a design storm and not 5 mm.
+the map does not hold, so its residual is no check and raises no flag.
+
+**The first 50 mm of a rain do not run off.** Water moves out of a cell only when it stands
+deeper than SFINCS's wet/dry threshold (`huthresh`), 5 cm in every model that `model
+build` writes, and shallower water is not in the map. A rain of 40 mm therefore stays
+where it fell, on any slope, and floods nothing (the notice `no_flooding`); of a larger
+one each cell keeps the first 50 mm that did not infiltrate. The runoff is too small by
+that much, and the depths and flooded areas with it, the more so the lighter the rain: do
+not read a dry map as a safe one.
 
 ## 7. Run a sewer network on its own
 
@@ -278,14 +308,14 @@ table, `time_min,discharge_m3s`, applied at one node. The table of one node of
 `hydrolog_node-hydrograph_<id>.csv` for every node of a river network) is read as it is.
 
 ```bash
-hydraulik swmm run --network tests/fixtures/swmm/network_chain.csv --inflow tests/fixtures/hydrolog/out/hydrolog_node-hydrograph_OUT.csv --inflow-node J1 --output-dir ./swmm --check
+hydraulik swmm run --network-file tests/fixtures/swmm/network_chain.csv --inflow-file tests/fixtures/hydrolog/out/hydrolog_node-hydrograph_OUT.csv --inflow-node J1 --output-dir ./swmm --check
 ```
 
 Without `--check` it writes `network.inp` and `network.rpt` and reports the water
 balance of SWMM, the peaks of every node and conduit and, as a notice, a continuity error
 above 5 %. The run lasts until 10 minutes (`--recession-min`) after the hydrograph.
-`--inp FILE` runs your own SWMM input (SI units, `FLOW_UNITS CMS`) instead of a table;
-then `--inflow` is optional and the node may be any node of the file.
+`--inp-file FILE` runs your own SWMM input (SI units, `FLOW_UNITS CMS`) instead of a table;
+then `--inflow-file` is optional and the node may be any node of the file.
 
 ## 8. Couple the model and the network
 
@@ -298,9 +328,9 @@ The model comes from step 5; the table is as in step 7 and its `x_m`, `y_m`
 must lie in the CRS of the model, `rim_m` being the ground.
 
 ```sh
-hydraulik engines check --require 'model couple'
-hydraulik model couple --model ./model --network ./network.csv --output-dir ./coupled --check
-hydraulik model couple --model ./model --network ./network.csv --output-dir ./coupled
+hydraulik engines list --require 'model couple'
+hydraulik model couple --model-dir ./model --network-file ./network.csv --output-dir ./coupled --check
+hydraulik model couple --model-dir ./model --network-file ./network.csv --output-dir ./coupled
 ```
 
 `--check` says which nodes lie on the domain, which are outside it (they take part in the
@@ -312,12 +342,12 @@ Set `HYDRAULIK_SFINCS_QEXT_UNIT=ms` for SFINCS v2.4.1 and `m3s` for newer builds
 wrong unit shows as a balance that does not close.
 
 Water that comes from outside the model, for example the routed hydrograph of a
-catchment that the grid does not cover, enters one node with `--inflow FILE
+catchment that the grid does not cover, enters one node with `--inflow-file FILE
 --inflow-node NODE`:
 
 ```sh
-hydraulik model couple --model ./model --network ./network.csv \
-    --inflow ./OUT.csv --inflow-node J1 --output-dir ./coupled
+hydraulik model couple --model-dir ./model --network-file ./network.csv \
+    --inflow-file ./OUT.csv --inflow-node J1 --output-dir ./coupled
 ```
 
 The table is the one of step 7 and its time is elapsed time from the start of the model
@@ -326,13 +356,20 @@ run, as in the rain table. It has a term of its own in the balance
 give the rain of the catchment that the hydrograph came from to the surface as well: no
 check can see that the water is counted twice.
 
+Your own SWMM input (`--inp-file`) runs from its own `START_DATE` and `START_TIME`, so
+the dates of its `[TIMESERIES]` and the patterns of its dry weather flow hold, and for as
+long as the model. The water it brings itself (`[INFLOWS]`, `[DWF]`, `[RDII]`,
+`[GROUNDWATER]`, `[SUBCATCHMENTS]`) is in `network_inflow_m3` too, and a notice names it;
+the runoff of `[SUBCATCHMENTS]` inside the model is a warning, since SFINCS already has
+that rain.
+
 How to read the result (`hydraulik-couple/1`):
 
 - `balance` books the water: rain, infiltration, surface, network, outfall, exchange and
   the external inflow. `total_error_percent` is the residual against the water that came
   in; above 1 % a flag says so, and SWMM's own continuity error is a separate notice.
-- Per node, `exchanged_m3` is the NET volume from the network to the street (negative
-  where the street gave water to the network). `flooded_m3` is GROSS: a flooding manhole
+- Per node, `exchanged_m3` is the NET volume from the street into the network (negative
+  where the network gave water back to the street). `flooded_m3` is GROSS: a flooding manhole
   takes water back whenever the pipe has room, so it can be several times the net volume.
   Use `exchanged_m3`.
 - Notices to act on: `exchange_oscillation` (more than 20 sign changes of one node's
@@ -343,7 +380,7 @@ How to read the result (`hydraulik-couple/1`):
   first node and time.
 - `hydraulik_coupling.csv` in the output directory is the exchange of every node and
   interval (a `coupling.csv` of a version before 0.2.0 stays, named by the notice
-  `old_file_name`), and `sfincs_map.nc` is read with `results read --run ./coupled` as
+  `old_file_name`), and `sfincs_map.nc` is read with `results read --run-dir ./coupled` as
   for a run without the network.
 
 The coupled run happens in a process of its own, because SFINCS keeps its state in global
@@ -504,11 +541,11 @@ so leave out those away from the domain.
 
 To run it you need the engine. There is no free image, so Hydraulik ships a recipe that
 builds one from the Delft3D sources of `DIMRset_2027.01` (Docker with BuildKit, about
-25-35 GB of disk and 3-10 hours): the hint of `hydraulik engines check` names the script,
+25-35 GB of disk and 3-10 hours): the hint of `hydraulik engines list` names the script,
 and `bash <recipe dir>/build-dflowfm.sh --check` prints every step without doing any.
 Or set `HYDRAULIK_DFLOWFM_EXE` to a `dflowfm` you built. The container runs as you
 (`--user <uid>:<gid>`), or as its root under rootless Docker, whose root is already you;
-the detail of `engines check` says `rootless Docker` then. Then:
+the detail of `engines list` says `rootless Docker` then. Then:
 
 ```py
 from hydraulik.engines.detect import detect_dflowfm
@@ -534,7 +571,7 @@ exit with 0 after an error.
 | `validation_error` (2) | read `message` and `details`: the option is named, with its range or the allowed values |
 | `not_found` (3) | a path is wrong; paths in the error are as you gave them |
 | `conflict` (4), `output_exists` | choose another `--output-dir` or give `--force` |
-| `missing_dependency` (6) | `hydraulik engines check` names the engine or extra, and the hint the fix |
+| `missing_dependency` (6) | `hydraulik engines list` names the engine or extra, and the hint the fix |
 | `calculation_error` (13) | an engine run failed; the error carries the end of its log |
 | exit 10, `partial` | some items succeeded and some failed; `items` says which |
 
@@ -581,26 +618,26 @@ writing command has `--check` so you can inspect its plan first.
 Hydraulik runs only a SFINCS that you compiled from its GPL-3.0 source; it never uses a
 ready-made image or binary, from Deltares or anyone else ([ADR-0019](decisions/0019-sfincs-only-own-build.md)). The package ships
 the recipe that builds it on Linux, `build-sfincs.sh`; the hint of `hydraulik engines
-check` prints the command with the path of the recipe in your installation. It needs
+list` prints the command with the path of the recipe in your installation. It needs
 gfortran, gcc, make, autoconf, automake, libtool, pkg-config, git, curl and the netCDF-C
 development files, about 1 GB of disk and a few minutes. On Debian or Ubuntu:
 
 ```sh
 sudo apt install gfortran gcc make autoconf automake libtool pkg-config git curl libnetcdf-dev
-hydraulik engines check --lang en   # the hint of sfincs: bash <recipe>/build-sfincs.sh --prefix DIR
+hydraulik engines list --lang en   # the hint of sfincs: bash <recipe>/build-sfincs.sh --prefix DIR
 mkdir -p ~/build && cd ~/build      # the sources and the build log go here
 bash <recipe>/build-sfincs.sh --prefix ~/opt/sfincs-v2.4.1 --check   # the plan, nothing runs
 bash <recipe>/build-sfincs.sh --prefix ~/opt/sfincs-v2.4.1
 export HYDRAULIK_SFINCS_EXE=~/opt/sfincs-v2.4.1/bin/sfincs
 export HYDRAULIK_SFINCS_QEXT_UNIT=ms   # model couple: qext of v2.4.1 is in m/s
-hydraulik engines check --require 'model run'
-hydraulik engines check --require 'model couple'
+hydraulik engines list --require 'model run'
+hydraulik engines list --require 'model couple'
 ```
 
 The recipe builds netCDF-Fortran 4.6.1 into the prefix, clones SFINCS v2.4.1 and checks
 its commit (`--tag` builds another release), configures it with OpenMP,
 `--disable-openacc` and `--enable-shared`, runs `make` with one job and installs
-`bin/sfincs` and `lib/libsfincs.so`. `engines check` then finds the executable and, beside
+`bin/sfincs` and `lib/libsfincs.so`. `engines list` then finds the executable and, beside
 it, the library of `model couple`. Keep the two variables in your shell profile, or set
 `sfincs.exe` and `sfincs.qext_unit` in `nogat.toml`. `NOTES.txt` next to the script has
 the details and what the GPL asks of you when you share the build. A SFINCS you compiled
@@ -638,11 +675,13 @@ otherwise works the same: name it in `HYDRAULIK_SFINCS_EXE`, with its `libsfincs
 ### Settings
 
 Settings come from, in order: a command-line option, `HYDRAULIK_<KEY>` (the
-shared keys `lang` and `data_dir` also `NOGAT_LANG`, `NOGAT_DATA_DIR`), the
+shared keys `lang`, `data_dir` and `log_level` also `NOGAT_LANG`, `NOGAT_DATA_DIR`,
+`NOGAT_LOG_LEVEL`), the
 `[hydraulik]` table of `nogat.toml` in the user configuration folder (or the file in
 `NOGAT_CONFIG`; the shared keys also the `[nogat]` table), the default. The key
 `sfincs.exe` is the variable `HYDRAULIK_SFINCS_EXE`. `hydraulik config show` lists
-every setting with its value and source. Hydraulik needs no credentials and keeps no
+every setting with its value, its `source` (`option`, `env`, `file` or `default`) and
+the `name` of the variable or the table it came from. Hydraulik needs no credentials and keeps no
 store or cache. It reports a models root as `store` of `config show` (`root`,
 `source`, `name`, `exists`, `size_bytes`), and no command writes there unless you name
 it in `--output-dir` ([build the model](#5-build-the-model)).
@@ -653,7 +692,7 @@ it in `--output-dir` ([build the model](#5-build-the-model)).
 | `HYDRAULIK_LANG`, `NOGAT_LANG` | language of human-readable output, `pl` or `en` | `pl` |
 | `HYDRAULIK_DATA_DIR`, `NOGAT_DATA_DIR` | data folder shared by the Nogat tools (`~` expanded) | the user data folder of `nogat` (`~/.local/share/nogat` on Linux) |
 | `HYDRAULIK_ROOT` | models root that `config show` reports (`~` expanded) | `<data_dir>/models` |
-| `HYDRAULIK_LOG_LEVEL` | `debug`, `info`, `warning`, `error` | `warning` |
+| `HYDRAULIK_LOG_LEVEL`, `NOGAT_LOG_LEVEL` | `debug`, `info`, `warning`, `error` | `warning` |
 | `HYDRAULIK_SFINCS_EXE` | SFINCS executable that you compiled ([build SFINCS](#build-sfincs)) | `sfincs` on `PATH` |
 | `HYDRAULIK_SFINCS_LIBRARY` | `libsfincs` for the coupling | the library beside the executable (`<prefix>/lib`) |
 | `HYDRAULIK_SFINCS_QEXT_UNIT` | unit of `qext` in that library, `m3s` or `ms` | `m3s` |
@@ -679,7 +718,7 @@ them and says what is missing:
 
 The D-Flow FM image runs with `--user <uid>:<gid>` of the caller so that the results are
 yours; under rootless Docker (`docker info` lists `name=rootless`) the container keeps
-its root, which the daemon already maps to you. `engines check` says which it found.
+its root, which the daemon already maps to you. `engines list` says which it found.
 
 ## Capabilities
 
@@ -689,7 +728,7 @@ its root, which the daemon already maps to you. `engines check` says which it fo
 | Describe one command | `commands schema` | `hydraulik.command_schema` | nothing |
 | Render AGENTS.md, llms.txt or the block for another repository | `commands guide` | `hydraulik.render_guide` | `--inject` only |
 | Show the settings and their sources | `config show` | `hydraulik.show_config` | nothing |
-| Report the engines and packages found, and what each command needs | `engines check` | `hydraulik.check_engines` | nothing |
+| Report the engines and packages found, and what each command needs | `engines list` | `hydraulik.list_engines` | nothing |
 | Fetch the terrain, land cover and soil groups of an area (Kartograf) | `terrain download` | `hydraulik.download_terrain` | `--output-dir` |
 | Write a SFINCS model directory from terrain, rain or boundaries (water levels, tides, discharges), land cover and rasters | `model build` | `hydraulik.build_model` | `--output-dir` |
 | Run SFINCS on a model directory, read its maxima and water balance | `model run` | `hydraulik.run_model` | `--output-dir` |

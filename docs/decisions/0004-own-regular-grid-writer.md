@@ -54,3 +54,10 @@ closed basin infiltrates and stores what the SCS equation says to within 0.05 mm
   depth under `huthresh` is missing from the file (a flooded-area threshold below
   `huthresh` is refused). The BMI exposes `zs` and `zb`, so the coupler reads the
   depth as `zs - zb`.
+- 2026-12-25: the writer left out `zsini`, whose default in SFINCS is 0 m, so a terrain
+  below 0 m started under water up to that level. A model without a water-level boundary
+  now names a `zsini` below its lowest cell and starts dry; one with such a boundary
+  starts at the first level of the boundary where the sea reaches from the edge and dry
+  elsewhere, one level per cell in the restart file `sfincs.rst` (flavour 3, levels
+  alone). The `inifile` made for that is not used: v2.4.1 looks for its ending with a
+  variable that it never sets (`nchar`, `sfincs_initial_conditions.F90`).

@@ -20,11 +20,12 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["key", "value", "source", "env", "description"],
+        "required": ["key", "value", "source", "name", "env", "description"],
         "properties": {
           "key": {"type": "string"},
           "value": {"type": ["string", "number", "boolean", "null"]},
-          "source": {"type": "string", "pattern": "^(option|default|env:[A-Z0-9_]+|file:\\[(hydraulik|nogat)\\])$"},
+          "source": {"enum": ["option", "env", "file", "default"]},
+          "name": {"type": ["string", "null"], "description": "The variable (env) or the table (file); null for the others."},
           "env": {"type": "array", "items": {"type": "string"}},
           "description": {"type": "string"}
         }

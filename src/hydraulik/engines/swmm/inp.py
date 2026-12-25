@@ -10,19 +10,24 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
+from datetime import datetime, timedelta
+from typing import Final
 
 from hydraulik.exceptions import InputDataError, UnsupportedError
 
 __all__ = [
+    "OWN_INFLOWS",
     "InpJunction",
     "coordinates",
     "junctions",
     "node_names",
     "options",
+    "own_inflows",
     "patch_junction_surcharge",
     "patch_options",
     "require_metric",
     "sections",
+    "start_time",
 ]
 
 _SECTION = re.compile(r"^\s*\[(?P<name>[A-Za-z_]+)\]\s*$")
@@ -44,7 +49,7 @@ def sections(text: str) -> dict[str, list[str]]:
 
     Examples
     --------
-    >>> sections("[OPTIONS]\\nFLOW_UNITS CMS ; metric\\n;; note\\n")
+    >>> sections("[OPTIONS]\nFLOW_UNITS CMS ; metric\n;; note\n")
     {'OPTIONS': ['FLOW_UNITS CMS']}
     """
     result: dict[str, list[str]] = {}
@@ -75,14 +80,98 @@ def options(text: str) -> dict[str, str]:
 
     Examples
     --------
-    >>> options("[OPTIONS]\\nFLOW_UNITS CMS\\nROUTING_STEP 0.5\\n")["ROUTING_STEP"]
+    >>> options("[OPTIONS]\nFLOW_UNITS CMS\nROUTING_STEP 0.5\n")["ROUTING_STEP"]
     '0.5'
     """
     found: dict[str, str] = {}
     for line in sections(text).get("OPTIONS", []):
-        key, _, value = line.partition(" ")
-        found[key.upper()] = value.strip()
+        key, *value = line.split(None, 1)
+        found[key.upper()] = value[0] if value else ""
     return found
+
+
+_MONTHS: Final = (
+    "JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC",
+)  # fmt: skip
+_DATE: Final = re.compile(r"(?P<month>\d{1,2}|[A-Za-z]{3})[-/](\d{1,2})[-/](\d{4})")
+_TIME: Final = re.compile(r"(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?")
+_HOURS: Final = re.compile(r"\d{1,2}(?:\.\d*)?")
+
+
+def start_time(text: str) -> datetime | None:
+    r"""Return the start of the simulation, ``START_DATE`` and ``START_TIME``.
+
+    Parameters
+    ----------
+    text : str
+        The content of an INP file.
+
+    Returns
+    -------
+    datetime or None
+        The start, midnight without a ``START_TIME``; ``None`` without a
+        ``START_DATE``.
+
+    Raises
+    ------
+    InputDataError
+        If the date is not ``MM/DD/YYYY`` (or ``MMM/DD/YYYY``) or the time not
+        ``HH:MM:SS`` or a number of hours (reason ``invalid_inp``).
+
+    Examples
+    --------
+    >>> start_time("[OPTIONS]\nSTART_DATE 05/10/2026\nSTART_TIME 06:00\n")
+    datetime.datetime(2026, 5, 10, 6, 0)
+    """
+    found = options(text)
+    date = found.get("START_DATE")
+    if date is None:
+        return None
+    time = found.get("START_TIME", "0")
+    day, clock = _DATE.fullmatch(date), _TIME.fullmatch(time)
+    try:
+        if day is None or (clock is None and not _HOURS.fullmatch(time)):
+            raise ValueError("not a date and a time of SWMM")
+        name = day["month"].upper()
+        month = _MONTHS.index(name) + 1 if name.isalpha() else int(name)
+        midnight = datetime(int(day[3]), month, int(day[2]))
+        if clock is None:
+            return midnight + timedelta(hours=float(time))
+        hour, minute, second = (int(part or 0) for part in clock.groups())
+        return midnight.replace(hour=hour, minute=minute, second=second)
+    except ValueError as exc:
+        raise InputDataError(
+            f"cannot read the start of the SWMM input, {date} {time}: {exc}",
+            details={"START_DATE": date, "START_TIME": time},
+            hint="Write START_DATE as MM/DD/YYYY and START_TIME as HH:MM:SS.",
+            reason="invalid_inp",
+        ) from exc
+
+
+OWN_INFLOWS: Final = ("INFLOWS", "DWF", "RDII", "GROUNDWATER", "SUBCATCHMENTS")
+"""The sections by which a SWMM input brings water into its nodes by itself."""
+
+
+def own_inflows(text: str) -> tuple[str, ...]:
+    r"""Return the sections by which an INP file brings water of its own.
+
+    Parameters
+    ----------
+    text : str
+        The content of an INP file.
+
+    Returns
+    -------
+    tuple of str
+        The names of :data:`OWN_INFLOWS` that the file has with a line in them.
+
+    Examples
+    --------
+    >>> own_inflows("[DWF]\nJ1 FLOW 0.05\n[INFLOWS]\n;; none\n")
+    ('DWF',)
+    """
+    found = sections(text)
+    return tuple(name for name in OWN_INFLOWS if found.get(name))
 
 
 def require_metric(text: str) -> None:
@@ -158,7 +247,7 @@ def junctions(text: str) -> list[InpJunction]:
 
     Examples
     --------
-    >>> junctions("[JUNCTIONS]\\nJ1 8.0 2.0 0 0 0\\n")[0].rim_m
+    >>> junctions("[JUNCTIONS]\nJ1 8.0 2.0 0 0 0\n")[0].rim_m
     10.0
     """
     found: list[InpJunction] = []
@@ -200,7 +289,7 @@ def node_names(text: str) -> list[str]:
 
     Examples
     --------
-    >>> node_names("[JUNCTIONS]\\nJ1 8.0 2.0\\n[OUTFALLS]\\nOUT 7.0 FREE NO\\n")
+    >>> node_names("[JUNCTIONS]\nJ1 8.0 2.0\n[OUTFALLS]\nOUT 7.0 FREE NO\n")
     ['J1', 'OUT']
     """
     found = sections(text)
@@ -231,7 +320,7 @@ def coordinates(text: str) -> dict[str, tuple[float, float]]:
 
     Examples
     --------
-    >>> coordinates("[COORDINATES]\\nJ1 10.5 20.0\\n")
+    >>> coordinates("[COORDINATES]\nJ1 10.5 20.0\n")
     {'J1': (10.5, 20.0)}
     """
     found: dict[str, tuple[float, float]] = {}
@@ -270,8 +359,8 @@ def patch_options(text: str, updates: Mapping[str, str | float]) -> str:
 
     Examples
     --------
-    >>> patch_options("[OPTIONS]\\nROUTING_STEP 30\\n", {"ROUTING_STEP": 0.5})
-    '[OPTIONS]\\nROUTING_STEP          0.5\\n'
+    >>> patch_options("[OPTIONS]\nROUTING_STEP 30\n", {"ROUTING_STEP": 0.5})
+    '[OPTIONS]\nROUTING_STEP          0.5\n'
     """
     lines = text.splitlines(keepends=True)
     start = next(

@@ -74,15 +74,15 @@
     },
     {
       "name": "build_boundary",
-      "signature": "(*, hydrograph: str | os.PathLike[str] | None = None, series: str | os.PathLike[str] | None = None, harmonics: str | os.PathLike[str] | None = None, name: str, x: float, y: float, crs: str, start: str | None = None, datum_name: str | None = None, datum_epoch: str | None = None, datum_shift: str | os.PathLike[str] | None = None, constituents: list[str] | None = None, output: str | os.PathLike[str], force: bool = False, check: bool = False) -> hydraulik.documents.BoundaryDocument | hydraulik.documents.PlanDocument"
+      "signature": "(*, hydrograph_file: str | os.PathLike[str] | None = None, series_file: str | os.PathLike[str] | None = None, harmonics_file: str | os.PathLike[str] | None = None, name: str, x: float, y: float, crs: str, start: str | None = None, datum_name: str | None = None, datum_epoch: str | None = None, datum_shift_file: str | os.PathLike[str] | None = None, constituents: list[str] | None = None, output: str | os.PathLike[str], force: bool = False, check: bool = False) -> hydraulik.documents.BoundaryDocument | hydraulik.documents.PlanDocument"
     },
     {
       "name": "build_model",
-      "signature": "(*, dem: collections.abc.Sequence[str | os.PathLike[str]], dx_m: float, rain: str | os.PathLike[str] | None = None, boundary: collections.abc.Sequence[str | os.PathLike[str]] | None = None, water_level_edge: str | os.PathLike[str] | None = None, water_level_edge_layer: str | None = None, datum_name: str | None = None, datum_epoch: str | None = None, start: str | None = None, stop: str | None = None, bbox: collections.abc.Sequence[float] | None = None, crs: str | None = None, geometry: str | os.PathLike[str] | None = None, layer: str | None = None, manning: float | None = None, manning_raster: str | os.PathLike[str] | None = None, curve_number_raster: str | os.PathLike[str] | None = None, retention_mm_raster: str | os.PathLike[str] | None = None, recession_min: float | None = None, outlet: str | os.PathLike[str] | None = None, outlet_layer: str | None = None, observation_points: str | os.PathLike[str] | None = None, landcover: str | os.PathLike[str] | None = None, hsg: str | os.PathLike[str] | None = None, default_hsg: Literal['A', 'B', 'C', 'D'] | None = None, classes: str | os.PathLike[str] | None = None, building_raise_m: float | None = None, output_dir: str | os.PathLike[str], force: bool = False, check: bool = False) -> hydraulik.documents.ModelDocument | hydraulik.documents.PlanDocument"
+      "signature": "(*, dem_file: collections.abc.Sequence[str | os.PathLike[str]], dx_m: float, rain_file: str | os.PathLike[str] | None = None, boundary_file: collections.abc.Sequence[str | os.PathLike[str]] | None = None, water_level_edge_file: str | os.PathLike[str] | None = None, water_level_edge_layer: str | None = None, datum_name: str | None = None, datum_epoch: str | None = None, start: str | None = None, end: str | None = None, bbox: collections.abc.Sequence[float] | None = None, crs: str | None = None, geometry: str | os.PathLike[str] | None = None, layer: str | None = None, manning_n: float | None = None, manning_file: str | os.PathLike[str] | None = None, curve_number_file: str | os.PathLike[str] | None = None, retention_file: str | os.PathLike[str] | None = None, recession_min: float | None = None, outlet_file: str | os.PathLike[str] | None = None, outlet_layer: str | None = None, observation_points_file: str | os.PathLike[str] | None = None, landcover_file: str | os.PathLike[str] | None = None, hsg_file: str | os.PathLike[str] | None = None, default_hsg: Literal['A', 'B', 'C', 'D'] | None = None, classes_file: str | os.PathLike[str] | None = None, building_raise_m: float | None = None, output_dir: str | os.PathLike[str], force: bool = False, check: bool = False) -> hydraulik.documents.ModelDocument | hydraulik.documents.PlanDocument"
     },
     {
       "name": "build_rainfall",
-      "signature": "(*, hyetograph_type: str | None = None, hyetograph: str | os.PathLike[str] | None = None, total_mm: float | None = None, pmaxtp: str | os.PathLike[str] | None = None, probability_percent: int | None = None, duration_min: float | None = None, timestep_min: float | None = None, alpha: float | None = None, beta: float | None = None, peak_position: float | None = None, output: str | os.PathLike[str], force: bool = False, check: bool = False) -> hydraulik.documents.RainDocument | hydraulik.documents.PlanDocument"
+      "signature": "(*, hyetograph_type: str | None = None, hyetograph_file: str | os.PathLike[str] | None = None, total_mm: float | None = None, pmaxtp_file: str | os.PathLike[str] | None = None, probability_percent: float | None = None, duration_min: float | None = None, timestep_min: float | None = None, alpha: float | None = None, beta: float | None = None, peak_position: float | None = None, output: str | os.PathLike[str], force: bool = False, check: bool = False) -> hydraulik.documents.RainDocument | hydraulik.documents.PlanDocument"
     },
     {
       "name": "check_command",
@@ -98,7 +98,7 @@
     },
     {
       "name": "couple_model",
-      "signature": "(*, model: str | os.PathLike[str], network: str | os.PathLike[str] | None = None, inp: str | os.PathLike[str] | None = None, inflow: str | os.PathLike[str] | None = None, inflow_node: str | None = None, exchange_interval_s: int | None = None, mode: Literal['swmm_flooding', 'coordinator'] | None = None, relaxation: float | None = None, rim_tolerance_m: float | None = None, node_area_m2: float | None = None, weir_coefficient: float | None = None, orifice_coefficient: float | None = None, routing_step_s: float | None = None, surcharge_method: Literal['EXTRAN', 'SLOT'] | None = None, output_dir: str | os.PathLike[str], force: bool = False, check: bool = False) -> hydraulik.documents.CoupleDocument | hydraulik.documents.PlanDocument"
+      "signature": "(*, model_dir: str | os.PathLike[str], network_file: str | os.PathLike[str] | None = None, inp_file: str | os.PathLike[str] | None = None, inflow_file: str | os.PathLike[str] | None = None, inflow_node: str | None = None, exchange_interval_s: int | None = None, mode: Literal['swmm_flooding', 'coordinator'] | None = None, relaxation: float | None = None, rim_tolerance_m: float | None = None, node_area_m2: float | None = None, weir_coefficient: float | None = None, orifice_coefficient: float | None = None, routing_step_s: float | None = None, surcharge_method: Literal['EXTRAN', 'SLOT'] | None = None, output_dir: str | os.PathLike[str], force: bool = False, check: bool = False) -> hydraulik.documents.CoupleDocument | hydraulik.documents.PlanDocument"
     },
     {
       "name": "download_terrain",
@@ -106,19 +106,23 @@
     },
     {
       "name": "export_results",
-      "signature": "(*, run: str | os.PathLike[str], variable: str, output: str | os.PathLike[str], force: bool = False, check: bool = False) -> hydraulik.documents.ExportDocument | hydraulik.documents.PlanDocument"
+      "signature": "(*, run_dir: str | os.PathLike[str], variable: str, output: str | os.PathLike[str], force: bool = False, check: bool = False) -> hydraulik.documents.ExportDocument | hydraulik.documents.PlanDocument"
     },
     {
       "name": "list_commands",
       "signature": "() -> hydraulik.documents.CommandListDocument"
     },
     {
+      "name": "list_engines",
+      "signature": "(*, require: list[str] | None = None) -> hydraulik.documents.EnginesDocument"
+    },
+    {
       "name": "read_boundary",
-      "signature": "(*, boundary: str | os.PathLike[str]) -> hydraulik.documents.BoundaryDocument"
+      "signature": "(*, boundary_file: str | os.PathLike[str]) -> hydraulik.documents.BoundaryDocument"
     },
     {
       "name": "read_results",
-      "signature": "(*, run: str | os.PathLike[str], thresholds_m: list[float] | None = None, expected_rain_mm: float | None = None) -> hydraulik.documents.ResultsDocument"
+      "signature": "(*, run_dir: str | os.PathLike[str], thresholds_m: list[float] | None = None, expected_rain_mm: float | None = None) -> hydraulik.documents.ResultsDocument"
     },
     {
       "name": "render_guide",
@@ -130,11 +134,11 @@
     },
     {
       "name": "run_model",
-      "signature": "(*, model: str | os.PathLike[str], output_dir: str | os.PathLike[str], force: bool = False, check: bool = False) -> hydraulik.documents.RunDocument | hydraulik.documents.PlanDocument"
+      "signature": "(*, model_dir: str | os.PathLike[str], output_dir: str | os.PathLike[str], force: bool = False, check: bool = False) -> hydraulik.documents.RunDocument | hydraulik.documents.PlanDocument"
     },
     {
       "name": "run_network",
-      "signature": "(*, network: str | os.PathLike[str] | None = None, inp: str | os.PathLike[str] | None = None, inflow: str | os.PathLike[str] | None = None, inflow_node: str | None = None, recession_min: float | None = None, routing_step_s: float | None = None, surcharge_method: Literal['EXTRAN', 'SLOT'] | None = None, output_dir: str | os.PathLike[str], force: bool = False, check: bool = False) -> hydraulik.documents.SwmmDocument | hydraulik.documents.PlanDocument"
+      "signature": "(*, network_file: str | os.PathLike[str] | None = None, inp_file: str | os.PathLike[str] | None = None, inflow_file: str | os.PathLike[str] | None = None, inflow_node: str | None = None, recession_min: float | None = None, routing_step_s: float | None = None, surcharge_method: Literal['EXTRAN', 'SLOT'] | None = None, output_dir: str | os.PathLike[str], force: bool = False, check: bool = False) -> hydraulik.documents.SwmmDocument | hydraulik.documents.PlanDocument"
     },
     {
       "name": "show_config",

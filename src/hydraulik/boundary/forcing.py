@@ -294,20 +294,20 @@ def check_period(
     Raises
     ------
     InvalidInputError
-        If the stop is not after the start, or either lies outside the span (reason
-        ``out_of_range``, ``details.option`` ``start`` or ``stop``).
+        If the end is not after the start, or either lies outside the span (reason
+        ``out_of_range``, ``details.option`` ``start`` or ``end``).
     """
     if stop_s <= start_s:
         raise InvalidInputError(
             f"the model stops at {utc_text(stop_s)}, not after its start at "
             f"{utc_text(start_s)}",
-            details={"option": "stop", "value": utc_text(stop_s)},
+            details={"option": "end", "value": utc_text(stop_s)},
             reason="out_of_range",
         )
     if span is None:
         return
     first, last = span
-    for option, value in (("start", start_s), ("stop", stop_s)):
+    for option, value in (("start", start_s), ("end", stop_s)):
         if not first <= value <= last:
             raise InvalidInputError(
                 f"the {option} {utc_text(value)} lies outside the span of the "

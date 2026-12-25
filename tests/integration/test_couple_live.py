@@ -14,6 +14,7 @@ small for the rain, so the node fills, floods, and SWMM's flooding returns to th
 import csv
 import json
 import os
+import re
 from pathlib import Path
 from typing import Any
 
@@ -118,7 +119,7 @@ def couple(
     *more: str,
 ) -> tuple[int, dict[str, Any]]:
     code = main(
-        ["model", "couple", "--model", str(model), "--network", str(network),
+        ["model", "couple", "--model-dir", str(model), "--network-file", str(network),
          "--output-dir", str(out), *more, "--json"]
     )  # fmt: skip
     captured = capsys.readouterr()
@@ -248,7 +249,7 @@ def test_a_hydrograph_of_hydrolog_fills_the_pipe_until_the_street_floods(
 
     code, envelope = couple(
         capsys, model, network, out, "--exchange-interval-s", "5",
-        "--inflow", str(table), "--inflow-node", "J1",
+        "--inflow-file", str(table), "--inflow-node", "J1",
     )  # fmt: skip
 
     assert code == 0, envelope
@@ -288,7 +289,8 @@ def test_the_coordinator_mode_takes_the_hydrograph_too(
 
     code, envelope = couple(
         capsys, model, network, tmp_path / "c", "--mode", "coordinator",
-        "--exchange-interval-s", "2", "--inflow", str(table), "--inflow-node", "J1",
+        "--exchange-interval-s", "2", "--inflow-file", str(table),
+        "--inflow-node", "J1",
     )  # fmt: skip
 
     assert code == 0, envelope
@@ -316,7 +318,7 @@ def test_your_own_swmm_input_is_coupled_like_the_table_it_came_from(
     )
 
     code = main(
-        ["model", "couple", "--model", str(model), "--inp", str(own),
+        ["model", "couple", "--model-dir", str(model), "--inp-file", str(own),
          "--output-dir", str(tmp_path / "own"), "--exchange-interval-s", "5", "--json"]
     )  # fmt: skip
     envelope = json.loads(capsys.readouterr().out)
@@ -331,3 +333,36 @@ def test_your_own_swmm_input_is_coupled_like_the_table_it_came_from(
     assert balance["surface_m3"] == pytest.approx(table["surface_m3"], rel=0.01)
     assert (tmp_path / "own" / "network.inp").is_file()
     assert "inp_patched" in {n["code"] for n in envelope["notices"]}
+
+
+def test_dated_water_of_your_swmm_input_arrives_on_the_clock_of_the_run(
+    tmp_path: Path, dry_bowl: tuple[Path, Path], capsys: pytest.CaptureFixture[str]
+) -> None:
+    model, network = dry_bowl
+    # from 06:00:00, which SWMM cannot hold exactly as a part of a day: it ran 4499 s
+    text = write_inp(read_network_table(network), SwmmSettings(duration_s=4500.0))
+    text = text.replace("01/01/2000", "05/10/2026")
+    text = re.sub(r"(\nSTART_TIME\s+)\S+", r"\g<1>06:00:00", text)
+    own = tmp_path / "sewer.inp"
+    own.write_text(  # 0.02 m3/s from 06:30 to 07:00
+        text + "\n[INFLOWS]\nJ1 FLOW TS\n\n[TIMESERIES]\n"
+        "TS 05/10/2026 06:29:59 0\nTS 05/10/2026 06:30:00 0.02\n"
+        "TS 05/10/2026 07:00:00 0.02\nTS 05/10/2026 07:00:01 0\n",
+        encoding="utf-8",
+    )
+
+    code = main(
+        ["model", "couple", "--model-dir", str(model), "--inp-file", str(own),
+         "--output-dir", str(tmp_path / "own"), "--exchange-interval-s", "5", "--json"]
+    )  # fmt: skip
+
+    captured = capsys.readouterr()
+    assert code == 0, captured.err
+    balance = json.loads(captured.out)["result"]["balance"]
+    assert balance["network_inflow_m3"] == pytest.approx(36.0, rel=0.01)
+    assert abs(balance["total_error_percent"]) < 1.0
+    with (tmp_path / "own" / "hydraulik_coupling.csv").open(encoding="utf-8") as table:
+        rows = [(float(r["time_s"]), float(r["head_m"])) for r in csv.DictReader(table)]
+    dry = min(head for _, head in rows)
+    first = next(time_s for time_s, head in rows if head > dry + 0.005)
+    assert 1795.0 <= first <= 1860.0  # half an hour after the start

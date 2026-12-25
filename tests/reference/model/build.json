@@ -1,20 +1,20 @@
 {
   "command": "model build",
-  "computation_version": 4,
+  "computation_version": 7,
   "cases": [
     {
       "name": "own-rasters-curve-number",
       "options": {
-        "dem": [
+        "dem_file": [
           "dem.tif"
         ],
         "dx_m": 5.0,
         "output_dir": "model",
-        "rain": "rain.csv",
-        "curve_number_raster": "cn.tif",
-        "manning": 0.05,
-        "outlet": "outlet.geojson",
-        "observation_points": "stations.csv"
+        "rain_file": "rain.csv",
+        "curve_number_file": "cn.tif",
+        "manning_n": 0.05,
+        "outlet_file": "outlet.geojson",
+        "observation_points_file": "stations.csv"
       },
       "canonical": {
         "status": "ok",
@@ -149,14 +149,14 @@
     {
       "name": "own-rasters-retention",
       "options": {
-        "dem": [
+        "dem_file": [
           "dem.tif"
         ],
         "dx_m": 5.0,
         "output_dir": "model",
-        "rain": "rain.csv",
-        "retention_mm_raster": "retention.tif",
-        "manning_raster": "manning.tif"
+        "rain_file": "rain.csv",
+        "retention_file": "retention.tif",
+        "manning_file": "manning.tif"
       },
       "canonical": {
         "status": "ok",
@@ -285,12 +285,12 @@
     {
       "name": "defaults-bbox",
       "options": {
-        "dem": [
+        "dem_file": [
           "dem.tif"
         ],
         "dx_m": 5.0,
         "output_dir": "model",
-        "rain": "rain.csv",
+        "rain_file": "rain.csv",
         "bbox": [
           362005.0,
           504000.0,
@@ -415,13 +415,13 @@
     {
       "name": "two-dems-geometry",
       "options": {
-        "dem": [
+        "dem_file": [
           "dem_gap.tif",
           "dem_fill.tif"
         ],
         "dx_m": 5.0,
         "output_dir": "model",
-        "rain": "rain.csv",
+        "rain_file": "rain.csv",
         "geometry": "catchment.geojson"
       },
       "canonical": {
@@ -540,14 +540,14 @@
     {
       "name": "landcover-hsg-default-hsg",
       "options": {
-        "dem": [
+        "dem_file": [
           "dem.tif"
         ],
         "dx_m": 5.0,
         "output_dir": "model",
-        "rain": "rain.csv",
-        "landcover": "bdot10k.gpkg",
-        "hsg": "hsg.tif",
+        "rain_file": "rain.csv",
+        "landcover_file": "bdot10k.gpkg",
+        "hsg_file": "hsg.tif",
         "default_hsg": "C"
       },
       "canonical": {
@@ -833,15 +833,15 @@
     {
       "name": "landcover-classes-building-raise",
       "options": {
-        "dem": [
+        "dem_file": [
           "dem.tif"
         ],
         "dx_m": 5.0,
         "output_dir": "model",
-        "rain": "rain.csv",
-        "landcover": "bdot10k.gpkg",
+        "rain_file": "rain.csv",
+        "landcover_file": "bdot10k.gpkg",
         "default_hsg": "B",
-        "classes": "classes.csv",
+        "classes_file": "classes.csv",
         "building_raise_m": 3.0
       },
       "canonical": {
@@ -1128,13 +1128,13 @@
     {
       "name": "landcover-without-soil",
       "options": {
-        "dem": [
+        "dem_file": [
           "dem.tif"
         ],
         "dx_m": 5.0,
         "output_dir": "model",
-        "rain": "rain.csv",
-        "landcover": "bdot10k.gpkg"
+        "rain_file": "rain.csv",
+        "landcover_file": "bdot10k.gpkg"
       },
       "canonical": {
         "status": "ok",
@@ -1378,12 +1378,12 @@
     {
       "name": "rain-with-attribution",
       "options": {
-        "dem": [
+        "dem_file": [
           "dem.tif"
         ],
         "dx_m": 5.0,
         "output_dir": "model",
-        "rain": "rain_pmaxtp.csv"
+        "rain_file": "rain_pmaxtp.csv"
       },
       "canonical": {
         "status": "ok",
@@ -1493,15 +1493,15 @@
     {
       "name": "boundary-series",
       "options": {
-        "dem": [
+        "dem_file": [
           "bay.tif"
         ],
         "dx_m": 100.0,
-        "water_level_edge": "sea_edge.geojson",
+        "water_level_edge_file": "sea_edge.geojson",
         "datum_name": "PL-EVRF2007-NH",
         "datum_epoch": "2000.0",
         "output_dir": "model",
-        "boundary": [
+        "boundary_file": [
           "toy.nc"
         ]
       },
@@ -1555,8 +1555,8 @@
           "files": [
             {
               "path": "$CASE/model/sfincs.inp",
-              "size_bytes": 742,
-              "sha256": "abf41c7992d21fdf0ace30fe6607b0874658ff34a4cba6cb9f204025b3060628",
+              "size_bytes": 771,
+              "sha256": "a0d46920646fe1479a10e52b95fa72062a25c9fe284e9f61c8ceff0307d72e0a",
               "status": "written"
             },
             {
@@ -1575,6 +1575,12 @@
               "path": "$CASE/model/sfincs.dep",
               "size_bytes": 800,
               "sha256": "1943b3fce4d0b973473b25374461d9e4087a0de0ef55e0d9be310cfbc0c72e0f",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.rst",
+              "size_bytes": 820,
+              "sha256": "1babb683254e9ed0d3e173d9e0c65cd505756c2020c2c0ef55953d43c7297da4",
               "status": "written"
             },
             {
@@ -1650,6 +1656,12 @@
               "layer": null,
               "cells": 20
             },
+            "initial_level": {
+              "level_min_m": 0.2,
+              "level_max_m": 0.30000000000000004,
+              "wet_cells": 146,
+              "dry_cells_below": 0
+            },
             "tref": "2026-01-01T00:00:00Z",
             "tstart": "2026-01-01T00:00:00Z",
             "tstop": "2026-01-02T00:00:00Z",
@@ -1693,27 +1705,31 @@
           {
             "level": "info",
             "code": "manning_default"
+          },
+          {
+            "level": "info",
+            "code": "initial_level"
           }
         ]
       },
-      "sha256": "46a18b463e0c6bd12dfe26f6d69b05feda666c2ff7ad4fe118e74702ccca416c"
+      "sha256": "da003a6e584f2791dfbf948f6379a9d3ed5c3807dfc5b2e47c4e945fdd931657"
     },
     {
       "name": "boundary-tide",
       "options": {
-        "dem": [
+        "dem_file": [
           "bay.tif"
         ],
         "dx_m": 100.0,
-        "water_level_edge": "sea_edge.geojson",
+        "water_level_edge_file": "sea_edge.geojson",
         "datum_name": "PL-EVRF2007-NH",
         "datum_epoch": "2000.0",
         "output_dir": "model",
-        "boundary": [
+        "boundary_file": [
           "tide.nc"
         ],
         "start": "2026-01-01T00:00:00Z",
-        "stop": "2026-01-01T12:00:00Z"
+        "end": "2026-01-01T12:00:00Z"
       },
       "canonical": {
         "status": "ok",
@@ -1765,8 +1781,8 @@
           "files": [
             {
               "path": "$CASE/model/sfincs.inp",
-              "size_bytes": 713,
-              "sha256": "780380c05c25c8d65716949cf44f3646d7a3712d97f7f25b217dadfcdf28c09d",
+              "size_bytes": 742,
+              "sha256": "7e8bcb5c6172b85032b4a2eb5d1c3488a6119c17105c1524a4ce08fa5df550bd",
               "status": "written"
             },
             {
@@ -1785,6 +1801,12 @@
               "path": "$CASE/model/sfincs.dep",
               "size_bytes": 800,
               "sha256": "1943b3fce4d0b973473b25374461d9e4087a0de0ef55e0d9be310cfbc0c72e0f",
+              "status": "written"
+            },
+            {
+              "path": "$CASE/model/sfincs.rst",
+              "size_bytes": 820,
+              "sha256": "1babb683254e9ed0d3e173d9e0c65cd505756c2020c2c0ef55953d43c7297da4",
               "status": "written"
             },
             {
@@ -1847,6 +1869,12 @@
               "layer": null,
               "cells": 20
             },
+            "initial_level": {
+              "level_min_m": 0.2,
+              "level_max_m": 0.30000000000000004,
+              "wet_cells": 146,
+              "dry_cells_below": 0
+            },
             "tref": "2026-01-01T00:00:00Z",
             "tstart": "2026-01-01T00:00:00Z",
             "tstop": "2026-01-01T12:00:00Z",
@@ -1887,20 +1915,24 @@
           {
             "level": "info",
             "code": "manning_default"
+          },
+          {
+            "level": "info",
+            "code": "initial_level"
           }
         ]
       },
-      "sha256": "168e0b9efc1291a5a6c5f37a016af5f51c107de30514707d7c62ab6555121a48"
+      "sha256": "a964d2c1f6d97def2d6c67155d5a9e1f75a97ea93950530e4b6d15dddccea0d5"
     },
     {
       "name": "check-bbox",
       "options": {
-        "dem": [
+        "dem_file": [
           "dem.tif"
         ],
         "dx_m": 5.0,
         "output_dir": "model",
-        "rain": "rain.csv",
+        "rain_file": "rain.csv",
         "bbox": [
           362005.0,
           504000.0,
@@ -1953,77 +1985,77 @@
     {
       "name": "refusal-curve-number-without-rain",
       "options": {
-        "dem": [
+        "dem_file": [
           "dem.tif"
         ],
         "dx_m": 5.0,
         "output_dir": "model",
-        "curve_number_raster": "cn.tif"
+        "curve_number_file": "cn.tif"
       },
       "canonical": {
         "error": {
           "code": "validation_error",
           "details": {
-            "option": "rain",
+            "option": "rain_file",
             "reason": "missing_option"
           }
         }
       },
-      "sha256": "56a4641d381ba8cc2f9c5cda2961684db3c9de290d5ced8bb7a8187218350a87"
+      "sha256": "06379db9bfcf9415cbd7a374b43782985f31f4dd668d4e512d8ed1ca8b06705e"
     },
     {
       "name": "refusal-hsg-without-landcover",
       "options": {
-        "dem": [
+        "dem_file": [
           "dem.tif"
         ],
         "dx_m": 5.0,
         "output_dir": "model",
-        "rain": "rain.csv",
-        "hsg": "hsg.tif"
+        "rain_file": "rain.csv",
+        "hsg_file": "hsg.tif"
       },
       "canonical": {
         "error": {
           "code": "validation_error",
           "details": {
-            "option": "hsg",
+            "option": "hsg_file",
             "reason": "option_not_applicable"
           }
         }
       },
-      "sha256": "ff971274497903bde1200b08d64abae74dbcea8e0fd28c720331a0ee58882721"
+      "sha256": "96743bd377e9d384cb13f69b7d4d6c23c24b60963ccf80028bf198f58e014388"
     },
     {
       "name": "refusal-landcover-with-manning",
       "options": {
-        "dem": [
+        "dem_file": [
           "dem.tif"
         ],
         "dx_m": 5.0,
         "output_dir": "model",
-        "rain": "rain.csv",
-        "landcover": "bdot10k.gpkg",
-        "manning": 0.05
+        "rain_file": "rain.csv",
+        "landcover_file": "bdot10k.gpkg",
+        "manning_n": 0.05
       },
       "canonical": {
         "error": {
           "code": "validation_error",
           "details": {
-            "option": "landcover",
+            "option": "landcover_file",
             "reason": "exclusive_options"
           }
         }
       },
-      "sha256": "29981b1edb44ffee0ba75cc99abd62a3450f24364a8e4250ff819f9d859d2561"
+      "sha256": "b9d0cad0698920a8c4a85f3641da73ce5ae79562de22961a7ce613b0f8e45e07"
     },
     {
       "name": "refusal-water-level-without-edge",
       "options": {
-        "dem": [
+        "dem_file": [
           "bay.tif"
         ],
         "dx_m": 100.0,
-        "boundary": [
+        "boundary_file": [
           "toy.nc"
         ],
         "datum_name": "PL-EVRF2007-NH",
@@ -2044,15 +2076,15 @@
     {
       "name": "refusal-datum-mismatch",
       "options": {
-        "dem": [
+        "dem_file": [
           "bay.tif"
         ],
         "dx_m": 100.0,
-        "water_level_edge": "sea_edge.geojson",
+        "water_level_edge_file": "sea_edge.geojson",
         "datum_name": "NAP",
         "datum_epoch": "2000.0",
         "output_dir": "model",
-        "boundary": [
+        "boundary_file": [
           "toy.nc"
         ]
       },
@@ -2079,12 +2111,12 @@
     {
       "name": "refusal-missing-dem",
       "options": {
-        "dem": [
+        "dem_file": [
           "absent.tif"
         ],
         "dx_m": 5.0,
         "output_dir": "model",
-        "rain": "rain.csv"
+        "rain_file": "rain.csv"
       },
       "canonical": {
         "error": {

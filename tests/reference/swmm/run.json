@@ -1,12 +1,12 @@
 {
   "command": "swmm run",
-  "computation_version": 2,
+  "computation_version": 4,
   "cases": [
     {
       "name": "network-inflow",
       "options": {
-        "network": "network.csv",
-        "inflow": "inflow.csv",
+        "network_file": "network.csv",
+        "inflow_file": "inflow.csv",
         "inflow_node": "J1",
         "output_dir": "swmm"
       },
@@ -132,8 +132,8 @@
     {
       "name": "network-inflow-options",
       "options": {
-        "network": "network.csv",
-        "inflow": "inflow.csv",
+        "network_file": "network.csv",
+        "inflow_file": "inflow.csv",
         "inflow_node": "J1",
         "output_dir": "swmm",
         "recession_min": 5.0,
@@ -262,7 +262,7 @@
     {
       "name": "own-inp",
       "options": {
-        "inp": "sewer.inp",
+        "inp_file": "sewer.inp",
         "output_dir": "swmm"
       },
       "canonical": {
@@ -381,8 +381,8 @@
     {
       "name": "own-inp-inflow",
       "options": {
-        "inp": "sewer.inp",
-        "inflow": "inflow.csv",
+        "inp_file": "sewer.inp",
+        "inflow_file": "inflow.csv",
         "inflow_node": "J2",
         "output_dir": "swmm"
       },
@@ -508,8 +508,8 @@
     {
       "name": "check",
       "options": {
-        "network": "network.csv",
-        "inflow": "inflow.csv",
+        "network_file": "network.csv",
+        "inflow_file": "inflow.csv",
         "inflow_node": "J1",
         "output_dir": "swmm",
         "check": true
@@ -542,25 +542,25 @@
     {
       "name": "refusal-network-without-inflow",
       "options": {
-        "network": "network.csv",
+        "network_file": "network.csv",
         "output_dir": "swmm"
       },
       "canonical": {
         "error": {
           "code": "validation_error",
           "details": {
-            "option": "inflow",
+            "option": "inflow_file",
             "reason": "inflow_required"
           }
         }
       },
-      "sha256": "210495bb18d76ea25c01b2a04d8ccdc928806d9c1ff7cb552096f00ce8e3b181"
+      "sha256": "9c5b7dd65232e0f35b3564124e40f522ec181b498096ea29412500466e29d735"
     },
     {
       "name": "refusal-unknown-node",
       "options": {
-        "network": "network.csv",
-        "inflow": "inflow.csv",
+        "network_file": "network.csv",
+        "inflow_file": "inflow.csv",
         "inflow_node": "J9",
         "output_dir": "swmm"
       },
@@ -584,7 +584,7 @@
     {
       "name": "refusal-inp-with-recession",
       "options": {
-        "inp": "sewer.inp",
+        "inp_file": "sewer.inp",
         "recession_min": 5.0,
         "output_dir": "swmm"
       },
@@ -602,8 +602,8 @@
     {
       "name": "refusal-missing-network",
       "options": {
-        "network": "absent.csv",
-        "inflow": "inflow.csv",
+        "network_file": "absent.csv",
+        "inflow_file": "inflow.csv",
         "inflow_node": "J1",
         "output_dir": "swmm"
       },

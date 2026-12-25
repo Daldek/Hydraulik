@@ -8,13 +8,16 @@ balance of the forced run raises no residual flag.
 
 import json
 import os
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
 import pytest
 
+from hydraulik import build_model, run_model
+from hydraulik.boundary.netcdf import write_boundary_file
 from hydraulik.cli import main
-from hydraulik.testing import TOY_EXTENT_M, write_boundary
+from hydraulik.testing import TOY_EXTENT_M, boundary_set, write_boundary
 
 from ..synthetic import toy_bay_bed_m, write_raster, write_vector
 
@@ -62,25 +65,27 @@ def test_the_toy_bay_runs_on_sfincs_forced_by_its_sea_and_its_river(
         capsys,
         "model",
         "build",
-        "--dem",
+        "--dem-file",
         str(dem),
         "--dx-m",
         "50",
-        "--boundary",
+        "--boundary-file",
         str(boundary),
-        "--water-level-edge",
+        "--water-level-edge-file",
         str(edge),
         "--datum-name",
         "PL-EVRF2007-NH",
         "--datum-epoch",
         "2000.0",
-        "--observation-points",
+        "--observation-points-file",
         str(stations),
         "--output-dir",
         str(model),
     )
-    ran = _call(capsys, "model", "run", "--model", str(model), "--output-dir", str(run))
-    read = _call(capsys, "results", "read", "--run", str(run))
+    ran = _call(
+        capsys, "model", "run", "--model-dir", str(model), "--output-dir", str(run)
+    )
+    read = _call(capsys, "results", "read", "--run-dir", str(run))
 
     assert built["result"]["boundary"]["tstop"] == "2026-01-02T00:00:00Z"  # type: ignore[index]
     results = ran["result"]["results"]  # type: ignore[index]
@@ -92,3 +97,50 @@ def test_the_toy_bay_runs_on_sfincs_forced_by_its_sea_and_its_river(
     # the bed is -3.55 m there; the tide of sea_2 and sea_3 peaks at 0.75 to 0.80 m
     (station,) = read["result"]["stations"]  # type: ignore[index]
     assert 3.9 < station["max_depth_m"] < 4.6
+
+
+def test_a_polder_behind_a_dike_starts_dry_and_stays_dry_beside_a_full_bay(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pytest.importorskip("rasterio")
+    monkeypatch.setenv("HYDRAULIK_SFINCS_EXE", str(EXE))
+    netcdf = pytest.importorskip("netCDF4")
+    from shapely.geometry import LineString
+
+    west, _, east, north = TOY_EXTENT_M
+    x, y = np.meshgrid(
+        west + 25.0 + 50.0 * np.arange(40), north - 25.0 - 50.0 * np.arange(20)
+    )
+    bed = toy_bay_bed_m(x, y)
+    bed[14] = 3.0  # a dike of one row, and south of it a polder
+    bed[15:] = -2.0
+    toy = boundary_set(hours=3.0)
+    write_boundary_file(
+        tmp_path / "sea.nc",
+        replace(
+            toy,
+            places=toy.places[:3],
+            series={"water_level": toy.series["water_level"][:, :3]},
+        ),
+    )
+    build_model(
+        dem_file=[
+            write_raster(tmp_path / "b.tif", bed, west=west, north=north, cell=50.0)
+        ],
+        dx_m=50.0,
+        boundary_file=[tmp_path / "sea.nc"],
+        water_level_edge_file=write_vector(
+            tmp_path / "sea_edge.gpkg",
+            LineString([(west - 10.0, north - 10.0), (east + 10.0, north - 10.0)]),
+        ),
+        datum_name="PL-EVRF2007-NH",
+        datum_epoch="2000.0",
+        output_dir=tmp_path / "model",
+    )
+
+    run_model(model_dir=tmp_path / "model", output_dir=tmp_path / "run")
+
+    with netcdf.Dataset(tmp_path / "run" / "sfincs_map.nc") as result:
+        depth = np.ma.filled(result["h"][:], 0.0)
+    assert depth[:, :6].max() == 0.0  # the polder and the dike, at both times
+    assert depth[0, 19].min() > 3.9  # the sea, 0.2 to 0.3 m over a bed at -3.85 m

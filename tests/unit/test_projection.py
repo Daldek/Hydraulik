@@ -75,10 +75,14 @@ def test_model_build_refuses_a_web_mercator_terrain_and_reports_the_scale(
 
     with pytest.raises(UnsupportedError) as caught:
         build_model(
-            dem=[mercator], dx_m=5.0, rain=rain, output_dir=tmp_path / "a", check=True
+            dem_file=[mercator],
+            dx_m=5.0,
+            rain_file=rain,
+            output_dir=tmp_path / "a",
+            check=True,
         )
     document = build_model(
-        dem=[national], dx_m=5.0, rain=rain, output_dir=tmp_path / "b"
+        dem_file=[national], dx_m=5.0, rain_file=rain, output_dir=tmp_path / "b"
     )
 
     assert caught.value.details["reason"] == "area_distorted"

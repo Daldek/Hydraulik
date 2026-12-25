@@ -327,7 +327,7 @@ CLASS_VALUES: Final = FormulaSpec(
         _COVER_CN,
         Source(
             citation=_ADR_0007,
-            locator="Decision: the tables ship with the package; a --classes file "
+            locator="Decision: the tables ship with the package; a --classes-file file "
             "replaces values and never adds classes",
             url=_ADR_0007_URL,
         ),
@@ -400,11 +400,11 @@ CLASS_VALUES: Final = FormulaSpec(
         ),
         "CN of the antecedent runoff condition II, Ia = 0.2 S, as TR-55 tables them",
         (
-            "a --classes file replaces values of the table; model build takes the "
+            "a --classes-file file replaces values of the table; model build takes the "
             "shipped value of every value it does not replace"
         ),
         (
-            "every table, the shipped one and a --classes file, keeps n from "
+            "every table, the shipped one and a --classes-file file, keeps n from "
             "manning_n_min to manning_n_max and CN from curve_number_min to "
             "curve_number_max, not decreasing from group A to D (model/classes.py, "
             "reason invalid_classes_table)"
@@ -1041,7 +1041,7 @@ MANNING: Final = FormulaSpec(
             symbol="n_c",
             unit="s/m^(1/3)",
             kind="real_array",
-            description="Manning n of each class (land_class_values or --classes).",
+            description="Manning n of each class (land_class_values, --classes-file).",
             physical=_CLASS_N,
             applicability="unstated",
             typical=_TYPICAL_N,
@@ -1281,7 +1281,7 @@ CURVE_NUMBER: Final = FormulaSpec(
             kind="real_array",
             dims=2,
             description="Curve number of each class (rows) for the soil groups A to D "
-            "(columns), land_class_values or --classes.",
+            "(columns), land_class_values or --classes-file.",
             physical=Range(
                 low=0.0,
                 high=100.0,
@@ -2236,7 +2236,7 @@ def _class_value_arrays(
     """Return the n of each class and its curve number for each soil group.
 
     A value the table keeps from the shipped one comes from ``land_class_values``; a
-    value of a ``--classes`` file is the user's. The notices are those of the spec.
+    value of a ``--classes-file`` file is the user's. The notices are those of the spec.
     """
     manning = np.empty(len(table.classes))
     curve = np.empty((len(table.classes), len(HSG_LETTERS)))
@@ -2381,6 +2381,8 @@ def build_landcover(
                 "landcover_unclassified",
                 f"{unclassified:.1f} % of the domain has no BDOT10k polygon: it gets "
                 f"the values of the class {UNCLASSIFIED} (grass)",
+                f"część obszaru bez poligonu BDOT10k: {unclassified:.1f} %; dostała "
+                f"wartości klasy {UNCLASSIFIED} (trawa)",
             )
         )
     unmapped = report["unmapped"]
@@ -2395,13 +2397,22 @@ def build_landcover(
                 f"attribute value that the mapping does not name (for example "
                 f"{first['layer']} {first['field']} = {first['value']!r}): they are "
                 f"not painted",
+                f"liczba obiektów z wartością atrybutu, której tabela przypisania nie "
+                f"zna: {sum(item['features'] for item in unnamed)}; pominięto je (na "
+                f"przykład {first['layer']} {first['field']} = {first['value']!r})",
             )
         )
+    kindless = [item for item in unmapped if item["value"] is None]
     unknown = [
         f"{item['layer']} has no column {item['field']}, its {item['features']} "
         f"features are painted as {_class_without_kind(mapping, item['layer'])}"
-        for item in unmapped
-        if item["value"] is None
+        for item in kindless
+    ]
+    unknown_pl = [
+        f"{item['layer']} nie ma kolumny {item['field']}, a jej obiekty "
+        f"({item['features']}) dostały klasę "
+        f"{_class_without_kind(mapping, item['layer'])}"
+        for item in kindless
     ]
     if unknown:
         notices.append(
@@ -2411,6 +2422,9 @@ def build_landcover(
                 f"{'; '.join(unknown)}: their kinds cannot be read, so check the "
                 f"Manning n and the curve numbers, or give the BDOT10k GeoPackage "
                 f"with the column names of GUGiK, which `terrain download` writes",
+                f"{'; '.join(unknown_pl)}: nie da się odczytać ich rodzajów, więc "
+                f"sprawdź n Manninga i CN albo podaj GeoPackage BDOT10k z nazwami "
+                f"kolumn GUGiK, który zapisuje `terrain download`",
             )
         )
     if missing:
@@ -2420,6 +2434,8 @@ def build_landcover(
                 "landcover_layers_missing",
                 f"the file has no layer {', '.join(missing)}: nothing of that kind is "
                 f"painted",
+                f"plik nie ma warstw {', '.join(missing)}: niczego tego rodzaju nie ma "
+                f"w modelu",
             )
         )
     notices.extend(merged_notices(formulas))

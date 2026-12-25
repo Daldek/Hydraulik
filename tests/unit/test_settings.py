@@ -69,11 +69,11 @@ def test_shared_key_reads_the_nogat_variable_and_table_after_its_own(
 def test_a_key_that_is_not_shared_ignores_the_nogat_table_and_variable(
     tmp_path: Path,
 ) -> None:
-    path = _file(tmp_path, '[nogat]\nlog_level = "debug"\n')
+    path = _file(tmp_path, '[nogat]\nroot = "/srv/models"\n')
 
-    settings = load_settings(environ={"NOGAT_LOG_LEVEL": "debug"}, config_file=path)
+    settings = load_settings(environ={"NOGAT_ROOT": "/srv/models"}, config_file=path)
 
-    assert settings.source("log_level") == "default"
+    assert settings.source("root") == "default"
 
 
 def test_empty_environment_variable_counts_as_unset(tmp_path: Path) -> None:
@@ -192,7 +192,10 @@ def test_document_lists_every_setting_with_source_and_environment_names(
     by_key = {item["key"]: item for item in document["settings"]}
     assert [item["key"] for item in document["settings"]] == [s.key for s in SETTINGS]
     assert by_key["sfincs.exe"]["value"] == "/opt/sfincs"
-    assert by_key["sfincs.exe"]["source"] == "env:HYDRAULIK_SFINCS_EXE"
+    assert (
+        by_key["sfincs.exe"]["source"],
+        by_key["sfincs.exe"]["name"],
+    ) == ("env", "HYDRAULIK_SFINCS_EXE")
     assert by_key["lang"]["env"] == ["HYDRAULIK_LANG", "NOGAT_LANG"]
     assert document["credentials"] == []
     assert document["store"]["root"] == by_key["root"]["value"]

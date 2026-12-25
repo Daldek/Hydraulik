@@ -8,7 +8,7 @@ status = "unreferenced"
 equation = "(n, CN) = T(class, soil group), T the land-class table classes.csv with the curve numbers of cover_cn.csv"
 latex = "(n, CN) = T(\\text{class}, \\text{HSG})"
 validation = "none: n are literature values for shallow overland flow, chosen per class by Hydraulik (ADR-0007), and CN those of Hydrolog's table; neither is calibrated for Polish catchments"
-conventions = ["n for shallow overland flow, several times that of channel and floodplain tables (docs/LAND_COVER.md)", "CN of the antecedent runoff condition II, Ia = 0.2 S, as TR-55 tables them", "a --classes file replaces values of the table; model build takes the shipped value of every value it does not replace", "every table, the shipped one and a --classes file, keeps n from manning_n_min to manning_n_max and CN from curve_number_min to curve_number_max, not decreasing from group A to D (model/classes.py, reason invalid_classes_table)", "the class unclassified, land that no polygon covers, has the values of grass", "roofs and roads are painted over the plots with the curve numbers of a paved or an unpaved square, although the curve number of a built-up plot already counts its impervious part (docs/LAND_COVER.md)"]
+conventions = ["n for shallow overland flow, several times that of channel and floodplain tables (docs/LAND_COVER.md)", "CN of the antecedent runoff condition II, Ia = 0.2 S, as TR-55 tables them", "a --classes-file file replaces values of the table; model build takes the shipped value of every value it does not replace", "every table, the shipped one and a --classes-file file, keeps n from manning_n_min to manning_n_max and CN from curve_number_min to curve_number_max, not decreasing from group A to D (model/classes.py, reason invalid_classes_table)", "the class unclassified, land that no polygon covers, has the values of grass", "roofs and roads are painted over the plots with the curve numbers of a paved or an unpaved square, although the curve number of a built-up plot already counts its impervious part (docs/LAND_COVER.md)"]
 assumptions = ["the values of a class fit Polish land of that class; nobody has reviewed or calibrated them (docs/LAND_COVER.md)"]
 notices = ["unreferenced_formula"]
 reference_cases = []
@@ -55,7 +55,7 @@ url = "https://github.com/Daldek/Hydrolog/blob/develop/docs/decisions/0086-the-c
 [[sources]]
 citation = "Hydraulik ADR-0007: paint BDOT10k classes on a fine grid and average them into each cell (2026-10-25)"
 access = "open"
-locator = "Decision: the tables ship with the package; a --classes file replaces values and never adds classes"
+locator = "Decision: the tables ship with the package; a --classes-file file replaces values and never adds classes"
 url = "https://github.com/Daldek/Hydraulik/blob/develop/docs/decisions/0007-land-cover-classes.md"
 
 [[sources]]

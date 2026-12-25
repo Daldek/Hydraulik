@@ -58,6 +58,20 @@ HYDROGRAPH_COLUMNS: Final = ("time_min", "discharge_m3s")
 STATION_COLUMNS: Final = ("name", "x_m", "y_m")
 
 
+def _overfull(row: Sequence[str], header: Sequence[str]) -> bool:
+    """Tell whether a row has more values than the header has columns.
+
+    A decimal comma splits a number in two, and the columns after it would be read one
+    place off.
+    """
+    return any(cell.strip() for cell in row[len(header) :])
+
+
+_OVERFULL: Final = (
+    "has more values than the header; write decimals with a point (1.5, not 1,5)"
+)
+
+
 def _read_columns(
     path: Path, columns: tuple[str, ...], reason: str
 ) -> list[list[float]]:
@@ -91,6 +105,8 @@ def _read_columns(
     for number, row in enumerate(reader, start=2):
         if not any(cell.strip() for cell in row):
             continue
+        if _overfull(row, header):
+            raise fail(_OVERFULL, number)
         try:
             numbers = [float(row[index]) for index in position]
         except (IndexError, ValueError):
@@ -159,9 +175,10 @@ def read_rain_table(path: str | Path) -> RainTable:
     NotFoundError
         If the file does not exist.
     InputDataError
-        If a column is missing, a value is not a number, a depth is negative, or the
-        times are not strictly regular from the first step (``time_min`` is the end of
-        each step, so the first value is the step).
+        If a column is missing, a value is not a number, a row has more values than
+        the header (a decimal comma), a depth is negative, or the times are not strictly
+        regular from the first step (``time_min`` is the end of each step, so the first
+        value is the step).
 
     Examples
     --------
@@ -349,8 +366,9 @@ def read_hydrograph(path: str | Path) -> Hydrograph:
     NotFoundError
         If the file does not exist.
     InputDataError
-        If a column is missing, a value is not a number, a discharge is negative or
-        the times do not increase.
+        If a column is missing, a value is not a number, a row has more values than
+        the header (a decimal comma), a discharge is negative or the times do not
+        increase.
 
     Examples
     --------
@@ -399,8 +417,9 @@ def read_station_table(path: str | Path) -> tuple[tuple[float, float, str], ...]
     NotFoundError
         If the file does not exist.
     InputDataError
-        If a column is missing, a coordinate is not a finite number, a name is empty or
-        has a quote, or a name occurs twice (reason ``invalid_station_table``).
+        If a column is missing, a coordinate is not a finite number, a row has more
+        values than the header (a decimal comma), a name is empty or has a quote, or a
+        name occurs twice (reason ``invalid_station_table``).
 
     Examples
     --------
@@ -443,6 +462,8 @@ def read_station_table(path: str | Path) -> tuple[tuple[float, float, str], ...]
     for number, row in enumerate(reader, start=2):
         if not any(cell.strip() for cell in row):
             continue
+        if _overfull(row, header):
+            raise fail(_OVERFULL, number)
         try:
             name = row[position["name"]].strip()
             x_m = float(row[position["x_m"]])

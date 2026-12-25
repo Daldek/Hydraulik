@@ -22,14 +22,20 @@ __all__ = [
     "CommandSpec",
     "Effects",
     "Example",
+    "REMOVED_IN",
     "OptionSpec",
     "catalog_document",
     "command_list_document",
+    "flag_of",
 ]
 
 TOOL: Final = "hydraulik"
 COMMANDS_SCHEMA: Final = "hydraulik-commands/1"
 COMMAND_LIST_SCHEMA: Final = "hydraulik-command-list/1"
+
+
+REMOVED_IN: Final = "0.3.0"
+"""The version that removes every old name of a command and an option (AGI-3.20)."""
 
 
 class _NoDefault:
@@ -43,6 +49,11 @@ NO_DEFAULT: Final = _NoDefault()
 """An option with no default: the key ``default`` is absent from its declaration."""
 
 OptionType = Literal["string", "integer", "number", "boolean", "array", "object"]
+
+
+def flag_of(name: str) -> str:
+    """Return the CLI flag of an option name: ``--output-dir`` of ``output_dir``."""
+    return "--" + name.replace("_", "-")
 
 
 @dataclass(frozen=True)
@@ -79,6 +90,14 @@ class OptionSpec:
         Short CLI flag, for example ``-o``.
     items : str or None
         Type of the elements of an array option.
+    format : str or None
+        JSON Schema format of a string, for example ``date-time``.
+    pl : str
+        Polish description (AGI-9.1).
+    pl_enum : tuple of str
+        Polish meanings of the values of ``enum``, in their order.
+    old_names : tuple of str
+        Earlier names, taken until :data:`REMOVED_IN` with the notice ``deprecated``.
     """
 
     name: str
@@ -96,11 +115,15 @@ class OptionSpec:
     path_role: Literal["input", "output", "root"] | None = None
     short: str | None = None
     items: Literal["string", "integer", "number"] | None = None
+    format: str | None = None
+    pl: str = ""
+    pl_enum: tuple[str, ...] = ()
+    old_names: tuple[str, ...] = ()
 
     @property
     def flag(self) -> str:
         """str: the CLI flag, for example ``--output-dir``."""
-        return "--" + self.name.replace("_", "-")
+        return flag_of(self.name)
 
     def to_dict(self) -> dict[str, Any]:
         """Return the declaration as an ``option`` of ``hydraulik-commands/1``."""
@@ -120,6 +143,8 @@ class OptionSpec:
             document["max"] = self.max
         if self.pattern:
             document["pattern"] = self.pattern
+        if self.format:
+            document["format"] = self.format
         if self.examples:
             document["examples"] = list(self.examples)
         document["description"] = self.description
@@ -132,6 +157,13 @@ class OptionSpec:
             document["short"] = self.short
         if self.items:
             document["items"] = self.items
+        polish: dict[str, Any] = {"description": self.pl}
+        if self.enum:
+            polish["enum"] = {
+                str(value): meaning
+                for (value, _), meaning in zip(self.enum, self.pl_enum, strict=True)
+            }
+        document["i18n"] = {"pl": polish}
         return document
 
 
@@ -201,11 +233,14 @@ class RemovedOption:
         One English clause after „<flag> was removed: ”.
     hint : str
         The command or the option that replaces it.
+    hint_pl : str
+        The same in Polish.
     """
 
     name: str
     why: str
     hint: str
+    hint_pl: str
 
 
 @dataclass(frozen=True)
@@ -248,6 +283,8 @@ class CommandSpec:
         error for the same input and options can change (Nogat CMP-2.9, AGI-2.2).
     removed : tuple of RemovedOption
         Options of earlier versions, refused with what replaces them.
+    old_names : tuple of str
+        Earlier names, taken until :data:`REMOVED_IN` with the notice ``deprecated``.
     """
 
     name: str
@@ -266,6 +303,7 @@ class CommandSpec:
     cardinality: Literal["single", "bounded", "unbounded"] = "single"
     computation_version: int = 1
     removed: tuple[RemovedOption, ...] = ()
+    old_names: tuple[str, ...] = ()
 
     @property
     def group(self) -> str:

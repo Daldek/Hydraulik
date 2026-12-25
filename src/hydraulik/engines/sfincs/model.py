@@ -11,6 +11,10 @@ The writer produces the files of SFINCS v2.4.1 in binary input mode, the default
   (float32 [m]), ``sfincs.man`` (float32 Manning ``n``) and ``sfincs.scs`` (float32, the
   SCS retention ``S`` in inches of :mod:`hydraulik.model.scs`): one value per active
   cell in that same order;
+* ``sfincs.rst``: the water level at the start per active cell, a restart file of
+  flavour 3 (``read_binary_restart_file`` of ``sfincs_initial_conditions.F90``). The
+  ``inifile`` would hold the same numbers, but v2.4.1 reads its name with a variable
+  it never sets (``nchar``);
 * ``sfincs.precip``: ``time [s]`` and ``intensity [mm/h]`` in text. SFINCS extrapolates
   the last segment linearly, so a series that ends falling goes negative and removes
   water without a warning (checked on SFINCS v2.4.1): every series ends with a flat
@@ -312,6 +316,10 @@ class ModelInputs:
         SCS potential maximum retention ``S`` of each cell [in] (spec
         ``scs_retention`` of :mod:`hydraulik.model.scs`), as ``sfincs.scs`` holds it;
         0 for no infiltration. ``None`` switches infiltration off.
+    initial_level_m : float, ndarray or None
+        The water level at the start [m], uniform (``zsini``) or per cell
+        (``sfincs.rst``): a cell starts at the higher of it and its bed. ``None``
+        leaves it to SFINCS, which takes 0 m, so a bed below 0 m starts under water.
     initial_abstraction : float
         ``sfacinf``, the share of ``S`` that is the initial abstraction (the ratio of
         the spec ``scs_retention``).
@@ -343,6 +351,7 @@ class ModelInputs:
     discharge: DischargeForcing | None = None
     manning: float | Float = 0.04
     retention_in: Float | None = None
+    initial_level_m: float | Float | None = None
     initial_abstraction: float = RETENTION.constant("initial_abstraction_ratio")
     observation_points: tuple[tuple[float, float, str], ...] = ()
     huthresh_m: float = 0.05
@@ -395,6 +404,8 @@ class ModelInputs:
         }
         if isinstance(self.manning, np.ndarray):
             arrays["manning"] = self.manning
+        if isinstance(self.initial_level_m, np.ndarray):
+            arrays["initial_level_m"] = self.initial_level_m
         for name, array in arrays.items():
             if array is not None and array.shape != shape:
                 raise InvalidInputError(
@@ -436,14 +447,14 @@ class ModelInputs:
             if not name or '"' in name or "\n" in name:
                 raise InvalidInputError(
                     f"observation point name {name!r} is empty or has a quote",
-                    details={"option": "observation_points", "value": name},
+                    details={"option": "observation_points_file", "value": name},
                     reason="invalid_station_name",
                 )
         for x, y, name in self.observation_points:
             if self.grid.cell_of(x, y) is None:
                 raise InvalidInputError(
                     f"observation point {name} lies outside the grid",
-                    details={"option": "observation_points", "value": name},
+                    details={"option": "observation_points_file", "value": name},
                     reason="outside_grid",
                 )
         self._validate_times()
@@ -523,7 +534,7 @@ class ModelInputs:
         if not cells:
             raise InvalidInputError(
                 "the model has a water level and no water-level cells (msk = 2)",
-                details={"option": "water_level_edge"},
+                details={"option": "water_level_edge_file"},
                 hint="SFINCS would ignore the boundary points; mark the cells of the "
                 "edge where the level applies.",
                 reason="missing_option",
@@ -532,14 +543,14 @@ class ModelInputs:
         if (edge & ~self.active).any():
             raise InvalidInputError(
                 "a water-level cell lies outside the active domain",
-                details={"option": "water_level_edge"},
+                details={"option": "water_level_edge_file"},
                 reason="water_level_edge_outside_domain",
             )
         if self.outflow is not None and (edge & self.outflow).any():
             raise InvalidInputError(
                 f"{int((edge & self.outflow).sum())} cells are both outflow and "
                 "water-level cells",
-                details={"option": "water_level_edge"},
+                details={"option": "water_level_edge_file"},
                 reason="water_level_edge_overlaps_outlet",
             )
         isolated = edge & ~next_to(self.mask() == 1)
@@ -549,7 +560,7 @@ class ModelInputs:
             raise InvalidInputError(
                 f"{int(isolated.sum())} water-level cells have no regular neighbour "
                 "(msk = 1) to pass the level on to",
-                details={"option": "water_level_edge", "x_m": x_m, "y_m": y_m},
+                details={"option": "water_level_edge_file", "x_m": x_m, "y_m": y_m},
                 hint="SFINCS sets the level of a water-level cell only through a "
                 "regular neighbour; leave such cells out.",
                 reason="water_level_edge_isolated",
@@ -747,6 +758,10 @@ def render_inp(inputs: ModelInputs, *, files: dict[str, str]) -> str:
         "mskfile": files["mask"],
         "depfile": files["elevation"],
     }
+    if "initial_level" in files:
+        keys["rstfile"] = files["initial_level"]
+    elif inputs.initial_level_m is not None:
+        keys["zsini"] = float(inputs.initial_level_m)
     if "precip" in files:
         keys["precipfile"] = files["precip"]
     keys.update(
@@ -794,9 +809,9 @@ def planned_files(inputs: ModelInputs) -> dict[str, str]:
     dict
         A subset of :data:`FILES`: ``sfincs.precip`` only with rain, ``sfincs.man``
         only for a Manning array, ``sfincs.scs`` only with a retention,
-        ``sfincs.obs`` only with points, ``sfincs.bnd`` and ``sfincs.bzs`` with a
-        water level, ``sfincs.bca`` with a tide, ``sfincs.src`` and ``sfincs.dis``
-        with a discharge.
+        ``sfincs.obs`` only with points, ``sfincs.rst`` only for a level per cell,
+        ``sfincs.bnd`` and ``sfincs.bzs`` with a water level, ``sfincs.bca`` with a
+        tide, ``sfincs.src`` and ``sfincs.dis`` with a discharge.
     """
     roles = ["inp", "index", "mask", "elevation"]
     if inputs.precip is not None:
@@ -807,6 +822,8 @@ def planned_files(inputs: ModelInputs) -> dict[str, str]:
         roles.append("curve_number")
     if inputs.observation_points:
         roles.append("observations")
+    if isinstance(inputs.initial_level_m, np.ndarray):
+        roles.append("initial_level")
     if inputs.water_level is not None:
         roles += ["water_level_points", "water_level"]
         if inputs.water_level.constituents:
@@ -814,6 +831,17 @@ def planned_files(inputs: ModelInputs) -> dict[str, str]:
     if inputs.discharge is not None:
         roles += ["discharge_points", "discharge"]
     return {role: FILES[role] for role in roles}
+
+
+def _restart_bytes(level_m: Float, active: Bool) -> bytes:
+    """Return ``sfincs.rst``, the restart file of flavour 3: water levels alone.
+
+    Two records with Fortran's markers of their length: the flavour, and the level of
+    each active cell as float32 in the order of ``sfincs.dep``.
+    """
+    levels = _per_cell(level_m, active).astype(np.float32).tobytes()
+    flavour, whole, length = (np.int32(n).tobytes() for n in (3, 4, len(levels)))
+    return whole + flavour + whole + length + levels + length
 
 
 def write_model(directory: Path, inputs: ModelInputs) -> dict[str, str]:
@@ -856,6 +884,10 @@ def write_model(directory: Path, inputs: ModelInputs) -> dict[str, str]:
     if inputs.retention_in is not None:
         (directory / files["curve_number"]).write_bytes(
             _per_cell(inputs.retention_in, inputs.active).astype(np.float32).tobytes()
+        )
+    if isinstance(inputs.initial_level_m, np.ndarray):
+        (directory / files["initial_level"]).write_bytes(
+            _restart_bytes(inputs.initial_level_m, inputs.active)
         )
     texts: dict[str, str] = {}
     if inputs.precip is not None:

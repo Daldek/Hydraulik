@@ -31,6 +31,7 @@ from typing import Final, Literal
 
 from hydraulik._install import install_command
 from hydraulik.data.kartograf import KartografCli, plain_output_problem
+from hydraulik.documents import Bilingual
 from hydraulik.exceptions import HydraulikError
 from hydraulik.settings import DEFAULT_DFLOWFM_IMAGE, Settings
 
@@ -88,10 +89,10 @@ class EngineStatus:
         The version the program reports; for D-Flow FM the release it was built from
         (``DIMRset_...``) when it says one, otherwise its kernel version.
     detail : str
-        One line on what was looked at.
+        One line on what was looked at, with its Polish text (``Bilingual``).
     hint : str or None
         What to do when it was not found, or when what was found is not the release
-        Hydraulik is written for.
+        Hydraulik is written for; with its Polish text.
     """
 
     name: str
@@ -195,10 +196,32 @@ def _docker_rootless(docker: str) -> bool:
     return any("name=rootless" in str(option).split(",") for option in options)
 
 
-def _docker_found(rootless: bool) -> str:
+def _docker_found(rootless: bool) -> Bilingual:
     """Return the start of the detail of an image that the local Docker has."""
-    daemon = "rootless Docker" if rootless else "Docker"
-    return f"image present in the local {daemon}"
+    if rootless:
+        return Bilingual(
+            "image present in the local rootless Docker",
+            "obraz jest w lokalnym Dockerze bez uprawnień administratora (rootless)",
+        )
+    return Bilingual(
+        "image present in the local Docker", "obraz jest w lokalnym Dockerze"
+    )
+
+
+def _missing_file(setting: str, value: object) -> Bilingual:
+    """Return the detail of a setting that names a file that does not exist."""
+    return Bilingual(
+        f"{setting} names a file that does not exist: {value}",
+        f"{setting} wskazuje plik, którego nie ma: {value}",
+    )
+
+
+def _fix_setting(setting: str, variable: str) -> Bilingual:
+    """Return the hint of a setting that names a file that does not exist."""
+    return Bilingual(
+        f"Fix {setting} ({variable}) or unset it.",
+        f"Popraw {setting} ({variable}) albo usuń to ustawienie.",
+    )
 
 
 def _run(
@@ -247,14 +270,28 @@ def _sfincs_recipe_command() -> str:
     return f"bash {script} --prefix DIR"
 
 
-def _sfincs_build_hint() -> str:
-    return (
+def _sfincs_build_hint() -> Bilingual:
+    command = _sfincs_recipe_command()
+    return Bilingual(
         "Build SFINCS from its GPL source with Hydraulik's recipe: "
-        f"{_sfincs_recipe_command()} (it needs gfortran, the autotools and the "
+        f"{command} (it needs gfortran, the autotools and the "
         "netCDF-C development files, about 1 GB of disk and a few minutes; --check "
         "shows the plan without doing anything), then set HYDRAULIK_SFINCS_EXE to "
-        "DIR/bin/sfincs."
+        "DIR/bin/sfincs.",
+        "Zbuduj SFINCS ze źródeł (licencja GPL) skryptem Hydraulika: "
+        f"{command} (potrzebne są gfortran, narzędzia autotools i pliki "
+        "programistyczne netCDF-C, około 1 GB miejsca na dysku i kilka minut; --check "
+        "pokazuje plan i niczego nie robi), a potem ustaw HYDRAULIK_SFINCS_EXE na "
+        "DIR/bin/sfincs.",
     )
+
+
+_ON_PATH: Final = Bilingual("executable on PATH", "program znaleziony na PATH")
+
+
+def _executable(setting: str) -> Bilingual:
+    """Return the detail of a program that a setting names."""
+    return Bilingual(f"executable from {setting}", f"program wskazany przez {setting}")
 
 
 def _sfincs_executable(settings: Settings) -> tuple[str | None, str | None]:
@@ -301,8 +338,8 @@ def detect_sfincs(settings: Settings) -> tuple[EngineStatus, SfincsInstall | Non
                 None,
                 str(configured),
                 None,
-                f"sfincs.exe names a file that does not exist: {configured}",
-                "Fix sfincs.exe (HYDRAULIK_SFINCS_EXE) or unset it.",
+                _missing_file("sfincs.exe", configured),
+                _fix_setting("sfincs.exe", "HYDRAULIK_SFINCS_EXE"),
             ),
             None,
         )
@@ -314,13 +351,16 @@ def detect_sfincs(settings: Settings) -> tuple[EngineStatus, SfincsInstall | Non
                 None,
                 None,
                 None,
-                "sfincs.exe is not set and there is no sfincs on PATH",
+                Bilingual(
+                    "sfincs.exe is not set and there is no sfincs on PATH",
+                    "sfincs.exe nie jest ustawione, a na PATH nie ma sfincs",
+                ),
                 _sfincs_build_hint(),
             ),
             None,
         )
     version = _sfincs_banner_version(path)
-    detail = "executable from sfincs.exe" if via == "setting" else "executable on PATH"
+    detail = _executable("sfincs.exe") if via == "setting" else _ON_PATH
     status = EngineStatus("sfincs", True, via, path, version, detail)
     return status, SfincsInstall((path,), version)
 
@@ -339,34 +379,50 @@ def dflowfm_recipe_dir() -> Path:
     return Path(str(resources.files("hydraulik").joinpath("_data", "dflowfm")))
 
 
-def _dflowfm_build_hint(image: str) -> str:
+def _dflowfm_build_hint(image: str) -> Bilingual:
     script = shlex.quote(str(dflowfm_recipe_dir() / "build-dflowfm.sh"))
     option = "" if image == DEFAULT_DFLOWFM_IMAGE else f" --image {shlex.quote(image)}"
-    return (
+    return Bilingual(
         f"Build the image with Hydraulik's recipe: bash {script}{option} (it needs "
         "Docker with BuildKit, about 25-35 GB of disk and 3-10 h; --check shows the "
         "plan without doing anything), or set HYDRAULIK_DFLOWFM_EXE to a dflowfm "
-        f"built from {DFLOWFM_RELEASE}. Hydraulik never installs or pulls an engine."
+        f"built from {DFLOWFM_RELEASE}. Hydraulik never installs or pulls an engine.",
+        f"Zbuduj obraz skryptem Hydraulika: bash {script}{option} (potrzebny jest "
+        "Docker z BuildKit, około 25-35 GB miejsca na dysku i 3-10 h; --check pokazuje "
+        "plan i niczego nie robi) albo ustaw HYDRAULIK_DFLOWFM_EXE na dflowfm "
+        f"zbudowany z {DFLOWFM_RELEASE}. Hydraulik sam nie instaluje ani nie pobiera "
+        "silników.",
     )
 
 
 def _dflowfm_release(
-    found: str, source: str | None, image: str
-) -> tuple[str, str | None]:
+    found: Bilingual, source: str | None, image: str
+) -> tuple[Bilingual, Bilingual | None]:
     """Return the detail and the hint of a D-Flow FM built from ``source``."""
     if source == DFLOWFM_RELEASE:
-        return f"{found}, release {source} (the pinned release)", None
+        detail = Bilingual(
+            f"{found}, release {source} (the pinned release)",
+            f"{found.polish}, wydanie {source} (to, dla którego napisano Hydraulika)",
+        )
+        return detail, None
     said = f"release {source}" if source else "release unknown"
-    detail = f"{found}, {said}, not the pinned release {DFLOWFM_RELEASE}"
-    hint = (
+    said_pl = f"wydanie {source}" if source else "nieznane wydanie"
+    detail = Bilingual(
+        f"{found}, {said}, not the pinned release {DFLOWFM_RELEASE}",
+        f"{found.polish}, {said_pl}, a nie {DFLOWFM_RELEASE}",
+    )
+    build = _dflowfm_build_hint(image)
+    hint = Bilingual(
         f"This D-Flow FM is not from {DFLOWFM_RELEASE}, the release Hydraulik is "
-        "written for; its results may differ. " + _dflowfm_build_hint(image)
+        f"written for; its results may differ. {build}",
+        f"Ten D-Flow FM nie pochodzi z {DFLOWFM_RELEASE}, wydania, dla którego "
+        f"napisano Hydraulika; jego wyniki mogą się różnić. {build.polish}",
     )
     return detail, hint
 
 
 def _dflowfm_exe(
-    path: str, via: str, found: str, image: str
+    path: str, via: str, found: Bilingual, image: str
 ) -> tuple[EngineStatus, DflowfmInstall]:
     """Ask an executable for its version; it runs in an empty directory."""
     with tempfile.TemporaryDirectory(prefix="hydraulik-probe-") as empty:
@@ -382,9 +438,14 @@ def _dflowfm_exe(
     if source == "Unknown":
         source = None
     if version is None:
-        found += " (dflowfm --version printed no D-Flow FM version)"
+        found = Bilingual(
+            f"{found} (dflowfm --version printed no D-Flow FM version)",
+            f"{found.polish} (dflowfm --version nie podał wersji D-Flow FM)",
+        )
     else:
-        found += f", D-Flow FM {version}"
+        found = Bilingual(
+            f"{found}, D-Flow FM {version}", f"{found.polish}, D-Flow FM {version}"
+        )
     detail, hint = _dflowfm_release(found, source, image)
     status = EngineStatus("d-flow-fm", True, via, path, source or version, detail, hint)
     return status, DflowfmInstall("exe", (path,), None, version, source)
@@ -425,15 +486,15 @@ def detect_dflowfm(settings: Settings) -> tuple[EngineStatus, DflowfmInstall | N
                     None,
                     str(configured),
                     None,
-                    f"dflowfm.exe names a file that does not exist: {configured}",
-                    "Fix dflowfm.exe (HYDRAULIK_DFLOWFM_EXE) or unset it.",
+                    _missing_file("dflowfm.exe", configured),
+                    _fix_setting("dflowfm.exe", "HYDRAULIK_DFLOWFM_EXE"),
                 ),
                 None,
             )
-        return _dflowfm_exe(path, "setting", "executable from dflowfm.exe", image)
+        return _dflowfm_exe(path, "setting", _executable("dflowfm.exe"), image)
     on_path = shutil.which("dflowfm")
     if on_path:
-        return _dflowfm_exe(on_path, "path", "executable on PATH", image)
+        return _dflowfm_exe(on_path, "path", _ON_PATH, image)
     return _detect_docker_dflowfm(settings, image)
 
 
@@ -450,7 +511,10 @@ def _detect_docker_dflowfm(
                 None,
                 None,
                 None,
-                "no dflowfm executable and no Docker command were found",
+                Bilingual(
+                    "no dflowfm executable and no Docker command were found",
+                    "nie znaleziono ani programu dflowfm, ani polecenia docker",
+                ),
                 hint,
             ),
             None,
@@ -467,7 +531,9 @@ def _detect_docker_dflowfm(
                 None,
                 image,
                 None,
-                f"docker did not answer: {exc}",
+                Bilingual(
+                    f"docker did not answer: {exc}", f"docker nie odpowiedział: {exc}"
+                ),
                 hint,
             ),
             None,
@@ -481,7 +547,10 @@ def _detect_docker_dflowfm(
                 None,
                 image,
                 None,
-                f"docker has no image {image}: {why[0]}",
+                Bilingual(
+                    f"docker has no image {image}: {why[0]}",
+                    f"docker nie ma obrazu {image}: {why[0]}",
+                ),
                 hint,
             ),
             None,
@@ -524,13 +593,19 @@ def _library_places(executable: str) -> tuple[Path, Path]:
     return folder.parent / "lib" / name, folder / name
 
 
-def _library_hint() -> str:
-    return (
-        f"Build SFINCS with Hydraulik's recipe: {_sfincs_recipe_command()} puts "
-        f"{_library_name()} in DIR/lib beside DIR/bin/sfincs, where it is found when "
+def _library_hint() -> Bilingual:
+    command, library = _sfincs_recipe_command(), _library_name()
+    return Bilingual(
+        f"Build SFINCS with Hydraulik's recipe: {command} puts "
+        f"{library} in DIR/lib beside DIR/bin/sfincs, where it is found when "
         "HYDRAULIK_SFINCS_EXE names DIR/bin/sfincs; or name your own build of the "
         "library in HYDRAULIK_SFINCS_LIBRARY. Set HYDRAULIK_SFINCS_QEXT_UNIT=ms for "
-        "SFINCS v2.4.1 or older."
+        "SFINCS v2.4.1 or older.",
+        f"Zbuduj SFINCS skryptem Hydraulika: {command} umieszcza {library} w DIR/lib "
+        "obok DIR/bin/sfincs, gdzie Hydraulik ją znajdzie, gdy HYDRAULIK_SFINCS_EXE "
+        "wskazuje DIR/bin/sfincs; albo wskaż własną bibliotekę w "
+        "HYDRAULIK_SFINCS_LIBRARY. Dla SFINCS v2.4.1 i starszych ustaw "
+        "HYDRAULIK_SFINCS_QEXT_UNIT=ms.",
     )
 
 
@@ -565,7 +640,7 @@ def detect_sfincs_library(settings: Settings) -> EngineStatus:
                 None,
                 str(path),
                 None,
-                f"sfincs.library names a file that does not exist: {path}",
+                _missing_file("sfincs.library", path),
                 _library_hint(),
             )
         return EngineStatus(
@@ -574,7 +649,10 @@ def detect_sfincs_library(settings: Settings) -> EngineStatus:
             "setting",
             str(path.resolve()),
             None,
-            f"library from sfincs.library, qext unit {unit}",
+            Bilingual(
+                f"library from sfincs.library, qext unit {unit}",
+                f"biblioteka wskazana przez sfincs.library, jednostka qext {unit}",
+            ),
         )
     executable, _ = _sfincs_executable(settings)
     if executable is None:
@@ -584,8 +662,12 @@ def detect_sfincs_library(settings: Settings) -> EngineStatus:
             None,
             None,
             None,
-            "sfincs.library is not set and there is no SFINCS executable to look "
-            "beside",
+            Bilingual(
+                "sfincs.library is not set and there is no SFINCS executable to look "
+                "beside",
+                "sfincs.library nie jest ustawione i nie ma programu SFINCS, obok "
+                "którego można jej szukać",
+            ),
             _library_hint(),
         )
     places = _library_places(executable)
@@ -597,8 +679,12 @@ def detect_sfincs_library(settings: Settings) -> EngineStatus:
             None,
             None,
             None,
-            f"sfincs.library is not set and the build of {executable} has no "
-            f"{places[0].name} ({places[0].parent} or {places[1].parent})",
+            Bilingual(
+                f"sfincs.library is not set and the build of {executable} has no "
+                f"{places[0].name} ({places[0].parent} or {places[1].parent})",
+                f"sfincs.library nie jest ustawione, a przy {executable} nie ma "
+                f"{places[0].name} ({places[0].parent} ani {places[1].parent})",
+            ),
             _library_hint(),
         )
     return EngineStatus(
@@ -607,7 +693,10 @@ def detect_sfincs_library(settings: Settings) -> EngineStatus:
         "executable",
         str(library),
         None,
-        f"library beside the SFINCS executable {executable}, qext unit {unit}",
+        Bilingual(
+            f"library beside the SFINCS executable {executable}, qext unit {unit}",
+            f"biblioteka obok programu SFINCS {executable}, jednostka qext {unit}",
+        ),
     )
 
 
@@ -627,15 +716,24 @@ def detect_swmm() -> EngineStatus:
             None,
             None,
             None,
-            "the Python package pyswmm is not installed",
-            f"Install it: {install_command('swmm')}",
+            Bilingual(
+                "the Python package pyswmm is not installed",
+                "pakiet Pythona pyswmm nie jest zainstalowany",
+            ),
+            Bilingual(
+                f"Install it: {install_command('swmm')}",
+                f"Zainstaluj go: {install_command('swmm')}",
+            ),
         )
     version = importlib.metadata.version("pyswmm")
     try:
         toolkit = importlib.metadata.version("swmm-toolkit")
-        detail = f"pyswmm {version} with swmm-toolkit {toolkit}"
+        detail = Bilingual(
+            f"pyswmm {version} with swmm-toolkit {toolkit}",
+            f"pyswmm {version} z swmm-toolkit {toolkit}",
+        )
     except importlib.metadata.PackageNotFoundError:
-        detail = f"pyswmm {version}"
+        detail = Bilingual(f"pyswmm {version}", f"pyswmm {version}")
     return EngineStatus("swmm", True, "python", "pyswmm", version, detail)
 
 
@@ -664,7 +762,10 @@ def find_kartograf(settings: Settings) -> tuple[EngineStatus, tuple[str, ...] | 
     path = shutil.which(str(configured or "kartograf")) or (
         str(configured) if configured and Path(str(configured)).is_file() else None
     )
-    hint = "Install Kartograf (github.com/Daldek/Kartograf) or set kartograf.exe."
+    hint = Bilingual(
+        "Install Kartograf (github.com/Daldek/Kartograf) or set kartograf.exe.",
+        "Zainstaluj Kartografa (github.com/Daldek/Kartograf) albo ustaw kartograf.exe.",
+    )
     if path is None:
         return (
             EngineStatus(
@@ -673,7 +774,10 @@ def find_kartograf(settings: Settings) -> tuple[EngineStatus, tuple[str, ...] | 
                 None,
                 str(configured) if configured else None,
                 None,
-                "the kartograf command was not found",
+                Bilingual(
+                    "the kartograf command was not found",
+                    "nie znaleziono polecenia kartograf",
+                ),
                 hint,
             ),
             None,
@@ -722,10 +826,18 @@ def inspect_kartograf(
                 via,
                 words[0],
                 version,
-                f"{version or 'kartograf'} runs, but {problem}",
-                "Use a Kartograf that implements the data-output convention (Nogat "
-                "DEV section 19, `--output-dir` writes plain files); `terrain "
-                "download` cannot run without it.",
+                Bilingual(
+                    f"{version or 'kartograf'} runs, but {problem}",
+                    f"{version or 'kartograf'} działa, ale: {problem}",
+                ),
+                Bilingual(
+                    "Use a Kartograf that implements the data-output convention (Nogat "
+                    "DEV section 19, `--output-dir` writes plain files); `terrain "
+                    "download` cannot run without it.",
+                    "Użyj Kartografa, którego `--output-dir` zapisuje zwykłe pliki "
+                    "(Nogat DEV, rozdział 19); bez niego `terrain download` nie "
+                    "działa.",
+                ),
             ),
             None,
         )
@@ -736,7 +848,10 @@ def inspect_kartograf(
             via,
             words[0],
             version,
-            "command found; --output-dir writes plain files",
+            Bilingual(
+                "command found; --output-dir writes plain files",
+                "polecenie znalezione; --output-dir zapisuje zwykłe pliki",
+            ),
         ),
         words,
     )

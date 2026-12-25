@@ -1,11 +1,11 @@
 {
   "command": "model run",
-  "computation_version": 3,
+  "computation_version": 4,
   "cases": [
     {
       "name": "check",
       "options": {
-        "model": "model",
+        "model_dir": "model",
         "output_dir": "run",
         "check": true
       },
@@ -42,7 +42,7 @@
     {
       "name": "check-missing-engine",
       "options": {
-        "model": "model",
+        "model_dir": "model",
         "output_dir": "run",
         "check": true,
         "$conditions": {
@@ -88,7 +88,7 @@
     {
       "name": "run",
       "options": {
-        "model": "model",
+        "model_dir": "model",
         "output_dir": "run",
         "$conditions": {
           "environment": {
@@ -225,7 +225,7 @@
     {
       "name": "missing-engine",
       "options": {
-        "model": "model",
+        "model_dir": "model",
         "output_dir": "run",
         "$conditions": {
           "environment": {
@@ -247,7 +247,7 @@
     {
       "name": "failing-engine",
       "options": {
-        "model": "model-fail",
+        "model_dir": "model-fail",
         "output_dir": "run",
         "$conditions": {
           "environment": {
@@ -271,7 +271,7 @@
     {
       "name": "missing-model",
       "options": {
-        "model": "absent",
+        "model_dir": "absent",
         "output_dir": "run"
       },
       "canonical": {
@@ -288,7 +288,7 @@
     {
       "name": "refusal-binary-output",
       "options": {
-        "model": "model-bin",
+        "model_dir": "model-bin",
         "output_dir": "run"
       },
       "canonical": {

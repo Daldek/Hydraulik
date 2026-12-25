@@ -1,11 +1,11 @@
 {
   "command": "model run",
-  "computation_version": 3,
+  "computation_version": 4,
   "cases": [
     {
       "name": "bowl",
       "options": {
-        "model": "model",
+        "model_dir": "model",
         "output_dir": "run"
       },
       "canonical": {

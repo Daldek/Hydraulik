@@ -18,6 +18,7 @@ import re
 from collections.abc import Mapping
 from datetime import UTC, datetime
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any, Final
 
 import numpy as np
@@ -166,6 +167,59 @@ def write_boundary_file(path: str | os.PathLike[str], boundary: BoundarySet) -> 
             _write_series(dataset, boundary)
         else:
             _write_harmonics(dataset, boundary, boundary.harmonics)
+
+
+_SPELLINGS: Final[Mapping[str, str]] = MappingProxyType(
+    {
+        "metre": "m",
+        "metres": "m",
+        "meter": "m",
+        "meters": "m",
+        "m3/s": "m3 s-1",
+        "m^3/s": "m3 s-1",
+        "m^3 s^-1": "m3 s-1",
+        "m**3 s**-1": "m3 s-1",
+        "m/s": "m s-1",
+        "m s^-1": "m s-1",
+        "m s**-1": "m s-1",
+        "deg": "degree",
+        "degrees": "degree",
+        "psu": "1e-3",
+        "0.001": "1e-3",
+        "degc": "degree_celsius",
+        "celsius": "degree_celsius",
+        "degrees_celsius": "degree_celsius",
+        "degree_e": "degrees_east",
+        "degree_east": "degrees_east",
+        "degrees_e": "degrees_east",
+        "degree_n": "degrees_north",
+        "degree_north": "degrees_north",
+        "degrees_n": "degrees_north",
+    }
+)
+"""Other UDUNITS spellings of the units of the contract, in lower case."""
+
+
+def _check_units(path: Path, variable: Any, expected: tuple[str, ...]) -> None:
+    """Refuse a variable whose ``units`` are not those of the contract.
+
+    The contract has one unit per variable, so a file with another breaks it; a file
+    that names none is taken in the unit of the contract.
+    """
+    units = _attribute(variable, "units")
+    if units is None:
+        return
+    text = " ".join(units.split()).lower()
+    if _SPELLINGS.get(text, text) in {unit.lower() for unit in expected}:
+        return
+    raise _bad(
+        path,
+        f"{variable.name} has the units {units!r}, the contract has "
+        f"{' or '.join(repr(unit) for unit in expected)}",
+        "invalid_boundary",
+        unit=units,
+        expected=list(expected),
+    )
 
 
 def _strings(dataset: Any, name: str, values: list[str]) -> Any:
@@ -400,6 +454,8 @@ def _read(source: Path, dataset: Any) -> BoundarySet:
         raise _bad(
             source, f"lacks {', '.join(missing)}", "invalid_boundary", missing=missing
         )
+    _check_units(source, variables["x"], ("m", "degrees_east"))
+    _check_units(source, variables["y"], ("m", "degrees_north"))
     crs = _attribute(variables["crs"], "epsg_code")
     if crs is None:
         raise _bad(source, "the variable crs has no epsg_code", "invalid_boundary")
@@ -457,6 +513,7 @@ def _read_series(source: Path, dataset: Any, common: dict[str, Any]) -> Boundary
                 "(time, station)",
                 "invalid_boundary",
             )
+        _check_units(source, variable, (QUANTITIES[name].units,))
         series[name] = np.asarray(
             np.ma.filled(np.ma.asarray(variable[:], dtype=np.float64), np.nan),
             dtype=np.float64,
@@ -475,6 +532,9 @@ def _read_harmonics(source: Path, dataset: Any, common: dict[str, Any]) -> Bound
         raise _bad(
             source, f"lacks {', '.join(missing)}", "invalid_boundary", missing=missing
         )
+
+    for name, units in (("amplitude", "m"), ("phase", "degree"), ("mean_level", "m")):
+        _check_units(source, variables[name], (units,))
 
     def values(name: str) -> Float:
         return np.asarray(

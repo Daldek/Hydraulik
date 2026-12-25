@@ -84,7 +84,38 @@ def to_jsonable(value: object) -> Any:
     return str(value)
 
 
-def notice(level: str, code: str, message: str) -> dict[str, str]:
+class Notice(dict[str, str]):
+    """A notice of the envelope and its Polish text, which no document carries.
+
+    Attributes
+    ----------
+    polish : str
+        The message for a person who reads Polish (AGI-9.2).
+    """
+
+    polish: str
+
+
+class Bilingual(str):
+    """An English text of a document and its Polish one, which no document carries.
+
+    Attributes
+    ----------
+    polish : str
+        The text for a person who reads Polish (AGI-9.2).
+    """
+
+    __slots__ = ("polish",)
+    polish: str
+
+    def __new__(cls, english: str, polish: str) -> Bilingual:
+        """Return ``english`` with its Polish text."""
+        made = super().__new__(cls, english)
+        made.polish = polish
+        return made
+
+
+def notice(level: str, code: str, message: str, polish: str) -> Notice:
     """Return a notice of the result envelope (AGI-4.2).
 
     Parameters
@@ -95,18 +126,22 @@ def notice(level: str, code: str, message: str) -> dict[str, str]:
         Short identifier in snake_case, for example ``balance_residual``.
     message : str
         One English sentence.
+    polish : str
+        The same in Polish, for the command line without ``--json``.
 
     Returns
     -------
-    dict
-        ``{"level", "code", "message"}``.
+    Notice
+        ``{"level", "code", "message"}``, with ``polish`` as an attribute.
 
     Examples
     --------
-    >>> notice("warning", "dem_gaps", "12 cells have no elevation")["level"]
-    'warning'
+    >>> notice("info", "no_flooding", "nothing to map", "nie ma czego pokazać")
+    {'level': 'info', 'code': 'no_flooding', 'message': 'nothing to map'}
     """
-    return {"level": level, "code": code, "message": message}
+    made = Notice(level=level, code=code, message=message)
+    made.polish = polish
+    return made
 
 
 class Document:
@@ -121,10 +156,13 @@ class Document:
         The ``formula_version`` of each Tier A formula that gave the result, by the
         name of its spec (Nogat CMP-2.8); :func:`hydraulik.run_command` records it
         and the envelope carries it. Not a key of the document.
+    notices : list of dict
+        The notices of the envelope (AGI-4.2). Not a key of the document.
     """
 
     SCHEMA: ClassVar[str]
     formula_versions: dict[str, int]
+    notices: list[dict[str, Any]]
 
     def to_dict(self) -> dict[str, Any]:
         """Return the document as a JSON-compatible dictionary, ``schema`` first.
@@ -241,7 +279,9 @@ class ConfigDocument(_Carrier, Document):
     config_file : dict
         ``path``, ``source`` and ``exists`` of the settings file looked for.
     settings : list of dict
-        ``key``, ``value``, ``source``, ``env`` and ``description`` of each setting.
+        ``key``, ``value``, ``source`` (``option``, ``env``, ``file``, ``default``),
+        ``name`` (the variable or the table, else ``None``), ``env`` and
+        ``description`` of each setting.
     credentials : list
         Credentials the tool reads; always empty for Hydraulik.
     store : dict or None
@@ -625,7 +665,7 @@ class ModelDocument(_Carrier, _Attributed, Document):
     files : list of dict
         The files written: ``path``, ``size_bytes``, ``sha256``, ``status``.
     landcover : dict or None
-        ``None`` without ``--landcover``; otherwise ``path`` of the GeoPackage, the
+        ``None`` without ``--landcover-file``; otherwise ``path`` of the GeoPackage, the
         class ``table`` (``source``, ``overridden``, ``cover_cn_version``), ``layers``
         (``missing``), the ``classes`` with their ``area_m2`` and ``percent`` of the
         domain, ``unclassified_percent``, the ``roads`` painted and skipped, the
@@ -634,15 +674,17 @@ class ModelDocument(_Carrier, _Attributed, Document):
         ``painting_cell_m`` and ``buildings`` (``cells`` that are ``share`` or more
         under roofs, ``raise_m``).
     boundary : dict or None
-        ``None`` without ``--boundary``; otherwise the ``files`` (each its ``path``,
-        ``kind``, ``crs``, ``datum`` and ``places`` with their ``boundary`` and
-        ``quantities``), the ``water_level_edge`` (``path``, ``layer``, ``cells`` with
-        ``msk = 2``; ``None`` without a water level), ``tref``, ``tstart`` and
+        ``None`` without ``--boundary-file``; otherwise the ``files`` (each its
+        ``path``, ``kind``, ``crs``, ``datum`` and ``places`` with their ``boundary``
+        and ``quantities``), the ``water_level_edge`` (``path``, ``layer``, ``cells``
+        with ``msk = 2``; ``None`` without a water level), the ``initial_level``
+        (``level_min_m``, ``level_max_m``, ``wet_cells``, ``dry_cells_below``; ``None``
+        without a water level), ``tref``, ``tstart`` and
         ``tstop`` (UTC), the ``water_level_points`` of ``sfincs.bnd`` and the
         ``discharge_points`` of ``sfincs.src`` (each its ``path``, ``place``,
-        ``boundary``, ``x_m`` and ``y_m`` in the CRS of the model), the
-        ``constituents`` of ``sfincs.bca`` (Delft3D's names) and ``filled_values``,
-        the values missing inside the period that were bridged in time.
+        ``boundary``, ``x_m`` and ``y_m`` in the CRS of the model), the ``constituents``
+        of ``sfincs.bca`` (Delft3D's names) and ``filled_values``, the values missing
+        inside the period that were bridged in time.
     """
 
     SCHEMA: ClassVar[str] = "hydraulik-model/1"

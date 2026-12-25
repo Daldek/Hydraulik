@@ -278,7 +278,7 @@
     },
     "boundary": {
       "type": ["object", "null"],
-      "description": "The boundaries of hydraulik-boundary/1 (--boundary) and how SFINCS takes them; null without a boundary.",
+      "description": "The boundaries of hydraulik-boundary/1 (--boundary-file) and how SFINCS takes them; null without a boundary.",
       "required": [
         "files",
         "water_level_edge",
@@ -330,6 +330,35 @@
             "path": {"type": "string"},
             "layer": {"type": ["string", "null"]},
             "cells": {"type": "integer", "minimum": 1}
+          }
+        },
+        "initial_level": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "The start of the water: the least and the greatest level of the points at the start [m], the cells it reaches from the edge, and the cells below it that it does not reach, which start dry; null without a water level.",
+          "required": [
+            "level_min_m",
+            "level_max_m",
+            "wet_cells",
+            "dry_cells_below"
+          ],
+          "properties": {
+            "level_min_m": {
+              "type": "number"
+            },
+            "level_max_m": {
+              "type": "number"
+            },
+            "wet_cells": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "dry_cells_below": {
+              "type": "integer",
+              "minimum": 0
+            }
           }
         },
         "tref": {"type": "string", "format": "date-time", "description": "UTC: the reference time of sfincs.inp, the start of the model."},

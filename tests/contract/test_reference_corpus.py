@@ -14,7 +14,7 @@ canonical form and the conditions every case runs under (the fake engines, the f
 clock and version) are described in :mod:`tests.reference_tool`.
 
 No corpus (:data:`EXCLUDED`): the framework's commands of Szkarpawa's default list,
-which describe the catalog and the settings, and ``engines check``, which reports what
+which describe the catalog and the settings, and ``engines list``, which reports what
 this machine has and computes nothing. The engine-bound runs of ``model run`` and
 ``model couple`` are in the live corpus, ``tests/reference_live/``
 (``tests/integration/test_reference_corpus_live.py``).
@@ -60,8 +60,8 @@ if TYPE_CHECKING:
 
 REFERENCE: Final = Path(__file__).resolve().parents[1] / "reference"
 """The corpus: ``tests/reference``."""
-EXCLUDED: Final = (*corpus.DEFAULT_EXCLUDED, "engines check")
-"""The commands without a corpus: Szkarpawa's default list and ``engines check``."""
+EXCLUDED: Final = (*corpus.DEFAULT_EXCLUDED, "engines list")
+"""The commands without a corpus: Szkarpawa's default list and ``engines list``."""
 RECORDING_PLATFORM: Final = "linux"
 """The ``sys.platform`` the corpus is recorded and checked on."""
 

@@ -17,7 +17,7 @@ repository https://github.com/Deltares/SFINCS at a release tag (default v2.4.1, 
 Hydraulik runs only a SFINCS that you compiled from the GPL source (ADR-0019): it never uses
 a ready-made SFINCS image or binary, from Deltares or anyone else, and it never bundles,
 installs or downloads an engine by itself (ADR-0003). You run this script; Hydraulik only
-names it in the hint of "hydraulik engines check".
+names it in the hint of "hydraulik engines list".
 
 The build follows the Linux route of the tag (source/README.md: autoreconf, configure, make)
 and the native build that was run for Hydraulik on 2026-12-10; this script built v2.4.1 on
@@ -65,7 +65,7 @@ Prerequisites
 Usage
 -----
 The recipe ships inside the Hydraulik package (hydraulik/_data/sfincs); when no SFINCS is found,
-the hint of "hydraulik engines check" names the script. Run it from the directory where the
+the hint of "hydraulik engines list" names the script. Run it from the directory where the
 sources and the build log should go; it writes nothing into the recipe directory:
 
   bash RECIPE_DIR/build-sfincs.sh --prefix ~/opt/sfincs-v2.4.1 --check   # print all steps, execute nothing
@@ -87,9 +87,9 @@ Tell Hydraulik where the executable is, then check:
 
   export HYDRAULIK_SFINCS_EXE=PREFIX/bin/sfincs      (or [hydraulik] sfincs.exe in nogat.toml,
                                                      or put PREFIX/bin on PATH)
-  hydraulik engines check
+  hydraulik engines list
 
-"engines check" reports sfincs with the version of its banner ("Build-Revision: $Rev: v2.4.1
+"engines list" reports sfincs with the version of its banner ("Build-Revision: $Rev: v2.4.1
 ...") and sfincs-library beside it (via "executable"); HYDRAULIK_SFINCS_LIBRARY names another
 build of the library if you need one.
 

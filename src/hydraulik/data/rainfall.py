@@ -321,8 +321,10 @@ def _quantiles(table: object) -> dict[int, dict[float, float]]:
     """Return ``{duration: {probability: mm}}`` from the nested dicts of PMAXTP.
 
     The keys are text (``"15"`` and ``"50"``); a prefix such as ``t15`` or ``p50`` is
-    tolerated. A probability keeps its fraction (``"0.5"`` is 0.5, not 5); a whole one
-    is an ``int`` (``"50"`` is 50), so ``row.get(50)`` finds it.
+    tolerated. A duration is the first number in its key (``"15.0"`` is 15, not 150),
+    and one that is no whole number of minutes is left out. A probability keeps its
+    fraction (``"0.5"`` is 0.5, not 5); a whole one is an ``int`` (``"50"`` is 50), so
+    ``row.get(50)`` finds it.
     """
     found: dict[int, dict[float, float]] = {}
     if not isinstance(table, Mapping):
@@ -330,8 +332,8 @@ def _quantiles(table: object) -> dict[int, dict[float, float]]:
     for duration, row in table.items():
         if not isinstance(row, Mapping):
             continue
-        digits = re.sub(r"\D", "", str(duration))
-        if not digits:
+        minutes = re.search(r"\d+(?:\.\d+)?", str(duration))
+        if minutes is None or not float(minutes.group()).is_integer():
             continue
         values: dict[float, float] = {}
         for probability, value in row.items():
@@ -343,7 +345,7 @@ def _quantiles(table: object) -> dict[int, dict[float, float]]:
             ):
                 number = float(found_number.group())
                 values[int(number) if number.is_integer() else number] = float(value)
-        found[int(digits)] = values
+        found[int(float(minutes.group()))] = values
     return found
 
 
@@ -449,7 +451,7 @@ class PmaxtpDepth:
         The quantile for the duration and the probability [mm].
     duration_min : int
         The duration [min].
-    probability_percent : int
+    probability_percent : float
         The probability of exceedance [percent].
     upper_bound_mm, error_mm : float or None
         The upper confidence bound and the estimation error, when the result has them.
@@ -457,13 +459,13 @@ class PmaxtpDepth:
 
     depth_mm: float
     duration_min: int
-    probability_percent: int
+    probability_percent: float
     upper_bound_mm: float | None
     error_mm: float | None
 
 
 def pmaxtp_depth(
-    pmaxtp: Pmaxtp, duration_min: float, probability_percent: int
+    pmaxtp: Pmaxtp, duration_min: float, probability_percent: float
 ) -> PmaxtpDepth:
     """Pick the depth of a duration and a probability.
 
@@ -473,7 +475,7 @@ def pmaxtp_depth(
         The result of a point.
     duration_min : float
         A duration PMAXTP gives [min] (a whole number).
-    probability_percent : int
+    probability_percent : float
         A probability of exceedance PMAXTP gives [percent].
 
     Returns
@@ -499,7 +501,8 @@ def pmaxtp_depth(
     if duration is None or value is None:
         probabilities = sorted({p for r in pmaxtp.quantiles_mm.values() for p in r})
         raise NoDataError(
-            f"PMAXTP has no depth for {duration_min:g} min at {probability_percent} %",
+            f"PMAXTP has no depth for {duration_min:g} min "
+            f"at {probability_percent:g} %",
             details={
                 "durations_min": sorted(pmaxtp.quantiles_mm),
                 "probabilities_percent": probabilities,
@@ -513,20 +516,21 @@ def pmaxtp_depth(
     return PmaxtpDepth(
         value,
         duration,
-        probability_percent,
+        # 10.0 of the command line is the document's 10
+        next(given for given in row if given == probability_percent),
         pmaxtp.upper_bound_mm.get(duration, {}).get(probability_percent),
         pmaxtp.error_mm.get(duration, {}).get(probability_percent),
     )
 
 
-def pmaxtp_curve(pmaxtp: Pmaxtp, probability_percent: int) -> dict[float, float]:
+def pmaxtp_curve(pmaxtp: Pmaxtp, probability_percent: float) -> dict[float, float]:
     """Return the depth-duration curve of one probability, the input of Euler II.
 
     Parameters
     ----------
     pmaxtp : Pmaxtp
         The result of a point.
-    probability_percent : int
+    probability_percent : float
         A probability of exceedance PMAXTP gives [percent].
 
     Returns

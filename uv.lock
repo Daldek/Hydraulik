@@ -16,6 +16,12 @@ resolution-markers = [
     "python_full_version < '3.13' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 
+[manifest]
+build-constraints = [
+    { name = "hatchling", specifier = "==1.33.0" },
+    { name = "setuptools", specifier = "==84.2.1" },
+]
+
 [[package]]
 name = "aenum"
 version = "3.1.17"
@@ -653,8 +659,8 @@ requires-dist = [
     { name = "geopandas", marker = "extra == 'model'", specifier = ">=1.0" },
     { name = "hydrolib-core", marker = "extra == 'all'", specifier = ">=1.6.1,<2" },
     { name = "hydrolib-core", marker = "extra == 'dflowfm'", specifier = ">=1.6.1,<2" },
-    { name = "hydrolog", marker = "extra == 'all'", git = "https://github.com/Daldek/Hydrolog?rev=v0.14.0" },
-    { name = "hydrolog", marker = "extra == 'rainfall'", git = "https://github.com/Daldek/Hydrolog?rev=v0.14.0" },
+    { name = "hydrolog", marker = "extra == 'all'", git = "https://github.com/Daldek/Hydrolog?rev=v0.17.1" },
+    { name = "hydrolog", marker = "extra == 'rainfall'", git = "https://github.com/Daldek/Hydrolog?rev=v0.17.1" },
     { name = "meshkernel", marker = "extra == 'all'", specifier = ">=8.4.1,<9" },
     { name = "meshkernel", marker = "extra == 'dflowfm'", specifier = ">=8.4.1,<9" },
     { name = "netcdf4", marker = "extra == 'all'", specifier = ">=1.7" },
@@ -689,7 +695,7 @@ dev = [
     { name = "pytest", specifier = ">=8.0" },
     { name = "pytest-cov", specifier = ">=5.0" },
     { name = "ruff", specifier = ">=0.6" },
-    { name = "szkarpawa", git = "https://github.com/Daldek/Szkarpawa?tag=v0.4.0" },
+    { name = "szkarpawa", git = "https://github.com/Daldek/Szkarpawa?tag=v0.7.0" },
     { name = "types-jsonschema" },
 ]
 
@@ -717,10 +723,9 @@ wheels = [
 
 [[package]]
 name = "hydrolog"
-version = "0.14.0"
-source = { git = "https://github.com/Daldek/Hydrolog?rev=v0.14.0#26c0579a344d91cf69241b9a8d5ee914994637bf" }
+version = "0.17.1"
+source = { git = "https://github.com/Daldek/Hydrolog?rev=v0.17.1#7cb5506ec2f0a34223fe7abf3e16140f5d087792" }
 dependencies = [
-    { name = "meteorolog" },
     { name = "numpy" },
     { name = "platformdirs" },
     { name = "scipy" },
@@ -1357,17 +1362,6 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/bb/9f/b2999c349300a20642f86f5c2cbc0a2d004da7e53777cd117da5768cb32d/meshkernel-8.4.1-py3-none-macosx_26_0_arm64.whl", hash = "sha256:769d75b81b638ae8549717b6348f570923d8fc0016c27b821fcff58e7c73cff8", size = 1160216, upload-time = "2026-11-12T17:02:04.899Z" },
     { url = "https://files.pythonhosted.org/packages/de/07/80139a508923ffff6e574ee388569fbd846ee66f49b61d15a1c9a84028c4/meshkernel-8.4.1-py3-none-manylinux_2_28_x86_64.whl", hash = "sha256:328b3bc340b139e0ad7b265d8a009a34ca8cef3509650ee8cfb39043bd9b20a7", size = 1518838, upload-time = "2026-11-12T17:02:09.009Z" },
     { url = "https://files.pythonhosted.org/packages/b4/0c/2462313c45ea60eeaf6768fa988dc449a4a0446b9c179ce7d1b4668f9dd6/meshkernel-8.4.1-py3-none-win_amd64.whl", hash = "sha256:8876463b607468df25fb9a0a42b5986f28130c3577833be23b5b82119054a269", size = 1114318, upload-time = "2026-11-12T17:02:12.158Z" },
-]
-
-[[package]]
-name = "meteorolog"
-version = "0.1.1"
-source = { git = "https://github.com/Daldek/Meteorolog?rev=v0.1.1#7c7b22cdb18043c8467741861b57f019b000460f" }
-dependencies = [
-    { name = "numpy" },
-    { name = "scipy" },
-    { name = "statystyk" },
-    { name = "szkarpawa" },
 ]
 
 [[package]]
@@ -2610,8 +2604,8 @@ wheels = [
 
 [[package]]
 name = "statystyk"
-version = "0.2.1"
-source = { git = "https://github.com/Daldek/Statystyk?rev=v0.2.1#2a76a29702fb500f75f233180b47c352731d574a" }
+version = "0.4.0"
+source = { git = "https://github.com/Daldek/Statystyk?rev=v0.4.0#9b52f2715e34d65fa234ab71537b69249e53d4e5" }
 dependencies = [
     { name = "numpy" },
     { name = "scipy" },
@@ -2647,11 +2641,12 @@ wheels = [
 
 [[package]]
 name = "szkarpawa"
-version = "0.4.0"
-source = { git = "https://github.com/Daldek/Szkarpawa?rev=v0.4.0#09a27adc32558123b83ad524c7767f65d1e9da7a" }
+version = "0.7.0"
+source = { git = "https://github.com/Daldek/Szkarpawa?rev=v0.7.0#fa76ffa14e5f19eeb498f7acde8191e2740a7c0c" }
 dependencies = [
     { name = "numpy" },
     { name = "platformdirs" },
+    { name = "tuga" },
 ]
 
 [[package]]
@@ -2682,6 +2677,11 @@ sdist = { url = "https://files.pythonhosted.org/packages/0d/ea/b2a5bd54b28a324da
 wheels = [
     { url = "https://files.pythonhosted.org/packages/a7/03/921a3d3c75785aca9ebfbfcabfbc3a1be12e2ab5265deb026d55a5a3f83e/tqdm-4.70.1-py3-none-any.whl", hash = "sha256:c293e525e6fef9c20e8728fd4612df02a0aa31bb5fe91ecd93e123b1b7bffa73", size = 80199, upload-time = "2026-09-11T07:25:14.599Z" },
 ]
+
+[[package]]
+name = "tuga"
+version = "0.1.0"
+source = { git = "https://github.com/Daldek/Tuga.git?rev=v0.1.0#4700b11f5179b33f2e338448f2077a20f72fc1aa" }
 
 [[package]]
 name = "types-jsonschema"

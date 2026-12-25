@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/Daldek/Hydraulik/schemas/hydraulik-engines-1.schema.json",
   "title": "hydraulik-engines/1",
-  "description": "The engines and packages Hydraulik found, and what each command needs (`engines check`).",
+  "description": "The engines and packages Hydraulik found, and what each command needs (`engines list`).",
   "type": "object",
   "required": ["schema", "engines", "extras", "features"],
   "properties": {

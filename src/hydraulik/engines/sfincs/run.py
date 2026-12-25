@@ -152,7 +152,7 @@ def run_sfincs(
         raise EngineError(
             f"SFINCS could not be started: {exc}",
             details={"command": command[:1]},
-            hint="Check `hydraulik engines check` and the permissions of the program.",
+            hint="Check `hydraulik engines list` and the permissions of the program.",
             reason="engine_unavailable",
         ) from exc
     tail: deque[str] = deque(maxlen=LOG_TAIL_LINES)

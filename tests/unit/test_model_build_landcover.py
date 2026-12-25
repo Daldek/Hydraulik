@@ -157,7 +157,7 @@ def hsg(tmp_path: Path) -> Path:
 
 def build(tmp_path: Path, dem: Path, rain: Path, **options: Any) -> ModelDocument:
     options.setdefault("output_dir", tmp_path / "model")
-    document = build_model(dem=[dem], dx_m=5.0, rain=rain, **options)
+    document = build_model(dem_file=[dem], dx_m=5.0, rain_file=rain, **options)
     assert isinstance(document, ModelDocument)
     return document
 
@@ -175,7 +175,7 @@ def codes_of(document: ModelDocument) -> dict[str, str]:
 def test_the_classes_under_each_cell_give_its_manning_n_and_curve_number(
     tmp_path: Path, dem: Path, rain: Path, bdot: Path, hsg: Path
 ) -> None:
-    document = build(tmp_path, dem, rain, landcover=bdot, hsg=hsg)
+    document = build(tmp_path, dem, rain, landcover_file=bdot, hsg_file=hsg)
 
     model = tmp_path / "model"
     n = read_model_array(model, "sfincs.man", "float32")
@@ -209,7 +209,7 @@ def test_the_classes_under_each_cell_give_its_manning_n_and_curve_number(
 def test_the_result_reports_the_areas_the_roads_and_the_buildings(
     tmp_path: Path, dem: Path, rain: Path, bdot: Path, hsg: Path
 ) -> None:
-    document = build(tmp_path, dem, rain, landcover=bdot, hsg=hsg)
+    document = build(tmp_path, dem, rain, landcover_file=bdot, hsg_file=hsg)
 
     report = document.landcover
     assert report is not None
@@ -234,7 +234,9 @@ def test_the_result_reports_the_areas_the_roads_and_the_buildings(
 def test_raised_buildings_are_higher_and_rough_like_a_roof(
     tmp_path: Path, dem: Path, rain: Path, bdot: Path, hsg: Path
 ) -> None:
-    document = build(tmp_path, dem, rain, landcover=bdot, hsg=hsg, building_raise_m=3.0)
+    document = build(
+        tmp_path, dem, rain, landcover_file=bdot, hsg_file=hsg, building_raise_m=3.0
+    )
 
     model = tmp_path / "model"
     z = read_model_array(model, "sfincs.dep", "float32")
@@ -260,7 +262,7 @@ def test_raised_buildings_are_higher_and_rough_like_a_roof(
 def test_the_manning_and_curve_number_rasters_are_written_beside_the_model(
     tmp_path: Path, dem: Path, rain: Path, bdot: Path, hsg: Path
 ) -> None:
-    document = build(tmp_path, dem, rain, landcover=bdot, hsg=hsg)
+    document = build(tmp_path, dem, rain, landcover_file=bdot, hsg_file=hsg)
 
     assert sorted(Path(f["path"]).name for f in document.files) == sorted(ALL_FILES)
     assert sorted(p.name for p in (tmp_path / "model").iterdir()) == sorted(ALL_FILES)
@@ -291,7 +293,7 @@ def test_rasters_of_an_earlier_version_stay_and_a_notice_names_each(
     (model / "manning.tif").write_bytes(b"old")
     (model / "curve_number.tif").write_bytes(b"old")
 
-    document = build(tmp_path, dem, rain, landcover=bdot, hsg=hsg)
+    document = build(tmp_path, dem, rain, landcover_file=bdot, hsg_file=hsg)
 
     assert (model / "manning.tif").read_bytes() == b"old"
     assert (model / "curve_number.tif").read_bytes() == b"old"
@@ -311,7 +313,9 @@ def test_an_old_raster_is_named_only_beside_the_raster_that_succeeds_it(
     model.mkdir()
     (model / "curve_number.tif").write_bytes(b"old")
 
-    document = build(tmp_path, dem, rain, landcover=bdot)  # no soil group, no CN raster
+    document = build(
+        tmp_path, dem, rain, landcover_file=bdot
+    )  # no soil group, no CN raster
 
     assert "old_file_name" not in codes_of(document)
 
@@ -322,7 +326,9 @@ def test_a_class_table_replaces_the_values_it_names(
     table = tmp_path / "classes.csv"
     table.write_text("class,manning_n,cn_b\ngrass,0.2,60\n", encoding="utf-8")
 
-    document = build(tmp_path, dem, rain, landcover=bdot, hsg=hsg, classes=table)
+    document = build(
+        tmp_path, dem, rain, landcover_file=bdot, hsg_file=hsg, classes_file=table
+    )
 
     model = tmp_path / "model"
     n = read_model_array(model, "sfincs.man", "float32")
@@ -348,13 +354,13 @@ def test_a_default_group_fills_the_cells_the_soil_raster_does_not_cover(
         cell=20.0,
     )
 
-    gaps = build(tmp_path, dem, rain, landcover=bdot, hsg=west)
+    gaps = build(tmp_path, dem, rain, landcover_file=bdot, hsg_file=west)
     filled = build(
         tmp_path,
         dem,
         rain,
-        landcover=bdot,
-        hsg=west,
+        landcover_file=bdot,
+        hsg_file=west,
         default_hsg="C",
         output_dir=tmp_path / "filled",
     )
@@ -385,12 +391,12 @@ def test_the_soil_under_a_wetland_is_group_d_over_the_raster_and_the_default(
 ) -> None:
     add_layer(bdot, "OT_OIMK_A", [box(X0, Y0 + 10, X0 + 10, Y0 + 20)])
 
-    raster = build(tmp_path, dem, rain, landcover=bdot, hsg=hsg)
+    raster = build(tmp_path, dem, rain, landcover_file=bdot, hsg_file=hsg)
     alone = build(
         tmp_path,
         dem,
         rain,
-        landcover=bdot,
+        landcover_file=bdot,
         default_hsg="A",
         output_dir=tmp_path / "alone",
     )
@@ -408,7 +414,7 @@ def test_the_soil_under_a_wetland_is_group_d_over_the_raster_and_the_default(
 def test_a_default_group_alone_gives_every_cell_that_group(
     tmp_path: Path, dem: Path, rain: Path, bdot: Path
 ) -> None:
-    document = build(tmp_path, dem, rain, landcover=bdot, default_hsg="D")
+    document = build(tmp_path, dem, rain, landcover_file=bdot, default_hsg="D")
 
     s = read_model_array(tmp_path / "model", "sfincs.scs", "float32")
     assert s[3, 0] == pytest.approx(storage(78.0), abs=1e-4)  # grass, group D
@@ -423,7 +429,7 @@ def test_a_default_group_alone_gives_every_cell_that_group(
 def test_the_land_cover_without_a_soil_group_leaves_infiltration_off_and_says_how(
     tmp_path: Path, dem: Path, rain: Path, bdot: Path
 ) -> None:
-    document = build(tmp_path, dem, rain, landcover=bdot)
+    document = build(tmp_path, dem, rain, landcover_file=bdot)
 
     model = tmp_path / "model"
     assert document.infiltration is None
@@ -441,7 +447,7 @@ def test_the_curve_number_may_come_from_a_raster_beside_the_land_cover(
         tmp_path / "cn.tif", np.full((20, 40), 80.0), west=X0, north=Y0 + 20.0
     )
 
-    document = build(tmp_path, dem, rain, landcover=bdot, curve_number_raster=cn)
+    document = build(tmp_path, dem, rain, landcover_file=bdot, curve_number_file=cn)
 
     model = tmp_path / "model"
     infiltration = document.infiltration
@@ -471,9 +477,9 @@ def test_a_soil_raster_that_is_not_one_of_groups_or_misses_the_domain_is_an_erro
     )
 
     with pytest.raises(InputDataError) as invalid:
-        build(tmp_path, dem, rain, landcover=bdot, hsg=wrong)
+        build(tmp_path, dem, rain, landcover_file=bdot, hsg_file=wrong)
     with pytest.raises(InputDataError) as missing:
-        build(tmp_path, dem, rain, landcover=bdot, hsg=elsewhere)
+        build(tmp_path, dem, rain, landcover_file=bdot, hsg_file=elsewhere)
 
     assert invalid.value.details["reason"] == "invalid_hsg"
     assert (invalid.value.details["cells"], invalid.value.details["value"]) == (16, 7)
@@ -493,15 +499,17 @@ def test_a_land_cover_file_and_a_class_table_that_cannot_be_used_are_refused(
     add_layer(fine, "OT_PTLZ_A", [box(X0, Y0, X0 + 40, Y0 + 20)])
 
     assert (
-        reason_of(lambda: build(tmp_path, dem, rain, landcover=other))
+        reason_of(lambda: build(tmp_path, dem, rain, landcover_file=other))
         == "landcover_layers_missing"
     )
     assert (
-        reason_of(lambda: build(tmp_path, dem, rain, landcover=fine, classes=table))
+        reason_of(
+            lambda: build(tmp_path, dem, rain, landcover_file=fine, classes_file=table)
+        )
         == "invalid_classes_table"
     )
     with pytest.raises(NotFoundError):
-        build(tmp_path, dem, rain, landcover=tmp_path / "gone.gpkg")
+        build(tmp_path, dem, rain, landcover_file=tmp_path / "gone.gpkg")
     assert not (tmp_path / "model").exists()
 
 
@@ -509,11 +517,11 @@ def test_check_plans_the_land_cover_and_reads_what_a_run_would_read(
     tmp_path: Path, dem: Path, rain: Path, bdot: Path, hsg: Path
 ) -> None:
     plan = build_model(
-        dem=[dem],
+        dem_file=[dem],
         dx_m=5.0,
-        rain=rain,
-        landcover=bdot,
-        hsg=hsg,
+        rain_file=rain,
+        landcover_file=bdot,
+        hsg_file=hsg,
         default_hsg="C",
         building_raise_m=3.0,
         output_dir=tmp_path / "model",
@@ -537,10 +545,10 @@ def test_the_plan_names_what_makes_the_curve_number_and_which_values_are_replace
 
     def step(**options: Any) -> str:
         plan = build_model(
-            dem=[dem],
+            dem_file=[dem],
             dx_m=5.0,
-            rain=rain,
-            landcover=bdot,
+            rain_file=rain,
+            landcover_file=bdot,
             output_dir=tmp_path / "model",
             check=True,
             **options,
@@ -549,13 +557,13 @@ def test_the_plan_names_what_makes_the_curve_number_and_which_values_are_replace
         return next(s for s in plan.steps if s.startswith("paint the land cover"))
 
     assert step().endswith("into Manning n")  # no soil group: no curve number
-    assert step(hsg=hsg).endswith(
+    assert step(hsg_file=hsg).endswith(
         f"with the soil groups of {hsg}, into the curve number"
     )
     assert step(default_hsg="B").endswith(
         "with soil group B everywhere, into the curve number"
     )
-    assert f"the class values of {table} (2 replaced)" in step(classes=table)
+    assert f"the class values of {table} (2 replaced)" in step(classes_file=table)
 
 
 def test_check_fails_on_a_missing_file_and_on_a_class_table_a_run_would_refuse(
@@ -566,19 +574,19 @@ def test_check_fails_on_a_missing_file_and_on_a_class_table_a_run_would_refuse(
 
     def check(**options: Any) -> object:
         return build_model(
-            dem=[dem],
+            dem_file=[dem],
             dx_m=5.0,
-            rain=rain,
+            rain_file=rain,
             output_dir=tmp_path / "model",
             check=True,
             **options,
         )
 
     with pytest.raises(NotFoundError):
-        check(landcover=tmp_path / "gone.gpkg")
+        check(landcover_file=tmp_path / "gone.gpkg")
     with pytest.raises(NotFoundError):
-        check(landcover=bdot, hsg=tmp_path / "gone.tif")
-    assert reason_of(lambda: check(landcover=bdot, classes=table)) == (
+        check(landcover_file=bdot, hsg_file=tmp_path / "gone.tif")
+    assert reason_of(lambda: check(landcover_file=bdot, classes_file=table)) == (
         "invalid_classes_table"
     )
 
@@ -591,10 +599,19 @@ def test_the_command_line_takes_the_five_options_and_the_catalog_refuses_a_bad_g
     hsg: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    base = ["model", "build", "--dem", str(dem), "--dx-m", "5", "--rain", str(rain)]
-    base += ["--landcover", str(bdot), "--output-dir", str(tmp_path / "model")]
+    base = [
+        "model",
+        "build",
+        "--dem-file",
+        str(dem),
+        "--dx-m",
+        "5",
+        "--rain-file",
+        str(rain),
+    ]
+    base += ["--landcover-file", str(bdot), "--output-dir", str(tmp_path / "model")]
 
-    code = main([*base, "--hsg", str(hsg), "--building-raise-m", "3", "--json"])
+    code = main([*base, "--hsg-file", str(hsg), "--building-raise-m", "3", "--json"])
 
     envelope = json.loads(capsys.readouterr().out)
     assert code == 0 and envelope["status"] == "ok"

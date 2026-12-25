@@ -2,11 +2,12 @@
 
 The package builds SFINCS models from terrain, land cover and design rainfall,
 runs the external SFINCS and SWMM engines and reads their results. The engines
-are never bundled: they are found on the user's machine (see ``engines check``).
+are never bundled: they are found on the user's machine (see ``engines list``).
 
 The public API is exactly ``__all__``: the five functions that drive any command
 generically, one function per command, the documents they return and the base
-exception (AGI-7.1, AGI-7.2). Importing the package does no network access, writes
+exception (AGI-7.1, AGI-7.2), beside ``check_engines``, the old name of
+``list_engines``. Importing the package does no network access, writes
 no file and imports no heavy dependency (AGI-7.3).
 """
 
@@ -42,7 +43,7 @@ from hydraulik.operations.boundary import build_boundary, read_boundary
 from hydraulik.operations.build import build_model
 from hydraulik.operations.config import show_config
 from hydraulik.operations.couple import couple_model
-from hydraulik.operations.engines import check_engines
+from hydraulik.operations.engines import check_engines, list_engines
 from hydraulik.operations.meta import render_guide
 from hydraulik.operations.model import run_model
 from hydraulik.operations.rainfall import build_rainfall
@@ -79,6 +80,7 @@ __all__ = [
     "download_terrain",
     "export_results",
     "list_commands",
+    "list_engines",
     "read_boundary",
     "read_results",
     "render_guide",

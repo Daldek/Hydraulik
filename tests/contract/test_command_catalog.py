@@ -103,6 +103,9 @@ def test_polish_texts_exist_for_every_translatable_field() -> None:
         pl = command.i18n_pl
         assert pl["summary"] and pl["description"]
         assert len(pl["rules"]) == len(command.rules)
+        for option in command.options:
+            assert option.pl, f"{command.name} {option.flag} has no Polish text"
+            assert len(option.pl_enum) == len(option.enum)
 
 
 def test_every_example_call_names_its_command_and_passes_the_parser() -> None:

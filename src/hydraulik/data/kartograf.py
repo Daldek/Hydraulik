@@ -115,6 +115,10 @@ class Recipe:
         What the call fetches, for the plan.
     source : Source
         Provider, terms and line of Nogat DEV §20 of the data.
+    sheets : dict or None
+        The options that fetch the product as map sheets in EPSG:2180, for a place where
+        Kartograf refuses it as one file because the source has a coarser grid there
+        (:meth:`KartografRun.refused_as_coarser`); ``None`` where there is no such way.
     """
 
     product: str
@@ -122,6 +126,7 @@ class Recipe:
     options: Mapping[str, Any]
     summary: str
     source: Source
+    sheets: Mapping[str, Any] | None = None
 
 
 RECIPES: Final[dict[str, Recipe]] = {
@@ -137,6 +142,13 @@ RECIPES: Final[dict[str, Recipe]] = {
         },
         "the 1 m terrain model (NMT) as one GeoTIFF in EPSG:2180",
         _GUGIK,
+        sheets={
+            "product": "nmt",
+            "country": "pl",
+            "sheet_system": "1992",
+            "resolution": "1m",
+            "vertical_crs": "EVRF2007",
+        },
     ),
     "landcover": Recipe(
         "landcover",
@@ -402,6 +414,13 @@ class KartografRun:
     notices: tuple[dict[str, str], ...]
     targets: tuple[dict[str, str], ...]
 
+    @property
+    def refused_as_coarser(self) -> bool:
+        """bool: whether nothing came since the source has a coarser grid there."""
+        return not self.files and any(
+            item.get("reason") == "resolution_mismatch" for item in self.items
+        )
+
 
 @dataclass(frozen=True)
 class _Completed:
@@ -447,7 +466,7 @@ def _call(words: Sequence[str], timeout_s: float, label: str) -> _Completed:
         raise MissingDependencyError(
             f"Kartograf could not be started: {exc}",
             details={"engine": "kartograf", "command": list(words[:1])},
-            hint="Check `hydraulik engines check` and the permissions of the program.",
+            hint="Check `hydraulik engines list` and the permissions of the program.",
             reason="engine_unavailable",
         ) from exc
     out: list[str] = []

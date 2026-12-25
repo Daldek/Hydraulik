@@ -1,11 +1,11 @@
 {
   "command": "boundary read",
-  "computation_version": 1,
+  "computation_version": 2,
   "cases": [
     {
       "name": "time-series-water-level-and-discharge",
       "options": {
-        "boundary": "toy.nc"
+        "boundary_file": "toy.nc"
       },
       "canonical": {
         "status": "ok",
@@ -116,7 +116,7 @@
     {
       "name": "time-series-water-level",
       "options": {
-        "boundary": "sea.nc"
+        "boundary_file": "sea.nc"
       },
       "canonical": {
         "status": "ok",
@@ -191,7 +191,7 @@
     {
       "name": "time-series-discharge",
       "options": {
-        "boundary": "river.nc"
+        "boundary_file": "river.nc"
       },
       "canonical": {
         "status": "ok",
@@ -263,7 +263,7 @@
     {
       "name": "harmonic",
       "options": {
-        "boundary": "tide.nc"
+        "boundary_file": "tide.nc"
       },
       "canonical": {
         "status": "ok",
@@ -397,7 +397,7 @@
     {
       "name": "refusal-not-a-boundary",
       "options": {
-        "boundary": "other.nc"
+        "boundary_file": "other.nc"
       },
       "canonical": {
         "error": {
@@ -413,7 +413,7 @@
     {
       "name": "refusal-missing-file",
       "options": {
-        "boundary": "absent.nc"
+        "boundary_file": "absent.nc"
       },
       "canonical": {
         "error": {
