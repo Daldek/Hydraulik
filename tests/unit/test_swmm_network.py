@@ -1,5 +1,6 @@
 """The SWMM network table, the INP writer, the INP reader and the report parser."""
 
+from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -88,6 +89,23 @@ def test_invalid_rows_name_the_row_and_the_column(
     assert caught.value.details["reason"] == reason
     assert caught.value.details["column"] == column
     assert caught.value.details["row"] in (2, 3)
+
+
+@pytest.mark.parametrize(
+    ("header", "row"),
+    [
+        (HEADER.strip() + ",length\n", "J1,0,0,10,2,OUT,0.4,50\n"),  # not length_m
+        (HEADER.strip() + ",length_km\n", "J1,0,0,10,2,OUT,0.4,0.05\n"),
+        (HEADER, "J1,0,0,10,2,OUT,1,2\n"),  # 1,2 is one diameter with a comma
+    ],
+)
+def test_what_would_be_left_out_of_the_table_is_refused(
+    tmp_path: Path, header: str, row: str
+) -> None:
+    with pytest.raises(InputDataError) as caught:
+        read_network_table(_table(tmp_path, row + "OUT,3,4,9,2,,\n", header))
+
+    assert caught.value.details["reason"] == "invalid_network_table"
 
 
 def test_the_table_needs_exactly_one_outfall(tmp_path: Path) -> None:
@@ -273,8 +291,13 @@ def test_continuity_error_of_a_real_swmm_report() -> None:
     )
 
 
-def test_the_last_continuity_error_is_the_flow_routing_one() -> None:
-    text = "Continuity Error (%) .....  0.100\nContinuity Error (%) .....  -2.790\n"
+def test_the_continuity_error_is_that_of_the_flow_routing_not_of_its_quality() -> None:
+    text = (
+        "Runoff Quantity Continuity\nContinuity Error (%) .....  0.100\n"
+        "Flow Routing Continuity\nExternal Inflow .... 1.0\n"
+        "Continuity Error (%) .....  -2.790\n"
+        "Quality Routing Continuity\nContinuity Error (%) .....  -0.033\n"
+    )
 
     assert routing_continuity_error_percent(text) == -2.79
 
@@ -299,3 +322,28 @@ def test_the_flows_and_volumes_of_the_network_are_exact_sums() -> None:
 
     assert stepper.outfall_flow_m3s() == 2.0**53 + 6.0
     assert stepper.stored_volume_m3() == 2.0**53 + 6.0
+
+
+@pytest.mark.parametrize(
+    ("options", "expected"),
+    [
+        (
+            "START_DATE 05/10/2026\nSTART_TIME 06:30:15",
+            datetime(2026, 5, 10, 6, 30, 15),
+        ),
+        ("START_DATE\tMAY-10-2026\nSTART_TIME 6.5", datetime(2026, 5, 10, 6, 30)),
+        ("START_DATE 05/10/2026", datetime(2026, 5, 10)),
+        ("FLOW_UNITS CMS", None),
+    ],
+)
+def test_the_start_of_a_user_inp_is_read_as_swmm_reads_it(
+    options: str, expected: datetime | None
+) -> None:
+    assert inp_module.start_time(f"[OPTIONS]\n{options}\n") == expected
+
+
+def test_a_start_that_swmm_would_not_read_is_a_data_error() -> None:
+    with pytest.raises(InputDataError) as caught:
+        inp_module.start_time("[OPTIONS]\nSTART_DATE 2026-05-10\n")
+
+    assert caught.value.details["reason"] == "invalid_inp"

@@ -255,6 +255,41 @@ def unknown_inflow_node(
     )
 
 
+def refuse_output_in_model(model: Path, output_dir: str | os.PathLike[str]) -> None:
+    """Refuse an output directory below the model directory, before any effect.
+
+    The run is staged inside the output directory and starts with a copy of the model
+    directory, so the copy would copy itself until the path is too long. The model
+    directory itself is allowed: :func:`stage_model` leaves its staging out.
+
+    Parameters
+    ----------
+    model : Path
+        The model directory.
+    output_dir : path-like
+        The output directory, which may not exist yet.
+
+    Raises
+    ------
+    InvalidInputError
+        If the output directory lies in a directory that would be copied, a link to
+        one too (reason ``output_inside_model``).
+    """
+    target = Path(output_dir).resolve()
+    source = model.resolve()
+    if target == source:
+        return
+    copied = [entry.resolve() for entry in source.iterdir() if entry.is_dir()]
+    if any(target.is_relative_to(folder) for folder in (source, *copied)):
+        raise refuse_option(
+            "output_dir",
+            f"{target} lies inside the model directory {source}, which the run copies",
+            "output_inside_model",
+            "Give the model directory itself or a directory beside it, for example "
+            f"{source.with_name(source.name + '-run')}.",
+        )
+
+
 def stage_model(model: Path, staging: Path, outputs: Iterable[str]) -> None:
     """Copy the files of a model directory into the directory an engine will run in.
 

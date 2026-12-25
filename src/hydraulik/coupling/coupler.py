@@ -300,6 +300,10 @@ class CouplerResult:
         Water on the surface and in the network at the end [m3].
     inflows_m3 : dict of str to float
         Volume of each inflow hydrograph that was given to its node [m3].
+    lateral_m3 : float
+        What the loop gave the nodes of the network as lateral inflow: the exchange and
+        the inflow hydrographs [m3]. SWMM counts it with the ``[INFLOWS]`` of its input
+        as external inflow.
     notices : list of dict
         The notices of the formulas of the run (``outside_applicability`` of the
         exchange law), one per formula and subject, with the count of the
@@ -315,6 +319,7 @@ class CouplerResult:
     surface_final_m3: float = 0.0
     network_final_m3: float = 0.0
     inflows_m3: dict[str, float] = field(default_factory=dict)
+    lateral_m3: float = 0.0
     notices: list[dict[str, Any]] = field(default_factory=list)
 
     @property
@@ -555,6 +560,7 @@ def couple(
     returned: dict[str, list[float]] = {name: [] for name in cells}
     given: dict[str, list[float]] = {name: [] for name in inflow_series}
     outfall: list[float] = []
+    lateral: list[float] = []
     tally = _Notices()
     outfall_flow = 0.0
     k = 0
@@ -622,9 +628,11 @@ def couple(
             returned[name].append(volumes.returned_m3)
             exchanged[name].append(volumes.taken_m3 - volumes.returned_m3)
             network.add_inflow(name, volumes.lateral_inflow_m3s)
+            lateral.append(volumes.lateral_inflow_m3s * length_s)
         for name, rate in external.items():
             if name not in cells:
                 network.add_inflow(name, rate)
+                lateral.append(rate * length_s)
             given[name].append(rate * length_s)
 
         ended = False
@@ -667,6 +675,7 @@ def couple(
     result.outfall_net_m3 = math.fsum(outfall)
     result.outfall_gross_inflow_m3 = math.fsum(max(-v, 0.0) for v in outfall)
     result.inflows_m3 = {name: math.fsum(volumes) for name, volumes in given.items()}
+    result.lateral_m3 = math.fsum(lateral)
     result.surface_final_m3 = surface.stored_volume_m3()
     result.network_final_m3 = network.stored_volume_m3()
     result.notices = tally.notices()

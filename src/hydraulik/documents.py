@@ -662,7 +662,9 @@ class ModelDocument(_Carrier, _Attributed, Document):
         ``None`` without ``--boundary-file``; otherwise the ``files`` (each its
         ``path``, ``kind``, ``crs``, ``datum`` and ``places`` with their ``boundary``
         and ``quantities``), the ``water_level_edge`` (``path``, ``layer``, ``cells``
-        with ``msk = 2``; ``None`` without a water level), ``tref``, ``tstart`` and
+        with ``msk = 2``; ``None`` without a water level), the ``initial_level``
+        (``level_min_m``, ``level_max_m``, ``wet_cells``, ``dry_cells_below``; ``None``
+        without a water level), ``tref``, ``tstart`` and
         ``tstop`` (UTC), the ``water_level_points`` of ``sfincs.bnd`` and the
         ``discharge_points`` of ``sfincs.src`` (each its ``path``, ``place``,
         ``boundary``, ``x_m`` and ``y_m`` in the CRS of the model), the ``constituents``
