@@ -6,6 +6,55 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### The grid of the downloaded terrain
+
+- A cutout of Kartograf's store that does not say its grid is downloaded again (`store_grid_unknown`).
+
+### Changed
+
+- **Files are read under the old and the present field names** of Nogat's data model
+  (DAT §10); nothing is written under a new name yet. A hydrograph has `discharge_m3s` or
+  `discharge_m3_per_s`; a series, a shift and a boundary file name the system of heights
+  as `vertical_crs` with `vertical_epoch` or as before; a PMAXTP document may have its
+  older names of the point. The schemas of the results name both forms, the old ones
+  `deprecated`. Two names of one field with different values are refused
+  (`names_disagree`), and an epoch may be a number (`2000.0`).
+- **Systems of heights are compared by their key** (DAT-5.2): `PL-EVRF2007-NH` is
+  `EPSG:9651`, and both spellings of `BSCD2000(…)` are `BSCD2000`.
+- **A daily value stands in the middle of its day** (DAT-3.3): a series that declares an
+  `interval` is placed there; without one it stays at noon UTC, as before. Where the meaning changed (`periods`),
+  each date has the interval of its own period.
+- A time without a zone has the reason `time_without_zone` (before `invalid_time`, or
+  `invalid_series` in a JSON series); in a CSV series it is read as UTC with the notice
+  `assumed_utc` (DAT-3.2).
+- **`terrain download` looks into Kartograf's store first** (DAT-9.2,
+  [ADR-0026](decisions/0026-the-store-of-kartograf-first.md)): what it has is copied, with
+  the notice `from_store`, and only the rest is downloaded.
+- A number that is not finite is `null` in every JSON document (DAT-6.3).
+- `computation_version` rises for `model build` (8), `model couple` (9), `rainfall build` and
+  `swmm run` (5), `boundary build` (4), `boundary read` and `terrain download` (3): each now
+  reads what it refused or passed over. The recorded results stay the same.
+
+## [0.2.1] - 2026-12-26
+
+**Who has to build and run again:** only those with a model whose boundary file another program wrote, or whose terrain has NaN as its
+nodata, when 0.2.1 refuses that file. Correct the file first. Every other model and result stays as it is.
+
+### Fixed: files of a boundary condition and of the terrain
+
+- **A `hydraulik-boundary/1` file with a place without a coordinate is refused.** The fill value of NetCDF was taken for the coordinate. So is
+  one whose `x` and `y` are in degrees while its CRS is in metres, or the reverse, and one whose `amplitude`, `phase` or `mean_level` have
+  their dimensions in another order: with as many stations as constituents the amplitudes changed places. **Releases up to 0.2.0 are
+  affected**, with files that other programs wrote only: build and run again a model whose boundary came from such a file, if it is
+  refused now. Files that Hydraulik wrote are read as before.
+- A `hydraulik-boundary/1` file that cannot be read is always named in the refusal.
+- A terrain whose nodata is NaN and that still holds the number of a gap (-9999) is refused as `nodata_undeclared`, as one without a nodata
+  value is. Averaged on larger cells it gave pits. Build such a model again after declaring the value.
+- A terrain in a metric CRS whose definition writes the unit as `m`, `metres` or `meters` is accepted.
+- No `computation_version` changes: what is read gives the numbers it gave.
+
+## [0.2.0] - 2026-12-25
+
 ### Fixed: the spill of `model couple`
 
 - **`spill` of a node counts what the node gave the surface.** In the mode `coordinator` it was always 0 and `sustained` false, whatever
@@ -13,12 +62,12 @@ follows [Semantic Versioning](https://semver.org/).
   took, so `total_m3` differed from `returned_m3`. The water exchanged and the balance were right. Release 0.1.0 is affected.
 - Water taken back from a cell that got more than SWMM had flooded (SFINCS steps past the end of an interval) is limited to what the cell
   holds, and the rest stays pending. SFINCS keeps a cell at its bed and would create the missing water, which the balance showed as an error.
+- `computation_version` 8 of `model couple`.
 
 ### The grid of the downloaded terrain
 
 - **`terrain download` gives a terrain of 1 m where the newest edition has 5 m**: Kartograf 0.15.4 refuses the cutout there, which is so in
   about half of the country, and the newest 1 m edition comes in ASC sheets, each with a `.prj`, and the warning `terrain_in_sheets`.
-- A cutout of Kartograf's store that does not say its grid is downloaded again (`store_grid_unknown`).
 - **A terrain downloaded before may be a 5 m one on cells of 1 m**, with cells of 0 m where two editions meet: the CHANGELOG of Kartograf 0.15.4
   has the command that finds such files.
 
@@ -46,9 +95,9 @@ follows [Semantic Versioning](https://semver.org/).
   `uv run scripts/generate_interface.py` writes it with a copy of Nogat's
   `nogat_interface.py`, and `tests/contract/test_interface_snapshot.py` fails while it
   is stale.
-- Every command declares its `computation_version`: `model build` 8, `model couple` 9,
-  `rainfall build` and `swmm run` 5, `model run`, `results read` and `boundary build` 4,
-  `terrain download` and `boundary read` 3, `results export` 2, see Changed and Fixed;
+- Every command declares its `computation_version`: `model build` and `model couple` 7,
+  `model run`, `results read`, `rainfall build` and `swmm run` 4, `boundary build` 3,
+  `terrain download`, `boundary read` and `results export` 2, see Changed and Fixed;
   `commands list`, `commands schema` and every result envelope publish it (Nogat
   AGI-2.2, AGI-4.2, CMP-2.9).
 - The recipe that builds SFINCS from its GPL source, `hydraulik/_data/sfincs/build-sfincs.sh`
@@ -167,28 +216,6 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- **Files are read under the old and the present field names** of Nogat's data model
-  (DAT §10); nothing is written under a new name yet. A hydrograph has `discharge_m3s` or
-  `discharge_m3_per_s`; a series, a shift and a boundary file name the system of heights
-  as `vertical_crs` with `vertical_epoch` or as before; a PMAXTP document may have its
-  older names of the point. The schemas of the results name both forms, the old ones
-  `deprecated`. Two names of one field with different values are refused
-  (`names_disagree`), and an epoch may be a number (`2000.0`).
-- **Systems of heights are compared by their key** (DAT-5.2): `PL-EVRF2007-NH` is
-  `EPSG:9651`, and both spellings of `BSCD2000(…)` are `BSCD2000`.
-- **A daily value stands in the middle of its day** (DAT-3.3): a series that declares an
-  `interval` is placed there; without one it stays at noon UTC, as before. Where the meaning changed (`periods`),
-  each date has the interval of its own period.
-- A time without a zone has the reason `time_without_zone` (before `invalid_time`, or
-  `invalid_series` in a JSON series); in a CSV series it is read as UTC with the notice
-  `assumed_utc` (DAT-3.2).
-- **`terrain download` looks into Kartograf's store first** (DAT-9.2,
-  [ADR-0026](decisions/0026-the-store-of-kartograf-first.md)): what it has is copied, with
-  the notice `from_store`, and only the rest is downloaded.
-- A number that is not finite is `null` in every JSON document (DAT-6.3).
-- `computation_version` rises for `model build`, `model couple`, `rainfall build`, `swmm run`,
-  `boundary build`, `boundary read` and `terrain download`: each now reads what it refused or
-  passed over. The recorded results stay the same.
 - The extra `rainfall` requires Hydrolog v0.17.1, before v0.14.0
   ([ADR-0011](decisions/0011-producer-commit-pins.md#errata) erratum 6). The rain tables of
   `rainfall build` are the same.
@@ -399,6 +426,11 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The words of `--default-hsg` of `model build` follow Hydrolog's table of the soil textures
+  ([ADR-0088](https://github.com/Daldek/Hydrolog/blob/develop/docs/decisions/0088-loam-silt-loam-and-silt-are-soil-group-c.md)): loam,
+  silt loam and silt are group C, sandy loam is B. They named loam and silt loam as B.
+- An output directory in Obserwator's data root (`obserwator-data.json`) or in a store of Koga
+  (`koga-store.json`) is refused, like one in a store of Kartograf (Nogat DEV-19.12).
 - `rainfall build --probability-percent` takes every probability of the PMAXTP document,
   also those below 1 % (0.5, 0.2, 0.1 and less). It took whole numbers only, so the rain of
   a flood of 0.2 % (once in 500 years) had to be typed by hand, without its attribution.
@@ -406,11 +438,6 @@ follows [Semantic Versioning](https://semver.org/).
   names the threshold and the water held under it. It was an `info`, „there is nothing to
   map”: a rain of 60 mm that leaves 30,000 m³ on a steep catchment and nothing at its outlet
   read like a storm without a flood.
-- The words of `--default-hsg` of `model build` follow Hydrolog's table of the soil textures
-  ([ADR-0088](https://github.com/Daldek/Hydrolog/blob/develop/docs/decisions/0088-loam-silt-loam-and-silt-are-soil-group-c.md)): loam,
-  silt loam and silt are group C, sandy loam is B. They named loam and silt loam as B.
-- An output directory in Obserwator's data root (`obserwator-data.json`) or in a store of Koga
-  (`koga-store.json`) is refused, like one in a store of Kartograf (Nogat DEV-19.12).
 
 These faults gave a wrong result without a word; all of them are in 0.1.0.
 
@@ -462,9 +489,9 @@ These faults gave a wrong result without a word; all of them are in 0.1.0.
   flow routing of a model with pollutants, not that of their quality.
 - `docs/USAGE.md` gave the sign of `exchanged_m3` the wrong way round: positive is from the
   surface into the network.
-- `computation_version` rises for these: `model build`, `model couple`, `model run`,
-  `results read`, `rainfall build`, `swmm run`, `boundary build`, `boundary read` and
-  `results export`.
+- `computation_version` rises for these: `model build` and `model couple` 7, `model run`,
+  `results read`, `rainfall build` and `swmm run` 4, `boundary build` 3, `boundary read` and
+  `results export` 2.
 
 ### Removed
 
