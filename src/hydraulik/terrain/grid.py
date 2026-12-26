@@ -71,8 +71,6 @@ Bool = NDArray[np.bool_]
 Extent = tuple[float, float, float, float]
 """``(min_x, min_y, max_x, max_y)`` in the CRS of the grid [m]."""
 
-_METRE: Final = ("metre", "meter")
-
 _LENGTH_NAMES: Final = {
     "metre": "m",
     "metres": "m",
@@ -227,7 +225,7 @@ def model_epsg(path: Path) -> int:
         raise _no_crs(path)
     crs, _ = _systems(crs)
     epsg = crs.to_epsg()
-    if epsg is None or not crs.is_projected or crs.linear_units.lower() not in _METRE:
+    if epsg is None or not crs.is_projected or crs.linear_units_factor[1] != 1.0:
         raise UnsupportedError(
             f"the CRS of {path.name} is not projected, in metres, with an EPSG code",
             details={"path": str(path), "crs": crs.to_string()[:80]},
@@ -440,10 +438,11 @@ def resample_raster(
 def _undeclared_gap(path: Path, factor: float) -> float | None:
     """Return a value of band 1 that can only be the code of a gap, or ``None``.
 
-    Read block by block, and only when the band declares no nodata value.
+    Read block by block, and only when the band declares no number as its nodata: a
+    program that writes NaN for its own gaps may leave the code of another.
     """
     with _open(path) as source:
-        if source.nodata is not None:
+        if source.nodata is not None and not math.isnan(source.nodata):
             return None
         scale, offset = float(source.scales[0]), float(source.offsets[0])
         for _, window in source.block_windows(1):

@@ -6,6 +6,18 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed: files of a boundary condition and of the terrain
+
+- **A `hydraulik-boundary/1` file with a place without a coordinate is refused.** The fill value of NetCDF was taken for the coordinate. So is
+  one whose `x` and `y` are in degrees while its CRS is in metres, or the reverse, and one whose `amplitude`, `phase` or `mean_level` have
+  their dimensions in another order: with as many stations as constituents the amplitudes changed places. Files that Hydraulik wrote are read
+  as before.
+- A file of a boundary that cannot be read is always named in the refusal (`invalid_boundary`, `invalid_series`).
+- A CSV of a series may have a column without a name, which was read as the height system, and empty flags.
+- A terrain whose nodata is NaN and that still holds the number of a gap (-9999) is refused as `nodata_undeclared`, as one without a nodata
+  value is. Averaged on larger cells it gave pits.
+- A terrain in a metric CRS whose definition writes the unit as `m`, `metres` or `meters` is accepted.
+
 ### Fixed: the spill of `model couple`
 
 - **`spill` of a node counts what the node gave the surface.** In the mode `coordinator` it was always 0 and `sustained` false, whatever
