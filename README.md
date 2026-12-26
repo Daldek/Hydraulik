@@ -14,7 +14,7 @@ Prerequisites: Git and [uv](https://docs.astral.sh/uv/getting-started/installati
 Engine: SFINCS, your own build from its source ([USAGE](https://github.com/Daldek/Hydraulik/blob/main/docs/USAGE.md#installation-and-engines)).
 
 ```sh
-uv tool install --python 3.12 'hydraulik[model,sfincs,rainfall] @ git+https://github.com/Daldek/Hydraulik@v0.1.0'
+uv tool install --python 3.12 'hydraulik[model,sfincs,rainfall] @ git+https://github.com/Daldek/Hydraulik@v0.2.2'
 ```
 
 ```bash

@@ -45,7 +45,7 @@
       "producer": "kartograf"
     },
     {
-      "line": "kartograf store entries --segment --units --limit --json",
+      "line": "kartograf store list --segment --units --limit --json",
       "producer": "kartograf"
     }
   ],

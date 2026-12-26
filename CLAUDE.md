@@ -93,7 +93,6 @@ src/hydraulik/
   documents.py                             typed result documents (to_dict, to_json)
   attribution.py                           provider attribution texts and forms (ADR-0012)
   catalog/{spec,commands,validate,envelope,dispatch}.py   the command catalog (AGI §2)
-  catalog/old_names.py                     former names, their notice (AGI-3.20)
   cli/{parser,render,messages}.py          argparse CLI generated from the catalog
   agent_guide.py, _data/agents/            AGENTS.md, llms.txt, the block for consumers
   operations/                              functions behind the commands

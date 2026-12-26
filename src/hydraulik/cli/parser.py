@@ -3,10 +3,9 @@
 The entry point takes the general flags and the two words of the command off the front
 of the line (:func:`split_arguments`), finds the command (:func:`find_words`) and gives
 the rest to the parser of that command (:func:`parse_options`). Options are flags only,
-in full: the kebab-case forms of the catalog names, and beside them the old names of
-AGI-3.20. An option of one value is given once, a list with commas, by its flag again or
-both. Values are converted from text only as far as the JSON type needs; every range,
-enum and exclusion check is the one of
+in full: the kebab-case forms of the catalog names. An option of one value is given
+once, a list with commas, by its flag again or both. Values are converted from text
+only as far as the JSON type needs; every range, enum and exclusion check is the one of
 :func:`hydraulik.catalog.validate.validate_options`, so the CLI and the library report
 the same errors (AGI-1.2).
 """

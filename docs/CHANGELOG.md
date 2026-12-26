@@ -8,35 +8,15 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed: files of a boundary condition and of the terrain
 
-- **A `hydraulik-boundary/1` file with a place without a coordinate is refused.** The fill value of NetCDF was taken for the coordinate. So is
-  one whose `x` and `y` are in degrees while its CRS is in metres, or the reverse, and one whose `amplitude`, `phase` or `mean_level` have
-  their dimensions in another order: with as many stations as constituents the amplitudes changed places. Files that Hydraulik wrote are read
-  as before.
 - A file of a boundary that cannot be read is always named in the refusal (`invalid_boundary`, `invalid_series`).
 - A CSV of a series may have a column without a name, which was read as the height system, and empty flags.
-- A terrain whose nodata is NaN and that still holds the number of a gap (-9999) is refused as `nodata_undeclared`, as one without a nodata
-  value is. Averaged on larger cells it gave pits.
-- A terrain in a metric CRS whose definition writes the unit as `m`, `metres` or `meters` is accepted.
-
-### Fixed: the spill of `model couple`
-
-- **`spill` of a node counts what the node gave the surface.** In the mode `coordinator` it was always 0 and `sustained` false, whatever
-  the manhole spilled; 20 s of 0.15 m³/s are 3 m³ now. In `swmm_flooding` the volume took the exchange interval instead of the steps SFINCS
-  took, so `total_m3` differed from `returned_m3`. The water exchanged and the balance were right. Release 0.1.0 is affected.
-- Water taken back from a cell that got more than SWMM had flooded (SFINCS steps past the end of an interval) is limited to what the cell
-  holds, and the rest stays pending. SFINCS keeps a cell at its bed and would create the missing water, which the balance showed as an error.
-
 ### Fixed: `numerical_spike` of `model couple`
 
 - With an exchange interval above 10 s a head of one interval no longer passes for one that held (`formula_version` 2).
 
 ### The grid of the downloaded terrain
 
-- **`terrain download` gives a terrain of 1 m where the newest edition has 5 m**: Kartograf 0.15.4 refuses the cutout there, which is so in
-  about half of the country, and the newest 1 m edition comes in ASC sheets, each with a `.prj`, and the warning `terrain_in_sheets`.
 - A cutout of Kartograf's store that does not say its grid is downloaded again (`store_grid_unknown`).
-- **A terrain downloaded before may be a 5 m one on cells of 1 m**, with cells of 0 m where two editions meet: the CHANGELOG of Kartograf 0.15.4
-  has the command that finds such files.
 
 ### The Polish messages
 
@@ -79,13 +59,6 @@ follows [Semantic Versioning](https://semver.org/).
   table of `--dem` and `--dem-file` below), on the command line and in Python, with
   `hydraulik.check_engines`.
 
-### Documentation
-
-- USAGE says what the wet/dry threshold of 5 cm does to a rain on the grid: the first 50 mm
-  that do not infiltrate stay in their cell, so a rain of 40 mm floods nothing. It said so
-  only of „a light rain” of 5 mm. The first example of USAGE and of the README is a rain of
-  60 mm: with the 40 mm it had (in 0.1.0 too) the map came out dry on any terrain.
-
 ### Added
 
 - **Cross-sections and output intervals.** `model build --cross-sections-file` takes lines
@@ -99,6 +72,119 @@ follows [Semantic Versioning](https://semver.org/).
 - **The highest water level** beside the maximum depth: `depth.max_depth_water_level_m` in
   `results read`, `model run` and `model couple` is that of the deepest cell, and `results
   export --variable max_water_level` maps it, in metres above the datum of the terrain.
+### Changed
+
+- **Files are read under the old and the present field names** of Nogat's data model
+  (DAT §10); nothing is written under a new name yet. A hydrograph has `discharge_m3s` or
+  `discharge_m3_per_s`; a series, a shift and a boundary file name the system of heights
+  as `vertical_crs` with `vertical_epoch` or as before; a PMAXTP document may have its
+  older names of the point. The schemas of the results name both forms, the old ones
+  `deprecated`. Two names of one field with different values are refused
+  (`names_disagree`), and an epoch may be a number (`2000.0`).
+- **Systems of heights are compared by their key** (DAT-5.2): `PL-EVRF2007-NH` is
+  `EPSG:9651`, and both spellings of `BSCD2000(…)` are `BSCD2000`.
+- **A daily value stands in the middle of its day** (DAT-3.3): a series that declares an
+  `interval` is placed there; without one it stays at noon UTC, as before. Where the meaning changed (`periods`),
+  each date has the interval of its own period.
+- A time without a zone has the reason `time_without_zone` (before `invalid_time`, or
+  `invalid_series` in a JSON series); in a CSV series it is read as UTC with the notice
+  `assumed_utc` (DAT-3.2).
+- **`terrain download` looks into Kartograf's store first** (DAT-9.2,
+  [ADR-0026](decisions/0026-the-store-of-kartograf-first.md)): what it has is copied, with
+  the notice `from_store`, and only the rest is downloaded.
+- A number that is not finite is `null` in every JSON document (DAT-6.3).
+- `computation_version` rises for `model build`, `model couple`, `rainfall build`, `swmm run`,
+  `boundary build`, `boundary read` and `terrain download`: each now reads what it refused or
+  passed over. The recorded results stay the same.
+
+### Fixed
+
+- `swmm run --network-file` and its `--check` need no NumPy, which the extra `swmm` does not install: they ended with
+  `ModuleNotFoundError`. 0.2.1 and earlier are affected.
+- `swmm run --inp-file --check` refuses an inflow at a node the file does not have, as the run does, and the run refuses it before SWMM starts.
+- `model couple` on a map without the sum of rain (`storecumprcp = 0`) raises `no_rain_output` alone, not also a residual of a balance that
+  lacks the rain; the warning that `[SUBCATCHMENTS]` count the rain twice comes only with a model that has rain; the Polish notice of a forced
+  boundary names what forces it.
+- `terrain download`: the notices of Hydraulik itself (`from_store`, `terrain_in_sheets`) keep their Polish text and are not told as
+  Kartograf's. The sheets of 1 m come also after a file of the store proved broken, and `terrain_in_sheets` only when sheets came.
+- `commands guide --inject` keeps the mode of the file, which became 0600, and leaves no `.inject-*` file after an error. The refusals of
+  `model build` name `water_level_edge_file`; the plan of `results export` of a table names the file it reads.
+- `rainfall build` writes times that `model build` reads for every step. With a step such as
+  1/3 min they had six digits, and the table was refused as irregular.
+- `model couple` warns (`nodes_on_outflow`) of nodes on outflow cells of the model: SFINCS
+  keeps those cells dry, so what floods out of such a node leaves the model at once. It
+  counted as outflow, and the map stayed dry without a word.
+- `model couple` warns (`inflow_ends_above_zero`) when the run goes on after an inflow whose
+  last discharge is above 1 % of its peak: nothing enters the network from then on.
+- `model couple` warns (`swmm_start_differs`) when your SWMM input brings water of its own and
+  starts at another time than a SFINCS model with boundaries: both run from their own start.
+- **`model couple` measures the unit of `qext`** of the SFINCS library before the run.
+  Without `sfincs.qext_unit` it assumed m3/s, and with SFINCS v2.4.1, the release of the
+  recipe, the exchange was wrong by the area of a cell; only the balance showed it. A
+  setting that names another unit than the measured one is refused (`qext_unit_mismatch`).
+- **A closed terminal left SFINCS running** and its staging directory behind: `hydraulik`
+  died of SIGHUP and the engine went on. It now stops the engine and cleans up, as for
+  SIGTERM; a command under `nohup` still outlives its terminal.
+
+## [0.2.2] - 2026-12-26
+
+**Who has to act:** those who installed Hydraulik with the extra `swmm` alone, where `swmm run` did not work: install this release and run
+it again. With the extra `model`, `sfincs`, `rainfall`, `dflowfm` or `all` it worked. No result changes.
+
+### Fixed
+
+- **`swmm run` works with the extra `swmm` alone.** The extra did not bring NumPy, so a run ended with `ModuleNotFoundError`
+  (`internal_error`, exit code 1), with `--inp-file` after SWMM had written its files, and with `--network-file` before it started, also with
+  `--check`. The extra installs NumPy now. **Releases 0.2.0 and 0.2.1 are affected.**
+- `swmm run --network-file --check` needs no extra: it names the missing `pyswmm` in `blockers`, as with `--inp-file`.
+- `swmm run --inp-file` refuses an inflow at a node that the file does not have (`unknown_node`) with `--check` too, and before SWMM starts.
+  The plan passed it, and the run left an empty output directory.
+
+## [0.2.1] - 2026-12-26
+
+**Who has to build and run again:** only those with a model whose boundary file another program wrote, or whose terrain has NaN as its
+nodata, when 0.2.1 refuses that file. Correct the file first. Every other model and result stays as it is.
+
+### Fixed: files of a boundary condition and of the terrain
+
+- **A `hydraulik-boundary/1` file with a place without a coordinate is refused.** The fill value of NetCDF was taken for the coordinate. So is
+  one whose `x` and `y` are in degrees while its CRS is in metres, or the reverse, and one whose `amplitude`, `phase` or `mean_level` have
+  their dimensions in another order: with as many stations as constituents the amplitudes changed places. **Releases up to 0.2.0 are
+  affected**, with files that other programs wrote only: build and run again a model whose boundary came from such a file, if it is
+  refused now. Files that Hydraulik wrote are read as before.
+- A `hydraulik-boundary/1` file that cannot be read is always named in the refusal.
+- A terrain whose nodata is NaN and that still holds the number of a gap (-9999) is refused as `nodata_undeclared`, as one without a nodata
+  value is. Averaged on larger cells it gave pits. Build such a model again after declaring the value.
+- A terrain in a metric CRS whose definition writes the unit as `m`, `metres` or `meters` is accepted.
+- No `computation_version` changes: what is read gives the numbers it gave.
+
+## [0.2.0] - 2026-12-25
+
+### Fixed: the spill of `model couple`
+
+- **`spill` of a node counts what the node gave the surface.** In the mode `coordinator` it was always 0 and `sustained` false, whatever
+  the manhole spilled; 20 s of 0.15 m³/s are 3 m³ now. In `swmm_flooding` the volume took the exchange interval instead of the steps SFINCS
+  took, so `total_m3` differed from `returned_m3`. The water exchanged and the balance were right. Release 0.1.0 is affected.
+- Water taken back from a cell that got more than SWMM had flooded (SFINCS steps past the end of an interval) is limited to what the cell
+  holds, and the rest stays pending. SFINCS keeps a cell at its bed and would create the missing water, which the balance showed as an error.
+- `computation_version` 8 of `model couple`.
+
+### The grid of the downloaded terrain
+
+- **`terrain download` gives a terrain of 1 m where the newest edition has 5 m**: Kartograf 0.15.4 refuses the cutout there, which is so in
+  about half of the country, and the newest 1 m edition comes in ASC sheets, each with a `.prj`, and the warning `terrain_in_sheets`.
+- **A terrain downloaded before may be a 5 m one on cells of 1 m**, with cells of 0 m where two editions meet: the CHANGELOG of Kartograf 0.15.4
+  has the command that finds such files.
+
+### Documentation
+
+- USAGE says what the wet/dry threshold of 5 cm does to a rain on the grid: the first 50 mm
+  that do not infiltrate stay in their cell, so a rain of 40 mm floods nothing. It said so
+  only of „a light rain” of 5 mm. The first example of USAGE and of the README is a rain of
+  60 mm: with the 40 mm it had (in 0.1.0 too) the map came out dry on any terrain.
+
+### Added
+
 - The help is in Polish by default and in English with `--lang en`: the texts of every
   command, option and value, with examples last. `commands schema` carries the Polish
   text of each option in `i18n.pl`, and `format: date-time` for `--start` and `--end`.
@@ -114,9 +200,9 @@ follows [Semantic Versioning](https://semver.org/).
   `uv run scripts/generate_interface.py` writes it with a copy of Nogat's
   `nogat_interface.py`, and `tests/contract/test_interface_snapshot.py` fails while it
   is stale.
-- Every command declares its `computation_version`: `model couple` 11, `model build` 10,
-  `model run`, `results read`, `rainfall build` and `swmm run` 6, `boundary build` 5, `boundary
-  read` and `results export` 4, `terrain download` 3, see Changed and Fixed;
+- Every command declares its `computation_version`: `model build` and `model couple` 7,
+  `model run`, `results read`, `rainfall build` and `swmm run` 4, `boundary build` 3,
+  `terrain download`, `boundary read` and `results export` 2, see Changed and Fixed;
   `commands list`, `commands schema` and every result envelope publish it (Nogat
   AGI-2.2, AGI-4.2, CMP-2.9).
 - The recipe that builds SFINCS from its GPL source, `hydraulik/_data/sfincs/build-sfincs.sh`
@@ -235,28 +321,6 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- **Files are read under the old and the present field names** of Nogat's data model
-  (DAT §10); nothing is written under a new name yet. A hydrograph has `discharge_m3s` or
-  `discharge_m3_per_s`; a series, a shift and a boundary file name the system of heights
-  as `vertical_crs` with `vertical_epoch` or as before; a PMAXTP document may have its
-  older names of the point. The schemas of the results name both forms, the old ones
-  `deprecated`. Two names of one field with different values are refused
-  (`names_disagree`), and an epoch may be a number (`2000.0`).
-- **Systems of heights are compared by their key** (DAT-5.2): `PL-EVRF2007-NH` is
-  `EPSG:9651`, and both spellings of `BSCD2000(…)` are `BSCD2000`.
-- **A daily value stands in the middle of its day** (DAT-3.3): a series that declares an
-  `interval` is placed there; without one it stays at noon UTC, as before. Where the meaning changed (`periods`),
-  each date has the interval of its own period.
-- A time without a zone has the reason `time_without_zone` (before `invalid_time`, or
-  `invalid_series` in a JSON series); in a CSV series it is read as UTC with the notice
-  `assumed_utc` (DAT-3.2).
-- **`terrain download` looks into Kartograf's store first** (DAT-9.2,
-  [ADR-0026](decisions/0026-the-store-of-kartograf-first.md)): what it has is copied, with
-  the notice `from_store`, and only the rest is downloaded.
-- A number that is not finite is `null` in every JSON document (DAT-6.3).
-- `computation_version` rises for `model build`, `model couple`, `rainfall build`, `swmm run`,
-  `boundary build`, `boundary read` and `terrain download`: each now reads what it refused or
-  passed over. The recorded results stay the same.
 - The extra `rainfall` requires Hydrolog v0.17.1, before v0.14.0
   ([ADR-0011](decisions/0011-producer-commit-pins.md#errata) erratum 6). The rain tables of
   `rainfall build` are the same.
@@ -467,16 +531,11 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
-- `swmm run --network-file` and its `--check` need no NumPy, which the extra `swmm` does not install: they ended with
-  `ModuleNotFoundError`. 0.2.1 and earlier are affected.
-- `swmm run --inp-file --check` refuses an inflow at a node the file does not have, as the run does, and the run refuses it before SWMM starts.
-- `model couple` on a map without the sum of rain (`storecumprcp = 0`) raises `no_rain_output` alone, not also a residual of a balance that
-  lacks the rain; the warning that `[SUBCATCHMENTS]` count the rain twice comes only with a model that has rain; the Polish notice of a forced
-  boundary names what forces it.
-- `terrain download`: the notices of Hydraulik itself (`from_store`, `terrain_in_sheets`) keep their Polish text and are not told as
-  Kartograf's. The sheets of 1 m come also after a file of the store proved broken, and `terrain_in_sheets` only when sheets came.
-- `commands guide --inject` keeps the mode of the file, which became 0600, and leaves no `.inject-*` file after an error. The refusals of
-  `model build` name `water_level_edge_file`; the plan of `results export` of a table names the file it reads.
+- The words of `--default-hsg` of `model build` follow Hydrolog's table of the soil textures
+  ([ADR-0088](https://github.com/Daldek/Hydrolog/blob/develop/docs/decisions/0088-loam-silt-loam-and-silt-are-soil-group-c.md)): loam,
+  silt loam and silt are group C, sandy loam is B. They named loam and silt loam as B.
+- An output directory in Obserwator's data root (`obserwator-data.json`) or in a store of Koga
+  (`koga-store.json`) is refused, like one in a store of Kartograf (Nogat DEV-19.12).
 - `rainfall build --probability-percent` takes every probability of the PMAXTP document,
   also those below 1 % (0.5, 0.2, 0.1 and less). It took whole numbers only, so the rain of
   a flood of 0.2 % (once in 500 years) had to be typed by hand, without its attribution.
@@ -484,11 +543,6 @@ follows [Semantic Versioning](https://semver.org/).
   names the threshold and the water held under it. It was an `info`, „there is nothing to
   map”: a rain of 60 mm that leaves 30,000 m³ on a steep catchment and nothing at its outlet
   read like a storm without a flood.
-- The words of `--default-hsg` of `model build` follow Hydrolog's table of the soil textures
-  ([ADR-0088](https://github.com/Daldek/Hydrolog/blob/develop/docs/decisions/0088-loam-silt-loam-and-silt-are-soil-group-c.md)): loam,
-  silt loam and silt are group C, sandy loam is B. They named loam and silt loam as B.
-- An output directory in Obserwator's data root (`obserwator-data.json`) or in a store of Koga
-  (`koga-store.json`) is refused, like one in a store of Kartograf (Nogat DEV-19.12).
 
 These faults gave a wrong result without a word; all of them are in 0.1.0.
 
@@ -538,27 +592,11 @@ These faults gave a wrong result without a word; all of them are in 0.1.0.
   second beyond 1,000,000 s.
   `hydraulik.engines.swmm.report.routing_continuity_error_percent` gives the error of the
   flow routing of a model with pollutants, not that of their quality.
-- `rainfall build` writes times that `model build` reads for every step. With a step such as
-  1/3 min they had six digits, and the table was refused as irregular.
-- `model couple` warns (`nodes_on_outflow`) of nodes on outflow cells of the model: SFINCS
-  keeps those cells dry, so what floods out of such a node leaves the model at once. It
-  counted as outflow, and the map stayed dry without a word.
-- `model couple` warns (`inflow_ends_above_zero`) when the run goes on after an inflow whose
-  last discharge is above 1 % of its peak: nothing enters the network from then on.
-- `model couple` warns (`swmm_start_differs`) when your SWMM input brings water of its own and
-  starts at another time than a SFINCS model with boundaries: both run from their own start.
-- **`model couple` measures the unit of `qext`** of the SFINCS library before the run.
-  Without `sfincs.qext_unit` it assumed m3/s, and with SFINCS v2.4.1, the release of the
-  recipe, the exchange was wrong by the area of a cell; only the balance showed it. A
-  setting that names another unit than the measured one is refused (`qext_unit_mismatch`).
-- **A closed terminal left SFINCS running** and its staging directory behind: `hydraulik`
-  died of SIGHUP and the engine went on. It now stops the engine and cleans up, as for
-  SIGTERM; a command under `nohup` still outlives its terminal.
 - `docs/USAGE.md` gave the sign of `exchanged_m3` the wrong way round: positive is from the
   surface into the network.
-- `computation_version` rises for these: `model build`, `model couple`, `model run`,
-  `results read`, `rainfall build`, `swmm run`, `boundary build`, `boundary read` and
-  `results export`.
+- `computation_version` rises for these: `model build` and `model couple` 7, `model run`,
+  `results read`, `rainfall build` and `swmm run` 4, `boundary build` 3, `boundary read` and
+  `results export` 2.
 
 ### Removed
 
