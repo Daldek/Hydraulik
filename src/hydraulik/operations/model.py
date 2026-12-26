@@ -7,7 +7,6 @@ import os
 from pathlib import Path
 
 from hydraulik.attribution import ATTRIBUTION_NAME, read_attribution_file
-from hydraulik.catalog.old_names import takes_old_names
 from hydraulik.documents import PlanDocument, RunDocument
 from hydraulik.engines.detect import detect_sfincs
 from hydraulik.engines.sfincs.inp import (
@@ -38,7 +37,6 @@ __all__ = ["run_model"]
 logger = logging.getLogger(__name__)
 
 
-@takes_old_names("model run")
 def run_model(
     *,
     model_dir: str | os.PathLike[str],

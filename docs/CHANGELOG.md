@@ -12,6 +12,10 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **BREAKING: the names that the convention of the command line replaced are gone** (the
+  table of `--dem` and `--dem-file` under 0.2.0), on the command line and in Python, with
+  `hydraulik.check_engines`. **Migration:** write the present names, which 0.2.0 and 0.2.1
+  take too; each use of an old one named the new one there (`deprecated`).
 - **Files are read under the old and the present field names** of Nogat's data model
   (DAT §10); nothing is written under a new name yet. A hydrograph has `discharge_m3s` or
   `discharge_m3_per_s`; a series, a shift and a boundary file name the system of heights

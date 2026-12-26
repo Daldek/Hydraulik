@@ -20,8 +20,6 @@ Rules that hold for every command:
 - An option is given in full and once; a list takes commas, its flag again, or both
   (`--dem-file a.tif,b.tif --dem-file c.tif`). `--json`, `--lang`, `--verbose` (`-v`) and
   `--quiet` (`-q`) stand before the group or after the command.
-- A name that an earlier version used (`--dem`, `engines check`) works until the version
-  that the notice `deprecated` names; the `--help` of the command lists its old names.
 - The envelope carries the command's `computation_version` and, when a formula of
   [FORMULAS.md](https://github.com/Daldek/Hydraulik/blob/main/docs/FORMULAS.md) gave the
   result, `formula_versions`: the version of each, by its name. The hyetographs of

@@ -269,7 +269,6 @@ _FEATURE_COMMANDS = (
 _ENGINES_LIST = CommandSpec(
     name="engines list",
     operation_id="hydraulik_engines_list",
-    old_names=("engines check",),
     function="hydraulik.list_engines",
     summary="Report the engines and packages Hydraulik can use on this machine.",
     description=(
@@ -628,7 +627,6 @@ _MODEL_BUILD = CommandSpec(
                 "Poland EPSG:2180); the first sets the CRS and wins where they "
                 "overlap, the next fill its gaps."
             ),
-            old_names=("dem",),
             pl=(
                 "Rastry wysokości [m] (GeoTIFF, układ rzutowany z kodem EPSG, dla "
                 "Polski EPSG:2180); pierwszy ustala układ i wygrywa tam, gdzie się "
@@ -706,7 +704,6 @@ _MODEL_BUILD = CommandSpec(
                 "Uniform Manning n [s/m^(1/3)]; 0.04 without a roughness option or "
                 "--landcover-file."
             ),
-            old_names=("manning",),
             pl=(
                 "Jednakowe n Manninga [s/m^(1/3)]; 0.04 bez opcji szorstkości i bez "
                 "--landcover-file."
@@ -719,7 +716,6 @@ _MODEL_BUILD = CommandSpec(
             one_of="roughness",
             examples=("./manning.tif",),
             description="Raster of Manning n [s/m^(1/3)] that covers the domain.",
-            old_names=("manning_raster",),
             pl="Raster n Manninga [s/m^(1/3)] pokrywający obszar.",
         ),
         OptionSpec(
@@ -732,7 +728,6 @@ _MODEL_BUILD = CommandSpec(
                 "Raster of the SCS curve number (spec scs_retention); needs "
                 "--rain-file."
             ),
-            old_names=("curve_number_raster",),
             pl="Raster liczby CN SCS (specyfikacja scs_retention); wymaga --rain-file.",
         ),
         OptionSpec(
@@ -745,7 +740,6 @@ _MODEL_BUILD = CommandSpec(
                 "Raster of the SCS retention S [mm] (spec scs_curve_number); needs "
                 "--rain-file."
             ),
-            old_names=("retention_mm_raster",),
             pl=(
                 "Raster retencji S SCS [mm] (specyfikacja scs_curve_number); wymaga "
                 "--rain-file."
@@ -760,7 +754,6 @@ _MODEL_BUILD = CommandSpec(
                 "Rain table (time_min, depth_mm) of `rainfall build`; it starts with "
                 "the model."
             ),
-            old_names=("rain",),
             pl=(
                 "Tabela opadu (time_min, depth_mm) z `rainfall build`; zaczyna się "
                 "razem z modelem."
@@ -777,7 +770,6 @@ _MODEL_BUILD = CommandSpec(
                 "water level [m] drives --water-level-edge-file, a discharge [m3/s] "
                 "enters at its place inside the domain, off its edge."
             ),
-            old_names=("boundary",),
             pl=(
                 "Plik hydraulik-boundary/1 z `boundary build`, raz na plik: poziom "
                 "wody [m] działa na --water-level-edge-file, przepływ [m3/s] wpływa w "
@@ -793,7 +785,6 @@ _MODEL_BUILD = CommandSpec(
                 "Lines or polygons; the edge cells of the domain they touch take the "
                 "water level of --boundary-file (required with one, refused without)."
             ),
-            old_names=("water_level_edge",),
             pl=(
                 "Linie albo wielokąty; komórki krawędzi obszaru, których dotykają, "
                 "przyjmują poziom wody z --boundary-file (wymagane, gdy jest poziom "
@@ -849,7 +840,6 @@ _MODEL_BUILD = CommandSpec(
                 "End (UTC, ISO 8601) inside that span; default: its end, else the end "
                 "of the rain plus --recession-min."
             ),
-            old_names=("stop",),
             pl=(
                 "Koniec (UTC, ISO 8601) w tym okresie; domyślnie jego koniec, a bez "
                 "niego koniec opadu plus --recession-min."
@@ -878,7 +868,6 @@ _MODEL_BUILD = CommandSpec(
                 "Lines, points or polygons; the edge cells of the domain they touch "
                 "become outflow cells."
             ),
-            old_names=("outlet",),
             pl=(
                 "Linie, punkty albo wielokąty; komórki krawędzi obszaru, których "
                 "dotykają, stają się komórkami odpływu."
@@ -899,7 +888,6 @@ _MODEL_BUILD = CommandSpec(
                 "CSV of stations (name, x_m, y_m [m] in the model CRS) where SFINCS "
                 "writes the water level."
             ),
-            old_names=("observation_points",),
             pl=(
                 "CSV stacji (name, x_m, y_m [m] w układzie modelu), w których SFINCS "
                 "zapisuje poziom wody."
@@ -916,7 +904,6 @@ _MODEL_BUILD = CommandSpec(
                 "hydraulik_manning.tif and hydraulik_curve-number.tif); not with "
                 "--manning-n or --manning-file."
             ),
-            old_names=("landcover",),
             pl=(
                 "GeoPackage BDOT10k z `terrain download`, którego klasy dają n "
                 "Manninga, a z grupą gleby także liczbę CN (do sprawdzenia w "
@@ -934,7 +921,6 @@ _MODEL_BUILD = CommandSpec(
                 "wetland of --landcover-file is D); needs --landcover-file and "
                 "--rain-file, not with --curve-number-file or --retention-file."
             ),
-            old_names=("hsg",),
             pl=(
                 "Raster grup gleby (uint8: 1 A do 4 D, 0 brak danych; najbliższa "
                 "komórka; mokradło z --landcover-file to D); wymaga --landcover-file i "
@@ -982,7 +968,6 @@ _MODEL_BUILD = CommandSpec(
                 "CSV that replaces values of the class table (docs/LAND_COVER.md); "
                 "needs --landcover-file."
             ),
-            old_names=("classes",),
             pl=(
                 "CSV, który zastępuje wartości tabeli klas (docs/LAND_COVER.md); "
                 "wymaga --landcover-file."
@@ -1164,7 +1149,6 @@ _MODEL_RUN = CommandSpec(
             path_role="input",
             examples=("./model",),
             description="Model directory with sfincs.inp, written by `model build`.",
-            old_names=("model",),
             pl="Katalog modelu z sfincs.inp, zapisany przez `model build`.",
         ),
         OptionSpec(
@@ -1303,7 +1287,6 @@ _MODEL_COUPLE = CommandSpec(
                 "Model directory with sfincs.inp (regular grid, binary input, "
                 "NetCDF output), written by `model build`."
             ),
-            old_names=("model",),
             pl=(
                 "Katalog modelu z sfincs.inp (siatka regularna, wejście binarne, "
                 "wyjście NetCDF), zapisany przez `model build`."
@@ -1320,7 +1303,6 @@ _MODEL_COUPLE = CommandSpec(
                 "the model and rim_m is the ground. Exactly one of --network-file and "
                 "--inp-file."
             ),
-            old_names=("network",),
             pl=(
                 "Tabela sieci (CSV) jak dla `swmm run`; x_m i y_m są w układzie "
                 "modelu, a rim_m to teren. Dokładnie jedno z --network-file i "
@@ -1339,7 +1321,6 @@ _MODEL_COUPLE = CommandSpec(
                 "fixed routing step and the SurDepth of the mode; the copy is "
                 "network.inp. Exactly one of --network-file and --inp-file."
             ),
-            old_names=("inp",),
             pl=(
                 "Własny plik SWMM (FLOW_UNITS CMS, [COORDINATES] w układzie modelu). "
                 "Działa od własnego początku tak długo jak SFINCS, ze stałym krokiem "
@@ -1359,7 +1340,6 @@ _MODEL_COUPLE = CommandSpec(
                 "hydrograph of a catchment that the grid does not cover. What lies "
                 "beyond the end of the run is cut (a notice)."
             ),
-            old_names=("inflow",),
             pl=(
                 "Tabela hydrogramu (CSV: time_min, discharge_m3s; czas od początku "
                 "przebiegu modelu) jako dopływ boczny do --inflow-node: woda spoza "
@@ -1679,7 +1659,6 @@ _RESULTS_READ = CommandSpec(
             path_role="input",
             examples=("./run",),
             description="Directory of a run, or its sfincs_map.nc.",
-            old_names=("run",),
             pl="Katalog przebiegu albo jego sfincs_map.nc.",
         ),
         OptionSpec(
@@ -1763,7 +1742,6 @@ _RESULTS_EXPORT = CommandSpec(
             path_role="input",
             examples=("./run",),
             description="Directory of a run, or its sfincs_map.nc.",
-            old_names=("run",),
             pl="Katalog przebiegu albo jego sfincs_map.nc.",
         ),
         OptionSpec(
@@ -1879,7 +1857,6 @@ _SWMM_RUN = CommandSpec(
                 "per node, upstream first, one row with an empty `to` for the "
                 "outfall. Exactly one of --network-file and --inp-file."
             ),
-            old_names=("network",),
             pl=(
                 "Tabela sieci (CSV): name, x_m, y_m, rim_m, depth_m, to, diameter_m "
                 "dla każdego węzła, od góry sieci, z jednym wierszem o pustym `to` dla "
@@ -1897,7 +1874,6 @@ _SWMM_RUN = CommandSpec(
                 "and is copied to network.inp. Exactly one of --network-file and "
                 "--inp-file."
             ),
-            old_names=("inp",),
             pl=(
                 "Własny plik SWMM z FLOW_UNITS CMS; działa tam, gdzie leży, i jest "
                 "kopiowany do network.inp. Dokładnie jedno z --network-file i "
@@ -1913,7 +1889,6 @@ _SWMM_RUN = CommandSpec(
                 "Hydrograph table (CSV: time_min, discharge_m3s) applied as the "
                 "lateral inflow of --inflow-node. Required with --network-file."
             ),
-            old_names=("inflow",),
             pl=(
                 "Tabela hydrogramu (CSV: time_min, discharge_m3s) jako dopływ boczny "
                 "do --inflow-node. Wymagana z --network-file."
@@ -2136,7 +2111,6 @@ _RAINFALL_BUILD = CommandSpec(
                 "result); it carries its depth, duration and step, so no design "
                 "option may be given with it."
             ),
-            old_names=("hyetograph",),
             pl=(
                 "Dokument `hydrolog precip hyetograph --json` (koperta albo sam "
                 "wynik); niesie własną wysokość, czas trwania i krok, więc nie łączy "
@@ -2171,7 +2145,6 @@ _RAINFALL_BUILD = CommandSpec(
                 "--duration-min and --probability-percent. One source of the depth "
                 "only."
             ),
-            old_names=("pmaxtp",),
             pl=(
                 "Dokument `obserwator pmaxtp fetch --json` (edycję atlasu podaje "
                 "Obserwator 3.12.1 lub nowszy): wysokością jest jego kwantyl dla "
@@ -2388,7 +2361,6 @@ _BOUNDARY_BUILD = CommandSpec(
                 "discharge_m3s): a discharge; needs --start. Exactly one of "
                 "--hydrograph-file, --series-file and --harmonics-file."
             ),
-            old_names=("hydrograph",),
             pl=(
                 "Hydrogram węzła z `hydrolog route network --output-dir` (time_min, "
                 "discharge_m3s): przepływ; wymaga --start. Dokładnie jedno z "
@@ -2406,7 +2378,6 @@ _BOUNDARY_BUILD = CommandSpec(
                 "obserwator-series-export/1) with sea_level [m] or Q [m3/s]; a sea "
                 "level needs --datum-name and --datum-epoch."
             ),
-            old_names=("series",),
             pl=(
                 "CSV albo JSON z `obserwator series export` (obserwator-series-csv, "
                 "obserwator-series-export/1) z sea_level [m] albo Q [m3/s]; poziom "
@@ -2423,7 +2394,6 @@ _BOUNDARY_BUILD = CommandSpec(
                 "Result of `oceanolog tide harmonics --json` "
                 "(oceanolog-tide-harmonics/1) with one analysis; needs --datum-epoch."
             ),
-            old_names=("harmonics",),
             pl=(
                 "Wynik `oceanolog tide harmonics --json` (oceanolog-tide-harmonics/1) "
                 "z jedną analizą; wymaga --datum-epoch."
@@ -2527,7 +2497,6 @@ _BOUNDARY_BUILD = CommandSpec(
                 "(oceanolog-sealevel-datum/1): its shift_m moves the water level from "
                 "the datum of its input to the datum of its result."
             ),
-            old_names=("datum_shift",),
             pl=(
                 "Wynik `oceanolog sealevel datum --json` (oceanolog-sealevel-datum/1): "
                 "jego shift_m przenosi poziom wody z układu szeregu na układ wyniku."
@@ -2678,7 +2647,6 @@ _BOUNDARY_READ = CommandSpec(
             path_role="input",
             examples=("./sea.nc",),
             description="The hydraulik-boundary/1 NetCDF file.",
-            old_names=("boundary",),
             pl="Plik NetCDF hydraulik-boundary/1.",
         ),
     ),

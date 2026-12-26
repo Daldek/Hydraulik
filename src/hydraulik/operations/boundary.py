@@ -13,7 +13,6 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final
 
-from hydraulik.catalog.old_names import takes_old_names
 from hydraulik.documents import BoundaryDocument, PlanDocument
 from hydraulik.exceptions import InvalidInputError
 from hydraulik.operations._support import (
@@ -171,7 +170,6 @@ def _document(boundary: BoundarySet, files: list[dict[str, Any]]) -> BoundaryDoc
     return document
 
 
-@takes_old_names("boundary build")
 def build_boundary(
     *,
     hydrograph_file: str | os.PathLike[str] | None = None,
@@ -346,7 +344,6 @@ def build_boundary(
     return _document(boundary, file_dicts(records))
 
 
-@takes_old_names("boundary read")
 def read_boundary(*, boundary_file: str | os.PathLike[str]) -> BoundaryDocument:
     """Describe a ``hydraulik-boundary/1`` file: its places, datum, time and series.
 
