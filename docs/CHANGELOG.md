@@ -4,7 +4,7 @@ All notable changes to Hydraulik are recorded here. The format follows
 [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) and the project
 follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.2.2] - 2026-12-26
 
 **Who has to act:** those who installed Hydraulik with the extra `swmm` alone, where `swmm run` did not work: install this release and run
 it again. With the extra `model`, `sfincs`, `rainfall`, `dflowfm` or `all` it worked. No result changes.
