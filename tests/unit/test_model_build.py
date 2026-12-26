@@ -802,7 +802,7 @@ def test_a_unit_that_is_not_known_is_a_warning_and_another_quantity_an_error(
     )
 
 
-@pytest.mark.parametrize("nodata", [None, 0.0])
+@pytest.mark.parametrize("nodata", [None, float("nan"), 0.0])
 def test_the_code_of_a_gap_that_a_terrain_does_not_declare_is_refused(
     tmp_path: Path, rain: Path, nodata: float | None
 ) -> None:
@@ -810,7 +810,7 @@ def test_the_code_of_a_gap_that_a_terrain_does_not_declare_is_refused(
     z[3, 5] = -9999.0  # one cell: the mean of a model cell would be -400 m
     broken = write_raster(tmp_path / "g.tif", z, west=X0, nodata=nodata)
 
-    if nodata is None:
+    if nodata != 0.0:
         assert reason_of(lambda: build(tmp_path, broken, rain)) == "nodata_undeclared"
     fine = reason_of(lambda: build(tmp_path, broken, rain, dx_m=1.0))
     assert fine == "nodata_undeclared"
