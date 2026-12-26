@@ -1,5 +1,6 @@
 """``hydraulik-boundary/1``: the rules of a boundary and its NetCDF file (ADR-0013)."""
 
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -169,6 +170,69 @@ def test_another_netcdf_or_no_file_is_refused(tmp_path: Path) -> None:
     assert caught.value.details["reason"] == "not_a_boundary_file"
 
 
+def test_a_place_without_a_coordinate_is_refused(tmp_path: Path) -> None:
+    """The fill value of NetCDF, 9.97e36, was taken for the coordinate."""
+    path = tmp_path / "b.nc"
+    write_boundary_file(path, _sea_and_river())
+    with netCDF4.Dataset(path, "a") as dataset:
+        dataset["x"][0] = np.ma.masked
+
+    with pytest.raises(InputDataError) as caught:
+        read_boundary_file(path)
+
+    assert caught.value.details["rule"] == "invalid_coordinates"
+
+
+def test_constituents_by_station_are_not_read_as_stations_by_constituent(
+    tmp_path: Path,
+) -> None:
+    """With as many of the one as of the other the amplitudes changed places."""
+    tide = replace(
+        _tide(),
+        places=(Place("a", 14.0, 53.0, "sea"), Place("b", 15.0, 54.0, "sea")),
+        harmonics=Harmonics(
+            ("M2", "K1"),
+            np.array([[0.1, 0.2], [0.3, 0.4]]),
+            np.zeros((2, 2)),
+            np.zeros(2),
+        ),
+    )
+    path = tmp_path / "b.nc"
+    write_boundary_file(path, tide)
+    with netCDF4.Dataset(path, "a") as dataset:
+        units = dataset["amplitude"].units
+        dataset.renameVariable("amplitude", "as_written")
+        turned = dataset.createVariable("amplitude", "f8", ("constituent", "station"))
+        turned.units = units
+        turned[:] = dataset["as_written"][:].T
+
+    with pytest.raises(InputDataError, match="dimensions") as caught:
+        read_boundary_file(path)
+
+    assert caught.value.details["reason"] == "invalid_boundary"
+
+
+@pytest.mark.parametrize(
+    ("variable", "attribute", "value"),
+    [
+        ("time", "units", "seconds since 2026-02-30 00:00:00"),
+        ("water_level", "vertical_crs", "   "),
+    ],
+)
+def test_a_file_that_cannot_be_read_is_named_in_the_refusal(
+    tmp_path: Path, variable: str, attribute: str, value: str
+) -> None:
+    path = tmp_path / "b.nc"
+    write_boundary_file(path, _sea_and_river())
+    with netCDF4.Dataset(path, "a") as dataset:
+        dataset[variable].setncattr(attribute, value)
+
+    with pytest.raises(InputDataError, match=r"b\.nc") as caught:
+        read_boundary_file(path)
+
+    assert caught.value.details["path"] == str(path)
+
+
 def test_times_in_other_units_of_the_cf_calendar_are_read_as_utc(
     tmp_path: Path,
 ) -> None:
@@ -188,7 +252,14 @@ def test_times_in_other_units_of_the_cf_calendar_are_read_as_utc(
 
 @pytest.mark.parametrize(
     ("name", "units"),
-    [("water_level", "cm"), ("discharge", "l s-1"), ("x", "km"), ("y", "degrees_east")],
+    [
+        ("water_level", "cm"),
+        ("discharge", "l s-1"),
+        ("x", "km"),
+        ("y", "degrees_east"),
+        ("x", "degrees_east"),  # of a geographic CRS, and the file is in EPSG:2180
+        ("y", "degrees_north"),
+    ],
 )
 def test_a_file_in_other_units_than_the_contract_is_refused(
     tmp_path: Path, name: str, units: str
