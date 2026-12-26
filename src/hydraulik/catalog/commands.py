@@ -1088,7 +1088,7 @@ _MODEL_BUILD = CommandSpec(
     result_schema="hydraulik-model/1",
     effects=Effects(read_only=False, writes="replace", idempotent=True),
     check="model build",
-    computation_version=10,
+    computation_version=11,
     rules=(
         "Without --outlet-file and --water-level-edge-file the boundary is closed: "
         "all the rain stays in the model.",
@@ -1861,7 +1861,7 @@ _RESULTS_EXPORT = CommandSpec(
     result_schema="hydraulik-export/1",
     effects=Effects(read_only=False, writes="replace", idempotent=True),
     check="results export",
-    computation_version=4,
+    computation_version=5,
     rules=(
         "max_depth and max_water_level have no data where the water stayed under "
         "huthresh.",

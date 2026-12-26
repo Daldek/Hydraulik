@@ -1,6 +1,6 @@
 {
   "command": "model build",
-  "computation_version": 10,
+  "computation_version": 11,
   "cases": [
     {
       "name": "own-rasters-curve-number",
@@ -703,12 +703,12 @@
             },
             {
               "path": "$CASE/model/hydraulik_manning.tif",
-              "content_sha256": "72301b0ea01ea25ed90ac79920a8144d569a6b4806097010b68b22ed1752aa34",
+              "content_sha256": "38096d6f0f6dfbde1a081078adfa3d52e91a05f21d07515314d5033d630f8576",
               "status": "written"
             },
             {
               "path": "$CASE/model/hydraulik_curve-number.tif",
-              "content_sha256": "1aa96e90a3374c4022827344a8a4e5343fa31c8560f8675a86010e63755e75b5",
+              "content_sha256": "d1b96a65ae8fd52f37e64e964fbe72104a0d89dce485bad0a8b25ff6cfcfc523",
               "status": "written"
             }
           ],
@@ -865,7 +865,7 @@
           }
         ]
       },
-      "sha256": "4c1956b39afdac802cba1c8274ebe88a88170629f04b6f76fbb27f3b107964f1"
+      "sha256": "86a157fe88cdcf713608d3bc115ae306aca4d0d679b6316bdc3dc0c8d30e248e"
     },
     {
       "name": "landcover-classes-building-raise",
@@ -1005,12 +1005,12 @@
             },
             {
               "path": "$CASE/model/hydraulik_manning.tif",
-              "content_sha256": "ae1e71959aa03a3a6ad04212ea1b6c6ea62be6b50ca27079c18ee2cb9d8cdf94",
+              "content_sha256": "2a63e7d4b88f79efad908153f9c69ed886720ff312d299ef6b42299a4bb100c8",
               "status": "written"
             },
             {
               "path": "$CASE/model/hydraulik_curve-number.tif",
-              "content_sha256": "598d10c439c5df8149528bc3699a9977087f7be50742088a93580ef7b68ab475",
+              "content_sha256": "b0addef5731f320323a8b36227fd2a133ff4a313492ea90f081312c803a2e9e2",
               "status": "written"
             }
           ],
@@ -1169,7 +1169,7 @@
           }
         ]
       },
-      "sha256": "5ec9a5308141ed0501095239cc12cae4b96456ab87d9ed233bc4e8ad0d1193fa"
+      "sha256": "8b2e9c5f350b9acb0dc1845eb7e173a5615735ab94818c08ae2257ba5b1e58ba"
     },
     {
       "name": "landcover-without-soil",
@@ -1279,7 +1279,7 @@
             },
             {
               "path": "$CASE/model/hydraulik_manning.tif",
-              "content_sha256": "29e773f53ba8cebe4502289963f021d92e228755facf741a3b1f82674f93b138",
+              "content_sha256": "6a5fe7212769a64f449653686f29f07b7ceb954fddd4dd99f229ffea67106f8e",
               "status": "written"
             }
           ],
@@ -1428,7 +1428,7 @@
           }
         ]
       },
-      "sha256": "9561c8adefdb453dfe9d459aa365b3f6b6e51eba9663dc08ecd45a66bbf9320e"
+      "sha256": "34f5a1236846f5127e70201d03edf0f253bef9085712fbb19137e1812c0a7cd6"
     },
     {
       "name": "rain-with-attribution",

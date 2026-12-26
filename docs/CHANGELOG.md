@@ -6,6 +6,11 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added: the form of a GeoTIFF is named
+
+- Every GeoTIFF Hydraulik writes holds the id of its form in the tag `hydraulik_schema`, `hydraulik-raster/1` (Nogat DAT-6.4). No value
+  changes. The files of `model build` and `results export` have another SHA-256 in the result, so their `computation_version` is 11 and 5.
+
 ### Fixed: files of a boundary condition and of the terrain
 
 - A file of a boundary that cannot be read is always named in the refusal (`invalid_boundary`, `invalid_series`).

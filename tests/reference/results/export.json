@@ -1,6 +1,6 @@
 {
   "command": "results export",
-  "computation_version": 4,
+  "computation_version": 5,
   "cases": [
     {
       "name": "max-depth",
@@ -19,14 +19,14 @@
           "files": [
             {
               "path": "$CASE/depth.tif",
-              "content_sha256": "d0327adf86aeecc47da3054738ac8214004704c8791036347621e84350ab6324",
+              "content_sha256": "89d1ae5d68d7bb056c4b7ab4b1268917b5f1abe0e1250350e2c5f746b9aad9e3",
               "status": "written"
             }
           ]
         },
         "notices": []
       },
-      "sha256": "09f7f6dd5b535e7d75e0f47e07fd108be724a12a98cce84bc51b187878169da1"
+      "sha256": "f99bfc421f24a5abbc1671d7cb4e30f646cad24d1d93488a8482f05f03a7b816"
     },
     {
       "name": "max-velocity",
@@ -45,14 +45,14 @@
           "files": [
             {
               "path": "$CASE/velocity.tif",
-              "content_sha256": "078d846dd290b2e9941854d850058af8b92c54c7c6bbe4332beb5e1facc3e07b",
+              "content_sha256": "dbdc976bf6cddefd4ea4180eaf77d3d3a82475ae9b0c24ca1ce1b2294913c59c",
               "status": "written"
             }
           ]
         },
         "notices": []
       },
-      "sha256": "548e0d2f6a8991af0bbf212134ed167c5e50d80b97cdc1b36a1db1bf07116ec5"
+      "sha256": "01c6deabea676d08ad80689a982257127b7c9b44124c31610abcd249cb1f76ce"
     },
     {
       "name": "final-depth",
@@ -71,14 +71,14 @@
           "files": [
             {
               "path": "$CASE/final.tif",
-              "content_sha256": "9913bb01ff7f711d1addb70910cb102ab68e45c4bf6c5a66e433384a64fbb939",
+              "content_sha256": "c2082f31941455b76287a389de2d02f86e673dcdcc6c8029e19021f6561a5b4e",
               "status": "written"
             }
           ]
         },
         "notices": []
       },
-      "sha256": "bb2602e9c6a1db79b1fef29436a3a4625036ac3a20128a1d3f8abb2c2b5b1c3c"
+      "sha256": "0e061965e6841ecb2423deabecb15998c6144da65a29b7aec8c42be0dc3c3707"
     },
     {
       "name": "infiltration",
@@ -97,14 +97,14 @@
           "files": [
             {
               "path": "$CASE/infiltration.tif",
-              "content_sha256": "65dbad1c08a86b35e37347cc08b7b41c1b6bb39908f1504307b945e09abfbb3c",
+              "content_sha256": "3d28384a76c598f82e639c84fb118e9abeb4036992fccdd3d7513f301bdf9bc0",
               "status": "written"
             }
           ]
         },
         "notices": []
       },
-      "sha256": "d81622307dc4a903718ca830614065d7d4b151e23361eb84893ee20cee9a5876"
+      "sha256": "c6c6d701bd89cfbcf1e8965642735e1de68ec2e69f18e649c3ad9f88cb214dbc"
     },
     {
       "name": "stations",
