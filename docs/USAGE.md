@@ -585,12 +585,12 @@ exit with 0 after an error.
 Install Python 3.12 or newer and uv, then the released core CLI:
 
 ```sh
-uv tool install --python 3.12 'hydraulik @ git+https://github.com/Daldek/Hydraulik@v0.2.1'
+uv tool install --python 3.12 'hydraulik @ git+https://github.com/Daldek/Hydraulik@v0.2.2'
 hydraulik --version
 ```
 
 In a Python project:
-`uv add 'hydraulik @ git+https://github.com/Daldek/Hydraulik@v0.2.1'`.
+`uv add 'hydraulik @ git+https://github.com/Daldek/Hydraulik@v0.2.2'`.
 Extras: `model` (rasters and
 vectors), `sfincs` (read results), `dflowfm` (D-Flow FM model files),
 `swmm` (pyswmm), `rainfall` (Hydrolog), `all`.
@@ -836,9 +836,9 @@ See [CLAUDE.md](https://github.com/Daldek/Hydraulik/blob/main/CLAUDE.md). The ga
 
 ## Status, licence, author
 
-Alpha: release `0.2.1` (tag `v0.2.1`); registry status `research`.
+Alpha: release `0.2.2` (tag `v0.2.2`); registry status `research`.
 Semantic versioning applies: in 0.y a minor release may break the public interface,
 from 1.0.0 only a major one. A tool depends on it by its tag,
-`hydraulik @ git+https://github.com/Daldek/Hydraulik@v0.2.1` (Nogat REL-5.1). MIT
+`hydraulik @ git+https://github.com/Daldek/Hydraulik@v0.2.2` (Nogat REL-5.1). MIT
 licence, see [LICENSE](https://github.com/Daldek/Hydraulik/blob/main/LICENSE).
 Author: Piotr de Bever.
