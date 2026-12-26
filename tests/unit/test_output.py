@@ -260,14 +260,15 @@ def test_a_real_signal_removes_the_staging_directory(tmp_path: Path, name: str) 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="Windows has no SIGHUP")
 def test_a_command_under_nohup_outlives_its_terminal() -> None:
-    previous = signal.signal(signal.SIGHUP, signal.SIG_IGN)
+    hangup = getattr(signal, "SIGHUP")  # noqa: B009 - mypy on Windows knows none
+    previous = signal.signal(hangup, signal.SIG_IGN)
     try:
         with termination_as_error():
-            os.kill(os.getpid(), signal.SIGHUP)
+            os.kill(os.getpid(), hangup)
             time.sleep(0.1)
-        assert signal.getsignal(signal.SIGHUP) is signal.SIG_IGN
+        assert signal.getsignal(hangup) is signal.SIG_IGN
     finally:
-        signal.signal(signal.SIGHUP, previous)
+        signal.signal(hangup, previous)
 
 
 def test_missing_output_of_the_run_is_an_error_naming_the_file(tmp_path: Path) -> None:
