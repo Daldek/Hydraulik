@@ -4,7 +4,7 @@ All notable changes to Hydraulik are recorded here. The format follows
 [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) and the project
 follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.3.0] - 2026-12-26
 
 ### The grid of the downloaded terrain
 
@@ -14,7 +14,7 @@ follows [Semantic Versioning](https://semver.org/).
 
 - **BREAKING: the names that the convention of the command line replaced are gone** (the
   table of `--dem` and `--dem-file` under 0.2.0), on the command line and in Python, with
-  `hydraulik.check_engines`. **Migration:** write the present names, which 0.2.0 and 0.2.1
+  `hydraulik.check_engines`. **Migration:** write the present names, which 0.2.0 to 0.2.2
   take too; each use of an old one named the new one there (`deprecated`).
 - **Files are read under the old and the present field names** of Nogat's data model
   (DAT §10); nothing is written under a new name yet. A hydrograph has `discharge_m3s` or
