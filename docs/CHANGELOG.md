@@ -4,6 +4,21 @@ All notable changes to Hydraulik are recorded here. The format follows
 [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) and the project
 follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed: files of a boundary condition and of the terrain
+
+- **A `hydraulik-boundary/1` file with a place without a coordinate is refused.** The fill value of NetCDF was taken for the coordinate. So is
+  one whose `x` and `y` are in degrees while its CRS is in metres, or the reverse, and one whose `amplitude`, `phase` or `mean_level` have
+  their dimensions in another order: with as many stations as constituents the amplitudes changed places. **Releases up to 0.2.0 are
+  affected**, with files that other programs wrote only: build and run again a model whose boundary came from such a file, if it is
+  refused now. Files that Hydraulik wrote are read as before.
+- A `hydraulik-boundary/1` file that cannot be read is always named in the refusal.
+- A terrain whose nodata is NaN and that still holds the number of a gap (-9999) is refused as `nodata_undeclared`, as one without a nodata
+  value is. Averaged on larger cells it gave pits. Build such a model again after declaring the value.
+- A terrain in a metric CRS whose definition writes the unit as `m`, `metres` or `meters` is accepted.
+- No `computation_version` changes: what is read gives the numbers it gave.
+
 ## [0.2.0] - 2026-12-25
 
 ### Fixed: the spill of `model couple`
