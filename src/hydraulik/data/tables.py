@@ -157,7 +157,7 @@ class RainTable:
         return math.fsum(self.depth_mm)
 
     @property
-    def peak_intensity_mm_h(self) -> float:
+    def peak_intensity_mm_per_h(self) -> float:
         """float: intensity of the heaviest step [mm/h]."""
         per_hour = CONSTANTS["rain_peak_intensity"]["minutes_per_hour"]
         return max(self.depth_mm) * per_hour / self.step_min
@@ -299,12 +299,12 @@ def render_rain_table(
     """
     extra = attribution or Attribution()
     stream = io.StringIO()
-    writer = csv.writer(stream, lineterminator="\n")
+    writer = csv.writer(stream)
     writer.writerow((*RAIN_COLUMNS, *extra.header()))
     for index, (depth, cells) in enumerate(
         zip(depth_mm, extra.columns(len(depth_mm)), strict=True)
     ):
-        writer.writerow((f"{step_min * (index + 1):g}", f"{depth:.6f}", *cells))
+        writer.writerow((f"{step_min * (index + 1):.12g}", f"{depth:.6f}", *cells))
     return stream.getvalue()
 
 

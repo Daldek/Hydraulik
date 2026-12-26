@@ -38,7 +38,7 @@ from hydraulik.boundary.model import (
     Place,
     utc_text,
 )
-from hydraulik.data.names import read_field
+from hydraulik.data.names import decimal_year, height_system, read_field
 from hydraulik.exceptions import (
     InputDataError,
     InvalidInputError,
@@ -229,10 +229,14 @@ def _strings(dataset: Any, name: str, values: list[str]) -> Any:
     return variable
 
 
-def _datum_attributes(datum: Datum | None) -> dict[str, str]:
-    return (
-        {} if datum is None else {"datum_name": datum.name, "datum_epoch": datum.epoch}
-    )
+def _datum_attributes(datum: Datum | None) -> dict[str, str | float]:
+    """Return the system of heights and its epoch, named as Nogat DAT-5.2 does."""
+    if datum is None:
+        return {}
+    return {
+        "vertical_crs": height_system(datum.name),
+        "vertical_epoch": decimal_year(datum.epoch),
+    }
 
 
 def _write_series(dataset: Any, boundary: BoundarySet) -> None:
@@ -318,6 +322,20 @@ def _attribute(holder: Any, name: str) -> str | None:
     return str(holder.getncattr(name)) if name in holder.ncattrs() else None
 
 
+def _present(provenance: Mapping[str, Any]) -> dict[str, Any]:
+    """Return a provenance in the form of Nogat DAT-7.1.
+
+    A file from before Hydraulik 0.3.0 has the name of the tool as ``producer`` and
+    its ``version`` beside it.
+    """
+    tool = provenance.get("producer")
+    if not isinstance(tool, str):
+        return dict(provenance)
+    rest = {k: v for k, v in provenance.items() if k not in ("producer", "version")}
+    version = str(provenance.get("version") or "unknown")
+    return {"producer": {"tool": tool, "version": version}, **rest}
+
+
 def _text_list(value: Any) -> list[str]:
     return [str(item) for item in np.asarray(value, dtype=object).ravel()]
 
@@ -382,8 +400,8 @@ def _datum(path: Path, variable: Any) -> Datum:
     if not name or not epoch:
         raise _bad(
             path,
-            "the water level names no datum and epoch (datum_name and datum_epoch, or "
-            "vertical_crs and vertical_epoch)",
+            "the water level names no datum and epoch (vertical_crs and "
+            "vertical_epoch)",
             "datum_missing",
         )
     return Datum(name, epoch)
@@ -513,7 +531,7 @@ def _read(source: Path, dataset: Any) -> BoundarySet:
             tuple(line for line in lines.splitlines() if line),
             tuple(line for line in notice.splitlines() if line),
         ),
-        "provenance": provenance if isinstance(provenance, Mapping) else {},
+        "provenance": _present(provenance) if isinstance(provenance, Mapping) else {},
     }
     if kind == "harmonic":
         return _read_harmonics(source, dataset, common)
@@ -589,9 +607,9 @@ def describe_boundary(
     dict
         The fields of ``hydraulik-boundary/1`` without ``schema``, ``attribution``,
         ``terms_notice`` and ``files`` (the document adds them): ``kind``,
-        ``title``, ``source``, ``crs``, ``datum``, ``quantities``, ``places``,
-        ``boundaries``, ``time``, ``series``, ``constituents``,
-        ``mean_level_m``, ``history`` and ``provenance``.
+        ``title``, ``source``, ``crs``, ``vertical_crs``, ``vertical_epoch``,
+        ``quantities``, ``places``, ``boundaries``, ``time``, ``series``,
+        ``constituents``, ``mean_level_m``, ``history`` and ``provenance``.
 
     Raises
     ------
@@ -654,9 +672,12 @@ def describe_boundary(
         "title": boundary.title,
         "source": boundary.source,
         "crs": boundary.crs,
-        "datum": None
+        "vertical_crs": None
         if boundary.datum is None
-        else {"name": boundary.datum.name, "epoch": boundary.datum.epoch},
+        else height_system(boundary.datum.name),
+        "vertical_epoch": None
+        if boundary.datum is None
+        else decimal_year(boundary.datum.epoch),
         "quantities": list(boundary.quantities),
         "places": places,
         "boundaries": boundaries,

@@ -102,7 +102,7 @@ TIER_B: Final = (
     ),
     TierBSpec(
         name="rain_peak_intensity",
-        function="hydraulik.data.tables.RainTable.peak_intensity_mm_h",
+        function="hydraulik.data.tables.RainTable.peak_intensity_mm_per_h",
         definition="the intensity of the heaviest step: its depth times 60 over the "
         "step in minutes, in mm/h",
         convention="the rain of a step is uniform within it (a block); minutes per "

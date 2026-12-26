@@ -99,11 +99,9 @@ def test_a_time_series_boundary_drives_the_sea_edge_and_the_river_for_its_span(
     ]
     assert [p["place"] for p in boundary["discharge_points"]] == ["river"]
     assert boundary["constituents"] == [] and boundary["filled_values"] == 0
-    assert boundary["files"][0]["datum"] == {
-        "name": "PL-EVRF2007-NH",
-        "epoch": "2000.0",
-    }
-    assert document.elevation["datum"] == boundary["files"][0]["datum"]
+    for heights in (boundary["files"][0], document.elevation):
+        assert heights["vertical_crs"] == "EPSG:9651"
+        assert heights["vertical_epoch"] == 2000.0
     model = tmp_path / "model"
     inp = read_inp(model)
     assert (inp["tref"], inp["tstart"], inp["tstop"]) == (

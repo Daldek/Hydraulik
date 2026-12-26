@@ -51,7 +51,7 @@ __all__ = [
 TOY_CRS: Final = "EPSG:2180"
 """The CRS of the toy bay (PL-1992, metres)."""
 
-TOY_DATUM: Final = Datum("PL-EVRF2007-NH", "2000.0")
+TOY_DATUM: Final = Datum("EPSG:9651", "2000.0")
 """The datum of the toy bay's water level."""
 
 TOY_START: Final = "2026-01-01T00:00:00Z"
@@ -73,7 +73,10 @@ _M2_PERIOD_S: Final = 12.4206012 * 3600.0
 
 
 def _provenance() -> dict[str, object]:
-    return {"producer": "hydraulik.testing", "version": __version__, "inputs": []}
+    return {
+        "producer": {"tool": "hydraulik.testing", "version": __version__},
+        "inputs": [],
+    }
 
 
 def boundary_set(

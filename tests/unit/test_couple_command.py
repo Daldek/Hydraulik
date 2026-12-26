@@ -3,7 +3,7 @@
 import json
 import re
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import pytest
@@ -16,9 +16,9 @@ from jsonschema import Draft202012Validator  # noqa: E402
 from hydraulik import check_command, couple_model, run_command  # noqa: E402
 from hydraulik.attribution import PMAXTP, Attribution  # noqa: E402
 from hydraulik.cli import main  # noqa: E402
-from hydraulik.documents import CoupleDocument, PlanDocument  # noqa: E402
+from hydraulik.documents import CoupleDocument, Notice, PlanDocument  # noqa: E402
 from hydraulik.engines.detect import EngineStatus  # noqa: E402
-from hydraulik.engines.sfincs.inp import read_inp  # noqa: E402
+from hydraulik.engines.sfincs.inp import patch_inp, read_inp  # noqa: E402
 from hydraulik.engines.sfincs.model import write_model  # noqa: E402
 from hydraulik.engines.swmm import inp as swmm_inp  # noqa: E402
 from hydraulik.exceptions import (  # noqa: E402
@@ -87,8 +87,8 @@ SUMMARY: dict[str, Any] = {
             "returned_m3": 0.0,
             "pending_m3": 0.0,
             "capped_steps": 0,
-            "peak_exchange_m3s": 0.01,
-            "peak_return_m3s": 0.0,
+            "peak_exchange_m3_per_s": 0.01,
+            "peak_return_m3_per_s": 0.0,
             "max_level_m": 0.03,
             "max_head_m": -1.5,
             "held_max_head_m": -1.5,
@@ -123,6 +123,7 @@ class Worker:
     def __init__(self, tmp_path: Path) -> None:
         self.tmp_path = tmp_path
         self.summary: dict[str, Any] = json.loads(json.dumps(SUMMARY))
+        self.rain_m = 0.03
         self.depth_m = 0.0285  # 285 m3 on 100 cells of 100 m2: the books close
         self.outflow: np.ndarray[Any, Any] | None = None
         self.water_level: np.ndarray[Any, Any] | None = None
@@ -158,7 +159,7 @@ class Worker:
             depth=np.full((10, 10), self.depth_m),
             outflow=self.outflow,
             water_level=self.water_level,
-            rain_m=0.03,
+            rain_m=self.rain_m,
             infiltration_m=0.0,
             end_time_s=7200.0,
             depth_time_s=7200.0,
@@ -194,6 +195,9 @@ def worker(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Worker:
         "hydraulik.operations.couple.detect_sfincs_library", lambda settings: status
     )
     monkeypatch.setattr("hydraulik.coupling.process.run_worker", fake)
+    monkeypatch.setattr(
+        "hydraulik.coupling.probe.measure_qext_unit", lambda library: "ms"
+    )
     return fake
 
 
@@ -307,7 +311,7 @@ def test_the_document_validates_and_the_job_carries_the_defaults(
 
     Draft202012Validator(schema).validate(document.to_dict())
     job = worker.seen["job"]
-    assert job["qext_unit"] == "m3s" and job["library"] == LIBRARY
+    assert job["qext_unit"] == "ms" and job["library"] == LIBRARY
     assert job["settings"]["interval_s"] == 1 and job["settings"]["relaxation"] == 1.0
     assert job["settings"]["mode"] == "swmm_flooding"
     assert job["settings"]["inlet"]["area_m2"] == pytest.approx(1.167)
@@ -332,7 +336,24 @@ def test_the_coordinator_mode_relaxes_and_uses_the_slot_method(
     assert surcharge == [100.0]  # the coordinator holds the water: no flooding
 
 
-def test_a_balance_that_does_not_close_is_a_warning_that_names_the_unit(
+def test_a_setting_that_names_another_unit_than_the_library_takes_is_refused(
+    tmp_path: Path,
+    model: Path,
+    network: Path,
+    worker: Worker,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("HYDRAULIK_SFINCS_QEXT_UNIT", "m3s")
+
+    with pytest.raises(InvalidInputError) as caught:
+        couple(model, network, tmp_path / "coupled")
+
+    assert caught.value.details["reason"] == "qext_unit_mismatch"
+    assert caught.value.details["measured"] == "ms"
+    assert worker.seen == {} and not (tmp_path / "coupled").exists()
+
+
+def test_a_balance_that_does_not_close_is_a_warning(
     tmp_path: Path, model: Path, network: Path, worker: Worker
 ) -> None:
     worker.summary["surface_final_m3"] = 270.0  # 15 m3 of the rain are nowhere
@@ -342,7 +363,7 @@ def test_a_balance_that_does_not_close_is_a_warning_that_names_the_unit(
     assert document.balance["flags"] == ["balance_residual"]
     warning = document.notices[0]
     assert warning["code"] == "balance_residual" and warning["level"] == "warning"
-    assert "sfincs.qext_unit" in warning["message"]
+    assert "5.00 %" in warning["message"]
     assert document.balance["total_error_percent"] == pytest.approx(5.0)
 
 
@@ -375,6 +396,19 @@ def test_a_model_forced_at_its_boundary_raises_no_residual_flag_and_says_why(
     assert document.balance["flags"] == []
     (info,) = (n for n in document.notices if n["code"] == "boundary_forcing")
     assert info["level"] == "info" and "water_level" in info["message"]
+    assert "na brzegu (komórki poziomu wody)" in cast(Notice, info).polish
+
+
+def test_a_map_without_the_rain_gives_no_residual_of_the_coupled_run(
+    tmp_path: Path, model: Path, network: Path, worker: Worker
+) -> None:
+    """The rain was booked as 0, so the run was told to have gained its water."""
+    worker.rain_m = float("nan")
+    worker.summary["network_inflow_m3"] = 15.0  # of the 300 m3 that are there
+
+    document = couple(model, network, tmp_path / "coupled")
+
+    assert document.balance["flags"] == ["no_rain_output"]
 
 
 def test_what_swmm_floods_out_of_nodes_without_a_cell_is_booked_as_lost(
@@ -463,6 +497,21 @@ def test_nodes_off_the_domain_are_listed_and_a_network_without_any_is_refused(
     assert "nodes_outside_domain" in [n["code"] for n in document.notices]
 
 
+def test_a_node_on_an_outflow_cell_is_named(
+    tmp_path: Path, model: Path, network: Path, worker: Worker
+) -> None:
+    worker.outflow = np.zeros((10, 10), dtype=bool)
+    worker.outflow[0, 4:6] = True
+    beside = couple(model, network, tmp_path / "beside")
+    worker.outflow[5, 5] = True  # the cell of J1
+
+    document = couple(model, network, tmp_path / "on")
+
+    assert "nodes_on_outflow" not in [n["code"] for n in beside.notices]
+    (found,) = [n for n in document.notices if n["code"] == "nodes_on_outflow"]
+    assert found["level"] == "warning" and "J1" in found["message"]
+
+
 def test_your_own_swmm_input_is_run_patched_and_the_copy_says_how(
     tmp_path: Path, model: Path, worker: Worker
 ) -> None:
@@ -517,6 +566,49 @@ def test_the_water_your_swmm_input_brings_itself_is_in_the_books(
     levels = {n["code"]: n["level"] for n in document.notices}
     assert levels["network_own_inflow"] == "info"
     assert levels["swmm_subcatchments"] == "warning"
+
+
+def test_subcatchments_double_no_rain_of_a_model_without_rain(
+    tmp_path: Path, model: Path, worker: Worker
+) -> None:
+    sewer = tmp_path / "sewer.inp"
+    sewer.write_text(
+        SEWER + "[SUBCATCHMENTS]\nS1 R1 J1 1 50 100 0.5 0\n", encoding="utf-8"
+    )
+    inp = model / "sfincs.inp"
+    lines = inp.read_text(encoding="utf-8").splitlines(keepends=True)
+    inp.write_text(
+        "".join(line for line in lines if not line.startswith("precipfile")),
+        encoding="utf-8",
+    )
+
+    document = couple_model(
+        model_dir=model, inp_file=sewer, output_dir=tmp_path / "coupled"
+    )
+
+    assert isinstance(document, CoupleDocument)
+    assert "swmm_subcatchments" not in {n["code"] for n in document.notices}
+
+
+@pytest.mark.parametrize(
+    ("tref", "warned"),
+    [("20200601 000000", False), ("20260101 000000", True), ("20000101 000000", False)],
+)
+def test_dated_water_of_your_swmm_input_at_another_start_is_a_warning(
+    tmp_path: Path, model: Path, worker: Worker, tref: str, warned: bool
+) -> None:
+    sewer = tmp_path / "sewer.inp"
+    sewer.write_text(SEWER + "[INFLOWS]\nJ1 FLOW TS\n", encoding="utf-8")
+    end = f"{tref[:9]}020000"
+    patch_inp(model, {"tref": tref, "tstart": tref, "tstop": end})
+
+    document = couple_model(
+        model_dir=model, inp_file=sewer, output_dir=tmp_path / "coupled"
+    )
+
+    # a model of a design rain starts at 2000-01-01, which is no date of anything
+    codes = [n["code"] for n in document.notices]
+    assert ("swmm_start_differs" in codes) == warned
 
 
 def test_an_output_directory_below_the_model_is_refused_before_any_effect(
@@ -621,6 +713,47 @@ def test_a_hydrograph_that_outlasts_the_run_is_cut_and_the_plan_says_so(
     step = next(s for s in plan.steps if s.startswith("apply"))
     assert "as the inflow of J1" in step
     assert "so the rest is cut" in step
+
+
+@pytest.mark.parametrize(
+    ("rows", "warned"),
+    [
+        ("0,0.05\n60,0.05\n", True),  # a base flow of one hour, the run lasts two
+        ("0,0\n30,1\n60,0.011\n", True),
+        ("0,0\n30,1\n60,0.01\n", False),  # 1 % of the peak
+        ("0,0\n60,0\n", False),  # no water at all
+        ("0,0.05\n120,0.05\n", False),  # to the end of the run
+    ],
+)
+def test_a_run_that_goes_on_after_an_inflow_above_zero_is_told(
+    tmp_path: Path,
+    model: Path,
+    network: Path,
+    worker: Worker,
+    rows: str,
+    warned: bool,
+) -> None:
+    table = hydrograph(tmp_path, rows)
+
+    document = couple(
+        model, network, tmp_path / "coupled", inflow_file=table, inflow_node="J1"
+    )
+    plan = check_command(
+        "model couple",
+        model_dir=str(model),
+        network_file=str(network),
+        inflow_file=str(table),
+        inflow_node="J1",
+        output_dir=str(tmp_path / "plan"),
+    )
+
+    told = [n for n in document.notices if n["code"] == "inflow_ends_above_zero"]
+    assert [n["level"] for n in told] == ["warning"] * warned
+    assert isinstance(plan, PlanDocument)
+    if warned:
+        assert "3600 s" in told[0]["message"] and "7200 s" in told[0]["message"]
+    step = next(s for s in plan.steps if s.startswith("apply"))
+    assert ("nothing enters after it" in step) is warned
 
 
 def test_an_inflow_node_that_the_source_does_not_have_is_refused_before_any_write(

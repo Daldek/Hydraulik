@@ -61,7 +61,7 @@ _FORCING: Final = {
 }
 """How the notice of a forced run names what forces it."""
 
-_FORCING_PL: Final = {
+FORCING_PL: Final = {
     "water_level": "komórki poziomu wody",
     "discharge": "miejsca dopływu",
 }
@@ -121,7 +121,8 @@ def describe_depth(stats: Any) -> dict[str, Any]:
         "max_depth_m": stats.max_depth_m,
         "max_depth_x_m": stats.max_depth_x_m,
         "max_depth_y_m": stats.max_depth_y_m,
-        "max_velocity_ms": stats.max_velocity_ms,
+        "max_depth_water_level_m": stats.max_depth_water_level_m,
+        "max_velocity_m_per_s": stats.max_velocity_m_per_s,
         "flooded_area_m2": [
             {"threshold_m": limit, "area_m2": area}
             for limit, area in stats.flooded_area_m2.items()
@@ -140,6 +141,23 @@ def describe_stations(stations: Sequence[Any]) -> list[dict[str, Any]]:
             "time_of_max_s": station.time_of_max_s,
         }
         for station in stations
+    ]
+
+
+def describe_cross_sections(sections: Sequence[Any]) -> list[dict[str, Any]]:
+    """Return the ``cross_sections`` entry of a results document."""
+    import numpy as np
+
+    return [
+        {
+            "name": section.name,
+            "max_discharge_m3_per_s": float(np.nanmax(section.discharge_m3s)),
+            "min_discharge_m3_per_s": float(np.nanmin(section.discharge_m3s)),
+            "time_of_max_s": float(
+                section.times_s[int(np.nanargmax(section.discharge_m3s))]
+            ),
+        }
+        for section in sections
     ]
 
 
@@ -179,6 +197,7 @@ def summarise(
     """
     from hydraulik.engines.sfincs.results import (  # numpy: only when results are read
         depth_statistics,
+        read_cross_sections,
         read_map,
         read_stations,
         surface_balance,
@@ -211,6 +230,9 @@ def summarise(
             "flags": list(balance.flags),
         },
         stations=describe_stations(stations),
+        cross_sections=describe_cross_sections(
+            read_cross_sections(stations_path) if stations_path is not None else ()
+        ),
     )
     document.attribute(
         read_attribution_file(map_path.parent) if attribution is None else attribution
@@ -226,7 +248,7 @@ def summarise(
         )
     if balance.forcing:
         what = " and ".join(_FORCING[name] for name in balance.forcing)
-        what_pl = " i ".join(_FORCING_PL[name] for name in balance.forcing)
+        what_pl = " i ".join(FORCING_PL[name] for name in balance.forcing)
         document.notices.append(
             notice(
                 "info",

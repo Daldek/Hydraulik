@@ -1960,20 +1960,32 @@ def _layers_of(path: Path) -> set[str]:
 
 
 def _read(
-    path: Path, grid: RegularGrid, layers: Sequence[str]
+    paths: Sequence[Path], grid: RegularGrid, layers: Sequence[str]
 ) -> tuple[dict[str, Any], list[str]]:
-    """Read the land cover: the layers that the file has, and those it lacks."""
-    present = _layers_of(path)
-    wanted = [layer for layer in dict.fromkeys(layers) if layer in present]
-    missing = [layer for layer in dict.fromkeys(layers) if layer not in present]
-    if not any(layer.startswith("OT_PT") for layer in wanted):
-        raise InputDataError(
-            f"{path.name} has none of the land-cover layers of BDOT10k (OT_PT*_A)",
-            details={"path": str(path), "layers": sorted(present)[:20]},
-            hint="Give the BDOT10k GeoPackage that `terrain download` writes.",
-            reason="landcover_layers_missing",
-        )
-    return _frames(path, grid, wanted), missing
+    """Read the land cover: the layers that the files have, and those none has.
+
+    The packages of neighbouring counties meet at the border, so their features are
+    put together as they are.
+    """
+    pandas = require("pandas", "model")
+    parts: dict[str, list[Any]] = {}
+    for path in paths:
+        present = _layers_of(path)
+        wanted = [layer for layer in dict.fromkeys(layers) if layer in present]
+        if not any(layer.startswith("OT_PT") for layer in wanted):
+            raise InputDataError(
+                f"{path.name} has none of the land-cover layers of BDOT10k (OT_PT*_A)",
+                details={"path": str(path), "layers": sorted(present)[:20]},
+                hint="Give the BDOT10k GeoPackage that `terrain download` writes.",
+                reason="landcover_layers_missing",
+            )
+        for layer, frame in _frames(path, grid, wanted).items():
+            parts.setdefault(layer, []).append(frame)
+    frames = {
+        layer: found[0] if len(found) == 1 else pandas.concat(found, ignore_index=True)
+        for layer, found in parts.items()
+    }
+    return frames, [layer for layer in dict.fromkeys(layers) if layer not in frames]
 
 
 def _frames(path: Path, grid: RegularGrid, layers: Sequence[str]) -> dict[str, Any]:
@@ -2011,7 +2023,7 @@ def _frames(path: Path, grid: RegularGrid, layers: Sequence[str]) -> dict[str, A
     return frames
 
 
-def wetland_cells(path: Path, grid: RegularGrid) -> Bool | None:
+def wetland_cells(paths: Sequence[Path], grid: RegularGrid) -> Bool | None:
     """Mark the cells of the grid that lie under a wetland of BDOT10k (``OT_OIMK_A``).
 
     The soil under a mapped wetland is hydrologic soil group D: its water table is near
@@ -2019,23 +2031,27 @@ def wetland_cells(path: Path, grid: RegularGrid) -> Bool | None:
 
     Parameters
     ----------
-    path : Path
-        The BDOT10k GeoPackage.
+    paths : sequence of Path
+        The BDOT10k GeoPackages.
     grid : RegularGrid
         The grid of the model.
 
     Returns
     -------
     ndarray of bool or None
-        The cells whose centre lies in a wetland, row 0 south; ``None`` when the file
-        has no layer of wetlands.
+        The cells whose centre lies in a wetland, row 0 south; ``None`` when no file
+        has a layer of wetlands.
     """
-    if WETLAND_LAYER not in _layers_of(path):
-        return None
-    wetlands = _frames(path, grid, [WETLAND_LAYER])[WETLAND_LAYER].geometry
-    if not len(wetlands):
-        return np.zeros(grid.shape, dtype=bool)
-    return polygon_mask(wetlands.union_all(), grid, all_touched=False)
+    marked: Bool | None = None
+    for path in paths:
+        if WETLAND_LAYER not in _layers_of(path):
+            continue
+        if marked is None:
+            marked = np.zeros(grid.shape, dtype=bool)
+        wetlands = _frames(path, grid, [WETLAND_LAYER])[WETLAND_LAYER].geometry
+        if len(wetlands):
+            marked |= polygon_mask(wetlands.union_all(), grid, all_touched=False)
+    return marked
 
 
 def _roads(frame: Any) -> tuple[Any, dict[str, int], tuple[dict[str, Any], ...]]:
@@ -2255,7 +2271,7 @@ def _class_value_arrays(
 
 
 def build_landcover(
-    path: Path,
+    paths: Sequence[Path],
     grid: RegularGrid,
     active: Bool,
     table: ClassTable,
@@ -2263,12 +2279,13 @@ def build_landcover(
     soil_groups: NDArray[np.int8] | None,
     building_roughness: bool,
 ) -> LandCoverResult:
-    """Turn a BDOT10k GeoPackage into Manning ``n`` and curve numbers on the grid.
+    """Turn BDOT10k GeoPackages into Manning ``n`` and curve numbers on the grid.
 
     Parameters
     ----------
-    path : Path
-        The GeoPackage (``terrain download`` writes it into ``landcover/``).
+    paths : sequence of Path
+        The GeoPackages, one of each county of the domain (``terrain download`` writes
+        them into ``landcover/``).
     grid : RegularGrid
         The grid of the model.
     active : ndarray of bool
@@ -2292,13 +2309,13 @@ def build_landcover(
     Raises
     ------
     NotFoundError
-        If the file does not exist.
+        If a file does not exist.
     InputDataError
-        If it cannot be read as a vector file, has no BDOT10k land-cover layer
+        If one cannot be read as a vector file, has no BDOT10k land-cover layer
         (reason ``landcover_layers_missing``) or a layer has no CRS.
     """
     mapping = load_mapping(table)
-    frames, missing = _read(path, grid, [row.layer for row in mapping])
+    frames, missing = _read(paths, grid, [row.layer for row in mapping])
     painted, report, formulas = _paint_rows(frames, mapping, table)
     painting = subdivision(grid.dx_m)
     sub = painting.subdivision
@@ -2381,7 +2398,7 @@ def build_landcover(
                 "landcover_unclassified",
                 f"{unclassified:.1f} % of the domain has no BDOT10k polygon: it gets "
                 f"the values of the class {UNCLASSIFIED} (grass)",
-                f"część obszaru bez poligonu BDOT10k: {unclassified:.1f} %; dostała "
+                f"część obszaru bez wielokąta BDOT10k: {unclassified:.1f} %; dostała "
                 f"wartości klasy {UNCLASSIFIED} (trawa)",
             )
         )
@@ -2440,7 +2457,8 @@ def build_landcover(
         )
     notices.extend(merged_notices(formulas))
     document = {
-        "path": str(path),
+        "path": str(paths[0]),
+        **({"paths": [str(path) for path in paths]} if len(paths) > 1 else {}),
         "table": {
             "source": table.source,
             "overridden": list(table.overridden),

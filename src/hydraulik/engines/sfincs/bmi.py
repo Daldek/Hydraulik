@@ -18,9 +18,8 @@ Three facts shape this module (ADR-0005):
   (:mod:`hydraulik.coupling.worker`).
 * **``qext`` has two units.** Up to v2.4.1 ``zs += qext * dt``, so ``qext`` is a rate
   of depth [m/s]; on ``main`` since PR 355 it is a flow [m3/s] per cell. ``qext_unit``
-  (the setting ``sfincs.qext_unit``, ``ms`` or ``m3s``) says which; a wrong one is a
-  wrong discharge by the cell area, and the water balance of the run flags it
-  (:data:`TIER_B`, ``qext_unit``).
+  says which; a wrong one is a wrong discharge by the cell area, so the coupling
+  measures it (:mod:`hydraulik.coupling.probe`; :data:`TIER_B`, ``qext_unit``).
 * **A sink larger than the water in the cell creates water**: SFINCS clips the level
   at the bed. The coupler limits the sink
   (:func:`hydraulik.coupling.laws.limit_to_available_water`).
@@ -420,7 +419,7 @@ TIER_B: Final = (
         "of the cell, a rate of depth in m/s (qext_unit ms)",
         convention="SFINCS v2.4.1 adds qext times the time step to the level, so its "
         "unit is m/s; main since PR 355 takes m3/s per cell; the library cannot tell, "
-        "so the setting sfincs.qext_unit says which; a negative value takes water out",
+        "so it is measured (qext_unit_probe); a negative value takes water out",
         source=Source(
             citation="Hydraulik ADR-0005: the coupler",
             locator="docs/decisions/0005-coupler.md, qext has two units",

@@ -90,7 +90,6 @@ def test_check_prints_the_plan_and_executes_nothing(tmp_path: Path) -> None:
         f"Build log      : {tmp_path}/sfincs-build-v2.4.1.log",
         f"./configure --prefix={prefix} --disable-openacc --enable-shared",
         f"export HYDRAULIK_SFINCS_EXE={prefix}/bin/sfincs",
-        "export HYDRAULIK_SFINCS_QEXT_UNIT=ms",
     ):
         assert line in done.stdout
     assert not calls.exists()

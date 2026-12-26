@@ -172,7 +172,10 @@ def _input(path: Path, form: _Format) -> dict[str, str]:
 
 
 def _provenance(*inputs: dict[str, str]) -> dict[str, Any]:
-    return {"producer": "hydraulik", "version": __version__, "inputs": list(inputs)}
+    return {
+        "producer": {"tool": "hydraulik", "version": __version__},
+        "inputs": list(inputs),
+    }
 
 
 def _source(path: Path, form: _Format) -> str:
@@ -355,10 +358,14 @@ def _read_interval(path: Path, form: _Format, value: object) -> _Interval | None
     try:
         if found is None or label not in ("start", "end"):
             raise ValueError
+        clock = time.fromisoformat(start)
+        lasts = timedelta(days=int(found["days"] or 0), hours=int(found["hours"] or 0))
+        if clock.tzinfo is not None or not lasts:
+            raise ValueError
         return _Interval(
             UTC if zone == "UTC" else ZoneInfo(zone),
-            time.fromisoformat(start),
-            timedelta(days=int(found["days"] or 0), hours=int(found["hours"] or 0)),
+            clock,
+            lasts,
             label == "end",
             f"{start} {zone}, {length}, the date of its {label}",
         )
@@ -439,9 +446,9 @@ def _read_series_csv(path: Path, text: str) -> _Series:
         raise _bad(path, form, "lacks the column time or date")
     when, value = header.index(time_column), header.index(f"{variable} [{unit}]")
     flag = header.index(f"{variable}_flag") if f"{variable}_flag" in header else None
-    named = "sea_level_datum"
+    named: str | None = "sea_level_datum"
     if named not in header:
-        named = present_name(header, "vertical_crs", "Obserwator") or ""
+        named = present_name(header, "vertical_crs", "Obserwator")
     columns_of_system = [
         None if name is None or name not in header else header.index(name)
         for name in (named, present_name(header, "vertical_epoch", "Obserwator"))
@@ -463,7 +470,7 @@ def _read_series_csv(path: Path, text: str) -> _Series:
         try:
             cell = row[value].strip()
             times.append(row[when].strip())
-            flags.append(None if flag is None else row[flag].strip())
+            flags.append(None if flag is None else row[flag].strip() or None)
             for column, seen in zip(columns_of_system, names, strict=True):
                 if column is not None and row[column].strip():
                     seen.add(row[column].strip())
@@ -606,6 +613,11 @@ def _instant_s(path: Path, form: _Format, text: str, index: int) -> tuple[float,
         return utc_seconds(text, option="time"), False
     except InvalidInputError as exc:
         reason = str(exc.details.get("reason"))
+        if reason == "time_without_zone" and "T" not in text and " " not in text:
+            # A date of eight digits, which is no instant with a Z either
+            raise _bad(
+                path, form, f"{text!r} is not a date as 2026-01-01", index=index
+            ) from exc
         if reason == "time_without_zone" and form is _SERIES_CSV:
             return utc_seconds(f"{text}Z", option="time"), True
         error = _bad(path, form, str(exc), index=index)

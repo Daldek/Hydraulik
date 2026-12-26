@@ -2,7 +2,7 @@
   "exports": [
     {
       "name": "BoundaryDocument",
-      "signature": "class (kind: str, title: str, source: str, crs: str, datum: dict[str, str] | None, quantities: list[str], places: list[dict[str, Any]], boundaries: list[dict[str, Any]], time: dict[str, Any] | None, series: dict[str, Any], constituents: list[dict[str, Any]] | None, mean_level_m: list[float] | None, history: list[str], provenance: dict[str, Any], files: list[dict[str, Any]], *, attribution: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, terms_notice: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>)"
+      "signature": "class (kind: str, title: str, source: str, crs: str, vertical_crs: str | None, vertical_epoch: float | str | None, quantities: list[str], places: list[dict[str, Any]], boundaries: list[dict[str, Any]], time: dict[str, Any] | None, series: dict[str, Any], constituents: list[dict[str, Any]] | None, mean_level_m: list[float] | None, history: list[str], provenance: dict[str, Any], files: list[dict[str, Any]], *, attribution: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, terms_notice: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>)"
     },
     {
       "name": "CommandListDocument",
@@ -42,7 +42,7 @@
     },
     {
       "name": "ModelDocument",
-      "signature": "class (grid: dict[str, Any], domain: dict[str, Any], elevation: dict[str, Any], roughness: dict[str, Any], infiltration: dict[str, Any] | None, rain: dict[str, Any] | None, outlet: dict[str, Any] | None, observation_points: list[dict[str, Any]], files: list[dict[str, Any]], landcover: dict[str, Any] | None = None, boundary: dict[str, Any] | None = None, *, attribution: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, terms_notice: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>)"
+      "signature": "class (grid: dict[str, Any], domain: dict[str, Any], elevation: dict[str, Any], roughness: dict[str, Any], infiltration: dict[str, Any] | None, rain: dict[str, Any] | None, outlet: dict[str, Any] | None, observation_points: list[dict[str, Any]], files: list[dict[str, Any]], landcover: dict[str, Any] | None = None, boundary: dict[str, Any] | None = None, cross_sections: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, output: dict[str, Any] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, *, attribution: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, terms_notice: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>)"
     },
     {
       "name": "PlanDocument",
@@ -50,11 +50,11 @@
     },
     {
       "name": "RainDocument",
-      "signature": "class (source: str, hyetograph_type: str | None, parameters: dict[str, Any], total_mm: float, duration_min: float, timestep_min: float, n_steps: int, peak_intensity_mm_h: float, depth: dict[str, Any] | None, files: list[dict[str, Any]], *, attribution: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, terms_notice: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>)"
+      "signature": "class (source: str, hyetograph_type: str | None, parameters: dict[str, Any], total_mm: float, duration_min: float, timestep_min: float, n_steps: int, peak_intensity_mm_per_h: float, depth: dict[str, Any] | None, files: list[dict[str, Any]], *, attribution: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, terms_notice: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>)"
     },
     {
       "name": "ResultsDocument",
-      "signature": "class (source: str, engine: dict[str, Any], grid: dict[str, Any], depth: dict[str, Any], balance: dict[str, Any], stations: list[dict[str, Any]] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, *, attribution: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, terms_notice: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>)"
+      "signature": "class (source: str, engine: dict[str, Any], grid: dict[str, Any], depth: dict[str, Any], balance: dict[str, Any], stations: list[dict[str, Any]] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, cross_sections: list[dict[str, Any]] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, *, attribution: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>, terms_notice: list[str] = <dataclasses._HAS_DEFAULT_FACTORY_CLASS>)"
     },
     {
       "name": "RunDocument",
@@ -78,7 +78,7 @@
     },
     {
       "name": "build_model",
-      "signature": "(*, dem_file: collections.abc.Sequence[str | os.PathLike[str]], dx_m: float, rain_file: str | os.PathLike[str] | None = None, boundary_file: collections.abc.Sequence[str | os.PathLike[str]] | None = None, water_level_edge_file: str | os.PathLike[str] | None = None, water_level_edge_layer: str | None = None, datum_name: str | None = None, datum_epoch: str | None = None, start: str | None = None, end: str | None = None, bbox: collections.abc.Sequence[float] | None = None, crs: str | None = None, geometry: str | os.PathLike[str] | None = None, layer: str | None = None, manning_n: float | None = None, manning_file: str | os.PathLike[str] | None = None, curve_number_file: str | os.PathLike[str] | None = None, retention_file: str | os.PathLike[str] | None = None, recession_min: float | None = None, outlet_file: str | os.PathLike[str] | None = None, outlet_layer: str | None = None, observation_points_file: str | os.PathLike[str] | None = None, landcover_file: str | os.PathLike[str] | None = None, hsg_file: str | os.PathLike[str] | None = None, default_hsg: Literal['A', 'B', 'C', 'D'] | None = None, classes_file: str | os.PathLike[str] | None = None, building_raise_m: float | None = None, output_dir: str | os.PathLike[str], force: bool = False, check: bool = False) -> hydraulik.documents.ModelDocument | hydraulik.documents.PlanDocument"
+      "signature": "(*, dem_file: collections.abc.Sequence[str | os.PathLike[str]], dx_m: float, rain_file: str | os.PathLike[str] | None = None, boundary_file: collections.abc.Sequence[str | os.PathLike[str]] | None = None, water_level_edge_file: str | os.PathLike[str] | None = None, water_level_edge_layer: str | None = None, datum_name: str | None = None, datum_epoch: str | None = None, start: str | None = None, end: str | None = None, bbox: collections.abc.Sequence[float] | None = None, crs: str | None = None, geometry: str | os.PathLike[str] | None = None, layer: str | None = None, manning_n: float | None = None, manning_file: str | os.PathLike[str] | None = None, curve_number_file: str | os.PathLike[str] | None = None, retention_file: str | os.PathLike[str] | None = None, recession_min: float | None = None, outlet_file: str | os.PathLike[str] | None = None, outlet_layer: str | None = None, observation_points_file: str | os.PathLike[str] | None = None, cross_sections_file: str | os.PathLike[str] | None = None, cross_sections_layer: str | None = None, map_interval_min: float | None = None, maxima_interval_min: float | None = None, series_interval_s: float | None = None, landcover_file: str | os.PathLike[str] | collections.abc.Sequence[str | os.PathLike[str]] | None = None, hsg_file: str | os.PathLike[str] | None = None, default_hsg: Literal['A', 'B', 'C', 'D'] | None = None, classes_file: str | os.PathLike[str] | None = None, building_raise_m: float | None = None, output_dir: str | os.PathLike[str], force: bool = False, check: bool = False) -> hydraulik.documents.ModelDocument | hydraulik.documents.PlanDocument"
     },
     {
       "name": "build_rainfall",

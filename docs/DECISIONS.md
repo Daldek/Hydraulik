@@ -31,3 +31,4 @@ Architecture decision records (DOC §8). Each ADR is a file in
 | [ADR-0024](decisions/0024-pmaxtp-from-a-document-the-user-brings.md) | A PMAXTP depth comes only from a document of Obserwator that the user brings, and the result names the edition of the atlas | accepted | 2026-12-24 |
 | [ADR-0025](decisions/0025-command-line-convention.md) | The command line follows Nogat's convention in Hydraulik's own parser; the old names work until 0.3.0, on the command line and in Python | accepted | 2026-12-24 |
 | [ADR-0026](decisions/0026-the-store-of-kartograf-first.md) | `terrain download` copies what Kartograf's store has and downloads only the rest | accepted | 2026-12-24 |
+| [ADR-0027](decisions/0027-the-present-field-names-are-written.md) | Results, tables and boundary files have the present field names, `provenance` the form of DAT-7.1; the names ADR-0025 replaced are gone | accepted | 2026-12-24 |

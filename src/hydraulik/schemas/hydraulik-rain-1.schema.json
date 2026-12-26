@@ -14,10 +14,8 @@
     "timestep_min",
     "n_steps",
     "depth",
-    "files"
-  ],
-  "allOf": [
-    {"anyOf": [{"required": ["peak_intensity_mm_per_h"]}, {"required": ["peak_intensity_mm_h"]}]}
+    "files",
+    "peak_intensity_mm_per_h"
   ],
   "properties": {
     "schema": {"const": "hydraulik-rain/1"},
@@ -31,7 +29,6 @@
     "timestep_min": {"type": "number", "exclusiveMinimum": 0},
     "n_steps": {"type": "integer", "minimum": 1},
     "peak_intensity_mm_per_h": {"type": "number", "minimum": 0},
-    "peak_intensity_mm_h": {"type": "number", "minimum": 0, "deprecated": true, "description": "The old name of `peak_intensity_mm_per_h`."},
     "depth": {
       "type": ["object", "null"],
       "required": ["source", "value_mm"],

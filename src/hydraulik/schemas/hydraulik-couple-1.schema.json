@@ -148,7 +148,8 @@
       "properties": {
         "grid": {"type": "object"},
         "depth": {"type": "object"},
-        "stations": {"type": "array", "items": {"type": "object"}}
+        "stations": {"type": "array", "items": {"type": "object"}},
+        "cross_sections": {"type": "array", "items": {"type": "object"}}
       }
     },
     "network": {
@@ -196,11 +197,9 @@
           "held_max_head_m",
           "numerical_spike",
           "sign_flips",
-          "spill"
-        ],
-        "allOf": [
-          {"anyOf": [{"required": ["peak_exchange_m3_per_s"]}, {"required": ["peak_exchange_m3s"]}]},
-          {"anyOf": [{"required": ["peak_return_m3_per_s"]}, {"required": ["peak_return_m3s"]}]}
+          "spill",
+          "peak_exchange_m3_per_s",
+          "peak_return_m3_per_s"
         ],
         "properties": {
           "name": {"type": "string"},
@@ -212,9 +211,7 @@
           "pending_m3": {"type": "number"},
           "capped_steps": {"type": "integer", "minimum": 0},
           "peak_exchange_m3_per_s": {"type": "number"},
-          "peak_exchange_m3s": {"type": "number", "deprecated": true, "description": "The old name of `peak_exchange_m3_per_s`."},
           "peak_return_m3_per_s": {"type": "number"},
-          "peak_return_m3s": {"type": "number", "deprecated": true, "description": "The old name of `peak_return_m3_per_s`."},
           "max_level_m": {"type": "number"},
           "max_head_m": {"type": "number"},
           "held_max_head_m": {"type": "number"},

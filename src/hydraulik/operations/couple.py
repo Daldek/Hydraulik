@@ -5,6 +5,7 @@ from __future__ import annotations
 import dataclasses
 import os
 import time
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -24,6 +25,7 @@ from hydraulik.engines.detect import detect_sfincs_library
 from hydraulik.engines.sfincs.inp import (
     MAP_NAME,
     STATIONS_NAME,
+    model_start_time,
     patch_inp,
     planned_outputs,
     precip_depth_mm,
@@ -43,6 +45,7 @@ from hydraulik.exceptions import (
     NotFoundError,
     UnsupportedError,
 )
+from hydraulik.model.options import DEFAULT_START
 from hydraulik.operations._support import (
     attribution_names,
     blocker,
@@ -78,6 +81,9 @@ and surveyed rims differ by centimetres to decimetres)."""
 
 DEFAULT_COORDINATOR_RELAXATION: Final = 0.1
 """Under-relaxation of the coordinator mode (README 3.9 of the feasibility test)."""
+
+INFLOW_END_SHARE: Final = 0.01
+"""A hydrograph that ends above this share of its peak has not run out (ADR-0009)."""
 
 _PACKAGES = ("numpy", "netCDF4", "pyswmm")
 Mode = Literal["swmm_flooding", "coordinator"]
@@ -346,27 +352,40 @@ def _prepare(
     )
 
 
+def _ends_early(series: Hydrograph, duration_s: float) -> bool:
+    """Whether the run goes on after a hydrograph that has not run out."""
+    last = series.discharge_m3s[-1]
+    return series.times_s[-1] < duration_s and last > INFLOW_END_SHARE * max(
+        series.discharge_m3s
+    )
+
+
 def _notices(
     job: _Job,
     summary: dict[str, Any],
     balance: dict[str, Any],
     formulas: list[dict[str, Any]],
+    draining: Sequence[str],
 ) -> list[dict[str, str]]:
-    """Return the notices of a finished run; add those of its specs to ``formulas``."""
+    """Return the notices of a finished run; add those of its specs to ``formulas``.
+
+    ``draining`` are the nodes on outflow cells of the model.
+    """
     from hydraulik.coupling.diagnostics import OSCILLATION, SPIKE
     from hydraulik.flags import CONTINUITY, continuity_flag
+    from hydraulik.operations._results import FORCING_PL
 
     found: list[dict[str, str]] = []
     percent = balance["total_error_percent"]
     messages = {
         "balance_residual": (
             f"the water balance of the coupled run does not close: the residual is "
-            f"{percent:.2f} % of the water that entered; check sfincs.qext_unit and "
-            "sfincs.log before using the result"
+            f"{percent:.2f} % of the water that entered; check sfincs.log before "
+            "using the result"
         ),
         "balance_gain": (
             f"the coupled run gained water: the residual is {percent:.2f} % although "
-            "water can only leave; check sfincs.qext_unit"
+            "water can only leave; check sfincs.log"
         ),
         "rain_mismatch": "the rain SFINCS applied differs from the precipitation file",
         "time_mismatch": "the last depth map is not at the end of the run",
@@ -377,12 +396,12 @@ def _notices(
     polish = {
         "balance_residual": (
             f"bilans wody przebiegu sprzężonego się nie domyka: reszta to "
-            f"{percent:.2f} % wody, która dopłynęła; sprawdź sfincs.qext_unit i "
-            "sfincs.log, zanim użyjesz wyniku"
+            f"{percent:.2f} % wody, która dopłynęła; sprawdź sfincs.log, zanim "
+            "użyjesz wyniku"
         ),
         "balance_gain": (
             f"przebiegowi sprzężonemu przybyło wody: reszta to {percent:.2f} %, choć "
-            "woda może tylko odpłynąć; sprawdź sfincs.qext_unit"
+            "woda może tylko odpłynąć; sprawdź sfincs.log"
         ),
         "rain_mismatch": "opad policzony przez SFINCS różni się od pliku opadu",
         "time_mismatch": "ostatnia mapa głębokości nie jest z końca przebiegu",
@@ -401,7 +420,9 @@ def _notices(
                 + " and ".join(balance["forcing"])
                 + "): the water that crossed it is in neither part of the run, so the "
                 "residual is no check of the coupling and raises no flag",
-                "model jest wymuszany na brzegu (balance.forcing): wody, która przez "
+                "model jest wymuszany na brzegu ("
+                + " i ".join(FORCING_PL[name] for name in balance["forcing"])
+                + "): wody, która przez "
                 "niego przeszła, nie ma w żadnej części przebiegu, więc reszta bilansu "
                 "nie sprawdza sprzężenia i nie daje ostrzeżenia",
             )
@@ -416,6 +437,20 @@ def _notices(
                 f"{job.duration_s:g} s: the rest of it did not enter the network",
                 f"hydrogram trwa {series.times_s[-1]:g} s, a przebieg "
                 f"{job.duration_s:g} s: reszta nie wpłynęła do sieci",
+            )
+        )
+    if series is not None and _ends_early(series, job.duration_s):
+        last = series.discharge_m3s[-1]
+        found.append(
+            notice(
+                "warning",
+                "inflow_ends_above_zero",
+                f"the hydrograph ends at {series.times_s[-1]:g} s with {last:.3g} "
+                f"m3/s and the run lasts {job.duration_s:g} s: nothing enters the "
+                "network after its end; give the hydrograph to the end of the run",
+                f"hydrogram kończy się w {series.times_s[-1]:g} s przepływem "
+                f"{last:.3g} m3/s, a przebieg trwa {job.duration_s:g} s: potem do "
+                "sieci nic nie wpływa; podaj hydrogram do końca przebiegu",
             )
         )
     swmm = summary["swmm"]
@@ -489,6 +524,24 @@ def _notices(
                 f"niczego nie wymieniają: {', '.join(job.outside[:5])}",
             )
         )
+    if draining:
+        lost_m3 = sum(
+            n["returned_m3"] for n in summary["nodes"] if n["name"] in draining
+        )
+        found.append(
+            notice(
+                "warning",
+                "nodes_on_outflow",
+                f"{len(draining)} node(s) lie on outflow cells of the model, which "
+                f"stay dry: {', '.join(draining[:5])}; they take no water from the "
+                f"surface, and the {lost_m3:.1f} m3 that flooded out of them left the "
+                "model unseen by the map; draw the outlet of the model beside them",
+                f"liczba węzłów na komórkach odpływu modelu, które pozostają suche: "
+                f"{len(draining)}: {', '.join(draining[:5])}; nie pobierają wody z "
+                f"powierzchni, a {lost_m3:.1f} m3, które z nich wypłynęło, opuściło "
+                "model i nie ma go na mapie; narysuj odpływ modelu obok nich",
+            )
+        )
     if job.no_coordinates:
         found.append(
             notice(
@@ -537,7 +590,26 @@ def _notices(
                 "obejmuje je balance.network_inflow_m3",
             )
         )
-    if "SUBCATCHMENTS" in job.own_inflows:
+        swmm_start = inp_module.start_time(job.text) or SWMM_START
+        model_start = model_start_time(job.sfincs_inp)
+        if model_start not in (swmm_start, DEFAULT_START.replace(tzinfo=None)):
+            found.append(
+                notice(
+                    "warning",
+                    "swmm_start_differs",
+                    f"your SWMM input starts at {swmm_start:%Y-%m-%d %H:%M:%S} and the "
+                    f"SFINCS model at {model_start:%Y-%m-%d %H:%M:%S}: they ran from "
+                    "their own starts side by side, so its inflows met another moment "
+                    "of the boundary than their dates say; set START_DATE and "
+                    "START_TIME to the start of the model (UTC)",
+                    f"plik SWMM zaczyna się {swmm_start:%Y-%m-%d %H:%M:%S}, a model "
+                    f"SFINCS {model_start:%Y-%m-%d %H:%M:%S}: szły równolegle, każdy "
+                    "od własnego początku, więc dopływy z pliku trafiły na inną chwilę "
+                    "warunków brzegowych, niż mówią ich daty; ustaw START_DATE i "
+                    "START_TIME na początek modelu (UTC)",
+                )
+            )
+    if "SUBCATCHMENTS" in job.own_inflows and job.sfincs_inp.get("precipfile"):
         found.append(
             notice(
                 "warning",
@@ -564,6 +636,31 @@ def _notices(
             )
         )
     return found
+
+
+def _qext_unit(library: str, stated: object) -> str:
+    """Return the unit of ``qext`` that the library was measured to take.
+
+    A wrong unit is a wrong exchange by the area of a cell, so a setting that says
+    another one stops the run before it starts.
+    """
+    from hydraulik.coupling.probe import measure_qext_unit
+
+    measured = measure_qext_unit(library)
+    if stated is not None and stated != measured:
+        raise InvalidInputError(
+            f"sfincs.qext_unit is {stated}, and the library {library} takes qext in "
+            f"{measured}",
+            details={
+                "option": "sfincs.qext_unit",
+                "value": stated,
+                "measured": measured,
+                "library": library,
+            },
+            hint="Drop the setting (HYDRAULIK_SFINCS_QEXT_UNIT): the unit is measured.",
+            reason="qext_unit_mismatch",
+        )
+    return measured
 
 
 def _own_inflow_m3(job: _Job, summary: dict[str, Any]) -> float:
@@ -594,6 +691,7 @@ def _document(
     from hydraulik.coupling.balance import coupled_balance, lost_flooding_m3
     from hydraulik.engines.sfincs.results import (
         depth_statistics,
+        read_cross_sections,
         read_map,
         read_stations,
         surface_balance,
@@ -601,6 +699,7 @@ def _document(
     from hydraulik.flags import balance_flag
     from hydraulik.operations._results import (
         DEFAULT_THRESHOLDS_M,
+        describe_cross_sections,
         describe_depth,
         describe_grid,
         describe_stations,
@@ -633,7 +732,8 @@ def _document(
     formulas = list(surface.notices)
     # A run forced at its boundary (msk = 2 cells, a srcfile) takes or gives water
     # that the map does not hold, so its residual is no check of the coupling.
-    if not surface.forcing:
+    # Nor is it one without the rain, which a map without its sum does not hold.
+    if not surface.forcing and "no_rain_output" not in surface.flags:
         residual = balance_flag(
             coupled.total_error_percent, "yes" if surface.open_boundary else "no"
         )
@@ -685,6 +785,9 @@ def _document(
             "grid": describe_grid(run, stats),
             "depth": describe_depth(stats),
             "stations": describe_stations(read_stations(his) if his.is_file() else ()),
+            "cross_sections": describe_cross_sections(
+                read_cross_sections(his) if his.is_file() else ()
+            ),
         },
         network={
             "duration_s": swmm["duration_s"],
@@ -705,7 +808,12 @@ def _document(
         elapsed_s=elapsed_s,
         files=[],
     )
-    document.notices.extend(_notices(job, summary, balance, formulas))
+    draining = [
+        node.name
+        for node in job.nodes
+        if (cell := run.grid.cell_of(node.x_m, node.y_m)) and run.outflow[cell]
+    ]
+    document.notices.extend(_notices(job, summary, balance, formulas, draining))
     document.notices.extend(summary.get("notices", []))
     document.notices.extend(merged_notices(formulas))
     return document
@@ -868,6 +976,9 @@ def couple_model(
                 f"; it lasts {lasts:g} s and the run {job.duration_s:g} s, so the "
                 "rest is cut"
                 if lasts > job.duration_s
+                else f"; it ends at {lasts:g} s above zero and the run lasts "
+                f"{job.duration_s:g} s, so nothing enters after it"
+                if _ends_early(job.inflow, job.duration_s)
                 else ""
             )
             steps.append(
@@ -891,7 +1002,7 @@ def couple_model(
     from hydraulik.coupling.process import run_worker
     from hydraulik.coupling.worker import CoupleJob
 
-    qext_unit = str(settings.value("sfincs.qext_unit"))
+    qext_unit = _qext_unit(str(library.location), settings.value("sfincs.qext_unit"))
     threads = settings.value("sfincs.threads")
     with Writer(plan) as writer:
         stage_model(job.folder, writer.staging, job.outputs)

@@ -3,12 +3,12 @@ name = "numerical_spike"
 title = "Head held at a node for the hold time, and the spikes of SWMM above it"
 function = "hydraulik.coupling.diagnostics.numerical_spike"
 family = "classification"
-formula_version = 1
+formula_version = 2
 status = "unreferenced"
 equation = "H_T = max_t min_{t - T <= s <= t} H(s); numerical_spike where max H - H_T > dH"
 latex = "H_T = \\max_t \\min_{t - T \\le s \\le t} H(s), \\quad \\max H - H_T > \\Delta H"
 validation = "none: README 7.1 of the feasibility test chose the hold against one measured peak (2 to 4 % lower at 10 s); the tolerance is the project's own"
-conventions = ["the hold window is closed: [t - T, t]", "a record shorter than T holds its minimum, the value held for all of it", "the excess of the raw maximum over the held one must exceed dH, not equal it"]
+conventions = ["the hold window is closed: [t - T, t], T at least the longest step of the series: one value does not show how long it held", "a record shorter than T holds its minimum, the value held for all of it", "the excess of the raw maximum over the held one must exceed dH, not equal it"]
 assumptions = []
 notices = ["unreferenced_formula"]
 reference_cases = []

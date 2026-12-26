@@ -74,11 +74,11 @@ def test_the_statistics_name_every_node_and_conduit(tmp_path: Path) -> None:
         "J3": "junction",
         "OUT": "outfall",
     }
-    assert nodes["J1"].peak_inflow_m3s == pytest.approx(0.05, rel=0.02)
+    assert nodes["J1"].peak_inflow_m3_per_s == pytest.approx(0.05, rel=0.02)
     assert not any(node.flooded for node in nodes.values())
     assert set(links) == {"C_J1", "C_J2", "C_J3"}
-    assert links["C_J3"].peak_flow_m3s == pytest.approx(0.05, rel=0.05)
-    assert links["C_J3"].peak_velocity_ms > 0.0
+    assert links["C_J3"].peak_flow_m3_per_s == pytest.approx(0.05, rel=0.05)
+    assert links["C_J3"].peak_velocity_m_per_s > 0.0
 
 
 def test_an_inflow_beyond_the_capacity_floods_the_node_and_the_balance_still_closes(

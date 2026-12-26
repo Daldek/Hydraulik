@@ -419,7 +419,7 @@ def build_rainfall(
         writer.staged_path(name).write_text(
             render_rain_table(table.step_min, table.depth_mm, attribution),
             encoding="utf-8",
-            newline="\n",  # an attribution cell holds newlines; CRLF would enter it
+            newline="",  # the lines end in CRLF, those inside a cell in LF
         )
         records = writer.commit()
     result = RainDocument(
@@ -430,7 +430,7 @@ def build_rainfall(
         duration_min=table.duration_min,
         timestep_min=table.step_min,
         n_steps=len(table.depth_mm),
-        peak_intensity_mm_h=round(table.peak_intensity_mm_h, 4),
+        peak_intensity_mm_per_h=round(table.peak_intensity_mm_per_h, 4),
         depth=depth_block,
         files=file_dicts(records),
     )

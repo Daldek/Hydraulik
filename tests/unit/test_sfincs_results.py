@@ -69,7 +69,7 @@ def test_statistics_find_the_deepest_cell_and_count_the_area_above_each_limit(
     assert (stats.max_depth_x_m, stats.max_depth_y_m) == (1015.0, 2005.0)
     assert stats.flooded_area_m2 == {0.1: 200.0, 0.3: 100.0, 0.5: 0.0}
     assert stats.active_area_m2 == ROWS * COLUMNS * 100.0
-    assert stats.max_velocity_ms == pytest.approx(0.5)
+    assert stats.max_velocity_m_per_s == pytest.approx(0.5)
 
 
 def test_a_threshold_below_the_wet_dry_limit_is_refused_because_the_file_lacks_it(
@@ -291,7 +291,43 @@ def test_the_maximum_of_a_run_is_over_every_frame_of_the_maxima(tmp_path: Path) 
     assert run.max_depth_m[0, 1] == pytest.approx(0.90)
     assert run.max_depth_m[3, 3] == pytest.approx(0.30)  # masked in the last frame
     assert run.max_depth_m[2, 3] == pytest.approx(0.12)  # and only in the last one
-    assert run.max_velocity_ms[0, 1] == 2.0
+    assert run.max_velocity_m_per_s[0, 1] == 2.0
     # the rain and the infiltration go on, so theirs is the last frame
     assert run.rain_m[0, 0] == pytest.approx(0.03)
     assert run.end_time_s == 7200.0
+
+
+def test_a_frame_of_the_maxima_that_sfincs_left_empty_is_no_result(
+    tmp_path: Path,
+) -> None:
+    # with steps longer than dtmaxout SFINCS writes fewer frames than it made
+    netCDF4 = pytest.importorskip("netCDF4")
+    write_map(tmp_path / "m.nc", depth=_depth(), earlier_max_m=_depth())
+    with netCDF4.Dataset(tmp_path / "m.nc", "a") as ds:
+        for name in ("timemax", "cumprcp", "cuminf", "hmax", "vmax"):
+            ds[name][-1] = np.ma.masked
+
+    run = read_map(tmp_path / "m.nc")
+
+    assert run.end_time_s == 3600.0
+    assert run.rain_m[0, 0] == pytest.approx(0.015)
+    assert "no_rain_output" not in surface_balance(run).flags
+
+
+def test_the_highest_water_level_is_the_bed_plus_the_depth_where_it_was_wet(
+    tmp_path: Path,
+) -> None:
+    rasterio = pytest.importorskip("rasterio")
+    bed = np.arange(20, dtype=float).reshape(4, 5) + 100.0
+    depth = np.zeros((4, 5))
+    depth[0, 1], depth[2, 2], depth[3, 3] = 0.4, 0.9, 0.02  # the last under huthresh
+    write_map(tmp_path / "m.nc", bed=bed, depth=depth)
+
+    run = read_map(tmp_path / "m.nc")
+    export_geotiff(run, "max_water_level", tmp_path / "level.tif")
+
+    assert depth_statistics(run).max_depth_water_level_m == pytest.approx(112.9)
+    with rasterio.open(tmp_path / "level.tif") as raster:
+        level = raster.read(1, masked=True)[::-1]  # the raster is north-up
+    assert level.count() == 2
+    assert (level[0, 1], level[2, 2]) == pytest.approx((101.4, 112.9))

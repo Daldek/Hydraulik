@@ -1,6 +1,6 @@
 {
   "command": "model run",
-  "computation_version": 4,
+  "computation_version": 6,
   "cases": [
     {
       "name": "check",
@@ -132,7 +132,8 @@
               "max_depth_m": 0.05079999938607216,
               "max_depth_x_m": 362012.5,
               "max_depth_y_m": 504002.5,
-              "max_velocity_ms": 0.5,
+              "max_depth_water_level_m": 0.05079999938607216,
+              "max_velocity_m_per_s": 0.5,
               "flooded_area_m2": [
                 {
                   "threshold_m": 0.1,
@@ -170,7 +171,8 @@
                 "max_depth_m": 0.0,
                 "time_of_max_s": 0.0
               }
-            ]
+            ],
+            "cross_sections": []
           },
           "files": [
             {
@@ -220,7 +222,7 @@
           }
         ]
       },
-      "sha256": "1fb3e121a13afbf751ae544db3f9e6995dfa1f5f80cd28c70967bb1205e36023"
+      "sha256": "1c3243a474f4789d9f3287503dda447d6922efda2b92048acc2cc08842d651d5"
     },
     {
       "name": "missing-engine",

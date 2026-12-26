@@ -33,6 +33,14 @@ Option A (`hydraulik.coupling.coupler`, `hydraulik.coupling.worker`,
   from the start of the model run, as in the rain table. What lies beyond the end of the
   run is cut (the notice `inflow_cut`, as in `swmm run`); a table that starts late is zero
   before its first time.
+- **An end above zero.** After its last time a table is zero. A run that goes on after a
+  table whose last discharge is above 1 % of its peak (`INFLOW_END_SHARE`) carries the
+  warning `inflow_ends_above_zero`: the flow, such as a base flow, stops at once.
+  Hydrolog extends a routed hydrograph until it has settled to within 0.1 % of the peak,
+  so its own tables stay ten times below the limit; at the limit the flow that is missing
+  is one hundredth of the peak, less than the uncertainty of a design hydrograph. The
+  value is the project's own (2026-12-25). The run is not refused, since a table that ends
+  above zero may be meant.
 - **One call.** SWMM takes the lateral inflow of a node as its rate (`add_inflow`
   replaces the value). At an exchange node the loop gives `taken / length + discharge` in
   one call; at any other node of the network (outside the domain, or a junction of your

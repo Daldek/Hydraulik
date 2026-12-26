@@ -1,6 +1,6 @@
 {
   "command": "swmm run",
-  "computation_version": 5,
+  "computation_version": 6,
   "cases": [
     {
       "name": "network-inflow",
@@ -43,63 +43,63 @@
               "kind": "junction",
               "max_depth_m": 0.14951219922267603,
               "max_head_m": 7.894512199222676,
-              "peak_inflow_m3s": 0.05,
-              "peak_flooding_m3s": 0.0,
+              "peak_inflow_m3_per_s": 0.05,
+              "peak_flooding_m3_per_s": 0.0,
               "flooding_volume_m3": 0.0,
-              "flooding_hours": 0.0
+              "flooding_h": 0.0
             },
             {
               "name": "J2",
               "kind": "junction",
               "max_depth_m": 0.14870644330176333,
               "max_head_m": 7.643706443301764,
-              "peak_inflow_m3s": 0.05037385219471598,
-              "peak_flooding_m3s": 0.0,
+              "peak_inflow_m3_per_s": 0.05037385219471598,
+              "peak_flooding_m3_per_s": 0.0,
               "flooding_volume_m3": 0.0,
-              "flooding_hours": 0.0
+              "flooding_h": 0.0
             },
             {
               "name": "J3",
               "kind": "junction",
               "max_depth_m": 0.14956758409673457,
               "max_head_m": 7.394567584096735,
-              "peak_inflow_m3s": 0.050231479143346996,
-              "peak_flooding_m3s": 0.0,
+              "peak_inflow_m3_per_s": 0.050231479143346996,
+              "peak_flooding_m3_per_s": 0.0,
               "flooding_volume_m3": 0.0,
-              "flooding_hours": 0.0
+              "flooding_h": 0.0
             },
             {
               "name": "OUT",
               "kind": "outfall",
               "max_depth_m": 0.1375003462316547,
               "max_head_m": 7.137500346231654,
-              "peak_inflow_m3s": 0.05008407114921359,
-              "peak_flooding_m3s": 0.0,
+              "peak_inflow_m3_per_s": 0.05008407114921359,
+              "peak_flooding_m3_per_s": 0.0,
               "flooding_volume_m3": 0.0,
-              "flooding_hours": 0.0
+              "flooding_h": 0.0
             }
           ],
           "conduits": [
             {
               "name": "C_J1",
-              "peak_flow_m3s": 0.05037385219471598,
-              "peak_velocity_ms": 0.9397125486048478,
+              "peak_flow_m3_per_s": 0.05037385219471598,
+              "peak_velocity_m_per_s": 0.9397125486048478,
               "peak_depth_m": 0.1484334385059368,
-              "surcharged_hours": 0.0
+              "surcharged_h": 0.0
             },
             {
               "name": "C_J2",
-              "peak_flow_m3s": 0.050231479143346996,
-              "peak_velocity_ms": 0.934319814774432,
+              "peak_flow_m3_per_s": 0.050231479143346996,
+              "peak_velocity_m_per_s": 0.934319814774432,
               "peak_depth_m": 0.14883825045019494,
-              "surcharged_hours": 0.0
+              "surcharged_h": 0.0
             },
             {
               "name": "C_J3",
-              "peak_flow_m3s": 0.05008407114921359,
-              "peak_velocity_ms": 0.9644060522377971,
+              "peak_flow_m3_per_s": 0.05008407114921359,
+              "peak_velocity_m_per_s": 0.9644060522377971,
               "peak_depth_m": 0.14353099206877917,
-              "surcharged_hours": 0.0
+              "surcharged_h": 0.0
             }
           ],
           "files": [
@@ -127,7 +127,7 @@
           }
         ]
       },
-      "sha256": "03706eba2abc43d266685c7ea859c04de917049cf0ebb4ea0fd5eda99d3ff0d5"
+      "sha256": "ff0a4d32855b675102dbafec379b3bbfcdee0e2d8428fd34b44aa5633f65714e"
     },
     {
       "name": "network-inflow-options",
@@ -173,63 +173,63 @@
               "kind": "junction",
               "max_depth_m": 0.14953930843258886,
               "max_head_m": 7.894539308432589,
-              "peak_inflow_m3s": 0.05,
-              "peak_flooding_m3s": 0.0,
+              "peak_inflow_m3_per_s": 0.05,
+              "peak_flooding_m3_per_s": 0.0,
               "flooding_volume_m3": 0.0,
-              "flooding_hours": 0.0
+              "flooding_h": 0.0
             },
             {
               "name": "J2",
               "kind": "junction",
               "max_depth_m": 0.14872535078084434,
               "max_head_m": 7.643725350780845,
-              "peak_inflow_m3s": 0.05038439577073925,
-              "peak_flooding_m3s": 0.0,
+              "peak_inflow_m3_per_s": 0.05038439577073925,
+              "peak_flooding_m3_per_s": 0.0,
               "flooding_volume_m3": 0.0,
-              "flooding_hours": 0.0
+              "flooding_h": 0.0
             },
             {
               "name": "J3",
               "kind": "junction",
               "max_depth_m": 0.14957753614148278,
               "max_head_m": 7.394577536141483,
-              "peak_inflow_m3s": 0.05023933146814168,
-              "peak_flooding_m3s": 0.0,
+              "peak_inflow_m3_per_s": 0.05023933146814168,
+              "peak_flooding_m3_per_s": 0.0,
               "flooding_volume_m3": 0.0,
-              "flooding_hours": 0.0
+              "flooding_h": 0.0
             },
             {
               "name": "OUT",
               "kind": "outfall",
               "max_depth_m": 0.13750779807021854,
               "max_head_m": 7.137507798070217,
-              "peak_inflow_m3s": 0.05008944138836721,
-              "peak_flooding_m3s": 0.0,
+              "peak_inflow_m3_per_s": 0.05008944138836721,
+              "peak_flooding_m3_per_s": 0.0,
               "flooding_volume_m3": 0.0,
-              "flooding_hours": 0.0
+              "flooding_h": 0.0
             }
           ],
           "conduits": [
             {
               "name": "C_J1",
-              "peak_flow_m3s": 0.05038439577073925,
-              "peak_velocity_ms": 0.9395298704842646,
+              "peak_flow_m3_per_s": 0.05038439577073925,
+              "peak_velocity_m_per_s": 0.9395298704842646,
               "peak_depth_m": 0.14844222800933024,
-              "surcharged_hours": 0.0
+              "surcharged_h": 0.0
             },
             {
               "name": "C_J2",
-              "peak_flow_m3s": 0.05023933146814168,
-              "peak_velocity_ms": 0.9341349921572077,
+              "peak_flow_m3_per_s": 0.05023933146814168,
+              "peak_velocity_m_per_s": 0.9341349921572077,
               "peak_depth_m": 0.14884600194937245,
-              "surcharged_hours": 0.0
+              "surcharged_h": 0.0
             },
             {
               "name": "C_J3",
-              "peak_flow_m3s": 0.05008944138836721,
-              "peak_velocity_ms": 0.9644361181349898,
+              "peak_flow_m3_per_s": 0.05008944138836721,
+              "peak_velocity_m_per_s": 0.9644361181349898,
               "peak_depth_m": 0.14353939364267723,
-              "surcharged_hours": 0.0
+              "surcharged_h": 0.0
             }
           ],
           "files": [
@@ -257,7 +257,7 @@
           }
         ]
       },
-      "sha256": "2782b8989534bfc85334fac0a9f3a9102bd42d8c4acf96dde0a032e47b103ccb"
+      "sha256": "25a9995eb138efb3b42d80b146e6c154b31276881cc6ab9c744b35e664f25d2e"
     },
     {
       "name": "own-inp",
@@ -292,63 +292,63 @@
               "kind": "junction",
               "max_depth_m": 0.0,
               "max_head_m": 7.745,
-              "peak_inflow_m3s": 0.0,
-              "peak_flooding_m3s": 0.0,
+              "peak_inflow_m3_per_s": 0.0,
+              "peak_flooding_m3_per_s": 0.0,
               "flooding_volume_m3": 0.0,
-              "flooding_hours": 0.0
+              "flooding_h": 0.0
             },
             {
               "name": "J2",
               "kind": "junction",
               "max_depth_m": 0.0,
               "max_head_m": 7.495000000000001,
-              "peak_inflow_m3s": 0.0,
-              "peak_flooding_m3s": 0.0,
+              "peak_inflow_m3_per_s": 0.0,
+              "peak_flooding_m3_per_s": 0.0,
               "flooding_volume_m3": 0.0,
-              "flooding_hours": 0.0
+              "flooding_h": 0.0
             },
             {
               "name": "J3",
               "kind": "junction",
               "max_depth_m": 0.0,
               "max_head_m": 7.245,
-              "peak_inflow_m3s": 0.0,
-              "peak_flooding_m3s": 0.0,
+              "peak_inflow_m3_per_s": 0.0,
+              "peak_flooding_m3_per_s": 0.0,
               "flooding_volume_m3": 0.0,
-              "flooding_hours": 0.0
+              "flooding_h": 0.0
             },
             {
               "name": "OUT",
               "kind": "outfall",
               "max_depth_m": 0.0,
               "max_head_m": 6.999999999999999,
-              "peak_inflow_m3s": 0.0,
-              "peak_flooding_m3s": 0.0,
+              "peak_inflow_m3_per_s": 0.0,
+              "peak_flooding_m3_per_s": 0.0,
               "flooding_volume_m3": 0.0,
-              "flooding_hours": 0.0
+              "flooding_h": 0.0
             }
           ],
           "conduits": [
             {
               "name": "C_J1",
-              "peak_flow_m3s": 0.0,
-              "peak_velocity_ms": 0.0,
+              "peak_flow_m3_per_s": 0.0,
+              "peak_velocity_m_per_s": 0.0,
               "peak_depth_m": 3.0480000000000003e-05,
-              "surcharged_hours": 0.0
+              "surcharged_h": 0.0
             },
             {
               "name": "C_J2",
-              "peak_flow_m3s": 0.0,
-              "peak_velocity_ms": 0.0,
+              "peak_flow_m3_per_s": 0.0,
+              "peak_velocity_m_per_s": 0.0,
               "peak_depth_m": 3.0480000000000003e-05,
-              "surcharged_hours": 0.0
+              "surcharged_h": 0.0
             },
             {
               "name": "C_J3",
-              "peak_flow_m3s": 0.0,
-              "peak_velocity_ms": 0.0,
+              "peak_flow_m3_per_s": 0.0,
+              "peak_velocity_m_per_s": 0.0,
               "peak_depth_m": 3.0480000000000003e-05,
-              "surcharged_hours": 0.0
+              "surcharged_h": 0.0
             }
           ],
           "files": [
@@ -376,7 +376,7 @@
           }
         ]
       },
-      "sha256": "14a939693085fd39461f98da1a3bb178e37c9c1b8b4b3c967a9540c6dd1af3bc"
+      "sha256": "9d8f6a9feb9b9671280bcb9d3f5b86bdf36f5b9bf96883c5881901d570af7d5e"
     },
     {
       "name": "own-inp-inflow",
@@ -419,63 +419,63 @@
               "kind": "junction",
               "max_depth_m": 0.0,
               "max_head_m": 7.745,
-              "peak_inflow_m3s": 0.0,
-              "peak_flooding_m3s": 0.0,
+              "peak_inflow_m3_per_s": 0.0,
+              "peak_flooding_m3_per_s": 0.0,
               "flooding_volume_m3": 0.0,
-              "flooding_hours": 0.0
+              "flooding_h": 0.0
             },
             {
               "name": "J2",
               "kind": "junction",
               "max_depth_m": 0.14853070392458814,
               "max_head_m": 7.643530703924589,
-              "peak_inflow_m3s": 0.05,
-              "peak_flooding_m3s": 0.0,
+              "peak_inflow_m3_per_s": 0.05,
+              "peak_flooding_m3_per_s": 0.0,
               "flooding_volume_m3": 0.0,
-              "flooding_hours": 0.0
+              "flooding_h": 0.0
             },
             {
               "name": "J3",
               "kind": "junction",
               "max_depth_m": 0.1495262072547949,
               "max_head_m": 7.394526207254795,
-              "peak_inflow_m3s": 0.05016280495904535,
-              "peak_flooding_m3s": 0.0,
+              "peak_inflow_m3_per_s": 0.05016280495904535,
+              "peak_flooding_m3_per_s": 0.0,
               "flooding_volume_m3": 0.0,
-              "flooding_hours": 0.0
+              "flooding_h": 0.0
             },
             {
               "name": "OUT",
               "kind": "outfall",
               "max_depth_m": 0.13746813687832857,
               "max_head_m": 7.1374681368783275,
-              "peak_inflow_m3s": 0.0500608591688595,
-              "peak_flooding_m3s": 0.0,
+              "peak_inflow_m3_per_s": 0.0500608591688595,
+              "peak_flooding_m3_per_s": 0.0,
               "flooding_volume_m3": 0.0,
-              "flooding_hours": 0.0
+              "flooding_h": 0.0
             }
           ],
           "conduits": [
             {
               "name": "C_J1",
-              "peak_flow_m3s": 0.0,
-              "peak_velocity_ms": 0.0,
+              "peak_flow_m3_per_s": 0.0,
+              "peak_velocity_m_per_s": 0.0,
               "peak_depth_m": 0.07428059708607755,
-              "surcharged_hours": 0.0
+              "surcharged_h": 0.0
             },
             {
               "name": "C_J2",
-              "peak_flow_m3s": 0.05016280495904535,
-              "peak_velocity_ms": 0.9344853316498769,
+              "peak_flow_m3_per_s": 0.05016280495904535,
+              "peak_velocity_m_per_s": 0.9344853316498769,
               "peak_depth_m": 0.14880019410168138,
-              "surcharged_hours": 0.0
+              "surcharged_h": 0.0
             },
             {
               "name": "C_J3",
-              "peak_flow_m3s": 0.0500608591688595,
-              "peak_velocity_ms": 0.9644131106796778,
+              "peak_flow_m3_per_s": 0.0500608591688595,
+              "peak_velocity_m_per_s": 0.9644131106796778,
               "peak_depth_m": 0.14349516268007426,
-              "surcharged_hours": 0.0
+              "surcharged_h": 0.0
             }
           ],
           "files": [
@@ -503,7 +503,7 @@
           }
         ]
       },
-      "sha256": "cad00a13e084b95a832a4750dff858c5b3c60f69ed2b9cfff1c418360c7991a5"
+      "sha256": "34124b45eb0953bd1ae5e1b108059106b199ad2c8acb116fff85ab9fc19346b4"
     },
     {
       "name": "check",

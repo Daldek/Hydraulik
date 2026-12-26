@@ -413,7 +413,8 @@ class ResultsDocument(_Carrier, _Attributed, Document):
         ``active_cells``, ``area_m2``, ``area_basis`` (``projection``: every area of
         the document is that of the grid, not the true one) and ``huthresh_m``.
     depth : dict
-        ``max_depth_m`` and its position, ``max_velocity_ms`` and the flooded area by
+        ``max_depth_m``, its position and the highest water level there
+        (``max_depth_water_level_m``), ``max_velocity_m_per_s`` and the flooded area by
         depth threshold.
     balance : dict
         ``rain_m3``, ``infiltration_m3``, ``stored_m3``, ``residual_m3``,
@@ -422,6 +423,10 @@ class ResultsDocument(_Carrier, _Attributed, Document):
         residual or gain flag), ``expected_rain_m3``, ``flags``.
     stations : list of dict
         ``name``, position, ``max_depth_m`` and ``time_of_max_s`` of each station.
+    cross_sections : list of dict
+        ``name``, ``max_discharge_m3_per_s``, ``min_discharge_m3_per_s`` (the largest
+        flow against the direction counted as positive, when negative) and
+        ``time_of_max_s`` of each cross-section.
     """
 
     SCHEMA: ClassVar[str] = "hydraulik-results/1"
@@ -431,6 +436,7 @@ class ResultsDocument(_Carrier, _Attributed, Document):
     depth: dict[str, Any]
     balance: dict[str, Any]
     stations: list[dict[str, Any]] = field(default_factory=list)
+    cross_sections: list[dict[str, Any]] = field(default_factory=list)
 
 
 @dataclass
@@ -464,8 +470,8 @@ class ExportDocument(_Carrier, _Attributed, Document):
     Attributes
     ----------
     variable : str
-        What was exported (``max_depth``, ``max_velocity``, ``final_depth``,
-        ``infiltration`` or ``stations``).
+        What was exported (``max_depth``, ``max_water_level``, ``max_velocity``,
+        ``final_depth``, ``infiltration``, ``stations`` or ``cross_sections``).
     format : str
         ``geotiff`` or ``csv``.
     source : str
@@ -537,7 +543,7 @@ class RainDocument(_Carrier, _Attributed, Document):
         Depth of the rain [mm], its length and the length of a step [min], as written.
     n_steps : int
         Number of steps.
-    peak_intensity_mm_h : float
+    peak_intensity_mm_per_h : float
         Intensity of the heaviest step [mm/h].
     depth : dict or None
         How the depth was found: ``source`` (``given`` or ``pmaxtp``), ``value_mm``
@@ -558,7 +564,7 @@ class RainDocument(_Carrier, _Attributed, Document):
     duration_min: float
     timestep_min: float
     n_steps: int
-    peak_intensity_mm_h: float
+    peak_intensity_mm_per_h: float
     depth: dict[str, Any] | None
     files: list[dict[str, Any]]
 
@@ -578,8 +584,11 @@ class BoundaryDocument(_Carrier, _Attributed, Document):
         What the file holds and where it comes from, in words.
     crs : str
         ``EPSG:<code>`` of the places.
-    datum : dict or None
-        ``name`` and ``epoch`` of the datum of the water level; ``None`` without one.
+    vertical_crs : str or None
+        The system of heights of the water level (a key of Nogat DAT-5.2 where it has
+        one); ``None`` without a water level.
+    vertical_epoch : float or str or None
+        Its epoch: a decimal year, or a span of years as a text.
     quantities : list of str
         The quantities of the contract the file holds (``water_level``,
         ``discharge``, ...).
@@ -600,8 +609,8 @@ class BoundaryDocument(_Carrier, _Attributed, Document):
     history : list of str
         What was done to the data, in order.
     provenance : dict
-        ``producer``, ``version`` and the ``inputs`` (``format``, ``name``,
-        ``sha256``).
+        ``producer`` (``tool``, ``version``), the ``computation`` of a command and
+        the ``inputs`` (``format``, ``name``, ``sha256``).
     files : list of dict
         The file written by ``boundary build`` (``path``, ``size_bytes``, ``sha256``,
         ``status``); empty for ``boundary read``.
@@ -612,7 +621,8 @@ class BoundaryDocument(_Carrier, _Attributed, Document):
     title: str
     source: str
     crs: str
-    datum: dict[str, str] | None
+    vertical_crs: str | None
+    vertical_epoch: float | str | None
     quantities: list[str]
     places: list[dict[str, Any]]
     boundaries: list[dict[str, Any]]
@@ -642,8 +652,8 @@ class ModelDocument(_Carrier, _Attributed, Document):
         ``min_m``, ``mean_m`` and ``max_m`` over the active cells (raised buildings
         included), ``sources``: for each raster its ``path``, ``cell_size_m``,
         ``resampling`` (``average`` or ``bilinear``) and the number of ``cells`` it
-        supplied, and ``datum``: the ``name`` and ``epoch`` of its vertical datum, or
-        ``None`` when it was not stated.
+        supplied, and ``vertical_crs`` and ``vertical_epoch`` of its heights, ``None``
+        when they were not stated.
     roughness : dict
         ``source`` (``uniform``, ``raster`` or ``landcover``) and the Manning ``n``
         (``value_s_m13``, or ``min_s_m13``, ``mean_s_m13`` and ``max_s_m13``, with
@@ -659,36 +669,43 @@ class ModelDocument(_Carrier, _Attributed, Document):
     rain : dict or None
         ``None`` for a model without rain; otherwise ``path``, ``start`` (UTC, the
         start of the model), ``total_mm``, ``duration_min``, ``timestep_min``,
-        ``peak_intensity_mm_h``, ``recession_min`` (the run after the rain) and
+        ``peak_intensity_mm_per_h``, ``recession_min`` (the run after the rain) and
         ``tstop_s``.
     outlet : dict or None
         ``path``, ``layer`` and the number of outflow ``cells``; ``None`` without an
         outlet.
     observation_points : list of dict
         ``name``, ``x_m`` and ``y_m`` of each station.
+    cross_sections : list of str
+        The names of the cross-sections whose discharge SFINCS writes.
+    output : dict
+        ``map_interval_s``, ``maxima_interval_s`` and ``series_interval_s``, the time
+        between two maps of the depth, two of the maxima and two values of the stations
+        and cross-sections.
     files : list of dict
         The files written: ``path``, ``size_bytes``, ``sha256``, ``status``.
     landcover : dict or None
-        ``None`` without ``--landcover-file``; otherwise ``path`` of the GeoPackage, the
-        class ``table`` (``source``, ``overridden``, ``cover_cn_version``), ``layers``
-        (``missing``), the ``classes`` with their ``area_m2`` and ``percent`` of the
-        domain, ``unclassified_percent``, the ``roads`` painted and skipped, the
-        ``unmapped`` attribute values (``value`` ``None``: the layer has no column
-        ``field``, and all its features are painted as those without their kind),
-        ``painting_cell_m`` and ``buildings`` (``cells`` that are ``share`` or more
-        under roofs, ``raise_m``).
+        ``None`` without ``--landcover-file``; otherwise ``path`` of the GeoPackage
+        (the first of several, all in ``paths``), the class ``table`` (``source``,
+        ``overridden``, ``cover_cn_version``), ``layers`` (``missing``), the
+        ``classes`` with their ``area_m2`` and ``percent`` of the domain,
+        ``unclassified_percent``, the ``roads`` painted and skipped, the ``unmapped``
+        attribute values (``value`` ``None``: the layer has no column ``field``, and all
+        its features are painted as those without their kind), ``painting_cell_m`` and
+        ``buildings`` (``cells`` that are ``share`` or more under roofs, ``raise_m``).
     boundary : dict or None
         ``None`` without ``--boundary-file``; otherwise the ``files`` (each its
-        ``path``, ``kind``, ``crs``, ``datum`` and ``places`` with their ``boundary``
-        and ``quantities``), the ``water_level_edge`` (``path``, ``layer``, ``cells``
-        with ``msk = 2``; ``None`` without a water level), the ``initial_level``
-        (``level_min_m``, ``level_max_m``, ``wet_cells``, ``dry_cells_below``; ``None``
-        without a water level), ``tref``, ``tstart`` and
-        ``tstop`` (UTC), the ``water_level_points`` of ``sfincs.bnd`` and the
-        ``discharge_points`` of ``sfincs.src`` (each its ``path``, ``place``,
-        ``boundary``, ``x_m`` and ``y_m`` in the CRS of the model), the ``constituents``
-        of ``sfincs.bca`` (Delft3D's names) and ``filled_values``, the values missing
-        inside the period that were bridged in time.
+        ``path``, ``kind``, ``crs``, ``vertical_crs``, ``vertical_epoch`` and
+        ``places`` with their ``boundary`` and ``quantities``), the
+        ``water_level_edge`` (``path``, ``layer``, ``cells`` with ``msk = 2``; ``None``
+        without a water level), the ``initial_level`` (``level_min_m``,
+        ``level_max_m``, ``wet_cells``, ``dry_cells_below``; ``None`` without a water
+        level), ``tref``, ``tstart`` and ``tstop`` (UTC), the
+        ``water_level_points`` of ``sfincs.bnd`` and the ``discharge_points`` of
+        ``sfincs.src`` (each its ``path``, ``place``, ``boundary``, ``x_m`` and ``y_m``
+        in the CRS of the model), the ``constituents`` of ``sfincs.bca`` (Delft3D's
+        names) and ``filled_values``, the values missing inside the period that were
+        bridged in time.
     """
 
     SCHEMA: ClassVar[str] = "hydraulik-model/1"
@@ -703,6 +720,8 @@ class ModelDocument(_Carrier, _Attributed, Document):
     files: list[dict[str, Any]]
     landcover: dict[str, Any] | None = None
     boundary: dict[str, Any] | None = None
+    cross_sections: list[str] = field(default_factory=list)
+    output: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
@@ -732,8 +751,8 @@ class CoupleDocument(_Carrier, _Attributed, Document):
         model is forced at its boundary: then no residual or gain flag is raised),
         ``expected_rain_m3`` and ``flags``.
     surface : dict
-        ``grid``, ``depth`` (maxima and flooded areas) and ``stations`` of the SFINCS
-        map, as in ``hydraulik-results/1``.
+        ``grid``, ``depth`` (maxima and flooded areas), ``stations`` and
+        ``cross_sections`` of the SFINCS run, as in ``hydraulik-results/1``.
     network : dict
         ``duration_s``, ``totals`` (SWMM's water balance and continuity error; its
         ``external_inflow_m3`` is the lateral inflow in all: the inflow hydrograph and
