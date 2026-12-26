@@ -82,8 +82,19 @@
             }
           }
         },
+        "vertical_crs": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "description": "The system of heights of the elevation rasters, a key of Nogat DAT-5.2; null when it was not stated."
+        },
+        "vertical_epoch": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "description": "The epoch or the years that define `vertical_crs`."
+        },
         "datum": {
-          "description": "The vertical datum of the elevation rasters (datum_name, datum_epoch); null when it was not stated.",
+          "deprecated": true,
+          "description": "The old form of `vertical_crs` and `vertical_epoch`: the vertical datum of the elevation rasters (datum_name, datum_epoch); null when it was not stated.",
           "oneOf": [{"type": "null"}, {"$ref": "#/$defs/datum"}]
         }
       }
@@ -149,9 +160,11 @@
         "total_mm",
         "duration_min",
         "timestep_min",
-        "peak_intensity_mm_h",
         "recession_min",
         "tstop_s"
+      ],
+      "allOf": [
+        {"anyOf": [{"required": ["peak_intensity_mm_per_h"]}, {"required": ["peak_intensity_mm_h"]}]}
       ],
       "properties": {
         "path": {"type": "string"},
@@ -159,7 +172,8 @@
         "total_mm": {"type": "number", "minimum": 0},
         "duration_min": {"type": "number", "exclusiveMinimum": 0},
         "timestep_min": {"type": "number", "exclusiveMinimum": 0},
-        "peak_intensity_mm_h": {"type": "number", "minimum": 0},
+        "peak_intensity_mm_per_h": {"type": "number", "minimum": 0},
+        "peak_intensity_mm_h": {"type": "number", "minimum": 0, "deprecated": true, "description": "The old name of `peak_intensity_mm_per_h`."},
         "recession_min": {"type": "number", "minimum": 0},
         "tstop_s": {"type": "number", "exclusiveMinimum": 0}
       }
@@ -296,12 +310,19 @@
           "minItems": 1,
           "items": {
             "type": "object",
-            "required": ["path", "kind", "crs", "datum", "places"],
+            "required": ["path", "kind", "crs", "places"],
+            "anyOf": [{"required": ["vertical_crs", "vertical_epoch"]}, {"required": ["datum"]}],
             "properties": {
               "path": {"type": "string"},
               "kind": {"enum": ["timeSeries", "harmonic"]},
               "crs": {"type": "string", "pattern": "^EPSG:[1-9][0-9]*$"},
-              "datum": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/datum"}]},
+              "vertical_crs": {"type": ["string", "null"], "minLength": 1},
+              "vertical_epoch": {"type": ["string", "null"], "minLength": 1},
+              "datum": {
+                "deprecated": true,
+                "description": "The old form of `vertical_crs` and `vertical_epoch`.",
+                "oneOf": [{"type": "null"}, {"$ref": "#/$defs/datum"}]
+              },
               "places": {
                 "type": "array",
                 "minItems": 1,

@@ -13,7 +13,6 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final
 
-from hydraulik.catalog.old_names import takes_old_names
 from hydraulik.documents import BoundaryDocument, PlanDocument
 from hydraulik.exceptions import InvalidInputError
 from hydraulik.operations._support import (
@@ -53,7 +52,7 @@ _HINT_NOT: Final[dict[str, str]] = {
     "hydrograph": "A discharge has no datum; --start is the UTC instant of minute 0.",
     "series": "The series carries its own UTC instants; --constituents is for "
     "--harmonics-file.",
-    "harmonics": "The document names its datum (series_datum) and has no time; give "
+    "harmonics": "The document names the datum of its levels and has no time; give "
     "only its epoch with --datum-epoch.",
 }
 
@@ -104,8 +103,8 @@ def _check_options(source: str, given: dict[str, object]) -> None:
         raise refuse_option(
             "datum_epoch",
             (
-                "is required with --harmonics-file: the epoch of the document's "
-                "series_datum"
+                "is required with --harmonics-file: the epoch of the datum that the "
+                "document names"
             ),
             "datum_missing",
             "Give the epoch of the gauge's datum, for example 2000.0.",
@@ -167,10 +166,10 @@ def _document(boundary: BoundarySet, files: list[dict[str, Any]]) -> BoundaryDoc
 
     document = BoundaryDocument(**describe_boundary(boundary), files=files)
     document.attribute(boundary.attribution)
+    document.notices.extend(boundary.notices)
     return document
 
 
-@takes_old_names("boundary build")
 def build_boundary(
     *,
     hydrograph_file: str | os.PathLike[str] | None = None,
@@ -212,7 +211,7 @@ def build_boundary(
         water level, ``Q`` [m3/s] a discharge.
     harmonics_file : path-like or None, optional
         The result of ``oceanolog tide harmonics`` with one analysis; its mean level
-        and constituents are on the document's ``series_datum``.
+        and constituents are on the datum that the document names.
     name : str
         The place and its boundary, for example ``sea`` or ``river``.
     x, y : float
@@ -225,7 +224,7 @@ def build_boundary(
     datum_name, datum_epoch : str or None, optional
         The datum of an Obserwator ``sea_level`` series and its epoch (Obserwator's
         exports name none). With ``harmonics_file`` only ``datum_epoch`` applies
-        (required): the document names its ``series_datum``. A discharge takes neither.
+        (required): the document names its datum. A discharge takes neither.
     datum_shift_file : path-like or None, optional
         The result of ``oceanolog sealevel datum`` (``oceanolog-sealevel-datum/1``)
         that moves the water level to its ``datum``.
@@ -319,20 +318,22 @@ def build_boundary(
         )
 
     if check:
-        steps = (
-            list(read().history)
-            if not missing_extras(["numpy"])
-            else [f"read the {source} {Path(path).name}"]
-        )
+        steps = [f"read the {source} {Path(path).name}"]
+        notices: tuple[dict[str, str], ...] = ()
+        if not missing_extras(["numpy"]):
+            planned_set = read()
+            steps, notices = list(planned_set.history), planned_set.notices
         steps.append(
             f"write the boundary file {file_name} (hydraulik-boundary/1) to "
             f"{plan.directory}"
         )
-        return PlanDocument.from_write_plan(
+        planned = PlanDocument.from_write_plan(
             plan,
             steps=steps,
             blockers=[extra_blocker(item) for item in missing_extras(_PACKAGES)],
         )
+        planned.notices.extend(notices)
+        return planned
     require_extras(*_PACKAGES)
     boundary = read()
     from hydraulik.boundary.netcdf import write_boundary_file
@@ -343,7 +344,6 @@ def build_boundary(
     return _document(boundary, file_dicts(records))
 
 
-@takes_old_names("boundary read")
 def read_boundary(*, boundary_file: str | os.PathLike[str]) -> BoundaryDocument:
     """Describe a ``hydraulik-boundary/1`` file: its places, datum, time and series.
 

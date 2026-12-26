@@ -6,7 +6,8 @@ All are CSV with a header and the units in the column names (DEV-8.2):
   step starts at 0) and ``depth_mm`` (the depth that fell in the step). It is what
   ``hydraulik rainfall build`` writes and ``hydraulik model build`` reads, and it has
   the shape of a Hydrolog hyetograph (``HyetographResult``);
-* a **hydrograph table** has ``time_min`` (elapsed) and ``discharge_m3s``, the form in
+* a **hydrograph table** has ``time_min`` (elapsed) and ``discharge_m3s`` or
+  ``discharge_m3_per_s`` (its name in Nogat DAT-4.1), the form in
   which Hydrolog hands a hydrograph to Hydraulik (``hydrolog route network
   --output-dir`` writes one ``hydrolog_node-hydrograph_<id>.csv`` for each node of a
   river network).
@@ -38,6 +39,7 @@ from typing import Final
 
 from hydraulik._formula_constants import CONSTANTS
 from hydraulik.attribution import Attribution
+from hydraulik.data.names import present_name
 from hydraulik.exceptions import InputDataError, NotFoundError
 
 __all__ = [
@@ -54,7 +56,7 @@ __all__ = [
 ]
 
 RAIN_COLUMNS: Final = ("time_min", "depth_mm")
-HYDROGRAPH_COLUMNS: Final = ("time_min", "discharge_m3s")
+HYDROGRAPH_COLUMNS: Final = ("time_min", "discharge_m3_per_s")
 STATION_COLUMNS: Final = ("name", "x_m", "y_m")
 
 
@@ -75,7 +77,10 @@ _OVERFULL: Final = (
 def _read_columns(
     path: Path, columns: tuple[str, ...], reason: str
 ) -> list[list[float]]:
-    """Return the numeric columns of a CSV file, one list per column."""
+    """Return the numeric columns of a CSV file, one list per column.
+
+    A column is found by its name in ``columns`` or by one that name replaces.
+    """
     if not path.is_file():
         raise NotFoundError(
             f"table not found: {path}",
@@ -97,10 +102,11 @@ def _read_columns(
         raise fail("not UTF-8 text") from exc
     reader = csv.reader(io.StringIO(text, newline=""))
     header = [cell.strip() for cell in next(reader, [])]
-    missing = [name for name in columns if name not in header]
+    found = {name: present_name(header, name, "Hydrolog") for name in columns}
+    missing = [name for name, column in found.items() if column is None]
     if missing:
         raise fail(f"lacks the columns {', '.join(missing)}")
-    position = [header.index(name) for name in columns]
+    position = [header.index(column) for column in found.values() if column]
     values: list[list[float]] = [[] for _ in columns]
     for number, row in enumerate(reader, start=2):
         if not any(cell.strip() for cell in row):
@@ -349,7 +355,9 @@ class Hydrograph:
 
 
 def read_hydrograph(path: str | Path) -> Hydrograph:
-    r"""Read a hydrograph table (``time_min``, ``discharge_m3s``).
+    r"""Read a hydrograph table (``time_min``, ``discharge_m3_per_s``).
+
+    The former name of the discharge, ``discharge_m3s``, is read too.
 
     Parameters
     ----------

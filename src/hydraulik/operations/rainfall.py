@@ -8,7 +8,6 @@ from pathlib import Path
 from typing import Any, Final
 
 from hydraulik.attribution import PMAXTP, Attribution
-from hydraulik.catalog.old_names import takes_old_names
 from hydraulik.data.rainfall import (
     HYETOGRAPH_TYPES,
     Pmaxtp,
@@ -193,7 +192,6 @@ def _edition_notices(pmaxtp: Pmaxtp | None) -> list[dict[str, str]]:
     ]
 
 
-@takes_old_names("rainfall build")
 def build_rainfall(
     *,
     hyetograph_type: str | None = None,

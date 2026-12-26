@@ -764,6 +764,57 @@ def test_the_command_line_builds_a_model_and_names_a_missing_file(
         build(tmp_path, tmp_path / "gone.tif", rain)
 
 
+def test_a_raster_with_a_system_of_heights_gives_the_same_model(
+    tmp_path: Path, rain: Path
+) -> None:
+    # Nogat DAT-5.2: the horizontal part makes the grid, the vertical one is compared.
+    plain = write_raster(tmp_path / "plain.tif", plane(20, 40))
+    both = write_raster(tmp_path / "both.tif", plane(20, 40), epsg="2180+9651")
+
+    expected = build(tmp_path, plain, rain)
+    document = build(
+        tmp_path,
+        both,
+        rain,
+        output_dir=tmp_path / "other",
+        datum_name="PL-EVRF2007-NH",
+        datum_epoch="2000.0",
+    )
+
+    assert document.grid == expected.grid
+    assert (tmp_path / "other" / "sfincs.dep").read_bytes() == (
+        tmp_path / "model" / "sfincs.dep"
+    ).read_bytes()
+
+
+def test_rasters_of_two_systems_of_heights_are_never_joined(
+    tmp_path: Path, rain: Path
+) -> None:
+    present = write_raster(tmp_path / "new.tif", plane(20, 40), epsg="2180+9651")
+    former = write_raster(tmp_path / "old.tif", plane(20, 40), epsg="2180+9650")
+
+    assert (
+        reason_of(
+            lambda: build_model(
+                dem_file=[present, former],
+                dx_m=5.0,
+                rain_file=rain,
+                output_dir=tmp_path / "model",
+                check=True,
+            )
+        )
+        == "datum_mismatch"
+    )
+    assert (
+        reason_of(
+            lambda: build(
+                tmp_path, former, rain, datum_name="EPSG:9651", datum_epoch="2000.0"
+            )
+        )
+        == "datum_mismatch"
+    )
+
+
 @pytest.mark.parametrize(
     ("factor", "declared"),
     [
@@ -836,54 +887,3 @@ def test_a_terrain_below_zero_starts_dry(tmp_path: Path, dem: Path, rain: Path) 
     # SFINCS starts a cell at the higher of its bed and zsini, 0 m when not given
     lowest = read_model_array(tmp_path / "polder", "sfincs.dep", "float32").min()
     assert float(read_inp(tmp_path / "polder")["zsini"]) <= lowest < 0.0
-
-
-def test_a_raster_with_a_system_of_heights_gives_the_same_model(
-    tmp_path: Path, rain: Path
-) -> None:
-    # Nogat DAT-5.2: the horizontal part makes the grid, the vertical one is compared.
-    plain = write_raster(tmp_path / "plain.tif", plane(20, 40))
-    both = write_raster(tmp_path / "both.tif", plane(20, 40), epsg="2180+9651")
-
-    expected = build(tmp_path, plain, rain)
-    document = build(
-        tmp_path,
-        both,
-        rain,
-        output_dir=tmp_path / "other",
-        datum_name="PL-EVRF2007-NH",
-        datum_epoch="2000.0",
-    )
-
-    assert document.grid == expected.grid
-    assert (tmp_path / "other" / "sfincs.dep").read_bytes() == (
-        tmp_path / "model" / "sfincs.dep"
-    ).read_bytes()
-
-
-def test_rasters_of_two_systems_of_heights_are_never_joined(
-    tmp_path: Path, rain: Path
-) -> None:
-    present = write_raster(tmp_path / "new.tif", plane(20, 40), epsg="2180+9651")
-    former = write_raster(tmp_path / "old.tif", plane(20, 40), epsg="2180+9650")
-
-    assert (
-        reason_of(
-            lambda: build_model(
-                dem_file=[present, former],
-                dx_m=5.0,
-                rain_file=rain,
-                output_dir=tmp_path / "model",
-                check=True,
-            )
-        )
-        == "datum_mismatch"
-    )
-    assert (
-        reason_of(
-            lambda: build(
-                tmp_path, former, rain, datum_name="EPSG:9651", datum_epoch="2000.0"
-            )
-        )
-        == "datum_mismatch"
-    )

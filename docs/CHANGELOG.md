@@ -4,6 +4,41 @@ All notable changes to Hydraulik are recorded here. The format follows
 [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) and the project
 follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### The grid of the downloaded terrain
+
+- A cutout of Kartograf's store that does not say its grid is downloaded again (`store_grid_unknown`).
+
+### Changed
+
+- **BREAKING: the names that the convention of the command line replaced are gone** (the
+  table of `--dem` and `--dem-file` under 0.2.0), on the command line and in Python, with
+  `hydraulik.check_engines`. **Migration:** write the present names, which 0.2.0 and 0.2.1
+  take too; each use of an old one named the new one there (`deprecated`).
+- **Files are read under the old and the present field names** of Nogat's data model
+  (DAT §10); nothing is written under a new name yet. A hydrograph has `discharge_m3s` or
+  `discharge_m3_per_s`; a series, a shift and a boundary file name the system of heights
+  as `vertical_crs` with `vertical_epoch` or as before; a PMAXTP document may have its
+  older names of the point. The schemas of the results name both forms, the old ones
+  `deprecated`. Two names of one field with different values are refused
+  (`names_disagree`), and an epoch may be a number (`2000.0`).
+- **Systems of heights are compared by their key** (DAT-5.2): `PL-EVRF2007-NH` is
+  `EPSG:9651`, and both spellings of `BSCD2000(…)` are `BSCD2000`.
+- **A daily value stands in the middle of its day** (DAT-3.3): a series that declares an
+  `interval` is placed there; without one it stays at noon UTC, as before. Where the meaning changed (`periods`),
+  each date has the interval of its own period.
+- A time without a zone has the reason `time_without_zone` (before `invalid_time`, or
+  `invalid_series` in a JSON series); in a CSV series it is read as UTC with the notice
+  `assumed_utc` (DAT-3.2).
+- **`terrain download` looks into Kartograf's store first** (DAT-9.2,
+  [ADR-0026](decisions/0026-the-store-of-kartograf-first.md)): what it has is copied, with
+  the notice `from_store`, and only the rest is downloaded.
+- A number that is not finite is `null` in every JSON document (DAT-6.3).
+- `computation_version` rises for `model build` (8), `model couple` (9), `rainfall build` and
+  `swmm run` (5), `boundary build` (4), `boundary read` and `terrain download` (3): each now
+  reads what it refused or passed over. The recorded results stay the same.
+
 ## [0.2.2] - 2026-12-26
 
 **Who has to act:** those who installed Hydraulik with the extra `swmm` alone, where `swmm run` did not work: install this release and run

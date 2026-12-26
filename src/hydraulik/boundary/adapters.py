@@ -30,9 +30,12 @@ import os
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
+from datetime import UTC, date, datetime, time, timedelta, tzinfo
+from itertools import pairwise
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any, Final
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import numpy as np
 
@@ -49,7 +52,9 @@ from hydraulik.boundary.model import (
     utc_seconds,
     utc_text,
 )
+from hydraulik.data.names import height_system, present_name, read_field
 from hydraulik.data.tables import read_hydrograph
+from hydraulik.documents import notice
 from hydraulik.exceptions import InputDataError, InvalidInputError, NotFoundError
 from hydraulik.nogat_formulas import convert
 
@@ -75,7 +80,8 @@ _HYDROGRAPH: Final = _Format(
     "hydrolog-hydrograph-csv",
     "invalid_hydrograph",
     "Give a node hydrograph that `hydrolog route network --output-dir` writes "
-    "(hydrolog_node-hydrograph_<id>.csv: time_min, discharge_m3s).",
+    "(hydrolog_node-hydrograph_<id>.csv: time_min and discharge_m3s or "
+    "discharge_m3_per_s).",
 )
 _SERIES_HINT: Final = (
     "Give one variable of one station as `obserwator series export --format csv` "
@@ -105,6 +111,7 @@ SERIES_VARIABLES: Final[Mapping[tuple[str, str], str]] = MappingProxyType(
 quantity of the contract; any other is refused."""
 
 _SERIES_FLAGS: Final = ("value", "missing", "no_phenomenon", "accumulated")
+_LENGTH: Final = re.compile(r"P(?=.)(?:(?P<days>\d+)D)?(?:T(?P<hours>\d+)H)?")
 _VALUE_HEADER: Final = re.compile(r"(?P<name>.+?) \[(?P<unit>[^\]]+)\]")
 
 
@@ -186,7 +193,8 @@ def from_hydrograph(
 
     The table is the one ``hydrolog route network --output-dir`` writes for every
     node (``hydrolog_node-hydrograph_<id>.csv``): ``time_min`` (elapsed minutes from
-    0), ``discharge_m3s`` and optionally ``attribution`` and ``terms_notice``.
+    0), ``discharge_m3s`` or ``discharge_m3_per_s`` and optionally ``attribution`` and
+    ``terms_notice``.
 
     Parameters
     ----------
@@ -254,6 +262,115 @@ def from_hydrograph(
 
 
 @dataclass(frozen=True)
+class _Interval:
+    """The day of a daily value (Nogat DAT-3.3)."""
+
+    zone: tzinfo
+    start: time
+    length: timedelta
+    ends: bool
+    """Whether the date is the one the interval ends on, not the one it begins on."""
+    words: str
+
+    def middle_s(self, day: date) -> float:
+        """Return the middle of the interval of ``day`` as UTC seconds."""
+        begin = datetime.combine(day, self.start)
+        if self.ends:
+            while (begin + self.length).date() > day:
+                begin -= timedelta(days=1)
+        first, last = (
+            moment.replace(tzinfo=self.zone).timestamp()
+            for moment in (begin, begin + self.length)
+        )
+        return (first + last) / 2.0
+
+
+@dataclass(frozen=True)
+class _Period:
+    """The days from ``first`` to ``last`` and their interval, None when not known."""
+
+    first: date
+    last: date
+    interval: _Interval | None
+
+    def words(self) -> str:
+        """Return where the values of these days stand, for the history."""
+        limits = [
+            f"{word} {day}"
+            for word, day in (("from", self.first), ("to", self.last))
+            if day not in (date.min, date.max)
+        ]
+        place = (
+            "at 12:00 UTC"
+            if self.interval is None
+            else f"in the middle of their interval ({self.interval.words})"
+        )
+        return " ".join([*limits, place])
+
+
+def _read_periods(path: Path, form: _Format, value: object) -> tuple[_Period, ...]:
+    """Return the ``interval`` of a variable by the days it holds for (DAT-3.3).
+
+    One period of every day, unless its meaning changed (``periods``); a day in none of
+    them has no known interval.
+    """
+    periods = value.get("periods") if isinstance(value, Mapping) else None
+    if periods is None:
+        return (_Period(date.min, date.max, _read_interval(path, form, value)),)
+    found: list[_Period] = []
+    try:
+        if not isinstance(periods, list) or not periods:
+            raise ValueError
+        for item in periods:
+            if not isinstance(item, Mapping):
+                raise ValueError
+            first, last = (
+                open_end if item.get(key) is None else date.fromisoformat(item[key])
+                for key, open_end in (("from", date.min), ("to", date.max))
+            )
+            if last < first:
+                raise ValueError
+            found.append(_Period(first, last, _read_interval(path, form, item)))
+        found.sort(key=lambda period: period.first)
+        if any(after.first <= before.last for before, after in pairwise(found)):
+            raise ValueError
+    except (TypeError, ValueError):
+        raise _bad(
+            path,
+            form,
+            "interval.periods are not intervals with from and to that do not overlap",
+        ) from None
+    return tuple(found)
+
+
+def _read_interval(path: Path, form: _Format, value: object) -> _Interval | None:
+    """Return one interval; ``None`` when it is not known."""
+    if value is None or (isinstance(value, Mapping) and value.get("known") is False):
+        return None
+    fields = value if isinstance(value, Mapping) else {}
+    zone, start, length, label = (
+        str(fields.get(key)) for key in ("zone", "start", "length", "label")
+    )
+    found = _LENGTH.fullmatch(length)
+    try:
+        if found is None or label not in ("start", "end"):
+            raise ValueError
+        return _Interval(
+            UTC if zone == "UTC" else ZoneInfo(zone),
+            time.fromisoformat(start),
+            timedelta(days=int(found["days"] or 0), hours=int(found["hours"] or 0)),
+            label == "end",
+            f"{start} {zone}, {length}, the date of its {label}",
+        )
+    except (ValueError, ZoneInfoNotFoundError):
+        raise _bad(
+            path,
+            form,
+            "interval is not {zone, start, length, label} or {known: false}",
+        ) from None
+
+
+@dataclass(frozen=True)
 class _Series:
     """A series as read, before it becomes a boundary."""
 
@@ -262,11 +379,21 @@ class _Series:
     times: list[str]
     values: list[float | None]
     flags: list[str | None]
-    datum_name: str | None
+    vertical_crs: str | None
+    vertical_epoch: str | None
     attribution: Attribution
     form: _Format
     daily: bool | None = None
     """Whether the file says its times are days (JSON ``time_unit``); None in CSV."""
+    periods: tuple[_Period, ...] = (_Period(date.min, date.max, None),)
+    """The day of a daily value by its date, as far as the file declares it."""
+
+    def interval(self, day: date) -> _Interval | None:
+        """Return the interval of the value of ``day``; None when it is not known."""
+        return next(
+            (item.interval for item in self.periods if item.first <= day <= item.last),
+            None,
+        )
 
 
 def _quantity(path: Path, variables: Sequence[tuple[str, str]], form: _Format) -> str:
@@ -312,11 +439,17 @@ def _read_series_csv(path: Path, text: str) -> _Series:
         raise _bad(path, form, "lacks the column time or date")
     when, value = header.index(time_column), header.index(f"{variable} [{unit}]")
     flag = header.index(f"{variable}_flag") if f"{variable}_flag" in header else None
-    datum = header.index("sea_level_datum") if "sea_level_datum" in header else None
+    named = "sea_level_datum"
+    if named not in header:
+        named = present_name(header, "vertical_crs", "Obserwator") or ""
+    columns_of_system = [
+        None if name is None or name not in header else header.index(name)
+        for name in (named, present_name(header, "vertical_epoch", "Obserwator"))
+    ]
     times: list[str] = []
     values: list[float | None] = []
     flags: list[str | None] = []
-    names: set[str] = set()
+    names: tuple[set[str], set[str]] = (set(), set())
     for number, row in enumerate(rows[1:], start=2):
         if not any(cell.strip() for cell in row):
             continue
@@ -331,8 +464,9 @@ def _read_series_csv(path: Path, text: str) -> _Series:
             cell = row[value].strip()
             times.append(row[when].strip())
             flags.append(None if flag is None else row[flag].strip())
-            if datum is not None and row[datum].strip():
-                names.add(row[datum].strip())
+            for column, seen in zip(columns_of_system, names, strict=True):
+                if column is not None and row[column].strip():
+                    seen.add(row[column].strip())
             reading = float(cell) if cell else None
         except (IndexError, ValueError):
             raise _bad(
@@ -341,15 +475,17 @@ def _read_series_csv(path: Path, text: str) -> _Series:
         if reading is not None and not math.isfinite(reading):
             raise _bad(path, form, "a value is not finite", row=number)
         values.append(reading)
-    if len(names) > 1:
-        raise _bad(path, form, f"names several datums: {', '.join(sorted(names))}")
+    for seen in names:
+        if len(seen) > 1:
+            raise _bad(path, form, f"names several datums: {', '.join(sorted(seen))}")
     return _Series(
         variable,
         unit,
         times,
         values,
         flags,
-        next(iter(names), None),
+        next(iter(names[0]), None),
+        next(iter(names[1]), None),
         read_csv_attribution(path),
         form,
     )
@@ -399,7 +535,19 @@ def _read_series_json(path: Path, text: str) -> _Series:
                 path, form, f"{variable} has a value that is not a number", index=index
             )
         values.append(reading)
-    datum = body.get("sea_level_datum", body.get("datum"))
+    spec = variables[variable]
+
+    def stated(name: str) -> str | None:
+        value = read_field(spec, name, "Obserwator") or read_field(
+            body, name, "Obserwator"
+        )
+        if name == "vertical_epoch" and type(value) in (int, float):
+            return str(value)
+        if value is not None and not isinstance(value, str):
+            raise _bad(path, form, f"{name} is not a text")
+        return value or None
+
+    datum = body.get("sea_level_datum")
     if datum is not None and not isinstance(datum, str):
         raise _bad(path, form, "the datum is not a name")
     return _Series(
@@ -411,10 +559,12 @@ def _read_series_json(path: Path, text: str) -> _Series:
             None if item is None else str(item)
             for item in (flags or [None] * len(times))
         ],
-        datum or None,
+        datum or stated("vertical_crs"),
+        stated("vertical_epoch"),
         Attribution.from_document(raw),
         form,
         body["time_unit"] == "day",
+        _read_periods(path, form, spec.get("interval", body.get("interval"))),
     )
 
 
@@ -446,8 +596,30 @@ def _series_values(path: Path, series: _Series) -> Float:
     return out
 
 
-def _series_times(path: Path, series: _Series) -> tuple[Float, bool]:
-    """Return the UTC instants and whether they are daily dates (placed at noon)."""
+def _instant_s(path: Path, form: _Format, text: str, index: int) -> tuple[float, bool]:
+    """Return a time as UTC seconds and whether it had no zone (Nogat DAT-3.2).
+
+    Obserwator writes the zone in its JSON, so there a time without one is malformed; a
+    CSV may be a person's, and its time is taken as UTC.
+    """
+    try:
+        return utc_seconds(text, option="time"), False
+    except InvalidInputError as exc:
+        reason = str(exc.details.get("reason"))
+        if reason == "time_without_zone" and form is _SERIES_CSV:
+            return utc_seconds(f"{text}Z", option="time"), True
+        error = _bad(path, form, str(exc), index=index)
+        if reason == "time_without_zone":
+            error.details["reason"] = reason
+        raise error from exc
+
+
+def _series_times(path: Path, series: _Series) -> tuple[Float, bool, int]:
+    """Return the UTC instants, whether they are dates and how many had no zone.
+
+    A date is placed in the middle of the interval the file declares for it, at noon
+    UTC without one.
+    """
     form = series.form
     daily = {len(text) == 10 for text in series.times}
     if len(daily) > 1:
@@ -457,15 +629,19 @@ def _series_times(path: Path, series: _Series) -> tuple[Float, bool]:
         raise _bad(path, form, "the times do not have the form time_unit says")
     times = np.empty(len(series.times))
     noon_s = convert(float(DAILY_HOUR.value), "h", "s")
+    assumed = 0
     for index, text in enumerate(series.times):
-        try:
-            seconds = utc_seconds(text, option="time")
-        except InvalidInputError as exc:
-            raise _bad(path, form, str(exc), index=index) from exc
-        times[index] = seconds + noon_s if is_daily else seconds
+        seconds, without_zone = _instant_s(path, form, text, index)
+        assumed += without_zone
+        if not is_daily:
+            times[index] = seconds
+            continue
+        day = date.fromisoformat(text.strip())
+        interval = series.interval(day)
+        times[index] = seconds + noon_s if interval is None else interval.middle_s(day)
     if np.any(np.diff(times) <= 0.0):
         raise _bad(path, form, "the times do not increase")
-    return times, is_daily
+    return times, is_daily, assumed
 
 
 def from_series(
@@ -483,14 +659,18 @@ def from_series(
     or LF; a ``time`` or ``date`` column, ``<V> [<unit>]``, optionally ``<V>_flag``;
     other columns are ignored). The file holds exactly one variable of
     :data:`SERIES_VARIABLES`: ``sea_level`` [m] becomes ``water_level``, ``Q`` [m3/s]
-    ``discharge``. An instant is UTC as given; a daily date (``YYYY-MM-DD``), the mean
-    of its day, is placed at 12:00 UTC of that day. A missing value (empty, null or
+    ``discharge``. An instant is moved to UTC; one without a zone is UTC in a CSV, with
+    the notice ``assumed_utc``. A daily date (``YYYY-MM-DD``), the mean of its day, is
+    placed in the middle of the ``interval`` that the JSON declares for the variable
+    (Nogat DAT-3.3), that of the date's period where its meaning changed
+    (``periods``), at 12:00 UTC without one. A missing value (empty, null or
     flagged ``missing``) stays NaN in the series.
 
-    Obserwator's exports name no datum, so a water level needs ``datum`` from the
-    caller (the gauge's ``sea_level_datum`` in Obserwator's catalog and its epoch);
-    a file that names its datum (``sea_level_datum`` column or key, or ``datum``)
-    must agree with it by name.
+    Obserwator's exports name no datum so far, so a water level needs ``datum`` from
+    the caller (the gauge's ``sea_level_datum`` in Obserwator's catalog and its epoch).
+    A file that names its system of heights (``vertical_crs``, ``sea_level_datum`` or
+    ``datum``) must agree with it, by the key of DAT-5.2; one that names its
+    ``vertical_epoch`` too needs no ``datum``.
 
     Parameters
     ----------
@@ -515,7 +695,8 @@ def from_series(
     InputDataError
         If it is not such an export, holds several variables, an unknown or
         ``accumulated`` flag, times that do not increase or fewer than two values
-        (``invalid_series``).
+        (``invalid_series``), or its JSON has a time without a zone
+        (``time_without_zone``).
     InvalidInputError
         If the variable is not one of :data:`SERIES_VARIABLES`
         (``unsupported_variable``), a water level has no ``datum``
@@ -535,10 +716,14 @@ def from_series(
     values = _series_values(source, series)
     if int(np.isfinite(values).sum()) < 2:
         raise _bad(source, form, "a boundary needs at least two values")
-    times_s, is_daily = _series_times(source, series)
-    _series_datum(source, quantity, datum, series.datum_name)
+    times_s, is_daily, assumed = _series_times(source, series)
+    datum = _series_datum(source, quantity, datum, series)
     missing = int(np.isnan(values).sum())
-    placed = "; daily means placed at 12:00 UTC" if is_daily else ""
+    placed = ""
+    if is_daily:
+        placed = "; daily means placed " + ", ".join(
+            period.words() for period in series.periods
+        )
     boundary = BoundarySet(
         crs=crs,
         places=(place,),
@@ -556,14 +741,28 @@ def from_series(
         ),
         attribution=series.attribution,
         provenance=_provenance(_input(source, form)),
+        notices=()
+        if not assumed
+        else (
+            notice(
+                "warning",
+                "assumed_utc",
+                f"{assumed} times of {source.name} have no time zone and are read as "
+                "UTC",
+                f"godziny bez strefy czasowej w {source.name}: {assumed}; odczytano je "
+                "jako UTC",
+            ),
+        ),
     )
     boundary.validate()
     return boundary
 
 
 def _series_datum(
-    path: Path, quantity: str, datum: Datum | None, named: str | None
-) -> None:
+    path: Path, quantity: str, datum: Datum | None, series: _Series
+) -> Datum | None:
+    """Return the datum of the series: the caller's, or the one the file states."""
+    named, epoch = series.vertical_crs, series.vertical_epoch
     if quantity != "water_level":
         if datum is not None:
             raise InvalidInputError(
@@ -571,24 +770,27 @@ def _series_datum(
                 details={"option": "datum_name", "path": str(path)},
                 reason="option_not_applicable",
             )
-        return
+        return None
+    if datum is None and named is not None and epoch is not None:
+        return Datum(named, epoch)
     if datum is None:
         raise InvalidInputError(
-            f"{path.name}: Obserwator's export names no datum; give the datum of the "
-            "sea level and its epoch",
+            f"{path.name} names no datum and epoch of the sea level; give both",
             details={"option": "datum_name", "path": str(path)},
             hint="Give the gauge's sea_level_datum from Obserwator's station "
             "catalog and its epoch.",
             reason="datum_missing",
         )
-    if named is not None and named != datum.name:
+    stated = Datum(named or datum.name, epoch or datum.epoch)
+    if not stated.agrees(datum):
         raise InvalidInputError(
-            f"{path.name} is on {named}, not on {datum.name}",
-            details={"path": str(path), "datums": [named, datum.name]},
+            f"{path.name} is on {stated.label}, not on {datum.label}",
+            details={"path": str(path), "datums": [stated.name, datum.name]},
             hint="Give the datum the file names, or shift it with "
             "`oceanolog sealevel datum`.",
             reason="datum_mismatch",
         )
+    return datum
 
 
 def from_harmonics(
@@ -605,7 +807,8 @@ def from_harmonics(
     The document is ``oceanolog-tide-harmonics/1``, bare or the ``result`` of an
     ``oceanolog-result/1`` envelope, with exactly one analysis. Amplitudes and
     Greenwich phase lags (UTC) are taken as given, the mean level Z0 is the
-    analysis's ``mean_m`` on ``series_datum``. A linear trend of the analysis is not
+    analysis's ``mean_m`` on the document's ``series_vertical_crs`` (``series_datum`` in
+    older ones). A linear trend of the analysis is not
     represented: when it is not zero, ``history`` records it.
 
     Parameters
@@ -617,7 +820,7 @@ def from_harmonics(
     crs : str
         ``EPSG:<code>`` of the place.
     datum_epoch : str
-        The epoch of the document's ``series_datum``.
+        The epoch of that system.
     significant_only : bool, optional
         Keep only the constituents the analysis marks ``significant`` (default);
         ignored with ``constituents``.
@@ -627,7 +830,7 @@ def from_harmonics(
     Returns
     -------
     BoundarySet
-        One place, kind ``harmonic``, on ``Datum(series_datum, datum_epoch)``.
+        One place, kind ``harmonic``, on that system at ``datum_epoch``.
 
     Raises
     ------
@@ -635,8 +838,8 @@ def from_harmonics(
         If the file does not exist (reason ``path_missing``).
     InputDataError
         If it is not such a document, a constituent is malformed or named twice
-        (``invalid_harmonics``), it names no ``series_datum`` (``datum_missing``) or
-        no constituent is significant (``no_constituents``).
+        (``invalid_harmonics``), it names no ``series_vertical_crs`` (``datum_missing``)
+        or no constituent is significant (``no_constituents``).
     InvalidInputError
         If it holds several analyses (``several_analyses``), ``constituents`` names
         one the analysis lacks (``unknown_constituent``) or one twice
@@ -659,10 +862,10 @@ def from_harmonics(
     analysis = analyses[0]
     if not isinstance(analysis, Mapping):
         raise _bad(source, form, "the analysis is not an object")
-    series_datum = body.get("series_datum")
+    series_datum = read_field(body, "series_vertical_crs", "Oceanolog")
     if not isinstance(series_datum, str) or not series_datum.strip():
         raise InputDataError(
-            f"{source.name}: the analysis names no series_datum",
+            f"{source.name}: the analysis names no system of its levels",
             details={"path": str(source)},
             hint="Run `oceanolog tide harmonics --series-datum <the gauge's datum>`.",
             reason="datum_missing",
@@ -675,9 +878,8 @@ def from_harmonics(
     chosen = _choose(source, table, significant_only, constituents)
     amplitude_m = np.array([[table[name][0] for name in chosen]])
     phase_deg = np.array([[table[name][1] for name in chosen]])
-    station = (
-        f"station {body['station']}, " if isinstance(body.get("station"), str) else ""
-    )
+    code = read_field(body, "station_code", "Oceanolog")
+    station = f"station {code}, " if isinstance(code, str) else ""
     history = [
         f"read {len(chosen)} constituents and the mean level of {source.name} "
         f"({form.name}, {station}{analysis.get('first_time')} to "
@@ -798,14 +1000,16 @@ def shift_to_datum(boundary: BoundarySet, path: str | os.PathLike[str]) -> Bound
 
     The document is ``oceanolog-sealevel-datum/1``, bare or the ``result`` of an
     ``oceanolog-result/1`` envelope. Its ``shift_m`` is added to every level (or to
-    the mean level of harmonics). The new datum is the document's ``datum``; its
+    the mean level of harmonics). The new datum is the document's ``vertical_crs`` or
+    ``datum``; its
     epoch the reference years (``2023`` or ``2022-2023``) for the rule
     ``reference_years``, the boundary's own epoch for the rule ``shift``.
 
     Parameters
     ----------
     boundary : BoundarySet
-        A set with a water level on the document's ``series_datum``.
+        A set with a water level on the document's ``series_vertical_crs`` (or
+        ``series_datum``).
     path : path-like
         The JSON document.
 
@@ -821,10 +1025,10 @@ def shift_to_datum(boundary: BoundarySet, path: str | os.PathLike[str]) -> Bound
         If the file does not exist (reason ``path_missing``).
     InputDataError
         If it is not such a document (``invalid_datum_shift``) or names no
-        ``series_datum`` (``datum_missing``).
+        ``series_vertical_crs`` (``datum_missing``).
     InvalidInputError
         If the boundary has no water level (``datum_without_water_level``) or is not
-        on the document's ``series_datum`` (``datum_mismatch``).
+        on the document's ``series_vertical_crs`` (``datum_mismatch``).
     """
     source = _existing(path)
     form = _DATUM_SHIFT
@@ -835,7 +1039,8 @@ def shift_to_datum(boundary: BoundarySet, path: str | os.PathLike[str]) -> Bound
             details={"path": str(source)},
             reason="datum_without_water_level",
         )
-    series_datum, name = body.get("series_datum"), body.get("datum")
+    series_datum = read_field(body, "series_vertical_crs", "Oceanolog")
+    name = read_field(body, "vertical_crs", "Oceanolog")
     rule, shift_m = body.get("datum_rule"), _number(body.get("shift_m"))
     if not isinstance(name, str) or not name.strip():
         raise _bad(source, form, "names no output datum")
@@ -843,13 +1048,13 @@ def shift_to_datum(boundary: BoundarySet, path: str | os.PathLike[str]) -> Bound
         raise _bad(source, form, "shift_m is not a number")
     if not isinstance(series_datum, str) or not series_datum.strip():
         raise InputDataError(
-            f"{source.name}: names no series_datum, so the levels it shifts are on "
-            "an unknown datum",
+            f"{source.name}: names no system of the levels it shifts, so their datum "
+            "is unknown",
             details={"path": str(source)},
             hint="Run `oceanolog sealevel datum --series-datum <the gauge's datum>`.",
             reason="datum_missing",
         )
-    if series_datum != boundary.datum.name:
+    if height_system(series_datum) != height_system(boundary.datum.name):
         raise InvalidInputError(
             f"{source.name} shifts levels on {series_datum}; the boundary is on "
             f"{boundary.datum.label}",

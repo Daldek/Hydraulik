@@ -38,6 +38,7 @@ from hydraulik.boundary.model import (
     Place,
     utc_text,
 )
+from hydraulik.data.names import read_field
 from hydraulik.exceptions import (
     InputDataError,
     InvalidInputError,
@@ -372,14 +373,17 @@ def _seconds(path: Path, variable: Any) -> Float:
 
 
 def _datum(path: Path, variable: Any) -> Datum:
+    """Return the datum of a level, named as Nogat DAT-5.2 does or as before."""
+    attributes = {name: _attribute(variable, name) for name in variable.ncattrs()}
     name, epoch = (
-        _attribute(variable, "datum_name"),
-        _attribute(variable, "datum_epoch"),
+        read_field(attributes, field, "Hydraulik")
+        for field in ("vertical_crs", "vertical_epoch")
     )
     if not name or not epoch:
         raise _bad(
             path,
-            "the water level names no datum and epoch (datum_name, datum_epoch)",
+            "the water level names no datum and epoch (datum_name and datum_epoch, or "
+            "vertical_crs and vertical_epoch)",
             "datum_missing",
         )
     return Datum(name, epoch)

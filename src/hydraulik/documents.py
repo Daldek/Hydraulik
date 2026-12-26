@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import math
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from enum import Enum
@@ -45,7 +46,8 @@ def to_jsonable(value: object) -> Any:
     """Return a JSON-compatible copy of ``value``.
 
     Dataclasses become dictionaries, paths become strings, enums their value, tuples
-    and sets lists; unknown objects become their ``str``.
+    and sets lists, a number that is not finite ``None``; unknown objects become their
+    ``str``.
 
     Parameters
     ----------
@@ -62,6 +64,8 @@ def to_jsonable(value: object) -> Any:
     >>> to_jsonable({"path": PurePath("a/b"), "ids": (1, 2)})["ids"]
     [1, 2]
     """
+    if isinstance(value, float) and not math.isfinite(value):
+        return None  # JSON has no NaN and no infinity (Nogat DAT-6.3)
     if value is None or isinstance(value, str | bool | int | float):
         return value
     if isinstance(value, Document):
