@@ -4,6 +4,20 @@ All notable changes to Hydraulik are recorded here. The format follows
 [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) and the project
 follows [Semantic Versioning](https://semver.org/).
 
+## [0.2.2] - 2026-12-26
+
+**Who has to act:** those who installed Hydraulik with the extra `swmm` alone, where `swmm run` did not work: install this release and run
+it again. With the extra `model`, `sfincs`, `rainfall`, `dflowfm` or `all` it worked. No result changes.
+
+### Fixed
+
+- **`swmm run` works with the extra `swmm` alone.** The extra did not bring NumPy, so a run ended with `ModuleNotFoundError`
+  (`internal_error`, exit code 1), with `--inp-file` after SWMM had written its files, and with `--network-file` before it started, also with
+  `--check`. The extra installs NumPy now. **Releases 0.2.0 and 0.2.1 are affected.**
+- `swmm run --network-file --check` needs no extra: it names the missing `pyswmm` in `blockers`, as with `--inp-file`.
+- `swmm run --inp-file` refuses an inflow at a node that the file does not have (`unknown_node`) with `--check` too, and before SWMM starts.
+  The plan passed it, and the run left an empty output directory.
+
 ## [0.2.1] - 2026-12-26
 
 **Who has to build and run again:** only those with a model whose boundary file another program wrote, or whose terrain has NaN as its

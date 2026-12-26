@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from packaging.requirements import Requirement
 from packaging.version import Version
 
 import hydraulik
@@ -34,6 +35,11 @@ def test_classifiers_declare_the_package_typed() -> None:
 )
 def test_project_urls_carry_every_required_entry(name: str) -> None:
     assert PROJECT["urls"][name].startswith("https://github.com/Daldek/Hydraulik")
+
+
+def test_the_extra_swmm_brings_the_numpy_of_its_continuity_check() -> None:
+    names = {Requirement(r).name for r in PROJECT["optional-dependencies"]["swmm"]}
+    assert names >= {"numpy", "pyswmm"}
 
 
 def test_version_is_pep440_and_equals_the_installed_metadata() -> None:
