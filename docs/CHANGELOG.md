@@ -4,7 +4,10 @@ All notable changes to Hydraulik are recorded here. The format follows
 [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) and the project
 follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.2.1] - 2026-12-26
+
+**Who has to build and run again:** only those with a model whose boundary file another program wrote, or whose terrain has NaN as its
+nodata, when 0.2.1 refuses that file. Correct the file first. Every other model and result stays as it is.
 
 ### Fixed: files of a boundary condition and of the terrain
 
