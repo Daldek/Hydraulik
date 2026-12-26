@@ -28,7 +28,9 @@ Rules that hold for every command:
   result, `formula_versions`: the version of each, by its name. The hyetographs of
   `rainfall build` are Hydrolog's formulas, named `hydrolog.<name>` (for example
   `hydrolog.beta_hyetograph`). Every GeoTIFF Hydraulik writes carries the same record in
-  its tag `formula_versions`. An input outside the
+  its tag `formula_versions`, and names its form in the tag `hydraulik_schema`,
+  `hydraulik-raster/1`: one `float32` band in the CRS of the model, -9999 where there is
+  no value, the quantity in the tag `variable`. An input outside the
   range a formula's source covers is used, with the notice `outside_applicability`
   naming the formula, the input, the range and the source. A result that depends on a
   value not yet confirmed (the land classes, the values of the cells,

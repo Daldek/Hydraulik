@@ -43,6 +43,7 @@ from hydraulik.nogat_formulas import UNITS, Source, TierBSpec, convert
 __all__ = [
     "MAX_CELLS",
     "NODATA",
+    "RASTER_SCHEMA",
     "TIER_B",
     "Extent",
     "Resampled",
@@ -65,6 +66,10 @@ MAX_CELLS: Final = 25_000_000
 
 NODATA: Final = -9999.0
 """The no-data value of the GeoTIFFs that Hydraulik writes."""
+
+RASTER_SCHEMA: Final = "hydraulik-raster/1"
+"""The id of their form, the tag ``hydraulik_schema``: one ``float32`` band in the CRS
+of the model, whose quantity the tag ``variable`` names (docs/USAGE.md)."""
 
 Float = NDArray[np.float64]
 Bool = NDArray[np.bool_]
@@ -564,6 +569,7 @@ def write_grid_raster(
     """Write an array on the grid as a GeoTIFF in the CRS of the model.
 
     Every GeoTIFF Hydraulik writes comes from here: it carries the tag
+    ``hydraulik_schema`` with :data:`RASTER_SCHEMA` (Nogat DAT-6.4) and the tag
     ``formula_versions``, the ``formula_version`` of each Tier A formula that ran in
     the operation before it (Nogat CMP-2.8, :func:`hydraulik._formula_versions.current`;
     compact JSON, by the name of the spec), unless none ran.
@@ -587,7 +593,7 @@ def write_grid_raster(
     rasterio = require("rasterio", "model")
     north_up = np.flipud(values)
     data = np.where(np.isfinite(north_up), north_up, NODATA).astype(np.float32)
-    written = dict(tags or {})
+    written = {"hydraulik_schema": RASTER_SCHEMA, **(tags or {})}
     versions = current()
     if versions:
         written["formula_versions"] = as_tag(versions)
@@ -605,8 +611,7 @@ def write_grid_raster(
         compress="deflate",
     ) as target:
         target.write(data, 1)
-        if written:
-            target.update_tags(**written)
+        target.update_tags(**written)
 
 
 def read_layer(path: Path, layer: str | None, epsg: int) -> Any:

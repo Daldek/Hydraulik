@@ -223,6 +223,7 @@ def test_the_geotiff_is_north_up_in_the_crs_of_the_model_with_no_data_outside(
         assert data.mask[0, COLUMNS - 1]  # the inactive cell: no data
         assert data.mask[ROWS - 2, 1]  # under huthresh: no data
         assert raster.tags()["variable"] == "max_depth"
+        assert raster.tags()["hydraulik_schema"] == "hydraulik-raster/1"
 
 
 def test_an_unknown_map_is_refused(tmp_path: Path) -> None:
