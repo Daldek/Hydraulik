@@ -89,10 +89,6 @@
       "signature": "(command: str, /, **options: Any) -> hydraulik.documents.Document"
     },
     {
-      "name": "check_engines",
-      "signature": "(*, require: list[str] | None = None) -> hydraulik.documents.EnginesDocument"
-    },
-    {
       "name": "command_schema",
       "signature": "(command: str) -> hydraulik.documents.CommandsDocument"
     },

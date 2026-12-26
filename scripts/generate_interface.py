@@ -109,7 +109,8 @@ def calls() -> Mapping[str, Any]:
     area (``--bbox`` with ``--crs``, or ``--bbox-crs`` where the schema of an older
     Kartograf has no ``crs``, or ``--geometry`` with ``--layer``),
     ``--output-dir``, ``--force``, ``--check`` and ``--json``, after reading the
-    command's schema with ``kartograf commands schema --command``. Hydrolog is not
+    command's schema with ``kartograf commands schema --command``, and looks for each
+    file in Kartograf's store first. Hydrolog is not
     run: Hydraulik reads the results of the commands of :data:`HYDROLOG_CALLS`, which
     its catalog names.
     """
@@ -124,23 +125,20 @@ def calls() -> Mapping[str, Any]:
             commands.append({"producer": "kartograf", "line": " ".join(line)})
         schema = f"kartograf commands schema --command '{recipe.command}' --json"
         commands.append({"producer": "kartograf", "line": schema})
+    # A Kartograf below 0.16 has it as `store entries`, with the same flags.
+    listing = "kartograf store list --segment --units --limit --json"
+    commands.append({"producer": "kartograf", "line": listing})
     commands += [{"producer": "hydrolog", "line": line} for line in HYDROLOG_CALLS]
     return {"commands": commands, "rest": []}
 
 
 def _cli(reference: ModuleType) -> dict[str, Any]:
     """Read the tree of ``hydraulik``."""
-    from hydraulik.catalog.commands import COMMANDS
-    from hydraulik.catalog.spec import REMOVED_IN
     from hydraulik.cli.parser import build_parser
 
     snapshot: dict[str, Any] = reference.read_cli(
         "hydraulik",
         argparse_programs={"hydraulik": build_parser()},
-        old_commands={
-            "hydraulik": {old: spec.name for spec in COMMANDS for old in spec.old_names}
-        },
-        removed_in=REMOVED_IN,
     )
     return snapshot
 

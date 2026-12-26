@@ -45,9 +45,7 @@ imports `hydromt_sfincs` or `dfm_tools`.
   fake engines of `tests/`. A test that needs an engine or the network carries
   `@pytest.mark.live` (DEV-10.1) and skips itself when the engine is missing.
 - Units are in names: `dx_m`, `discharge_m3s`, `intensity_mm_h` (DEV-8.2).
-- No shims, aliases or deprecated paths; migrate every caller (ECO-020). The one
-  exception is a renamed command or option: its former name is an `old_names` of the
-  catalog until `REMOVED_IN` (`catalog/spec.py`), then both go (ADR-0025).
+- No shims, aliases or deprecated paths; migrate every caller (ECO-020).
 - `src/hydraulik/_data/landcover/cover_cn.csv` is a copy of Hydrolog's table of curve
   numbers: change it there, then copy it with its version and checksum (ADR-0022).
 - Every computing command has a reference corpus (CMP-2.9): `tests/reference/` in the
@@ -93,7 +91,6 @@ src/hydraulik/
   documents.py                             typed result documents (to_dict, to_json)
   attribution.py                           provider attribution texts and forms (ADR-0012)
   catalog/{spec,commands,validate,envelope,dispatch}.py   the command catalog (AGI §2)
-  catalog/old_names.py                     former names, their notice (AGI-3.20)
   cli/{parser,render,messages}.py          argparse CLI generated from the catalog
   agent_guide.py, _data/agents/            AGENTS.md, llms.txt, the block for consumers
   operations/                              functions behind the commands
@@ -104,7 +101,7 @@ src/hydraulik/
   _data/sfincs/, _data/dflowfm/            the recipes that build SFINCS and the D-Flow FM image
   coupling/                                exchange laws, coupler, balance, diagnostics
   coupling/scheme.py                       the coupling scheme of one interval (spec)
-  data/                                    Kartograf CLI, Hydrolog rain, PMAXTP documents
+  data/                                    Kartograf CLI, Hydrolog rain, PMAXTP documents, field names (DAT)
   data/formulas.py                         Tier B of the rain, hydrographs and PMAXTP
   terrain/, model/                         DEM and land cover to model files
   model/scs.py                             SCS retention and curve number (specs)

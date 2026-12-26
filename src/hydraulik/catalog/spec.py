@@ -22,7 +22,6 @@ __all__ = [
     "CommandSpec",
     "Effects",
     "Example",
-    "REMOVED_IN",
     "OptionSpec",
     "catalog_document",
     "command_list_document",
@@ -32,10 +31,6 @@ __all__ = [
 TOOL: Final = "hydraulik"
 COMMANDS_SCHEMA: Final = "hydraulik-commands/1"
 COMMAND_LIST_SCHEMA: Final = "hydraulik-command-list/1"
-
-
-REMOVED_IN: Final = "0.3.0"
-"""The version that removes every old name of a command and an option (AGI-3.20)."""
 
 
 class _NoDefault:
@@ -96,8 +91,6 @@ class OptionSpec:
         Polish description (AGI-9.1).
     pl_enum : tuple of str
         Polish meanings of the values of ``enum``, in their order.
-    old_names : tuple of str
-        Earlier names, taken until :data:`REMOVED_IN` with the notice ``deprecated``.
     """
 
     name: str
@@ -118,7 +111,6 @@ class OptionSpec:
     format: str | None = None
     pl: str = ""
     pl_enum: tuple[str, ...] = ()
-    old_names: tuple[str, ...] = ()
 
     @property
     def flag(self) -> str:
@@ -283,8 +275,6 @@ class CommandSpec:
         error for the same input and options can change (Nogat CMP-2.9, AGI-2.2).
     removed : tuple of RemovedOption
         Options of earlier versions, refused with what replaces them.
-    old_names : tuple of str
-        Earlier names, taken until :data:`REMOVED_IN` with the notice ``deprecated``.
     """
 
     name: str
@@ -303,7 +293,6 @@ class CommandSpec:
     cardinality: Literal["single", "bounded", "unbounded"] = "single"
     computation_version: int = 1
     removed: tuple[RemovedOption, ...] = ()
-    old_names: tuple[str, ...] = ()
 
     @property
     def group(self) -> str:

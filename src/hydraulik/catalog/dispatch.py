@@ -13,7 +13,6 @@ from typing import Any
 
 from hydraulik._formula_versions import recording
 from hydraulik.catalog.commands import COMMANDS
-from hydraulik.catalog.old_names import current_options, deprecated
 from hydraulik.catalog.spec import (
     TOOL,
     CommandSpec,
@@ -40,7 +39,7 @@ def find_command(command: str) -> CommandSpec:
     Parameters
     ----------
     command : str
-        Catalog name, ``<group> <verb>``, or an old name of a command.
+        Catalog name, ``<group> <verb>``.
 
     Returns
     -------
@@ -53,7 +52,7 @@ def find_command(command: str) -> CommandSpec:
         If no command has that name; the error lists the known ones.
     """
     for spec in COMMANDS:
-        if command == spec.name or command in spec.old_names:
+        if command == spec.name:
             return spec
     raise InvalidInputError(
         f"Unknown command {command!r}",
@@ -65,11 +64,6 @@ def find_command(command: str) -> CommandSpec:
         hint="Run `hydraulik commands list` to see the commands.",
         reason="unknown_command",
     )
-
-
-def _command_notices(command: str, spec: CommandSpec) -> list[dict[str, str]]:
-    """Return the notice ``deprecated`` when ``command`` is an old name of ``spec``."""
-    return [] if command == spec.name else [deprecated(command, spec.name)]
 
 
 def _document(commands: tuple[CommandSpec, ...]) -> CommandsDocument:
@@ -125,9 +119,7 @@ def command_schema(command: str) -> CommandsDocument:
     'config show'
     """
     spec = find_command(command)
-    document = _document((spec,))
-    document.notices += _command_notices(command, spec)
-    return document
+    return _document((spec,))
 
 
 def validate_command(command: str, /, **options: Any) -> dict[str, Any]:
@@ -158,17 +150,15 @@ def validate_command(command: str, /, **options: Any) -> dict[str, Any]:
     'agents'
     """
     spec = find_command(command)
-    return validate_options(spec, current_options(spec, options)[0])
+    return validate_options(spec, options)
 
 
-def _call(command: str, spec: CommandSpec, options: dict[str, Any]) -> Document:
-    current, renamed = current_options(spec, options)
-    values = validate_options(spec, current)
+def _call(spec: CommandSpec, options: dict[str, Any]) -> Document:
+    values = validate_options(spec, options)
     function = getattr(importlib.import_module(TOOL), spec.python_name)
     with recording() as used:
         result: Document = function(**values)
     result.formula_versions = dict(sorted(used.items()))
-    result.notices[:0] = _command_notices(command, spec) + renamed
     return result
 
 
@@ -208,7 +198,7 @@ def check_command(command: str, /, **options: Any) -> Document:
             hint="Run the command itself; it changes nothing.",
             reason="no_check_mode",
         )
-    return _call(command, spec, {**options, "check": True})
+    return _call(spec, {**options, "check": True})
 
 
 def run_command(command: str, /, **options: Any) -> Document:
@@ -238,4 +228,4 @@ def run_command(command: str, /, **options: Any) -> Document:
     >>> run_command("config show").to_dict()["schema"]
     'hydraulik-config/1'
     """
-    return _call(command, find_command(command), options)
+    return _call(find_command(command), options)

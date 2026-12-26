@@ -34,9 +34,6 @@ EN: Final[dict[str, str]] = {
     "value.true": "yes",
     "value.false": "no",
     "value.empty": "(none)",
-    "old_name.line": (
-        "'{old}' is the old name of '{new}'; version {version} removes it."
-    ),
     "help.usage": "usage: ",
     "help.program": (
         "Build SFINCS flood models, run the engines and couple them with a SWMM sewer "
@@ -64,8 +61,6 @@ EN: Final[dict[str, str]] = {
     "help.values": "Values:",
     "help.required": "Required.",
     "help.default": "Default:",
-    "help.old_names": "Old names, still taken (deprecated):",
-    "help.old_name": "{old}: use {new}; version {version} removes it",
     "help.examples": "examples:",
 }
 
@@ -84,7 +79,6 @@ PL: Final[dict[str, str]] = {
     "value.true": "tak",
     "value.false": "nie",
     "value.empty": "(brak)",
-    "old_name.line": "„{old}” to dawna nazwa „{new}”; usunie ją wersja {version}.",
     "help.usage": "użycie: ",
     "help.program": (
         "Buduje modele powodziowe SFINCS, uruchamia silniki i sprzęga je z siecią "
@@ -112,8 +106,6 @@ PL: Final[dict[str, str]] = {
     "help.values": "Wartości:",
     "help.required": "Wymagana.",
     "help.default": "Domyślnie:",
-    "help.old_names": "Dawne nazwy, jeszcze przyjmowane (deprecated):",
-    "help.old_name": "{old}: użyj {new}; usunie ją wersja {version}",
     "help.examples": "przykłady:",
 }
 
@@ -122,6 +114,9 @@ PL: Final[dict[str, str]] = {
 REASONS_PL: Final[dict[str, str]] = {
     "output_exists": "Plik wynikowy już istnieje; użyj --force, aby go zastąpić.",
     "duplicate_output_name": "Dwa pliki wynikowe miałyby tę samą nazwę.",
+    "store_file_broken": (
+        "Pliku magazynu nie da się odczytać albo nie zgadza się jego suma SHA-256."
+    ),
     "output_in_store": "Katalog należy do magazynu innego narzędzia Nogat.",
     "output_inside_model": (
         "Katalog wyników leży w katalogu modelu, który przebieg kopiuje; podaj sam "
@@ -316,6 +311,10 @@ REASONS_PL: Final[dict[str, str]] = {
         "Chwila nie jest datą ISO 8601 ze strefą czasu; zapisz ją jak "
         "2026-01-01T00:00:00Z."
     ),
+    "time_without_zone": (
+        "Chwila nie podaje strefy czasu; zakończ ją literą Z (UTC) albo przesunięciem, "
+        "np. +01:00."
+    ),
     "invalid_times": "Chwile szeregu muszą być co najmniej dwie i rosnąć.",
     "invalid_values": "Szereg albo składowa ma wartość nieskończoną lub brakującą.",
     "invalid_place": "Każde miejsce musi mieć nazwę i brzeg.",
@@ -325,6 +324,10 @@ REASONS_PL: Final[dict[str, str]] = {
     "datum_missing": (
         "Poziom wody nie podaje układu wysokościowego i epoki; podaj je "
         "(--datum-name, --datum-epoch)."
+    ),
+    "names_disagree": (
+        "Dokument ma jedno pole pod dawną i obecną nazwą z różnymi wartościami; zostaw "
+        "obecną."
     ),
     "datum_mismatch": (
         "Poziomy wody są na różnych układach wysokościowych; przenieś jeden jawnie "

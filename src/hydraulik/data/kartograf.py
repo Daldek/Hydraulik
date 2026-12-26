@@ -22,6 +22,7 @@ about the installed version:
 
 from __future__ import annotations
 
+import functools
 import json
 import logging
 import subprocess
@@ -29,8 +30,10 @@ import threading
 from collections import deque
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Final
 
+from hydraulik.attribution import Attribution
 from hydraulik.exceptions import (
     CancelledError,
     HydraulikError,
@@ -48,6 +51,7 @@ __all__ = [
     "OptionInfo",
     "Recipe",
     "Source",
+    "StoredFile",
     "parse_command_info",
     "plain_output_problem",
     "plan_targets",
@@ -115,6 +119,11 @@ class Recipe:
         What the call fetches, for the plan.
     source : Source
         Provider, terms and line of Nogat DEV §20 of the data.
+    segment : str
+        The directory of Kartograf's store that holds the files of this call.
+    unit_option : str or None
+        Kartograf's option that fetches one file of several by its unit (a county);
+        ``None`` for a product that is one file.
     sheets : dict or None
         The options that fetch the product as map sheets in EPSG:2180, for a place where
         Kartograf refuses it as one file because the source has a coarser grid there
@@ -126,6 +135,8 @@ class Recipe:
     options: Mapping[str, Any]
     summary: str
     source: Source
+    segment: str
+    unit_option: str | None = None
     sheets: Mapping[str, Any] | None = None
 
 
@@ -142,6 +153,7 @@ RECIPES: Final[dict[str, Recipe]] = {
         },
         "the 1 m terrain model (NMT) as one GeoTIFF in EPSG:2180",
         _GUGIK,
+        "nmt/pl_1992_1m_evrf2007",
         sheets={
             "product": "nmt",
             "country": "pl",
@@ -156,6 +168,8 @@ RECIPES: Final[dict[str, Recipe]] = {
         {"product": "bdot10k"},
         "the BDOT10k GeoPackage of the county or counties of the area",
         _GUGIK,
+        "landcover/pl_bdot10k_gpkg",
+        "teryt",
     ),
     "soil": Recipe(
         "soil",
@@ -164,6 +178,7 @@ RECIPES: Final[dict[str, Recipe]] = {
         "the hydrologic soil groups of the least permeable SoilGrids layer of 0 to "
         "100 cm (uint8: 1 A to 4 D, 0 no data) as one GeoTIFF",
         _ISRIC,
+        "hsg/global_soilgrids_none_least-permeable_mean",
     ),
 }
 """What ``terrain download`` fetches, in the order it fetches it."""
@@ -423,6 +438,33 @@ class KartografRun:
 
 
 @dataclass(frozen=True)
+class StoredFile:
+    """The current version of a file in Kartograf's store.
+
+    Attributes
+    ----------
+    path : Path
+        The file.
+    label : str
+        The version, as Kartograf labels it (a date of the data, an edition).
+    sha256 : str
+        The digest of its bytes.
+    attribution : Attribution
+        The lines of the provider for the file.
+    grid_measured : bool
+        Whether the sidecar says which grid the heights were found to have
+        (``extra.grid``, Kartograf 0.15.4): a cutout without it may be a 5 m terrain on
+        cells of 1 m.
+    """
+
+    path: Path
+    label: str
+    sha256: str
+    attribution: Attribution
+    grid_measured: bool = False
+
+
+@dataclass(frozen=True)
 class _Completed:
     returncode: int
     stdout: str
@@ -631,6 +673,32 @@ def _items(entries: Any) -> list[dict[str, Any]]:
     return items
 
 
+def _stored_file(
+    command: str, entry: Mapping[str, Any], completed: _Completed
+) -> StoredFile:
+    """Read an entry of the store: its file, digest and lines, from the sidecar."""
+    sidecar = entry.get("sidecar")
+    path, digest = entry.get("path"), None
+    if isinstance(sidecar, dict):
+        digest = sidecar.get("sha256")
+    if not isinstance(sidecar, dict) or not (
+        isinstance(path, str) and isinstance(digest, str)
+    ):
+        raise _bad_output(command, "an entry has no path and sha256", completed)
+    lines = [*(sidecar.get("attribution") or []), *(sidecar.get("terms_notice") or [])]
+    if not lines:  # one joined text in the sidecars of earlier versions (DAT-7.2)
+        licence = sidecar.get("license") or {}
+        lines = str(licence.get("attribution") or "").splitlines()
+    extra = sidecar.get("extra")
+    return StoredFile(
+        Path(path),
+        str(entry.get("label")),
+        digest,
+        Attribution.from_lines(lines),
+        isinstance(extra, dict) and isinstance(extra.get("grid"), dict),
+    )
+
+
 class KartografCli:
     """Kartograf as a program that is started once per call.
 
@@ -713,6 +781,62 @@ class KartografCli:
                 _envelope(label, completed), command
             )
         return self._schemas[command]
+
+    def stored(self, segment: str, name: str) -> StoredFile | None:
+        """Return the current version of a file in the store Kartograf is set to.
+
+        Nothing is fetched or written, and no provider is asked: the call is
+        ``kartograf store list`` (``store entries`` before it was renamed).
+
+        Parameters
+        ----------
+        segment : str
+            The directory of the store (:attr:`Recipe.segment`).
+        name : str
+            The file, ``<unit>.<ext>``.
+
+        Returns
+        -------
+        StoredFile or None
+            ``None`` when the store has no such file, there is no store, or the
+            installed Kartograf cannot list one.
+
+        Raises
+        ------
+        HydraulikError
+            If the store is there and cannot be read.
+        """
+        command = self._store_command
+        if command is None:
+            return None
+        options = {"segment": segment, "units": [Path(name).stem], "limit": 100}
+        arguments = self._arguments(self.schema(command), options)
+        completed = _call(
+            [*self.words, *command.split(), *arguments, "--json"],
+            self.probe_timeout_s,
+            command,
+        )
+        if completed.returncode != 0:
+            error = _failure(command, completed)
+            if error.details.get("errno") == "ENOENT":
+                return None
+            raise error
+        result = _envelope(command, completed).get("result")
+        for entry in result.get("entries") or [] if isinstance(result, dict) else []:
+            if entry.get("kind") == "link" and entry.get("name") == name:
+                return _stored_file(command, entry, completed)
+        return None
+
+    @functools.cached_property
+    def _store_command(self) -> str | None:
+        """Str or None: the command that lists the store, asked of the schema once."""
+        for command in ("store list", "store entries"):
+            try:
+                self.schema(command)
+            except MissingDependencyError:
+                continue
+            return command
+        return None
 
     def _arguments(self, info: CommandInfo, options: Mapping[str, Any]) -> list[str]:
         """Build the arguments of ``options`` from the options the schema declares."""

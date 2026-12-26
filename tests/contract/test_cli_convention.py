@@ -5,16 +5,13 @@ copy, DEV-15.6), which runs the program as a user does.
 """
 
 import importlib.util
-import json
 import sys
 from types import ModuleType
 from typing import Any
 
 import pytest
 
-from hydraulik.catalog.commands import COMMANDS
 from hydraulik.catalog.dispatch import run_command, validate_command
-from hydraulik.catalog.spec import flag_of
 from hydraulik.exceptions import InvalidInputError
 
 from . import _nogat
@@ -42,17 +39,6 @@ PROGRAM = CLI.Program(
     missing_file=("swmm", "run", "--inp-file", "none.inp", "--output-dir", "out"),
     write=(*RAIN, "--total-mm", "40", "--output", "rain.csv"),
     box=("terrain", "download", "--bbox", "1,2,3,4", "--output-dir", "out"),
-    old_names=(
-        CLI.OldName(("engines", "check"), "engines check", "engines list"),
-        CLI.OldName(
-            ("swmm", "run", "--inp", "net.inp", "--output-dir", "out", "--check"),
-            "--inp",
-            "--inp-file",
-        ),
-    ),
-    files={
-        "net.inp": "[OPTIONS]\nFLOW_UNITS CMS\n",
-    },
 )
 
 
@@ -61,41 +47,25 @@ def test_the_program_keeps_the_convention(check: str) -> None:
     assert CLI.problems(PROGRAM, check) == []
 
 
-OLD_OPTIONS = [
-    (command, option, old)
-    for command in COMMANDS
-    for option in command.options
-    for old in option.old_names
-]
+GONE = {
+    "model build": ("dem", "rain", "manning_raster", "stop"),
+    "model run": ("model",),
+    "model couple": ("network", "inp", "inflow"),
+    "results read": ("run",),
+    "boundary read": ("boundary",),
+}
 
 
-@pytest.mark.parametrize(
-    ("command", "option", "old"),
-    OLD_OPTIONS,
-    ids=[f"{c.name} {flag_of(old)}" for c, _, old in OLD_OPTIONS],
-)
-def test_an_old_name_stands_beside_no_option_and_is_taken_as_the_new_one(
-    command: Any, option: Any, old: str
-) -> None:
-    assert command.option(old) is None
-    value = {"array": ["a"], "number": 1.0}.get(option.type, "a")
-
-    with pytest.raises(InvalidInputError) as twice:
-        validate_command(command.name, **{old: value, option.name: value})
-
-    assert twice.value.details == {"option": option.name, "reason": "repeated_option"}
+@pytest.mark.parametrize("command", GONE)
+def test_the_names_before_the_convention_are_gone(command: str) -> None:
+    for name in GONE[command]:
+        with pytest.raises(InvalidInputError) as caught:
+            validate_command(command, **{name: "a"})
+        assert caught.value.details["reason"] == "unknown_option", name
 
 
-def test_a_document_of_a_call_with_old_names_says_so() -> None:
-    document = run_command("engines check")
+def test_the_old_name_of_a_command_is_gone() -> None:
+    with pytest.raises(InvalidInputError) as caught:
+        run_command("engines check")
 
-    (notice,) = document.notices
-    assert notice == {
-        "level": "warning",
-        "code": "deprecated",
-        "message": (
-            "'engines check' is deprecated: use 'engines list'; version 0.3.0 "
-            "removes it."
-        ),
-    }
-    assert json.loads(document.to_json())["schema"] == "hydraulik-engines/1"
+    assert caught.value.details["reason"] == "unknown_command"

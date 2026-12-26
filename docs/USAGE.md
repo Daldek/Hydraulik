@@ -20,8 +20,6 @@ Rules that hold for every command:
 - An option is given in full and once; a list takes commas, its flag again, or both
   (`--dem-file a.tif,b.tif --dem-file c.tif`). `--json`, `--lang`, `--verbose` (`-v`) and
   `--quiet` (`-q`) stand before the group or after the command.
-- A name that an earlier version used (`--dem`, `engines check`) works until the version
-  that the notice `deprecated` names; the `--help` of the command lists its old names.
 - The envelope carries the command's `computation_version` and, when a formula of
   [FORMULAS.md](https://github.com/Daldek/Hydraulik/blob/main/docs/FORMULAS.md) gave the
   result, `formula_versions`: the version of each, by its name. The hyetographs of
@@ -67,6 +65,13 @@ it must be a Kartograf that writes plain files with `--output-dir`.
 ```bash
 hydraulik terrain download --bbox 361500,504000,363000,505500 --crs EPSG:2180 --output-dir ./data --check
 ```
+
+Kartograf's own store comes first: a county, a cut of the terrain or a soil raster of the
+same rectangle that it holds is copied from there, checked against its SHA-256, and only
+the rest is downloaded. The notice `from_store` names the version. To have a newer one,
+refresh the store with Kartograf (`--upgrade`). Hydraulik writes nothing into it. A cut of
+the terrain whose sidecar does not say its grid is not taken (`store_grid_unknown`): before
+Kartograf 0.15.4 it could be a 5 m terrain on cells of 1 m.
 
 GUGiK cuts out the newest terrain, and in many places that has a grid of 5 m. Kartograf
 from 0.15.4 on refuses such a cut; Hydraulik then fetches the newest 1 m edition in sheets, with
@@ -580,12 +585,12 @@ exit with 0 after an error.
 Install Python 3.12 or newer and uv, then the released core CLI:
 
 ```sh
-uv tool install --python 3.12 'hydraulik @ git+https://github.com/Daldek/Hydraulik@v0.2.2'
+uv tool install --python 3.12 'hydraulik @ git+https://github.com/Daldek/Hydraulik@v0.3.0'
 hydraulik --version
 ```
 
 In a Python project:
-`uv add 'hydraulik @ git+https://github.com/Daldek/Hydraulik@v0.2.2'`.
+`uv add 'hydraulik @ git+https://github.com/Daldek/Hydraulik@v0.3.0'`.
 Extras: `model` (rasters and
 vectors), `sfincs` (read results), `dflowfm` (D-Flow FM model files),
 `swmm` (pyswmm), `rainfall` (Hydrolog), `all`.
@@ -831,9 +836,9 @@ See [CLAUDE.md](https://github.com/Daldek/Hydraulik/blob/main/CLAUDE.md). The ga
 
 ## Status, licence, author
 
-Alpha: release `0.2.2` (tag `v0.2.2`); registry status `research`.
+Alpha: release `0.3.0` (tag `v0.3.0`); registry status `research`.
 Semantic versioning applies: in 0.y a minor release may break the public interface,
 from 1.0.0 only a major one. A tool depends on it by its tag,
-`hydraulik @ git+https://github.com/Daldek/Hydraulik@v0.2.2` (Nogat REL-5.1). MIT
+`hydraulik @ git+https://github.com/Daldek/Hydraulik@v0.3.0` (Nogat REL-5.1). MIT
 licence, see [LICENSE](https://github.com/Daldek/Hydraulik/blob/main/LICENSE).
 Author: Piotr de Bever.

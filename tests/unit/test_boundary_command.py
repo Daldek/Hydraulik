@@ -352,7 +352,7 @@ def test_the_output_is_a_netcdf_file(tmp_path: Path) -> None:
         (
             {"hydrograph_file": HYDROGRAPH, "start": "2026-01-01T00:00:00"},
             InvalidInputError,
-            "invalid_time",
+            "time_without_zone",
         ),
         (
             {"hydrograph_file": SEA_LEVEL, "start": "2026-01-01T00:00:00Z"},

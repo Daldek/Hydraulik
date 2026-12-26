@@ -3,10 +3,9 @@
 The entry point takes the general flags and the two words of the command off the front
 of the line (:func:`split_arguments`), finds the command (:func:`find_words`) and gives
 the rest to the parser of that command (:func:`parse_options`). Options are flags only,
-in full: the kebab-case forms of the catalog names, and beside them the old names of
-AGI-3.20. An option of one value is given once, a list with commas, by its flag again or
-both. Values are converted from text only as far as the JSON type needs; every range,
-enum and exclusion check is the one of
+in full: the kebab-case forms of the catalog names. An option of one value is given
+once, a list with commas, by its flag again or both. Values are converted from text
+only as far as the JSON type needs; every range, enum and exclusion check is the one of
 :func:`hydraulik.catalog.validate.validate_options`, so the CLI and the library report
 the same errors (AGI-1.2).
 """
@@ -26,11 +25,9 @@ from hydraulik import __version__
 from hydraulik.catalog.commands import COMMANDS
 from hydraulik.catalog.spec import (
     NO_DEFAULT,
-    REMOVED_IN,
     TOOL,
     CommandSpec,
     OptionSpec,
-    flag_of,
 )
 from hydraulik.catalog.validate import refuse_removed
 from hydraulik.cli.messages import text
@@ -41,7 +38,6 @@ __all__ = [
     "build_parser",
     "find_words",
     "group_help",
-    "old_names_used",
     "options_from",
     "parse_options",
     "root_help",
@@ -92,17 +88,12 @@ def _usage_error(
     reason: str,
     *,
     flag: str | None = None,
-    current: str | None = None,
     hint: str = "Run the command with --help, or `hydraulik commands list`.",
     **details: object,
 ) -> InvalidInputError:
-    """Return the ``validation_error`` of a line.
-
-    ``flag`` is the option as typed and ``current`` the flag of its present name, when
-    the typed one is an old name.
-    """
+    """Return the ``validation_error`` of a line; ``flag`` is the option as typed."""
     if flag is not None:
-        name = (current or flag).lstrip("-").replace("-", "_")
+        name = flag.lstrip("-").replace("-", "_")
         details = {"option": name, "flag": flag, **details}
     return InvalidInputError(message, details=details, hint=hint, reason=reason)
 
@@ -151,7 +142,6 @@ class _Parser(argparse.ArgumentParser):
             flag = (exc.argument_name or "").rpartition("/")[2]
             if not flag.startswith("-"):
                 self.error(exc.message)
-            current = _current(self._option_string_actions[flag])
             if exc.message.startswith("invalid"):
                 expected = _EXPECTED[
                     "integer" if exc.message.startswith("invalid int") else "number"
@@ -161,7 +151,6 @@ class _Parser(argparse.ArgumentParser):
                     f"{flag}: expected {expected}, got {value}",
                     "wrong_type",
                     flag=flag,
-                    current=current,
                     expected=expected,
                 ) from None
             if "explicit argument" in exc.message:
@@ -169,18 +158,11 @@ class _Parser(argparse.ArgumentParser):
                     f"{flag} takes no value",
                     "wrong_type",
                     flag=flag,
-                    current=current,
                     expected="no value",
                 ) from None
             raise _usage_error(
-                f"{flag} needs a value", "missing_value", flag=flag, current=current
+                f"{flag} needs a value", "missing_value", flag=flag
             ) from None
-
-
-def _current(action: argparse.Action) -> str:
-    """Return the flag of the present name of an option, also of an old one."""
-    flag = action.option_strings[-1]
-    return str(getattr(action, "old_names", {}).get(flag, flag))
 
 
 def _typed(namespace: argparse.Namespace, dest: str, flag: str | None) -> None:
@@ -219,8 +201,7 @@ class _One(argparse.Action):
                 f"{option_string} takes one value and is given more than once",
                 "repeated_option",
                 flag=self.option_strings[-1],
-                current=_current(self),
-                hint=f"Give {_current(self)} once.",
+                hint=f"Give {self.option_strings[-1]} once.",
             )
         _typed(namespace, self.dest, option_string)
         setattr(namespace, self.dest, values)
@@ -248,7 +229,6 @@ class _Many(argparse._AppendAction):
                 f"got {values!r}",
                 "wrong_type",
                 flag=self.option_strings[-1],
-                current=_current(self),
                 expected=f"comma-separated {self.items} values",
             ) from None
         setattr(
@@ -364,17 +344,13 @@ def _help(option: OptionSpec, lang: Lang) -> str:
     return " ".join(parts).replace("%", "%%")
 
 
-def _add_option(
-    group: argparse._ArgumentGroup, option: OptionSpec, lang: Lang, old: str | None
-) -> None:
-    """Add the flag of an option, or of its old name ``old``, which has no help."""
-    flags = [option.flag] if old is None else [flag_of(old)]
-    if option.short and old is None:
-        flags.insert(0, option.short)
+def _add_option(group: argparse._ArgumentGroup, option: OptionSpec, lang: Lang) -> None:
+    """Add the flag of an option."""
+    flags = [option.short, option.flag] if option.short else [option.flag]
     kwargs: dict[str, Any] = {
-        "dest": old or option.name,
+        "dest": option.name,
         "default": None,
-        "help": _help(option, lang) if old is None else argparse.SUPPRESS,
+        "help": _help(option, lang),
     }
     if option.type == "boolean":
         kwargs |= {"action": _Switch, "nargs": 0}
@@ -389,31 +365,13 @@ def _add_option(
     action: Any = group.add_argument(*flags, **kwargs)
     if option.type == "array":
         action.items = option.items or "string"
-    # For the readers of the parser (scripts/nogat_interface.py).
+    # For the reader of the parser (scripts/nogat_interface.py).
     action.unit = option.unit
-    action.old_names = {} if old is None else {flag_of(old): option.flag}
 
 
-def _old_names(specs: Iterable[CommandSpec]) -> list[tuple[str, str]]:
-    return [(old, spec.name) for spec in specs for old in spec.old_names]
-
-
-def _epilog(
-    names: Sequence[tuple[str, str]], examples: Iterable[str], lang: Lang
-) -> str:
-    """Return the old names and, last, the examples (AGI-3.7, AGI-3.20)."""
-    blocks = []
-    if names:
-        lines = [
-            "  "
-            + text("help.old_name", lang).format(old=old, new=new, version=REMOVED_IN)
-            for old, new in names
-        ]
-        blocks.append("\n".join([text("help.old_names", lang), *lines]))
-    blocks.append(
-        "\n".join([text("help.examples", lang), *(f"  {call}" for call in examples)])
-    )
-    return "\n\n".join(blocks)
+def _epilog(examples: Iterable[str], lang: Lang) -> str:
+    """Return the examples, the last part of a help (AGI-3.7)."""
+    return "\n".join([text("help.examples", lang), *(f"  {call}" for call in examples)])
 
 
 def _command_kwargs(spec: CommandSpec, lang: Lang) -> dict[str, Any]:
@@ -424,11 +382,6 @@ def _command_kwargs(spec: CommandSpec, lang: Lang) -> dict[str, Any]:
         if option.required
     ]
     usage = " ".join([TOOL, spec.name, *required, text("help.options_word", lang)])
-    old = _old_names((spec,)) + [
-        (flag_of(name), option.flag)
-        for option in spec.options
-        for name in option.old_names
-    ]
     return {
         "prog": f"{TOOL} {spec.name}",
         "usage": usage.replace("%", "%%"),
@@ -436,7 +389,7 @@ def _command_kwargs(spec: CommandSpec, lang: Lang) -> dict[str, Any]:
         "description": (
             spec.i18n_pl["description"] if lang == "pl" else spec.description
         ),
-        "epilog": _epilog(old, (example.call for example in spec.examples), lang),
+        "epilog": _epilog((example.call for example in spec.examples), lang),
         "formatter_class": _formatter(lang),
     }
 
@@ -447,9 +400,7 @@ def _add_options(
     if spec.options:
         group = parser.add_argument_group(text("help.options", lang))
         for option in spec.options:
-            _add_option(group, option, lang, None)
-            for old in option.old_names:
-                _add_option(group, option, lang, old)
+            _add_option(group, option, lang)
     _add_general(parser, lang)
 
 
@@ -483,7 +434,6 @@ def build_parser(lang: Lang = "pl") -> argparse.ArgumentParser:
         usage=f"{TOOL} {text('help.root_usage', lang)}",
         headline=text("help.program", lang),
         epilog=_epilog(
-            (),
             (
                 f"{TOOL} commands list",
                 f"{TOOL} commands schema --command 'model build'",
@@ -507,9 +457,7 @@ def build_parser(lang: Lang = "pl") -> argparse.ArgumentParser:
             prog=f"{TOOL} {name}",
             usage=f"{TOOL} {name} {text('help.group_usage', lang)}",
             headline=text("help.group", lang).format(group=name),
-            epilog=_epilog(
-                _old_names(specs), (spec.examples[0].call for spec in specs), lang
-            ),
+            epilog=_epilog((spec.examples[0].call for spec in specs), lang),
             formatter_class=_formatter(lang),
         )
         verbs = group.add_subparsers(
@@ -592,7 +540,7 @@ def find_words(words: Sequence[str]) -> CommandSpec | None:
     Parameters
     ----------
     words : sequence of str
-        One or two words; two may be an old name of a command.
+        One or two words.
 
     Returns
     -------
@@ -610,7 +558,7 @@ def find_words(words: Sequence[str]) -> CommandSpec | None:
         if len(words) == 1:
             return None
         for spec in groups[words[0]]:
-            if name == spec.name or name in spec.old_names:
+            if name == spec.name:
                 return spec
     allowed = (
         [spec.name for spec in groups[words[0]]] if words[0] in groups else list(groups)
@@ -626,19 +574,6 @@ def find_words(words: Sequence[str]) -> CommandSpec | None:
         hint=hint,
         reason="unknown_command",
     )
-
-
-def old_names_used(
-    spec: CommandSpec, words: Sequence[str], rest: Sequence[str]
-) -> list[tuple[str, str]]:
-    """Return each old name a line uses, with the name to use, as typed (AGI-3.20)."""
-    name = " ".join(words)
-    found = [] if name == spec.name else [(name, spec.name)]
-    flags = {
-        flag_of(old): option.flag for option in spec.options for old in option.old_names
-    }
-    typed = dict.fromkeys(word.partition("=")[0] for word in rest)
-    return found + [(flag, flags[flag]) for flag in typed if flag in flags]
 
 
 def _joined(rest: Sequence[str], flags: set[str]) -> Iterator[str]:
@@ -725,14 +660,10 @@ def options_from(namespace: argparse.Namespace, spec: CommandSpec) -> dict[str, 
     Returns
     -------
     dict
-        Option name to value, only for options that were given; an option given under
-        an old name keeps it.
+        Option name to value, only for options that were given.
     """
-    names = (
-        name for option in spec.options for name in (option.name, *option.old_names)
-    )
     return {
-        name: value
-        for name in names
-        if (value := getattr(namespace, name, None)) is not None
+        option.name: value
+        for option in spec.options
+        if (value := getattr(namespace, option.name, None)) is not None
     }

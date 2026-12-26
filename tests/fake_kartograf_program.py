@@ -29,6 +29,12 @@ environment variable ``FAKE_KARTOGRAF``:
 ``crs_option``
     Name of the option for the CRS of the rectangle: ``bbox_crs`` by default, ``crs``
     in a Kartograf that follows the convention of the command line.
+``store``
+    Files of the store: ``{segment: {file name: {path, sha256, label, attribution}}}``,
+    listed by the command ``store_command`` (``store entries`` by default). Without it
+    the fake has no such command, as a Kartograf before 0.9.
+``store_error``
+    The error document of that command.
 ``no_check``
     True leaves the ``check`` option out of the schema.
 ``plan``
@@ -117,11 +123,11 @@ def _area(crs_option: str) -> list[dict[str, Any]]:
 def _own(command: str, crs_option: str) -> list[dict[str, Any]]:
     if command == "elevation download":
         return [
+            _option("sheet_system", "string", enum=_enum("1992", "2000")),
+            _option("resolution", "string"),
             _option("product", "string", required=True, enum=_enum("nmt", "nmpt")),
             _option("country", "string", enum=_enum("pl", "cz", "auto")),
             *_area(crs_option),
-            _option("sheet_system", "string", enum=_enum("1992", "2000")),
-            _option("resolution", "string"),
             _option("cutout", "boolean", default=False),
             _option("horizontal_crs", "string", enum=_enum("EPSG:2180", "EPSG:5514")),
             _option("vertical_crs", "string", enum=_enum("EVRF2007", "KRON86")),
@@ -129,6 +135,7 @@ def _own(command: str, crs_option: str) -> list[dict[str, Any]]:
     if command == "landcover download":
         return [
             _option("product", "string", required=True, enum=_enum("bdot10k", "bdoo")),
+            _option("teryt", "string", one_of="area"),
             *_area(crs_option),
         ]
     if command == "soil hsg":
@@ -200,7 +207,7 @@ def _value(args: list[str], flag: str) -> str | None:
 
 def _names(command: str, args: list[str], scenario: dict[str, Any]) -> list[str]:
     """The names of the files a call would write, as Kartograf names them."""
-    if command in scenario.get("names", {}):
+    if command in scenario.get("names", {}) and not _value(args, "--teryt"):
         return list(scenario["names"][command])
     area = _value(args, "--bbox") or Path(_value(args, "--geometry") or "area").stem
     area = area.replace(",", "_").replace(".0", "")
@@ -209,7 +216,7 @@ def _names(command: str, args: list[str], scenario: dict[str, Any]) -> list[str]
     if command == "elevation download":
         return ["M-34-43-A-c-1-3.asc", "M-34-43-A-c-1-4.asc"]
     if command == "landcover download":
-        return ["1465.gpkg"]
+        return [f"{_value(args, '--teryt') or '1465'}.gpkg"]
     return [f"hsg_{area}.tif"]
 
 
@@ -367,17 +374,39 @@ def _call(command: str, args: list[str], scenario: dict[str, Any]) -> int:
                 "message": f"the fake could not fetch {path.name}",
             }
         )
-    result = {
-        "schema": "kartograf-download/1",
-        "files": files,
-        "skipped": skipped,
-    }
+    result = {"schema": "kartograf-download/1", "files": files, "skipped": skipped}
     notices = [
         {"level": "info", "code": "fake_notice", "message": f"fake notice of {command}"}
     ]
     status = outcome if outcome != "ok" else "ok"
     print(_envelope(command, result, status, items=items, notices=notices))
     return {"ok": 0, "partial": 10, "failed": 11}[status]
+
+
+def _list_store(command: str, args: list[str], scenario: dict[str, Any]) -> int:
+    if "store_error" in scenario:
+        return _fail(scenario["store_error"], command)
+    segment, unit = _value(args, "--segment"), _value(args, "--units")
+    entries = [
+        {
+            "kind": kind,
+            "segment": segment,
+            "name": name,
+            "path": file["path"],
+            "label": file["label"],
+            "sidecar": {
+                "schema": "kartograf-meta/1",
+                "sha256": file["sha256"],
+                "license": {"attribution": file["attribution"]},
+                **({"extra": file["extra"]} if "extra" in file else {}),
+            },
+        }
+        for name, file in scenario["store"].get(segment, {}).items()
+        if Path(name).stem == unit
+        for kind in ("version", "link")
+    ]
+    print(_envelope(command, {"schema": "kartograf-store/1", "entries": entries}))
+    return 0
 
 
 def main(argv: list[str]) -> int:
@@ -394,6 +423,17 @@ def main(argv: list[str]) -> int:
         if command in scenario.get("garbage", []):
             print("this is not json")
             return 0
+        lists = scenario.get("store_command", "store entries")
+        if command == lists and ("store" in scenario or "store_error" in scenario):
+            options = [
+                _option("segment", "string", required=True),
+                _option("units", "array", items="string"),
+                _option("limit", "integer", required=True),
+            ]
+            result = {"schema": "kartograf-commands/1", "tool": "kartograf"}
+            entry = {"name": command, "options": options}
+            print(_envelope("commands schema", {**result, "commands": [entry]}))
+            return 0
         if command not in COMMANDS:
             print(f"error: unknown command {command!r}", file=sys.stderr)
             return 2
@@ -407,6 +447,8 @@ def main(argv: list[str]) -> int:
         print(_envelope("commands schema", {**result, "commands": [entry]}))
         return 0
     command = " ".join(argv[:2])
+    if argv[0] == "store":
+        return _list_store(command, argv[2:], scenario)
     if command not in COMMANDS:
         print(f"error: unknown command {command!r}", file=sys.stderr)
         return 2

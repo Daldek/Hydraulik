@@ -29,6 +29,7 @@ from typing import Any, Final
 from hydraulik._formula_versions import record
 from hydraulik._optional import require
 from hydraulik.attribution import Attribution
+from hydraulik.data.names import read_field
 from hydraulik.data.tables import RainTable, rain_table_from_series
 from hydraulik.exceptions import (
     CalculationError,
@@ -421,7 +422,7 @@ def read_pmaxtp_document(path: str | os.PathLike[str]) -> Pmaxtp:
         )
 
     def number(key: str) -> float | None:
-        value = body.get(key)
+        value = read_field(body, key, "Obserwator")
         return float(value) if isinstance(value, int | float) else None
 
     def text(key: str) -> str | None:

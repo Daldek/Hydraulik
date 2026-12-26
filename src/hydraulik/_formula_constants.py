@@ -104,7 +104,7 @@ CONSTANTS: Final[dict[str, dict[str, float]]] = {
     "datum_shift": {},
     "boundary_summary": {},
     "hydrograph_minute_zero": {},
-    "series_daily_noon": {"daily_hour": 12.0},
+    "series_daily_middle": {"daily_hour": 12.0},
     "series_flags_to_gaps": {},
     "oceanolog_datum_shift": {},
     "datum_epoch": {},

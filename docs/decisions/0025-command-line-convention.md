@@ -28,7 +28,8 @@ only, and argparse took shortened flags and the last of two values without a wor
    `run_command` and the public functions, and adds the notice `deprecated`. The old and
    the new name of one option together are refused.
 3. `REMOVED_IN` (`0.3.0`) is the version that removes all of them. 0.2.0, the version that
-   renames, takes both.
+   renames, takes both. 0.3.0 has removed them, with `old_names`, `REMOVED_IN` and the module
+   of point 2.
 4. The entry point finds the two words of the command itself, so an unknown one has the
    reason `unknown_command`; argparse reads only the options of the command found.
 5. `source` of a setting in `config show` is `option`, `env`, `file` or `default`, and

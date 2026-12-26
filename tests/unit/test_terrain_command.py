@@ -1,5 +1,6 @@
 """``terrain download`` with a fake Kartograf: plans, conflicts, outcomes, refusals."""
 
+import hashlib
 import json
 from pathlib import Path
 from typing import Any
@@ -596,6 +597,109 @@ def test_a_plan_that_cannot_be_read_stops_the_call_before_any_product_is_fetched
     assert program.downloads() == [] and not (tmp_path / "d").exists()
 
 
+def _store_file(path: Path, data: bytes, sha256: str | None = None) -> dict[str, str]:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+    return {
+        "path": str(path),
+        "sha256": sha256 or hashlib.sha256(data).hexdigest(),
+        "label": "2025-06-02",
+        "attribution": G_BDOT10K,
+    }
+
+
+@pytest.mark.parametrize("command", ["store entries", "store list"])
+def test_what_the_store_has_is_copied_and_only_the_rest_is_downloaded(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, command: str
+) -> None:
+    # Nogat DAT-9.2: first the store, then the provider.
+    data = b"the county of the store"
+    program = install(
+        tmp_path,
+        monkeypatch,
+        names={"landcover download": ["1465.gpkg", "1421.gpkg"]},
+        store={
+            "landcover/pl_bdot10k_gpkg": {
+                "1465.gpkg": _store_file(tmp_path / "store" / "1465.gpkg", data)
+            }
+        },
+        store_command=command,
+    )
+    use(monkeypatch, program)
+    out = tmp_path / "data"
+
+    document = _fetch(out, products=["landcover"])
+
+    (download,) = program.downloads()
+    assert "--teryt=1421" in download and not [a for a in download if "bbox" in a]
+    assert (out / "landcover" / "1465.gpkg").read_bytes() == data
+    assert (out / "landcover" / "1421.gpkg").is_file()
+    assert document.status == "ok"
+    assert [item["id"] for item in document.items] == [
+        "landcover/1465",
+        "landcover/1421",
+    ]
+    assert [n["message"] for n in document.notices if n["code"] == "from_store"] == [
+        "kartograf landcover download: 1465.gpkg is the version 2025-06-02 of the "
+        "store, not downloaded"
+    ]
+    assert G_BDOT10K in document.attribution
+
+
+def test_a_product_the_store_has_asks_no_provider_and_the_plan_says_so(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    name = f"{AREA}.tif"
+    program = install(
+        tmp_path,
+        monkeypatch,
+        store={
+            "nmt/pl_1992_1m_evrf2007": {
+                name: {
+                    **_store_file(tmp_path / "store" / name, b"heights"),
+                    "extra": {"grid": {"cell_m": 1.0, "coarser_percent": 0.0}},
+                }
+            }
+        },
+    )
+    use(monkeypatch, program)
+    out = tmp_path / "data"
+
+    plan = download_terrain(
+        bbox=BBOX,
+        crs="EPSG:2180",
+        products=["elevation"],
+        output_dir=out,
+        check=True,
+    )
+    assert isinstance(plan, PlanDocument)
+    assert any("from the store of Kartograf" in step for step in plan.steps)
+    assert not out.exists()
+
+    _fetch(out, products=["elevation"])
+
+    assert program.downloads() == []
+    assert (out / "elevation" / name).read_bytes() == b"heights"
+
+
+def test_a_stored_cutout_that_does_not_say_its_grid_is_downloaded(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    name = f"{AREA}.tif"
+    old = _store_file(tmp_path / "store" / name, b"perhaps 5 m")
+    program = install(
+        tmp_path, monkeypatch, store={"nmt/pl_1992_1m_evrf2007": {name: old}}
+    )
+    use(monkeypatch, program)
+
+    document = _fetch(tmp_path / "data", products=["elevation"])
+
+    assert len(program.downloads()) == 1
+    written = tmp_path / "data" / "elevation" / name
+    assert written.read_bytes() != b"perhaps 5 m"
+    assert "store_grid_unknown" in [n["code"] for n in document.notices]
+
+
 def test_the_1_m_sheets_come_where_kartograf_refuses_the_cutout(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -652,3 +756,58 @@ def test_the_crs_beside_a_sheet_is_the_one_a_model_takes(
     _fetch(tmp_path / "data", products=["elevation"])
 
     assert model_epsg(tmp_path / "data/elevation/M-34-43-A-c-1-3.asc") == 2180
+
+
+@pytest.mark.parametrize("broken", ["digest", "error"])
+def test_a_store_that_cannot_be_used_gives_a_warning_and_a_download(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, broken: str
+) -> None:
+    file = _store_file(tmp_path / "store" / "1465.gpkg", b"other bytes", "0" * 64)
+    scenarios: dict[str, dict[str, Any]] = {
+        "digest": {"store": {"landcover/pl_bdot10k_gpkg": {"1465.gpkg": file}}},
+        "error": {"store_error": {"code": "store_unavailable", "exit_code": 8}},
+    }
+    program = install(tmp_path, monkeypatch, **scenarios[broken])
+    use(monkeypatch, program)
+    out = tmp_path / "data"
+
+    document = _fetch(out, products=["landcover"])
+
+    assert len(program.downloads()) == 1
+    assert (out / "landcover" / "1465.gpkg").read_bytes() != b"other bytes"
+    assert "store_unreadable" in [n["code"] for n in document.notices]
+    assert "from_store" not in [n["code"] for n in document.notices]
+
+
+def test_a_store_that_does_not_exist_is_no_warning(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    program = install(
+        tmp_path,
+        monkeypatch,
+        store_error={
+            "code": "io_error",
+            "exit_code": 9,
+            "details": {"errno": "ENOENT"},
+        },
+    )
+    use(monkeypatch, program)
+
+    document = _fetch(tmp_path / "data", products=["landcover"])
+
+    assert "store_unreadable" not in [n["code"] for n in document.notices]
+
+
+def test_the_corners_of_a_rectangle_in_degrees_keep_x_east_and_y_north(
+    tmp_path: Path, fake: FakeKartograf
+) -> None:
+    # Nogat DAT-5.1: longitude, then latitude, whatever order EPSG:4326 itself has.
+    download_terrain(
+        bbox=[16.0, 50.5, 16.5, 51.0],
+        crs="EPSG:4326",
+        products=["elevation"],
+        output_dir=tmp_path / "data",
+    )
+
+    (download,) = fake.downloads()
+    assert "--bbox=16.0,50.5,16.5,51.0" in download

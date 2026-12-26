@@ -15,7 +15,6 @@ from hydraulik.attribution import (
     read_csv_attribution,
     read_raster_attribution,
 )
-from hydraulik.catalog.old_names import takes_old_names
 from hydraulik.documents import ModelDocument, PlanDocument
 from hydraulik.exceptions import NotFoundError
 from hydraulik.model.classes import HSG_LETTERS, load_classes
@@ -436,7 +435,6 @@ def _input_attribution(options: BuildOptions, *, tags: bool) -> Attribution:
     return Attribution.of(*parts)
 
 
-@takes_old_names("model build")
 def build_model(
     *,
     dem_file: Sequence[str | os.PathLike[str]],
