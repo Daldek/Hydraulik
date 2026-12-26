@@ -2903,5 +2903,5 @@
   ],
   "schema": "hydraulik-commands/1",
   "tool": "hydraulik",
-  "version": "0.3.0.dev0"
+  "version": "0.4.0.dev0"
 }
