@@ -321,6 +321,25 @@ def _text_list(value: Any) -> list[str]:
     return [str(item) for item in np.asarray(value, dtype=object).ravel()]
 
 
+def _numbers(variable: Any) -> Float:
+    """Return the values of a variable, NaN where the file has its fill value."""
+    return np.asarray(
+        np.ma.filled(np.ma.asarray(variable[:], dtype=np.float64), np.nan),
+        dtype=np.float64,
+    )
+
+
+def _check_dimensions(path: Path, variable: Any, wanted: tuple[str, ...]) -> None:
+    """Refuse a variable in another order of its dimensions than the contract's."""
+    if tuple(variable.dimensions) != wanted:
+        raise _bad(
+            path,
+            f"{variable.name} has the dimensions {tuple(variable.dimensions)}, not "
+            f"({', '.join(wanted)})",
+            "invalid_boundary",
+        )
+
+
 def _seconds(path: Path, variable: Any) -> Float:
     """Return the values of ``time`` as UTC seconds since 1970-01-01."""
     units = _attribute(variable, "units") or ""
@@ -349,8 +368,7 @@ def _seconds(path: Path, variable: Any) -> Float:
     )
     origin = reference.timestamp() + (second - int(second))
     factor = _SECONDS[found["unit"].lower().rstrip("s")]
-    values = np.ma.filled(np.ma.asarray(variable[:], dtype=np.float64), np.nan)
-    return np.asarray(origin + factor * values, dtype=np.float64)
+    return np.asarray(origin + factor * _numbers(variable), dtype=np.float64)
 
 
 def _datum(path: Path, variable: Any) -> Datum:
@@ -409,13 +427,16 @@ def read_boundary_file(path: str | os.PathLike[str]) -> BoundarySet:
             source, f"not a readable NetCDF file ({exc})", "invalid_netcdf"
         ) from exc
     with dataset:
-        boundary = _read(source, dataset)
-    try:
-        boundary.validate()
-    except InvalidInputError as exc:
-        raise _bad(
-            source, str(exc), "invalid_boundary", rule=exc.details.get("reason")
-        ) from exc
+        try:
+            boundary = _read(source, dataset)
+            boundary.validate()
+        except InvalidInputError as exc:
+            raise _bad(
+                source, str(exc), "invalid_boundary", rule=exc.details.get("reason")
+            ) from exc
+        except (TypeError, ValueError) as exc:
+            # A variable of another shape or type, a date that does not exist
+            raise _bad(source, str(exc), "invalid_boundary") from exc
     return boundary
 
 
@@ -454,18 +475,19 @@ def _read(source: Path, dataset: Any) -> BoundarySet:
         raise _bad(
             source, f"lacks {', '.join(missing)}", "invalid_boundary", missing=missing
         )
-    _check_units(source, variables["x"], ("m", "degrees_east"))
-    _check_units(source, variables["y"], ("m", "degrees_north"))
     crs = _attribute(variables["crs"], "epsg_code")
     if crs is None:
         raise _bad(source, "the variable crs has no epsg_code", "invalid_boundary")
+    _, geographic = _crs_attributes(_modules()[1], crs)
+    _check_units(source, variables["x"], ("degrees_east" if geographic else "m",))
+    _check_units(source, variables["y"], ("degrees_north" if geographic else "m",))
     places = tuple(
         Place(name, float(x), float(y), boundary)
         for name, boundary, x, y in zip(
             _text_list(variables["station_name"][:]),
             _text_list(variables["boundary_name"][:]),
-            np.asarray(variables["x"][:], dtype=np.float64),
-            np.asarray(variables["y"][:], dtype=np.float64),
+            _numbers(variables["x"]),
+            _numbers(variables["y"]),
             strict=True,
         )
     )
@@ -506,18 +528,9 @@ def _read_series(source: Path, dataset: Any, common: dict[str, Any]) -> Boundary
         if name not in variables:
             continue
         variable = variables[name]
-        if tuple(variable.dimensions) != ("time", "station"):
-            raise _bad(
-                source,
-                f"{name} has the dimensions {tuple(variable.dimensions)}, not "
-                "(time, station)",
-                "invalid_boundary",
-            )
+        _check_dimensions(source, variable, ("time", "station"))
         _check_units(source, variable, (QUANTITIES[name].units,))
-        series[name] = np.asarray(
-            np.ma.filled(np.ma.asarray(variable[:], dtype=np.float64), np.nan),
-            dtype=np.float64,
-        )
+        series[name] = _numbers(variable)
     datum = (
         _datum(source, variables["water_level"]) if "water_level" in series else None
     )
@@ -533,20 +546,19 @@ def _read_harmonics(source: Path, dataset: Any, common: dict[str, Any]) -> Bound
             source, f"lacks {', '.join(missing)}", "invalid_boundary", missing=missing
         )
 
-    for name, units in (("amplitude", "m"), ("phase", "degree"), ("mean_level", "m")):
+    each = ("station", "constituent")
+    for name, units, dimensions in (
+        ("amplitude", "m", each),
+        ("phase", "degree", each),
+        ("mean_level", "m", ("station",)),
+    ):
         _check_units(source, variables[name], (units,))
-
-    def values(name: str) -> Float:
-        return np.asarray(
-            np.ma.filled(np.ma.asarray(variables[name][:], dtype=np.float64), np.nan),
-            dtype=np.float64,
-        )
-
+        _check_dimensions(source, variables[name], dimensions)
     harmonics = Harmonics(
         tuple(_text_list(variables["constituent_name"][:])),
-        values("amplitude"),
-        values("phase"),
-        values("mean_level"),
+        _numbers(variables["amplitude"]),
+        _numbers(variables["phase"]),
+        _numbers(variables["mean_level"]),
     )
     return BoundarySet(
         times_s=np.empty(0, dtype=np.float64),
@@ -574,8 +586,8 @@ def describe_boundary(
         The fields of ``hydraulik-boundary/1`` without ``schema``, ``attribution``,
         ``terms_notice`` and ``files`` (the document adds them): ``kind``,
         ``title``, ``source``, ``crs``, ``datum``, ``quantities``, ``places``,
-        ``boundaries``, ``time``, ``series``, ``constituents``, ``history`` and
-        ``provenance``.
+        ``boundaries``, ``time``, ``series``, ``constituents``,
+        ``mean_level_m``, ``history`` and ``provenance``.
 
     Raises
     ------
