@@ -1,6 +1,8 @@
 """``swmm run`` on the real SWMM of pyswmm: files, totals, notices and the CLI."""
 
 import json
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -134,8 +136,9 @@ def test_a_hydrograph_that_outlasts_the_run_of_the_users_input_is_a_warning(
     assert "600 s" in cut[0]["message"] and "300 s" in cut[0]["message"]
 
 
-def test_a_node_that_is_not_in_the_users_input_is_refused_after_swmm_opened_it(
-    tmp_path: Path,
+@pytest.mark.parametrize("check", [False, True])
+def test_a_node_that_is_not_in_the_users_input_is_refused_by_the_plan_too(
+    tmp_path: Path, check: bool
 ) -> None:
     source = tmp_path / "sewer.inp"
     source.write_text(
@@ -148,10 +151,11 @@ def test_a_node_that_is_not_in_the_users_input_is_refused_after_swmm_opened_it(
             inflow_file=_inflow(tmp_path, "0,1\n1,1\n"),
             inflow_node="NOPE",
             output_dir=tmp_path / "swmm",
+            check=check,
         )
 
     assert caught.value.details["reason"] == "unknown_node"
-    assert list((tmp_path / "swmm").iterdir()) == []  # nothing, not even staging
+    assert not (tmp_path / "swmm").exists()
 
 
 def test_an_input_that_swmm_rejects_writes_nothing_and_quotes_the_report(
@@ -234,3 +238,23 @@ def test_the_dry_weather_flow_of_the_users_input_is_told_beside_the_totals(
     assert document.to_dict()["totals"]["external_inflow_m3"] == 0.0
     told = [n["message"] for n in document.notices if n["code"] == "other_inflow"]
     assert told and told[0].startswith("9.0 m3") and "[DWF]" in told[0]
+
+
+def test_the_plan_of_a_network_table_needs_no_numpy(tmp_path: Path) -> None:
+    """It is made before the extra ``swmm`` is installed too, and names what lacks."""
+    inflow = _inflow(tmp_path, "0,0\n5,0.05\n15,0\n")
+    code = (
+        "import sys\n"
+        "sys.modules['numpy'] = None\n"
+        "from hydraulik.operations.swmm import run_network\n"
+        f"plan = run_network(network_file={str(NETWORK)!r}, "
+        f"inflow_file={str(inflow)!r}, inflow_node='J1', "
+        f"output_dir={str(tmp_path / 'swmm')!r}, check=True)\n"
+        "print(plan.steps[1])\n"
+    )
+
+    done = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, check=False
+    )
+
+    assert "1500 s" in done.stdout, done.stderr

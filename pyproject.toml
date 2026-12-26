@@ -50,8 +50,9 @@ model = [
 ]
 # Read SFINCS results (sfincs_map.nc, sfincs_his.nc).
 sfincs = ["numpy>=1.26", "netcdf4>=1.7"]
-# Run SWMM through pyswmm (the SWMM engine comes with its wheel).
-swmm = ["pyswmm>=2.0"]
+# Run SWMM through pyswmm (the SWMM engine comes with its wheel); the check of its
+# continuity error is a formula, which needs NumPy.
+swmm = ["numpy>=1.26", "pyswmm>=2.0"]
 # Design rainfall: Hydrolog hyetographs, at its release tag (REL-5.1) by address: it is
 # not on PyPI, and pip does not read `[tool.uv.sources]` (ADR-0011, erratum 5).
 rainfall = [
