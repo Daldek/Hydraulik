@@ -637,6 +637,7 @@ sfincs = [
     { name = "numpy" },
 ]
 swmm = [
+    { name = "numpy" },
     { name = "pyswmm" },
 ]
 
@@ -670,6 +671,7 @@ requires-dist = [
     { name = "numpy", marker = "extra == 'dflowfm'", specifier = ">=1.26" },
     { name = "numpy", marker = "extra == 'model'", specifier = ">=1.26" },
     { name = "numpy", marker = "extra == 'sfincs'", specifier = ">=1.26" },
+    { name = "numpy", marker = "extra == 'swmm'", specifier = ">=1.26" },
     { name = "platformdirs", specifier = ">=4" },
     { name = "pyproj", marker = "extra == 'all'", specifier = ">=3.6" },
     { name = "pyproj", marker = "extra == 'dflowfm'", specifier = ">=3.6" },
