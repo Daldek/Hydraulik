@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Final, Literal
 
+from hydraulik._formula_constants import CONSTANTS
 from hydraulik.attribution import (
     ATTRIBUTION_NAME,
     Attribution,
@@ -136,6 +137,10 @@ def _prepare(
     if inp_file is not None:
         text = source.read_text(encoding="utf-8", errors="replace")
         inp_module.require_metric(text)
+        if inflow_node is not None and inflow_node not in (
+            nodes := inp_module.node_names(text)
+        ):
+            raise unknown_inflow_node(inflow_node, nodes, junctions_only=False)
         return _Job(
             "inp",
             source,
@@ -155,10 +160,10 @@ def _prepare(
         raise unknown_inflow_node(
             inflow_node, [j.name for j in table.junctions], junctions_only=True
         )
-    from hydraulik.nogat_formulas import convert  # NumPy: only when a run is planned
-
     recession = DEFAULT_RECESSION_MIN if recession_min is None else recession_min
-    end_s = hydrograph.times_s[-1] + convert(recession, "min", "s")
+    # without NumPy, which the extra ``swmm`` does not bring
+    per_minute = CONSTANTS["hydrograph_minutes_to_seconds"]["seconds_per_minute"]
+    end_s = hydrograph.times_s[-1] + recession * per_minute
     duration_s = max(1, math.ceil(end_s))
     settings = SwmmSettings(
         float(duration_s),

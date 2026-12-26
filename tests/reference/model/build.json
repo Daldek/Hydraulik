@@ -2134,12 +2134,12 @@
         "error": {
           "code": "validation_error",
           "details": {
-            "option": "water_level_edge",
+            "option": "water_level_edge_file",
             "reason": "missing_option"
           }
         }
       },
-      "sha256": "5dd287ec3c7d735e5d5ed030169cf7091d7a740c2a762a2c9bb5b2c6bc0c57fc"
+      "sha256": "f84547cd94b69b69eae4d95c7cb1579268efcc23a24ed0376cf1c683e85664dc"
     },
     {
       "name": "refusal-datum-mismatch",

@@ -61,7 +61,7 @@ _FORCING: Final = {
 }
 """How the notice of a forced run names what forces it."""
 
-_FORCING_PL: Final = {
+FORCING_PL: Final = {
     "water_level": "komórki poziomu wody",
     "discharge": "miejsca dopływu",
 }
@@ -248,7 +248,7 @@ def summarise(
         )
     if balance.forcing:
         what = " and ".join(_FORCING[name] for name in balance.forcing)
-        what_pl = " i ".join(_FORCING_PL[name] for name in balance.forcing)
+        what_pl = " i ".join(FORCING_PL[name] for name in balance.forcing)
         document.notices.append(
             notice(
                 "info",

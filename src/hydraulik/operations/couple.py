@@ -373,6 +373,7 @@ def _notices(
     """
     from hydraulik.coupling.diagnostics import OSCILLATION, SPIKE
     from hydraulik.flags import CONTINUITY, continuity_flag
+    from hydraulik.operations._results import FORCING_PL
 
     found: list[dict[str, str]] = []
     percent = balance["total_error_percent"]
@@ -419,7 +420,9 @@ def _notices(
                 + " and ".join(balance["forcing"])
                 + "): the water that crossed it is in neither part of the run, so the "
                 "residual is no check of the coupling and raises no flag",
-                "model jest wymuszany na brzegu (balance.forcing): wody, która przez "
+                "model jest wymuszany na brzegu ("
+                + " i ".join(FORCING_PL[name] for name in balance["forcing"])
+                + "): wody, która przez "
                 "niego przeszła, nie ma w żadnej części przebiegu, więc reszta bilansu "
                 "nie sprawdza sprzężenia i nie daje ostrzeżenia",
             )
@@ -606,7 +609,7 @@ def _notices(
                     "START_TIME na początek modelu (UTC)",
                 )
             )
-    if "SUBCATCHMENTS" in job.own_inflows:
+    if "SUBCATCHMENTS" in job.own_inflows and job.sfincs_inp.get("precipfile"):
         found.append(
             notice(
                 "warning",
@@ -729,7 +732,8 @@ def _document(
     formulas = list(surface.notices)
     # A run forced at its boundary (msk = 2 cells, a srcfile) takes or gives water
     # that the map does not hold, so its residual is no check of the coupling.
-    if not surface.forcing:
+    # Nor is it one without the rain, which a map without its sum does not hold.
+    if not surface.forcing and "no_rain_output" not in surface.flags:
         residual = balance_flag(
             coupled.total_error_percent, "yes" if surface.open_boundary else "no"
         )

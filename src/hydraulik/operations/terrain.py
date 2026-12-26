@@ -24,7 +24,7 @@ from hydraulik.data.kartograf import (
     Recipe,
     StoredFile,
 )
-from hydraulik.documents import PlanDocument, TerrainDocument, notice
+from hydraulik.documents import Notice, PlanDocument, TerrainDocument, notice
 from hydraulik.engines.detect import EngineStatus, find_kartograf
 from hydraulik.exceptions import (
     CancelledError,
@@ -331,15 +331,20 @@ def _fetch(
 ) -> KartografRun:
     """Get the files of a product: from the store, and what it lacks from Kartograf."""
     whole = _options(cli, recipe, area, directory, force)
-    if not stored.files:
+
+    def download() -> KartografRun:
         run = cli.run(recipe.command, whole)
         if run.refused_as_coarser and _has_sheets(cli, recipe):
             run = _fetch_sheets(cli, recipe, area, directory, force)
+        return run
+
+    if not stored.files:
+        run = download()
         return replace(run, notices=(*stored.notices, *run.notices))
     try:
         parts = [_copy(recipe, stored.files, directory, force)]
     except InputDataError as exc:
-        run = cli.run(recipe.command, whole)
+        run = download()
         return replace(run, notices=(_store_warning(str(exc)), *run.notices))
     for name in stored.missing:
         assert recipe.unit_option is not None  # else nothing was taken from the store
@@ -390,11 +395,13 @@ def _fetch_sheets(
     )
     run = cli.run(recipe.command, options)
     sheets = [Path(f["path"]).name for f in run.files if f["path"].endswith(".asc")]
+    if not sheets:
+        return run
     systems = [Path(name).with_suffix(".prj").name for name in sheets]
     with Writer(plan_directory(directory, systems, force=force)) as writer:
         for name in systems:
             writer.staged_path(name).write_text(_PRJ_2180, encoding="ascii")
-        written = file_dicts(writer.commit()) if systems else []
+        written = file_dicts(writer.commit())
     told = notice(
         "warning",
         "terrain_in_sheets",
@@ -558,7 +565,9 @@ def _document(
             {**entry, "id": f"{name}/{entry['id']}"} for entry in run.skipped
         )
         notices.extend(
-            notice(
+            entry
+            if isinstance(entry, Notice)  # Hydraulik's own, in both languages
+            else notice(
                 entry["level"] if entry["level"] in ("info", "warning") else "info",
                 entry["code"],
                 f"kartograf {recipe.command}: {entry['message']}",
