@@ -467,6 +467,16 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `swmm run --network-file` and its `--check` need no NumPy, which the extra `swmm` does not install: they ended with
+  `ModuleNotFoundError`. 0.2.1 and earlier are affected.
+- `swmm run --inp-file --check` refuses an inflow at a node the file does not have, as the run does, and the run refuses it before SWMM starts.
+- `model couple` on a map without the sum of rain (`storecumprcp = 0`) raises `no_rain_output` alone, not also a residual of a balance that
+  lacks the rain; the warning that `[SUBCATCHMENTS]` count the rain twice comes only with a model that has rain; the Polish notice of a forced
+  boundary names what forces it.
+- `terrain download`: the notices of Hydraulik itself (`from_store`, `terrain_in_sheets`) keep their Polish text and are not told as
+  Kartograf's. The sheets of 1 m come also after a file of the store proved broken, and `terrain_in_sheets` only when sheets came.
+- `commands guide --inject` keeps the mode of the file, which became 0600, and leaves no `.inject-*` file after an error. The refusals of
+  `model build` name `water_level_edge_file`; the plan of `results export` of a table names the file it reads.
 - `rainfall build --probability-percent` takes every probability of the PMAXTP document,
   also those below 1 % (0.5, 0.2, 0.1 and less). It took whole numbers only, so the rain of
   a flood of 0.2 % (once in 500 years) had to be typed by hand, without its attribution.

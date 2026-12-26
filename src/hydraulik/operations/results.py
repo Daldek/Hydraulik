@@ -179,9 +179,11 @@ def export_results(
     plan = plan_file(output, force=force)
     name = Path(output).name
     if check:
+        read = map_path if table is None else stations_path
+        assert read is not None
         return PlanDocument.from_write_plan(
             plan,
-            steps=[f"read {map_path.name} and write {variable} to {name}"],
+            steps=[f"read {read.name} and write {variable} to {name}"],
             blockers=[extra_blocker(item) for item in missing_extras(packages)],
         )
     require_extras(*packages)

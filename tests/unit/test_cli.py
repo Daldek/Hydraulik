@@ -1,6 +1,7 @@
 """The command-line interface: envelope, errors, languages and exit codes."""
 
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -194,6 +195,21 @@ def test_injection_changes_the_named_file_and_a_second_run_changes_nothing(
     assert (first["changed"], second["changed"]) == (True, False)
     assert text.startswith("# Consumer\n\n<!-- BEGIN hydraulik -->")
     assert target.read_text(encoding="utf-8") == text
+
+
+@pytest.mark.skipif(os.name != "posix", reason="modes of POSIX")
+def test_injection_keeps_the_mode_of_the_file(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    target = tmp_path / "AGENTS.md"
+    target.write_text("# Consumer\n", encoding="utf-8")
+    target.chmod(0o644)
+    args = ("commands", "guide", "--format", "agents-md-block", "--inject", str(target))
+
+    _run(capsys, *args)
+
+    assert target.stat().st_mode & 0o777 == 0o644
+    assert [item.name for item in tmp_path.iterdir()] == ["AGENTS.md"]
 
 
 def test_injection_check_plans_without_writing(

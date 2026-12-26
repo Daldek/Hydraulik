@@ -414,7 +414,7 @@ def _read_boundaries(options: BuildOptions) -> tuple[BoundaryFile, ...]:
     ]
     if levels and options.water_level_edge is None:
         raise refuse_option(
-            "water_level_edge",
+            "water_level_edge_file",
             f"the water level of {levels[0]} needs the edge of the domain where it "
             "applies",
             "missing_option",
@@ -423,7 +423,7 @@ def _read_boundaries(options: BuildOptions) -> tuple[BoundaryFile, ...]:
         )
     if not levels and options.water_level_edge is not None:
         raise refuse_option(
-            "water_level_edge",
+            "water_level_edge_file",
             "takes the water level of a --boundary-file, and no boundary has one",
             "option_not_applicable",
         )
