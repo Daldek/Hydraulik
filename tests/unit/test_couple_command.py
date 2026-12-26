@@ -3,7 +3,7 @@
 import json
 import re
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import pytest
@@ -16,7 +16,7 @@ from jsonschema import Draft202012Validator  # noqa: E402
 from hydraulik import check_command, couple_model, run_command  # noqa: E402
 from hydraulik.attribution import PMAXTP, Attribution  # noqa: E402
 from hydraulik.cli import main  # noqa: E402
-from hydraulik.documents import CoupleDocument, PlanDocument  # noqa: E402
+from hydraulik.documents import CoupleDocument, Notice, PlanDocument  # noqa: E402
 from hydraulik.engines.detect import EngineStatus  # noqa: E402
 from hydraulik.engines.sfincs.inp import patch_inp, read_inp  # noqa: E402
 from hydraulik.engines.sfincs.model import write_model  # noqa: E402
@@ -123,6 +123,7 @@ class Worker:
     def __init__(self, tmp_path: Path) -> None:
         self.tmp_path = tmp_path
         self.summary: dict[str, Any] = json.loads(json.dumps(SUMMARY))
+        self.rain_m = 0.03
         self.depth_m = 0.0285  # 285 m3 on 100 cells of 100 m2: the books close
         self.outflow: np.ndarray[Any, Any] | None = None
         self.water_level: np.ndarray[Any, Any] | None = None
@@ -158,7 +159,7 @@ class Worker:
             depth=np.full((10, 10), self.depth_m),
             outflow=self.outflow,
             water_level=self.water_level,
-            rain_m=0.03,
+            rain_m=self.rain_m,
             infiltration_m=0.0,
             end_time_s=7200.0,
             depth_time_s=7200.0,
@@ -395,6 +396,19 @@ def test_a_model_forced_at_its_boundary_raises_no_residual_flag_and_says_why(
     assert document.balance["flags"] == []
     (info,) = (n for n in document.notices if n["code"] == "boundary_forcing")
     assert info["level"] == "info" and "water_level" in info["message"]
+    assert "na brzegu (komórki poziomu wody)" in cast(Notice, info).polish
+
+
+def test_a_map_without_the_rain_gives_no_residual_of_the_coupled_run(
+    tmp_path: Path, model: Path, network: Path, worker: Worker
+) -> None:
+    """The rain was booked as 0, so the run was told to have gained its water."""
+    worker.rain_m = float("nan")
+    worker.summary["network_inflow_m3"] = 15.0  # of the 300 m3 that are there
+
+    document = couple(model, network, tmp_path / "coupled")
+
+    assert document.balance["flags"] == ["no_rain_output"]
 
 
 def test_what_swmm_floods_out_of_nodes_without_a_cell_is_booked_as_lost(
@@ -552,6 +566,28 @@ def test_the_water_your_swmm_input_brings_itself_is_in_the_books(
     levels = {n["code"]: n["level"] for n in document.notices}
     assert levels["network_own_inflow"] == "info"
     assert levels["swmm_subcatchments"] == "warning"
+
+
+def test_subcatchments_double_no_rain_of_a_model_without_rain(
+    tmp_path: Path, model: Path, worker: Worker
+) -> None:
+    sewer = tmp_path / "sewer.inp"
+    sewer.write_text(
+        SEWER + "[SUBCATCHMENTS]\nS1 R1 J1 1 50 100 0.5 0\n", encoding="utf-8"
+    )
+    inp = model / "sfincs.inp"
+    lines = inp.read_text(encoding="utf-8").splitlines(keepends=True)
+    inp.write_text(
+        "".join(line for line in lines if not line.startswith("precipfile")),
+        encoding="utf-8",
+    )
+
+    document = couple_model(
+        model_dir=model, inp_file=sewer, output_dir=tmp_path / "coupled"
+    )
+
+    assert isinstance(document, CoupleDocument)
+    assert "swmm_subcatchments" not in {n["code"] for n in document.notices}
 
 
 @pytest.mark.parametrize(
