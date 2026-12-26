@@ -125,8 +125,8 @@ def calls() -> Mapping[str, Any]:
             commands.append({"producer": "kartograf", "line": " ".join(line)})
         schema = f"kartograf commands schema --command '{recipe.command}' --json"
         commands.append({"producer": "kartograf", "line": schema})
-    # Kartograf's `store list` where it has it; the flags are the same.
-    listing = "kartograf store entries --segment --units --limit --json"
+    # A Kartograf below 0.16 has it as `store entries`, with the same flags.
+    listing = "kartograf store list --segment --units --limit --json"
     commands.append({"producer": "kartograf", "line": listing})
     commands += [{"producer": "hydrolog", "line": line} for line in HYDROLOG_CALLS]
     return {"commands": commands, "rest": []}
