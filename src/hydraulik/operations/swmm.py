@@ -161,7 +161,7 @@ def _prepare(
             inflow_node, [j.name for j in table.junctions], junctions_only=True
         )
     recession = DEFAULT_RECESSION_MIN if recession_min is None else recession_min
-    # without NumPy, which the extra ``swmm`` does not bring
+    # without NumPy: a plan is made before the extra ``swmm`` is installed too
     per_minute = CONSTANTS["hydrograph_minutes_to_seconds"]["seconds_per_minute"]
     end_s = hydrograph.times_s[-1] + recession * per_minute
     duration_s = max(1, math.ceil(end_s))

@@ -241,7 +241,7 @@ def test_the_dry_weather_flow_of_the_users_input_is_told_beside_the_totals(
 
 
 def test_a_network_table_needs_no_numpy(tmp_path: Path) -> None:
-    """The extra ``swmm`` brings pyswmm alone, which needs no NumPy."""
+    """A plan is made before the extra ``swmm`` is installed too."""
     inflow = _inflow(tmp_path, "0,0\n5,0.05\n15,0\n")
     code = (
         "import sys\n"

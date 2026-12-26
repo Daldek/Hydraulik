@@ -99,9 +99,6 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
-- `swmm run --network-file` and its `--check` need no NumPy, which the extra `swmm` does not install: they ended with
-  `ModuleNotFoundError`. 0.2.1 and earlier are affected.
-- `swmm run --inp-file --check` refuses an inflow at a node the file does not have, as the run does, and the run refuses it before SWMM starts.
 - `model couple` on a map without the sum of rain (`storecumprcp = 0`) raises `no_rain_output` alone, not also a residual of a balance that
   lacks the rain; the warning that `[SUBCATCHMENTS]` count the rain twice comes only with a model that has rain; the Polish notice of a forced
   boundary names what forces it.
