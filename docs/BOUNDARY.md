@@ -30,7 +30,7 @@ places, one CRS, one kind.
 | `history` | yes (may be empty) | what was done, oldest first, one line each; every datum shift is a line |
 | `attribution` | yes (may be empty) | the providers' lines (Nogat DEV §20), one per line |
 | `terms_notice` | yes (may be empty) | the links to the providers' terms, „Regulamin …: <address>”, one per line |
-| `provenance` | yes | JSON (Nogat DAT-7.1): `producer` (`tool`, `version`), `computation` (`command`, `computation_version`, `formula_versions`) where a command made it, `inputs` (each `format`, `name`, `sha256`). Before 0.3.0 `producer` was the name alone, with `version` beside it; a reader takes both |
+| `provenance` | yes | JSON (Nogat DAT-7.1): `producer` (`tool`, `version`), `computation` (`command`, `computation_version`, `formula_versions`) where a command made it, `inputs` (each `format`, `name`, `sha256`). Before 0.4.0 `producer` was the name alone, with `version` beside it; a reader takes both |
 | `date_created` | no | ISO 8601 UTC |
 
 A reader takes every line of `attribution` and `terms_notice` on to whatever it makes
@@ -70,7 +70,7 @@ A water level is always above a named datum with its epoch: the attributes
 `vertical_crs` (a key of Nogat DAT-5.2, `EPSG:9651` or `BSCD2000`, or a name outside that
 table, `MSL 1986-2005`) and `vertical_epoch` (a decimal year as a number, `2000.0`, or a span of years as a text, `1986-2005`)
 of `water_level` (or of `mean_level` of the kind `harmonic`). A reader also takes
-`datum_name` and `datum_epoch`, which Hydraulik wrote before 0.3.0. One file has one datum. Two water levels are on the same datum only
+`datum_name` and `datum_epoch`, which Hydraulik wrote before 0.4.0. One file has one datum. Two water levels are on the same datum only
 when their systems of heights are one (a key of Nogat DAT-5.2 and the older names of it:
 `PL-EVRF2007-NH` is `EPSG:9651`) and their epochs are equal (`2000` is `2000.0`); levels on different datums are never
 mixed, and a model refuses a boundary whose datum is not the datum of its terrain. The

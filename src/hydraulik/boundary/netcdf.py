@@ -325,7 +325,7 @@ def _attribute(holder: Any, name: str) -> str | None:
 def _present(provenance: Mapping[str, Any]) -> dict[str, Any]:
     """Return a provenance in the form of Nogat DAT-7.1.
 
-    A file from before Hydraulik 0.3.0 has the name of the tool as ``producer`` and
+    A file from before Hydraulik 0.4.0 has the name of the tool as ``producer`` and
     its ``version`` beside it.
     """
     tool = provenance.get("producer")
