@@ -10,6 +10,8 @@
     "title",
     "source",
     "crs",
+    "vertical_crs",
+    "vertical_epoch",
     "quantities",
     "places",
     "boundaries",
@@ -21,7 +23,6 @@
     "provenance",
     "files"
   ],
-  "anyOf": [{"required": ["vertical_crs", "vertical_epoch"]}, {"required": ["datum"]}],
   "properties": {
     "schema": {"const": "hydraulik-boundary/1"},
     "attribution": {"type": "array", "items": {"type": "string", "minLength": 1}, "description": "What the data providers' terms require with the boundary and with what is made from it (Polish, verbatim; Nogat DEV-20). Empty when no such data went in."},
@@ -36,19 +37,9 @@
       "description": "The system of heights of the water level: a key of Nogat DAT-5.2 (`EPSG:9651`, `BSCD2000`); null without a water level."
     },
     "vertical_epoch": {
-      "type": ["string", "null"],
+      "type": ["number", "string", "null"],
       "minLength": 1,
-      "description": "The epoch or the years that define `vertical_crs`."
-    },
-    "datum": {
-      "type": ["object", "null"],
-      "deprecated": true,
-      "description": "The old form of `vertical_crs` and `vertical_epoch`: the datum of the water level and its epoch; null when the file holds no water level.",
-      "required": ["name", "epoch"],
-      "properties": {
-        "name": {"type": "string", "minLength": 1},
-        "epoch": {"type": "string", "minLength": 1}
-      }
+      "description": "The epoch that defines `vertical_crs`: a decimal year (2000.0), or a span of years as a text (`1986-2005`)."
     },
     "quantities": {
       "type": "array",
@@ -128,10 +119,27 @@
     "history": {"type": "array", "items": {"type": "string"}},
     "provenance": {
       "type": "object",
-      "description": "Who made the file and from what: producer, version and the inputs (format, name, SHA-256).",
+      "description": "Who made the file, by which command and from what (Nogat DAT-7.1); empty for a file that does not say.",
       "properties": {
-        "producer": {"type": "string"},
-        "version": {"type": "string"},
+        "producer": {
+          "type": "object",
+          "description": "The tool that wrote the file and its version.",
+          "required": ["tool", "version"],
+          "properties": {
+            "tool": {"type": "string", "minLength": 1},
+            "version": {"type": "string", "minLength": 1}
+          }
+        },
+        "computation": {
+          "type": "object",
+          "description": "The command that computed the file; absent when a library call wrote it.",
+          "required": ["command", "computation_version"],
+          "properties": {
+            "command": {"type": "string", "minLength": 1},
+            "computation_version": {"type": "integer", "minimum": 1},
+            "formula_versions": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 1}}
+          }
+        },
         "inputs": {
           "type": "array",
           "items": {

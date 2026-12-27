@@ -44,7 +44,9 @@ imports `hydromt_sfincs` or `dfm_tools`.
 - Unit tests never touch the network or an engine: use `tests/fixtures/` and the
   fake engines of `tests/`. A test that needs an engine or the network carries
   `@pytest.mark.live` (DEV-10.1) and skips itself when the engine is missing.
-- Units are in names: `dx_m`, `discharge_m3s`, `intensity_mm_h` (DEV-8.2).
+- Units are in names: `dx_m`, `peak_flow_m3_per_s` in what is written (Nogat DAT §10),
+  `discharge_m3s` inside the code (DEV-8.2). Readers take the old names too
+  (`data/names.py`).
 - No shims, aliases or deprecated paths; migrate every caller (ECO-020).
 - `src/hydraulik/_data/landcover/cover_cn.csv` is a copy of Hydrolog's table of curve
   numbers: change it there, then copy it with its version and checksum (ADR-0022).

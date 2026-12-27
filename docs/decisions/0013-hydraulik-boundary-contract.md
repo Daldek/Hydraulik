@@ -2,6 +2,7 @@
 
 - Status: accepted (2026-12-10)
 - Date: 2026-12-10
+- Amended by: [ADR-0027](0027-the-present-field-names-are-written.md) (2026-12-24)
 - Requirements: HUB-5.2, DEV-10.6, DEV §20, ECO-085, ECO-101, [ADR-0003](0003-engines-are-found-not-bundled.md), [ADR-0012](0012-provider-attribution.md)
 
 ## Context

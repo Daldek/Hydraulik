@@ -193,15 +193,6 @@ show() {
     echo "   $line"
 }
 
-qext_note() {
-    if [[ $tag == "$DEFAULT_TAG" ]]; then
-        echo "    export HYDRAULIK_SFINCS_QEXT_UNIT=ms   # model couple: qext of $tag is in m/s"
-    else
-        echo "    # model couple: set HYDRAULIK_SFINCS_QEXT_UNIT to the unit of qext of $tag,"
-        echo "    # ms up to v2.4.1, m3s since SFINCS pull request 355"
-    fi
-}
-
 print_plan() {
     local mode=$1
     local ram cpus program where
@@ -251,7 +242,6 @@ print_plan() {
     echo "Use it afterwards:"
     echo "    export HYDRAULIK_SFINCS_EXE=$exe"
     echo "    hydraulik engines list   # finds SFINCS and, beside it, $library"
-    qext_note
 }
 
 if ((check)); then
@@ -405,5 +395,4 @@ echo "    $library"
 echo "Tell Hydraulik where it is:"
 echo "    export HYDRAULIK_SFINCS_EXE=$exe"
 echo "    hydraulik engines list"
-qext_note
 echo "The sources and build trees stay in $work_dir; remove the directory when you no longer need it."

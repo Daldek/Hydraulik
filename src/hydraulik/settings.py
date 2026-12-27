@@ -131,8 +131,9 @@ SETTINGS: Final[tuple[SettingSpec, ...]] = (
     SettingSpec(
         "sfincs.qext_unit",
         "choice",
-        "m3s",
-        "Unit of qext in the SFINCS library: m3s (main since PR 355) or ms (v2.4.1).",
+        None,
+        "Unit of qext in the SFINCS library: m3s (main since PR 355) or ms (v2.4.1). "
+        "The coupling measures it; when set, another measured unit stops the run.",
         choices=("m3s", "ms"),
     ),
     SettingSpec(

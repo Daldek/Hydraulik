@@ -123,3 +123,9 @@ def test_balance_counts_backwater_and_pending_spill() -> None:
 
     assert balance.total_error_m3 == pytest.approx(0.0)
     assert balance.total_error_percent == 0.0
+
+
+def test_one_head_of_a_step_longer_than_the_hold_is_a_spike() -> None:
+    found = numerical_spike([15.0, 30.0, 45.0, 60.0], [30.0, 35.0, 30.0, 30.0])
+    assert found.held_max_head_m == 30.0
+    assert found.flag == "numerical_spike"

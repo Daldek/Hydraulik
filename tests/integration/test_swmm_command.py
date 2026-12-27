@@ -240,8 +240,8 @@ def test_the_dry_weather_flow_of_the_users_input_is_told_beside_the_totals(
     assert told and told[0].startswith("9.0 m3") and "[DWF]" in told[0]
 
 
-def test_the_plan_of_a_network_table_needs_no_numpy(tmp_path: Path) -> None:
-    """It is made before the extra ``swmm`` is installed too, and names what lacks."""
+def test_a_network_table_needs_no_numpy(tmp_path: Path) -> None:
+    """A plan is made before the extra ``swmm`` is installed too."""
     inflow = _inflow(tmp_path, "0,0\n5,0.05\n15,0\n")
     code = (
         "import sys\n"

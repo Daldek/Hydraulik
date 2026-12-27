@@ -4,6 +4,104 @@ All notable changes to Hydraulik are recorded here. The format follows
 [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) and the project
 follows [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] - 2026-12-27
+
+### Fixed: the source of files as published
+
+- A model, a run and a map made from sheets that Kartograf only downloaded say „dane przetworzone”. Kartograf 0.18 writes „pliki w
+  postaci opublikowanej przez GUGiK, bez zmian” beside such sheets, a line that is true of the sheets alone; `terrain download` keeps it.
+
+### Added: the form of a GeoTIFF is named
+
+- Every GeoTIFF Hydraulik writes holds the id of its form in the tag `hydraulik_schema`, `hydraulik-raster/1` (Nogat DAT-6.4). No value
+  changes. The files of `model build` and `results export` have another SHA-256 in the result, so their `computation_version` is 11 and 5.
+
+### Fixed: files of a boundary condition and of the terrain
+
+- A CSV of a series may have a column without a name, which was read as the height system, and empty flags.
+
+### Fixed: `numerical_spike` of `model couple`
+
+- With an exchange interval above 10 s a head of one interval no longer passes for one that held (`formula_version` 2).
+
+### The Polish messages
+
+- More errors say in Polish what to do, as their English hints do; a list is „rozdzielone przecinkami” and no longer „po przecinku”
+  (which reads as decimals); one thing has one name: a station, the edge with a given water level, the file of a boundary condition.
+- `engine_timeout` in Polish named SFINCS for D-Flow FM too; it says „silnik” and both settings.
+
+### Added: the inputs of `model build` as Kartograf writes them
+
+- `model build --landcover-file` takes several BDOT10k packages, one of each county: a domain across the border of two counties
+  could not be covered, since `terrain download` writes a file for each. The result names them in `landcover.paths`.
+- An ASC sheet of the terrain without a coordinate system is refused with the way to give it one: `kartograf elevation download
+  --prj` writes `<sheet>.prj` beside it, and `--dem-file` takes the sheet then.
+
+### Changed: the present field names are written
+
+- **The present field names of Nogat's data model are written** (DAT §10,
+  [ADR-0027](decisions/0027-the-present-field-names-are-written.md)); the old ones are gone
+  from the results and the schemas. Read the new field first and the old one of a stored
+  result after it:
+
+  | Before | Now | Where |
+  |---|---|---|
+  | `peak_exchange_m3s`, `peak_return_m3s` | `peak_exchange_m3_per_s`, `peak_return_m3_per_s` | `model couple` |
+  | `exchange_m3s`, `spill_m3s` | `exchange_m3_per_s`, `spill_m3_per_s` | the columns of `hydraulik_coupling.csv` |
+  | `peak_inflow_m3s`, `peak_flooding_m3s`, `peak_flow_m3s`, `peak_velocity_ms` | `peak_inflow_m3_per_s`, `peak_flooding_m3_per_s`, `peak_flow_m3_per_s`, `peak_velocity_m_per_s` | `swmm run`, `model couple` |
+  | `flooding_hours`, `surcharged_hours` | `flooding_h`, `surcharged_h` | `swmm run`, `model couple` |
+  | `max_velocity_ms` | `max_velocity_m_per_s` | `results read`, `model run`, `model couple` |
+  | `peak_intensity_mm_h` | `peak_intensity_mm_per_h` | `rainfall build`, `model build` |
+  | `datum` (`name`, `epoch`) | `vertical_crs`, `vertical_epoch` | `boundary build`, `boundary read`, `model build` |
+  | attributes `datum_name`, `datum_epoch` | `vertical_crs`, `vertical_epoch` | the file `hydraulik-boundary/1` |
+  | an epoch as a text, `"2000.0"` | a number, `2000.0`; a span of years stays a text, `"1986-2005"` | the same |
+  | `provenance.producer`, `provenance.version` | `provenance.producer.tool`, `provenance.producer.version` | the same; `provenance.computation` names the command |
+
+  A system of heights that DAT-5.2 lists is written by its key (`EPSG:9651` for
+  `PL-EVRF2007-NH`). The rain table and the table of the stations end their lines with
+  CRLF (DAT-6.2). `computation_version` rises for the nine commands that write them; no
+  computed value changes.
+
+### Added
+
+- **Cross-sections and output intervals.** `model build --cross-sections-file` takes lines
+  with a column `name`; SFINCS writes the discharge through each, `results read`, `model run`
+  and `model couple` give its extremes in `cross_sections`, and `results export --variable
+  cross_sections` writes the series. `--map-interval-min` and `--maxima-interval-min` write
+  maps in between, and `--series-interval-s` sets the time between two values at the
+  stations and the cross-sections. An interval shorter than half a minute shortens the
+  time step of SFINCS (`dtmax`), which writes once a step at most. The result of `model
+  build` has `cross_sections` and `output`.
+- **The highest water level** beside the maximum depth: `depth.max_depth_water_level_m` in
+  `results read`, `model run` and `model couple` is that of the deepest cell, and `results
+  export --variable max_water_level` maps it, in metres above the datum of the terrain.
+
+### Fixed
+
+- `model couple` on a map without the sum of rain (`storecumprcp = 0`) raises `no_rain_output` alone, not also a residual of a balance that
+  lacks the rain; the warning that `[SUBCATCHMENTS]` count the rain twice comes only with a model that has rain; the Polish notice of a forced
+  boundary names what forces it.
+- `terrain download`: the notices of Hydraulik itself (`from_store`, `terrain_in_sheets`) keep their Polish text and are not told as
+  Kartograf's. The sheets of 1 m come also after a file of the store proved broken, and `terrain_in_sheets` only when sheets came.
+- `commands guide --inject` keeps the mode of the file, which became 0600, and leaves no `.inject-*` file after an error. The refusals of
+  `model build` name `water_level_edge_file`; the plan of `results export` of a table names the file it reads.
+- `rainfall build` writes times that `model build` reads for every step. With a step such as
+  1/3 min they had six digits, and the table was refused as irregular.
+- `model couple` warns (`nodes_on_outflow`) of nodes on outflow cells of the model: SFINCS
+  keeps those cells dry, so what floods out of such a node leaves the model at once. It
+  counted as outflow, and the map stayed dry without a word.
+- `model couple` warns (`inflow_ends_above_zero`) when the run goes on after an inflow whose
+  last discharge is above 1 % of its peak: nothing enters the network from then on.
+- `model couple` warns (`swmm_start_differs`) when your SWMM input brings water of its own and
+  starts at another time than a SFINCS model with boundaries: both run from their own start.
+- **`model couple` measures the unit of `qext`** of the SFINCS library before the run.
+  Without `sfincs.qext_unit` it assumed m3/s, and with SFINCS v2.4.1, the release of the
+  recipe, the exchange was wrong by the area of a cell; only the balance showed it. A
+  setting that names another unit than the measured one is refused (`qext_unit_mismatch`).
+- **A closed terminal left SFINCS running** and its staging directory behind: `hydraulik`
+  died of SIGHUP and the engine went on. It now stops the engine and cleans up, as for
+  SIGTERM; a command under `nohup` still outlives its terminal.
+
 ## [0.3.0] - 2026-12-26
 
 ### The grid of the downloaded terrain

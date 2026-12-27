@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-24
+- Amended by: [ADR-0027](0027-the-present-field-names-are-written.md) (2026-12-24)
 - Amends: [ADR-0020](0020-models-root.md) (the source strings of `settings[]`)
 
 ## Context

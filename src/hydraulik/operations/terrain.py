@@ -24,7 +24,7 @@ from hydraulik.data.kartograf import (
     Recipe,
     StoredFile,
 )
-from hydraulik.documents import PlanDocument, TerrainDocument, notice
+from hydraulik.documents import Notice, PlanDocument, TerrainDocument, notice
 from hydraulik.engines.detect import EngineStatus, find_kartograf
 from hydraulik.exceptions import (
     CancelledError,
@@ -47,7 +47,7 @@ from hydraulik.output import (
     Writer,
     plan_directory,
     sha256_file,
-    sigterm_as_error,
+    termination_as_error,
 )
 from hydraulik.settings import load_settings
 
@@ -331,15 +331,20 @@ def _fetch(
 ) -> KartografRun:
     """Get the files of a product: from the store, and what it lacks from Kartograf."""
     whole = _options(cli, recipe, area, directory, force)
-    if not stored.files:
+
+    def download() -> KartografRun:
         run = cli.run(recipe.command, whole)
         if run.refused_as_coarser and _has_sheets(cli, recipe):
             run = _fetch_sheets(cli, recipe, area, directory, force)
+        return run
+
+    if not stored.files:
+        run = download()
         return replace(run, notices=(*stored.notices, *run.notices))
     try:
         parts = [_copy(recipe, stored.files, directory, force)]
     except InputDataError as exc:
-        run = cli.run(recipe.command, whole)
+        run = download()
         return replace(run, notices=(_store_warning(str(exc)), *run.notices))
     for name in stored.missing:
         assert recipe.unit_option is not None  # else nothing was taken from the store
@@ -390,11 +395,13 @@ def _fetch_sheets(
     )
     run = cli.run(recipe.command, options)
     sheets = [Path(f["path"]).name for f in run.files if f["path"].endswith(".asc")]
+    if not sheets:
+        return run
     systems = [Path(name).with_suffix(".prj").name for name in sheets]
     with Writer(plan_directory(directory, systems, force=force)) as writer:
         for name in systems:
             writer.staged_path(name).write_text(_PRJ_2180, encoding="ascii")
-        written = file_dicts(writer.commit()) if systems else []
+        written = file_dicts(writer.commit())
     told = notice(
         "warning",
         "terrain_in_sheets",
@@ -500,7 +507,7 @@ def _unit_items(
 def _source(name: str, recipe: Recipe, found: Attribution) -> dict[str, str]:
     """Return the entry of ``sources`` of a product: its provider, licence and line.
 
-    The line is the provider's line of Nogat DEV §20 (G, SG) that Kartograf wrote
+    The line is the provider's line of Nogat DEV §20 (GO, G, SG) that Kartograf wrote
     into the ``ATTRIBUTION.txt`` of the directory; empty when it wrote none.
     """
     return {
@@ -508,7 +515,7 @@ def _source(name: str, recipe: Recipe, found: Attribution) -> dict[str, str]:
         "provider": recipe.source.provider,
         "licence": recipe.source.licence,
         "attribution": "\n".join(
-            line for line in found.lines if line_code(line) == recipe.source.line
+            line for line in found.lines if line_code(line) in recipe.source.lines
         ),
         "url": recipe.source.url,
     }
@@ -558,7 +565,9 @@ def _document(
             {**entry, "id": f"{name}/{entry['id']}"} for entry in run.skipped
         )
         notices.extend(
-            notice(
+            entry
+            if isinstance(entry, Notice)  # Hydraulik's own, in both languages
+            else notice(
                 entry["level"] if entry["level"] in ("info", "warning") else "info",
                 entry["code"],
                 f"kartograf {recipe.command}: {entry['message']}",
@@ -568,7 +577,7 @@ def _document(
             for entry in run.notices
         )
         if run.files:
-            found.append(read_attribution_file(root / name))
+            found.append(read_attribution_file(root / name, as_written=True))
             sources.append(_source(name, recipe, found[-1]))
     document = TerrainDocument(
         engine={
@@ -614,7 +623,8 @@ def download_terrain(
     Kartograf already has is copied from it, checked against its digest, and only what
     the store lacks is downloaded (Nogat DAT-9.2); the notice ``from_store`` names its
     version. Hydraulik writes nothing into the store. Kartograf writes the lines
-    of Nogat DEV §20 that its data carry (G of GUGiK, SG of ISRIC SoilGrids) into the
+    of Nogat DEV §20 that its data carry (G of GUGiK, or GO for sheets as published; SG
+    of ISRIC SoilGrids) into the
     ``ATTRIBUTION.txt`` of each sub-directory, which ``model build`` reads.
 
     Parameters
@@ -718,7 +728,7 @@ def download_terrain(
         plan.raise_on_conflict()
     runs: dict[str, KartografRun] = {}
     errors: dict[str, HydraulikError] = {}
-    with sigterm_as_error():
+    with termination_as_error():
         plans = {
             name: cli.run(
                 RECIPES[name].command,

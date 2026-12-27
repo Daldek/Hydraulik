@@ -53,7 +53,7 @@
       "secret": false
     },
     "sfincs.qext_unit": {
-      "default": "m3s",
+      "default": null,
       "secret": false
     },
     "sfincs.threads": {

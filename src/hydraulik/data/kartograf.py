@@ -84,22 +84,24 @@ class Source:
         Short name of the organisation.
     licence : str
         Licence identifier, as Kartograf names it (``kartograf <group> list-sources``).
-    line : str
-        The code of the provider's line of Nogat DEV §20 (``G`` of GUGiK, ``SG`` of
-        ISRIC SoilGrids), which Kartograf writes into the ``ATTRIBUTION.txt`` of the
-        directory of the product.
+    lines : tuple of str
+        The codes of the provider's lines of Nogat DEV §20 (``GO`` of files as GUGiK
+        publishes them, ``G`` of its processed data, ``SG`` of ISRIC SoilGrids), which
+        Kartograf writes into the ``ATTRIBUTION.txt`` of the directory of the product.
     url : str
         Where the terms are.
     """
 
     provider: str
     licence: str
-    line: str
+    lines: tuple[str, ...]
     url: str
 
 
-_GUGIK = Source("GUGiK", "PL-PGiK-40a", "G", "https://www.geoportal.gov.pl")
-_ISRIC = Source("ISRIC", "CC-BY-4.0", "SG", "https://www.isric.org/explore/soilgrids")
+_GUGIK = Source("GUGiK", "PL-PGiK-40a", ("GO", "G"), "https://www.geoportal.gov.pl")
+_ISRIC = Source(
+    "ISRIC", "CC-BY-4.0", ("SG",), "https://www.isric.org/explore/soilgrids"
+)
 
 
 @dataclass(frozen=True)

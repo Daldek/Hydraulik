@@ -82,6 +82,7 @@ FORMULA_MODULES: Final[tuple[str, ...]] = (
     "hydraulik.terrain.projection",
     "hydraulik.engines.sfincs.results",
     "hydraulik.coupling.balance",
+    "hydraulik.coupling.probe",
     "hydraulik.engines.swmm.report",
     "hydraulik.engines.dflowfm.forcing",
     "hydraulik.engines.dflowfm.model",
@@ -105,7 +106,7 @@ DELEGATED: Final[tuple[Delegated, ...]] = (
         "the map and cumprcp/cuminf (engines.sfincs.run.run_sfincs, "
         "engines.sfincs.bmi.SfincsBmi)",
         versions="v2.4.1 of the recipe build-sfincs.sh (commit 850d3535); a newer "
-        "build with sfincs.qext_unit m3s",
+        "build whose qext is in m3/s (coupling.probe)",
         smoke_case="the chain test's catchment in two halves, CN 79 and CN 98, under "
         "one rain: the infiltration of each half is the SCS equation of its curve "
         "number within 0.1 mm, and the balance closes within 0.1 percent (live)",

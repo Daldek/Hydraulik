@@ -257,7 +257,12 @@ def _paint(path: Path, *, roofs: bool = False, soil: Any = 1) -> Any:
     active = np.ones(GRID.shape, dtype=bool)
     groups = None if soil is None else np.full(GRID.shape, soil, dtype=np.int8)
     return build_landcover(
-        path, GRID, active, load_classes(), soil_groups=groups, building_roughness=roofs
+        [path],
+        GRID,
+        active,
+        load_classes(),
+        soil_groups=groups,
+        building_roughness=roofs,
     )
 
 
@@ -335,7 +340,12 @@ def test_an_unknown_soil_group_leaves_the_curve_number_of_that_cell_open(
     groups = np.array([[1, -1], [3, 0]], dtype=np.int8)  # B, unknown / D, A
 
     result = build_landcover(
-        bdot, GRID, active, load_classes(), soil_groups=groups, building_roughness=False
+        [bdot],
+        GRID,
+        active,
+        load_classes(),
+        soil_groups=groups,
+        building_roughness=False,
     )
 
     cn = result.curve_number
@@ -449,7 +459,7 @@ def test_the_cells_whose_centre_lies_in_a_wetland_are_marked(tmp_path: Path) -> 
     path = tmp_path / "b.gpkg"
     _layer(path, "OT_PTLZ_A", [box(1000, 2000, 1020, 2020)])
 
-    assert wetland_cells(path, GRID) is None  # the package has no such layer
+    assert wetland_cells([path], GRID) is None  # the package has no such layer
 
     _layer(
         path,
@@ -457,7 +467,7 @@ def test_the_cells_whose_centre_lies_in_a_wetland_are_marked(tmp_path: Path) -> 
         [box(1000, 2000, 1006, 2010), box(1000, 2010, 1004, 2020)],
         RODZAJ=["bagno", "teren podmokły"],
     )
-    marked = wetland_cells(path, GRID)
+    marked = wetland_cells([path], GRID)
     assert marked is not None and marked.tolist() == [[True, False], [False, False]]
 
 

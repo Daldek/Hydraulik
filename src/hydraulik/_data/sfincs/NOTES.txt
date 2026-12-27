@@ -99,8 +99,7 @@ build of the library if you need one.
 - OpenMP threads: OMP_NUM_THREADS, which Hydraulik sets from sfincs.threads
   (HYDRAULIK_SFINCS_THREADS); all cores when it is not set.
 - The coupling: qext of v2.4.1 and older is in m/s, of SFINCS since pull request 355 in
-  m3/s. Set HYDRAULIK_SFINCS_QEXT_UNIT=ms for a v2.4.1 build; a wrong unit shows as a water
-  balance of "model couple" that does not close.
+  m3/s. "model couple" measures which one the library takes.
 
 Licences of what the build contains
 -----------------------------------

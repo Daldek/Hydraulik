@@ -249,7 +249,9 @@ class CancelledError(HydraulikError):
 
 
 class TerminatedError(HydraulikError):
-    """The process was terminated by SIGTERM (a container stop, a timeout).
+    """The process was terminated from outside.
+
+    By SIGTERM (a container stop, a timeout) or SIGHUP (a closed terminal).
 
     Default code: ``terminated``.
     """
