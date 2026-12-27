@@ -91,6 +91,31 @@ def test_the_model_carries_one_g_then_sg_then_other_lines_and_the_terms_last(
     assert document.terms_notice == list(PMAXTP.notice)
 
 
+def test_a_model_of_a_sheet_as_published_is_processed_and_the_sheet_is_not(
+    tmp_path: Path, data: dict[str, Path]
+) -> None:
+    """The model says „dane przetworzone”; beside the sheet it adds its line."""
+    beside = data["elevation"].parent
+    sheet = G_NMT.replace(
+        "dane przetworzone", "pliki w postaci opublikowanej przez GUGiK, bez zmian"
+    )
+    assert sheet != G_NMT
+    (beside / "ATTRIBUTION.txt").write_text(f"{sheet}\n", encoding="utf-8")
+
+    for model, lines in ((tmp_path / "model", [G_NMT]), (beside, [sheet, G_NMT])):
+        document = build_model(
+            dem_file=[data["elevation"]],
+            dx_m=5.0,
+            rain_file=rain(tmp_path),
+            output_dir=model,
+        )
+
+        assert isinstance(document, ModelDocument)
+        assert document.attribution == [G_NMT]
+        written = (model / "ATTRIBUTION.txt").read_text(encoding="utf-8")
+        assert written.splitlines() == lines
+
+
 def test_the_tags_of_a_raster_join_the_lines_of_the_files_beside_the_inputs(
     tmp_path: Path, data: dict[str, Path]
 ) -> None:

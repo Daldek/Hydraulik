@@ -86,7 +86,7 @@ refuses such a cut; Hydraulik then fetches the newest 1 m edition in sheets, wit
 Without `--check` each product goes to its own sub-directory, `data/elevation`,
 `data/landcover` and `data/soil`. The result lists the files with their `sha256` and
 the sources with their licences. Kartograf writes the lines that GUGiK and SoilGrids
-require (G and SG of Nogat DEV §20) into `ATTRIBUTION.txt` beside the files of each
+require (G, or GO for sheets as GUGiK publishes them, and SG of Nogat DEV §20) into `ATTRIBUTION.txt` beside the files of each
 sub-directory; the result has them in `attribution` and `sources`, and `model build`
 carries them into the model. A product that fails after another succeeded gives status
 `partial`; `--products` selects some of the three. Your own rasters work as well, so

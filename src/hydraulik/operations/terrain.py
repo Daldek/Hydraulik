@@ -507,7 +507,7 @@ def _unit_items(
 def _source(name: str, recipe: Recipe, found: Attribution) -> dict[str, str]:
     """Return the entry of ``sources`` of a product: its provider, licence and line.
 
-    The line is the provider's line of Nogat DEV §20 (G, SG) that Kartograf wrote
+    The line is the provider's line of Nogat DEV §20 (GO, G, SG) that Kartograf wrote
     into the ``ATTRIBUTION.txt`` of the directory; empty when it wrote none.
     """
     return {
@@ -515,7 +515,7 @@ def _source(name: str, recipe: Recipe, found: Attribution) -> dict[str, str]:
         "provider": recipe.source.provider,
         "licence": recipe.source.licence,
         "attribution": "\n".join(
-            line for line in found.lines if line_code(line) == recipe.source.line
+            line for line in found.lines if line_code(line) in recipe.source.lines
         ),
         "url": recipe.source.url,
     }
@@ -577,7 +577,7 @@ def _document(
             for entry in run.notices
         )
         if run.files:
-            found.append(read_attribution_file(root / name))
+            found.append(read_attribution_file(root / name, as_written=True))
             sources.append(_source(name, recipe, found[-1]))
     document = TerrainDocument(
         engine={
@@ -623,7 +623,8 @@ def download_terrain(
     Kartograf already has is copied from it, checked against its digest, and only what
     the store lacks is downloaded (Nogat DAT-9.2); the notice ``from_store`` names its
     version. Hydraulik writes nothing into the store. Kartograf writes the lines
-    of Nogat DEV §20 that its data carry (G of GUGiK, SG of ISRIC SoilGrids) into the
+    of Nogat DEV §20 that its data carry (G of GUGiK, or GO for sheets as published; SG
+    of ISRIC SoilGrids) into the
     ``ATTRIBUTION.txt`` of each sub-directory, which ``model build`` reads.
 
     Parameters

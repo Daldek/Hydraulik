@@ -2,7 +2,8 @@
 
 - Status: accepted (decided 2026-11-13: every product with IMGW-PIB data
   carries the attribution its terms require); amended 2026-11-13 by Nogat ECO-065 and
-  2026-12-13 by Nogat ECO-068 and standard 1.9 (see the amendments), and 2026-12-24 by
+  2026-12-13 by Nogat ECO-068 and standard 1.9 and 2026-12-27 by Nogat ECO-138 (see the
+  amendments), and 2026-12-24 by
   [ADR-0024](0024-pmaxtp-from-a-document-the-user-brings.md): a PMAXTP depth
   comes only from a document
 - Date: 2026-11-13
@@ -139,4 +140,23 @@ paragraph of the decision on the order of the lines. In Hydraulik (plan
   of each product directory (AGI-4.1, `/1` kept); `sources[].attribution` is the
   provider's line (G or SG) instead of Hydraulik's own text, a new value of the field
   (ECO-085); the notice that plain files carry no licence sidecar is gone.
+- No `computation_version` changes: the reference corpus leaves the lines out (CMP-2.9).
+
+## Amendment (2026-12-27, Nogat ECO-138: files as published)
+
+A file as GUGiK or ČÚZK publishes it carries GO or ZO, „pliki w postaci opublikowanej
+przez GUGiK, bez zmian”, and G and Z are for processed data (DEV-20.18). Kartograf
+writes GO for the ASC sheets of the terrain from 0.18. Hydraulik carried a line of
+Kartograf on as read, so a model made of such sheets would have said that nothing was
+changed.
+
+- `_data/provider_lines.json` has the rows GO and ZO with G and Z as their processed
+  texts, which stand in place of the text (`processed_replaces`).
+- The readers of an input (`read_attribution_file`, `read_csv_attribution`, the tags of a
+  raster, a producer's document) give G or Z for GO or ZO with the same values
+  (`Attribution.processed`), so every model, run and map says „dane przetworzone”.
+- `terrain download` places the files as they are: its document and the `ATTRIBUTION.txt`
+  of its directories keep GO, also for a file copied from the store. An
+  `ATTRIBUTION.txt` that a later write merges into keeps the lines of the files there,
+  so a model written beside a sheet has GO and G.
 - No `computation_version` changes: the reference corpus leaves the lines out (CMP-2.9).

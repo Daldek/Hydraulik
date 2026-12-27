@@ -6,6 +6,11 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed: the source of files as published
+
+- A model, a run and a map made from sheets that Kartograf only downloaded say „dane przetworzone”. Kartograf 0.18 writes „pliki w
+  postaci opublikowanej przez GUGiK, bez zmian” beside such sheets, a line that is true of the sheets alone; `terrain download` keeps it.
+
 ### Added: the form of a GeoTIFF is named
 
 - Every GeoTIFF Hydraulik writes holds the id of its form in the tag `hydraulik_schema`, `hydraulik-raster/1` (Nogat DAT-6.4). No value
