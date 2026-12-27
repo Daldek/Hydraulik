@@ -1,5 +1,5 @@
 {
-  "source": "Nogat DEVELOPMENT_STANDARDS 1.9 (tag std-1.9), section 20: the table of provider lines (DEV-20.4) and the terms lines (DEV-20.7), every text byte for byte, a placeholder <name> written {name}; 'former' and 'processed_former' are the older wordings that DEV-20.4 reads as the text or the processed text of the row (an L of standards 1.2 to 1.5, a CP „Dane ČHMÚ zostały przetworzone (…)”)",
+  "source": "Nogat DEVELOPMENT_STANDARDS 1.9 (tag std-1.9), section 20: the table of provider lines (DEV-20.4) and the terms lines (DEV-20.7), every text byte for byte, a placeholder <name> written {name}; 'former' and 'processed_former' are the older wordings that DEV-20.4 reads as the text or the processed text of the row (an L of standards 1.2 to 1.5, a CP „Dane ČHMÚ zostały przetworzone (…)”); the rows of G and Z have their form of DEV-20.18, a later standard's: the processed text (G, Z) stands in place of the text ('processed_replaces', DEV-20.18)",
   "lines": [
     {
       "code": "S",
@@ -84,9 +84,12 @@
       "processed": "Dane FMI zostały przetworzone"
     },
     {
-      "code": "G",
-      "text": "Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, {products} (wytworzono {period}, pozyskano {date}); dane przetworzone",
-      "order": 13
+      "code": "GO",
+      "text": "Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, {products} (wytworzono {period}, pozyskano {date}); pliki w postaci opublikowanej przez GUGiK, bez zmian",
+      "order": 13,
+      "processed_code": "G",
+      "processed": "Źródło: Główny Urząd Geodezji i Kartografii – GUGiK, {products} (wytworzono {period}, pozyskano {date}); dane przetworzone",
+      "processed_replaces": true
     },
     {
       "code": "SG",
@@ -94,9 +97,12 @@
       "order": 14
     },
     {
-      "code": "Z",
-      "text": "Źródło: Český úřad zeměměřický a katastrální (ČÚZK), {products} (pozyskano {date}), licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); dane przetworzone",
-      "order": 15
+      "code": "ZO",
+      "text": "Źródło: Český úřad zeměměřický a katastrální (ČÚZK), {products} (pozyskano {date}), licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); pliki w postaci opublikowanej przez ČÚZK, bez zmian",
+      "order": 15,
+      "processed_code": "Z",
+      "processed": "Źródło: Český úřad zeměměřický a katastrální (ČÚZK), {products} (pozyskano {date}), licencja CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); dane przetworzone",
+      "processed_replaces": true
     },
     {
       "code": "MM",

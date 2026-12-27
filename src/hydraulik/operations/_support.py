@@ -366,7 +366,7 @@ def write_attribution(writer: Writer, attribution: Attribution) -> None:
         What the outputs must carry.
     """
     if ATTRIBUTION_NAME in {target.name for target in writer.plan.targets}:
-        there = read_attribution_file(writer.plan.directory)
+        there = read_attribution_file(writer.plan.directory, as_written=True)
         writer.staged_path(ATTRIBUTION_NAME).write_text(
             Attribution.of(there, attribution).to_file(), encoding="utf-8"
         )
