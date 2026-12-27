@@ -41,10 +41,17 @@ Kartograf's ``merge_lines`` does, so one G names „NMT, BDOT10k”. A line in t
 of an earlier standard is read as DEV-20.4 says: „Dane ČHMÚ zostały przetworzone (…)”
 is the canonical CP, and an L of standards 1.2 to 1.5 is ranked as L and passed on as
 read, since only Kartograf holds the citations of the releases (it goes when the full L
-of its release is there). Lines that ECO-065 retired, which older products and stored
-files still hold, are dropped as they are read: the line naming hydro.imgw.pl, the
-sentence on the conditions of use and the terms lines of the old form „Regulamin:
-<address>”, of which those of IMGW-PIB and PMAXTP are read as their new form.
+of its release is there).
+
+A file as GUGiK or ČÚZK publishes it has the line GO or ZO, which says that nothing was
+changed (DEV-20.18). Everything Hydraulik makes is processed data, so the readers of its
+inputs give G or Z instead (:meth:`Attribution.processed`); only ``terrain download``,
+which places the files of Kartograf as they are, and a file ``ATTRIBUTION.txt`` that is
+merged into keep GO and ZO as written. Lines that ECO-065 retired, which older products
+and stored files still hold, are dropped as they are read: the line naming
+hydro.imgw.pl, the sentence on the conditions of use and the terms lines of the old form
+„Regulamin: <address>”, of which those of IMGW-PIB and PMAXTP are read as their new
+form.
 """
 
 from __future__ import annotations
@@ -109,6 +116,8 @@ class _Line:
     table, ``(0, order, 1)`` its processed text, ``(1, position, 0)`` a terms line.
     ``pattern`` matches the lines the template stands for, a group for each value;
     ``formers`` match the wordings of earlier standards that DEV-20.4 reads as it.
+    ``replaced_by`` is the code of the processed text that stands in place of this
+    text (G of GO, Z of ZO; DEV-20.18), not beside it.
     """
 
     code: str
@@ -117,6 +126,7 @@ class _Line:
     pattern: re.Pattern[str]
     names: frozenset[str]
     formers: tuple[re.Pattern[str], ...]
+    replaced_by: str | None = None
 
     @property
     def joined(self) -> bool:
@@ -140,7 +150,11 @@ def _pattern(text: str) -> re.Pattern[str]:
 
 
 def _line(
-    code: str, text: str, rank: tuple[int, int, int], formers: Iterable[str] = ()
+    code: str,
+    text: str,
+    rank: tuple[int, int, int],
+    formers: Iterable[str] = (),
+    replaced_by: str | None = None,
 ) -> _Line:
     return _Line(
         code,
@@ -149,6 +163,7 @@ def _line(
         _pattern(text),
         frozenset(_PLACEHOLDER.findall(text)),
         tuple(_pattern(former) for former in formers),
+        replaced_by,
     )
 
 
@@ -163,7 +178,11 @@ def _load() -> dict[str, _Line]:
     for row in data["lines"]:
         order = int(row["order"])
         table[row["code"]] = _line(
-            row["code"], row["text"], (0, order, 0), row.get("former", ())
+            row["code"],
+            row["text"],
+            (0, order, 0),
+            row.get("former", ()),
+            row["processed_code"] if row.get("processed_replaces") else None,
         )
         if "processed_code" in row:
             code = row["processed_code"]
@@ -271,6 +290,16 @@ def _current(line: str) -> str | None:
     if known is not None and not known.names and line != known.text:
         return known.text
     return line
+
+
+def _processed(line: str) -> str:
+    """Return the line of processed data in place of one of files as published."""
+    known = _known(line)
+    if known is None or known.replaced_by is None:
+        return line
+    found = known.pattern.fullmatch(line)
+    assert found is not None  # the row has no former wording
+    return _TABLE[known.replaced_by].fill(found.groupdict())
 
 
 def _years(text: str) -> set[int]:
@@ -438,9 +467,22 @@ class Attribution:
             _merge(part.lines for part in parts), _merge(part.notice for part in parts)
         )
 
+    def processed(self) -> Attribution:
+        """Return the lines of a product made from the data these lines are of.
+
+        Returns
+        -------
+        Attribution
+            G in place of GO and Z in place of ZO, with the same products, years and
+            days, merged with the G or Z that is there; every other line as it is.
+        """
+        return Attribution(_merge([map(_processed, self.lines)]), self.notice)
+
     @classmethod
     def from_lines(cls, lines: Iterable[str]) -> Attribution:
         """Read the lines of a file: terms lines go to ``notice``, others to ``lines``.
+
+        Every line stays as written, GO and ZO too.
 
         Parameters
         ----------
@@ -499,7 +541,9 @@ class Attribution:
                 if isinstance(value, list)
             ]
 
-        return cls(_merge(strings("attribution")), _merge(strings("terms_notice")))
+        return cls(
+            _merge(strings("attribution")), _merge(strings("terms_notice"))
+        ).processed()
 
     @classmethod
     def from_tags(cls, tags: Mapping[str, str]) -> Attribution:
@@ -523,7 +567,7 @@ class Attribution:
         return cls(
             _merge([tags.get("attribution", "").splitlines()]),
             _merge([tags.get("terms_notice", "").splitlines()]),
-        )
+        ).processed()
 
     def header(self) -> tuple[str, ...]:
         """Return the CSV columns to append; none when there is nothing to say."""
@@ -626,16 +670,20 @@ def read_csv_attribution(path: str | Path) -> Attribution:
     return Attribution(
         _merge([column("attribution", *_OBSERWATOR_COLUMNS)]),
         _merge([column("terms_notice")]),
-    )
+    ).processed()
 
 
-def read_attribution_file(directory: Path) -> Attribution:
+def read_attribution_file(directory: Path, *, as_written: bool = False) -> Attribution:
     """Return the attribution of a directory: a model, a run, or that of an input.
 
     Parameters
     ----------
     directory : Path
         The directory.
+    as_written : bool, optional
+        Keep GO and ZO, for a caller that tells what the files of the directory are or
+        merges into the file; the default gives the lines of what is made from them
+        (:meth:`Attribution.processed`).
 
     Returns
     -------
@@ -645,7 +693,8 @@ def read_attribution_file(directory: Path) -> Attribution:
     path = directory / ATTRIBUTION_NAME
     if not path.is_file():
         return Attribution()
-    return Attribution.from_lines(path.read_text(encoding="utf-8-sig").splitlines())
+    found = Attribution.from_lines(path.read_text(encoding="utf-8-sig").splitlines())
+    return found if as_written else found.processed()
 
 
 def read_raster_attribution(path: str | Path) -> Attribution:

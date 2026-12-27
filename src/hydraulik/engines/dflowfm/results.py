@@ -66,7 +66,7 @@ class DflowfmResults:
         The files read.
     face_x_m, face_y_m : ndarray
         The centres of the faces [m].
-    max_water_level_m, max_depth_m, max_velocity_ms : ndarray
+    max_water_level_m, max_depth_m, max_velocity_m_per_s : ndarray
         Per face, the highest water level [m], depth [m] and speed [m/s] over the
         output times of the map; NaN where the map has no value.
     map_times_s, his_times_s : ndarray
@@ -84,7 +84,7 @@ class DflowfmResults:
     face_y_m: Float
     max_water_level_m: Float
     max_depth_m: Float
-    max_velocity_ms: Float
+    max_velocity_m_per_s: Float
     map_times_s: Float
     his_times_s: Float
     stations: tuple[StationSeries, ...]
@@ -185,7 +185,7 @@ def _read_map(netcdf4: Any, path: Path) -> dict[str, Any]:
             "face_y_m": np.ma.filled(dataset["mesh2d_face_y"][:], np.nan).astype(float),
             "max_water_level_m": levels,
             "max_depth_m": depths,
-            "max_velocity_ms": speeds,
+            "max_velocity_m_per_s": speeds,
             "map_times_s": times,
             "epsg": epsg,
         }

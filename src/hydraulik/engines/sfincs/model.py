@@ -21,6 +21,8 @@ The writer produces the files of SFINCS v2.4.1 in binary input mode, the default
   segment that reaches ``tstop``;
 * ``sfincs.obs``: ``x y "name"`` of the observation points (SFINCS keeps a name only
   when it is quoted and calls the others ``station_001``, ``station_002``, ...);
+* ``sfincs.crs``: the cross-sections, for each its quoted name, ``rows 2`` and its
+  vertices (``read_crs_file`` of ``sfincs_crosssections.f90``);
 * ``sfincs.bnd``, ``.bzs``, ``.bca``, ``.src`` and ``.dis``: the boundaries
   (:mod:`hydraulik.engines.sfincs.boundary`);
 * ``sfincs.inp``: the ``key = value`` file. ``tref`` and ``tstart`` are the start of
@@ -325,6 +327,9 @@ class ModelInputs:
         the spec ``scs_retention``).
     observation_points : tuple of (x_m, y_m, name)
         Points whose water level SFINCS writes to ``sfincs_his.nc``.
+    cross_sections : tuple of (name, ((x_m, y_m), ...))
+        Lines through which SFINCS writes the discharge to ``sfincs_his.nc``, positive
+        towards the left of the direction the line is drawn in.
     huthresh_m : float
         Wet/dry threshold [m]; one place feeds the solver and, later, a subgrid table.
     dtmax_s : float
@@ -335,6 +340,9 @@ class ModelInputs:
         Momentum advection (SSWE): needed for supercritical flow in the mountains.
     dtout_s, dthisout_s : float
         Interval of the map output and of the point output [s].
+    dtmaxout_s : float or None
+        Interval in which SFINCS writes the maxima and starts them again [s]; ``None``
+        for one interval, the whole run.
     extra : dict
         More ``sfincs.inp`` keys; they replace the generated ones.
     """
@@ -354,12 +362,14 @@ class ModelInputs:
     initial_level_m: float | Float | None = None
     initial_abstraction: float = RETENTION.constant("initial_abstraction_ratio")
     observation_points: tuple[tuple[float, float, str], ...] = ()
+    cross_sections: tuple[tuple[str, tuple[tuple[float, float], ...]], ...] = ()
     huthresh_m: float = 0.05
     dtmax_s: float = 60.0
     alpha: float = 0.5
     advection: bool = True
     dtout_s: float = 600.0
     dthisout_s: float = 60.0
+    dtmaxout_s: float | None = None
     extra: dict[str, str | float | int] = field(default_factory=dict)
 
     def mask(self) -> NDArray[np.int8]:
@@ -771,7 +781,9 @@ def render_inp(inputs: ModelInputs, *, files: dict[str, str]) -> str:
             "dtmax": inputs.dtmax_s,
             "advection": int(inputs.advection),
             "dtout": inputs.dtout_s,
-            "dtmaxout": inputs.tstop_s,
+            "dtmaxout": inputs.tstop_s
+            if inputs.dtmaxout_s is None
+            else inputs.dtmaxout_s,
             "dthisout": inputs.dthisout_s,
         }
     )
@@ -789,6 +801,8 @@ def render_inp(inputs: ModelInputs, *, files: dict[str, str]) -> str:
         keys["sfacinf"] = inputs.initial_abstraction
     if "observations" in files:
         keys["obsfile"] = files["observations"]
+    if "cross_sections" in files:
+        keys["crsfile"] = files["cross_sections"]
     for role, key in _BOUNDARY_KEYS.items():
         if role in files:
             keys[key] = files[role]
@@ -809,7 +823,8 @@ def planned_files(inputs: ModelInputs) -> dict[str, str]:
     dict
         A subset of :data:`FILES`: ``sfincs.precip`` only with rain, ``sfincs.man``
         only for a Manning array, ``sfincs.scs`` only with a retention,
-        ``sfincs.obs`` only with points, ``sfincs.rst`` only for a level per cell,
+        ``sfincs.obs`` only with points, ``sfincs.crs`` only with cross-sections,
+        ``sfincs.rst`` only for a level per cell,
         ``sfincs.bnd`` and ``sfincs.bzs`` with a water level, ``sfincs.bca`` with a
         tide, ``sfincs.src`` and ``sfincs.dis`` with a discharge.
     """
@@ -822,6 +837,8 @@ def planned_files(inputs: ModelInputs) -> dict[str, str]:
         roles.append("curve_number")
     if inputs.observation_points:
         roles.append("observations")
+    if inputs.cross_sections:
+        roles.append("cross_sections")
     if isinstance(inputs.initial_level_m, np.ndarray):
         roles.append("initial_level")
     if inputs.water_level is not None:
@@ -900,6 +917,12 @@ def write_model(directory: Path, inputs: ModelInputs) -> dict[str, str]:
     if "observations" in files:
         texts["observations"] = "".join(
             f'{x:.3f} {y:.3f} "{name}"\n' for x, y, name in inputs.observation_points
+        )
+    if "cross_sections" in files:
+        texts["cross_sections"] = "".join(
+            f'"{name}"\n{len(line)} 2\n'
+            + "".join(f"{x:.3f} {y:.3f}\n" for x, y in line)
+            for name, line in inputs.cross_sections
         )
     if inputs.water_level is not None:
         level = inputs.water_level

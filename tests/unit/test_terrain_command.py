@@ -3,13 +3,13 @@
 import hashlib
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
 from hydraulik import check_command, download_terrain
 from hydraulik.cli import main
-from hydraulik.documents import PlanDocument, TerrainDocument
+from hydraulik.documents import Notice, PlanDocument, TerrainDocument
 from hydraulik.engines.detect import EngineStatus
 from hydraulik.exceptions import (
     ConflictError,
@@ -639,10 +639,13 @@ def test_what_the_store_has_is_copied_and_only_the_rest_is_downloaded(
         "landcover/1465",
         "landcover/1421",
     ]
-    assert [n["message"] for n in document.notices if n["code"] == "from_store"] == [
-        "kartograf landcover download: 1465.gpkg is the version 2025-06-02 of the "
-        "store, not downloaded"
-    ]
+    (told,) = [n for n in document.notices if n["code"] == "from_store"]
+    assert told["message"] == (
+        "1465.gpkg is the version 2025-06-02 of the store, not downloaded"
+    )
+    assert cast(Notice, told).polish == (
+        "1465.gpkg to wersja 2025-06-02 z magazynu, nie pobrana"
+    )
     assert G_BDOT10K in document.attribution
 
 
@@ -735,6 +738,29 @@ def test_the_1_m_sheets_come_where_kartograf_refuses_the_cutout(
     (told,) = [n for n in document.notices if n["code"] == "terrain_in_sheets"]
     assert told["level"] == "warning" and "2 sheet(s)" in told["message"]
     assert "ASC sheets" in document.to_dict()["products"][0]["summary"]
+
+
+def test_the_sheets_come_also_where_the_file_of_the_store_is_broken(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    name = f"{AREA}.tif"
+    broken = {
+        **_store_file(tmp_path / "store" / name, b"heights", "0" * 64),
+        "extra": {"grid": {"cell_m": 1.0, "coarser_percent": 0.0}},
+    }
+    program = install(
+        tmp_path,
+        monkeypatch,
+        coarser=True,
+        store={"nmt/pl_1992_1m_evrf2007": {name: broken}},
+    )
+    use(monkeypatch, program)
+
+    document = _fetch(tmp_path / "data", products=["elevation"])
+
+    assert document.status == "ok"
+    codes = [n["code"] for n in document.notices]
+    assert "store_unreadable" in codes and "terrain_in_sheets" in codes
 
 
 def test_the_crs_beside_a_sheet_is_the_one_a_model_takes(

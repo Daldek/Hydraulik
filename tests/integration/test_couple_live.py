@@ -3,9 +3,8 @@
 Build SFINCS with Hydraulik's recipe (``build-sfincs.sh``, ADR-0019) and set
 ``HYDRAULIK_SFINCS_EXE`` to its ``bin/sfincs``: the ``libsfincs`` beside it is found.
 Or set ``HYDRAULIK_SFINCS_LIBRARY`` to a ``libsfincs`` that you built with
-``--enable-shared``. Set ``HYDRAULIK_SFINCS_QEXT_UNIT`` to ``ms`` (v2.4.1) or ``m3s``
-(``main``), then ``pytest -m live``. The variables are read when the module is imported,
-because the test fixtures clear the environment of every test.
+``--enable-shared``, then ``pytest -m live``. The variables are read when the module is
+imported, because the test fixtures clear the environment of every test.
 
 The surface is a bowl of 20 x 20 cells of 5 m with a manhole in the middle that is too
 small for the rain, so the node fills, floods, and SWMM's flooding returns to the cell.
@@ -35,7 +34,6 @@ from hydraulik.model.options import DEFAULT_START
 
 LIBRARY = os.environ.get("HYDRAULIK_SFINCS_LIBRARY")
 EXE = os.environ.get("HYDRAULIK_SFINCS_EXE")
-UNIT = os.environ.get("HYDRAULIK_SFINCS_QEXT_UNIT", "m3s")
 
 pytestmark = [
     pytest.mark.live,
@@ -66,7 +64,6 @@ def make_bowl(
     ):
         if value:
             monkeypatch.setenv(name, value)
-    monkeypatch.setenv("HYDRAULIK_SFINCS_QEXT_UNIT", UNIT)
     grid = RegularGrid(0.0, 0.0, 5.0, 20, 20, 2180)
     rows, columns = np.indices(grid.shape)
     x, y = (columns + 0.5) * 5.0, (rows + 0.5) * 5.0
@@ -167,27 +164,25 @@ def test_flooded_water_returns_to_the_street_and_the_books_close(
     assert result["surface"]["stations"][0]["name"] == "node"
 
 
-def test_a_wrong_qext_unit_shows_as_a_balance_that_does_not_close(
+def test_a_wrong_qext_unit_is_refused_before_the_run(
     tmp_path: Path,
     bowl: tuple[Path, Path],
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     model, network = bowl
-    monkeypatch.setenv("HYDRAULIK_SFINCS_QEXT_UNIT", "ms" if UNIT == "m3s" else "m3s")
-
-    code, envelope = couple(
-        capsys, model, network, tmp_path / "wrong", "--exchange-interval-s", "5"
+    code, envelope = couple(capsys, model, network, tmp_path / "measured", "--check")
+    assert code == 0, envelope
+    monkeypatch.setenv("HYDRAULIK_SFINCS_QEXT_UNIT", "ms")
+    first, _ = couple(
+        capsys, model, network, tmp_path / "a", "--exchange-interval-s", "5"
+    )
+    monkeypatch.setenv("HYDRAULIK_SFINCS_QEXT_UNIT", "m3s")
+    second, _ = couple(
+        capsys, model, network, tmp_path / "b", "--exchange-interval-s", "5"
     )
 
-    assert code == 0  # a balance that does not close is a warning, not an error
-    balance = envelope["result"]["balance"]
-    assert "balance_residual" in balance["flags"]
-    assert (
-        abs(balance["total_error_percent"]) > 2.0
-    )  # far above the 1 % that is flagged
-    warning = next(n for n in envelope["notices"] if n["code"] == "balance_residual")
-    assert "sfincs.qext_unit" in warning["message"]
+    assert sorted([first, second]) == [0, 2]  # the library takes one of the two
 
 
 def test_the_coordinator_mode_closes_the_books_too(
@@ -206,7 +201,7 @@ def test_the_coordinator_mode_closes_the_books_too(
     assert result["coupling"]["relaxation"] == 0.1
     assert abs(result["balance"]["total_error_percent"]) < 1.0
     assert result["nodes"][0]["returned_m3"] == 0.0  # the law spills, not SWMM
-    assert result["nodes"][0]["peak_return_m3s"] > 0.0
+    assert result["nodes"][0]["peak_return_m3_per_s"] > 0.0
 
 
 def test_a_rim_above_the_bed_is_refused_by_the_real_run_with_the_nodes_named(
@@ -275,7 +270,9 @@ def test_a_hydrograph_of_hydrolog_fills_the_pipe_until_the_street_floods(
     assert result["surface"]["depth"]["max_depth_m"] > 0.1  # water stands in the street
     with (out / "hydraulik_coupling.csv").open(newline="", encoding="utf-8") as handle:
         rows = list(csv.DictReader(handle))
-    first_spill_s = next(float(r["time_s"]) for r in rows if float(r["spill_m3s"]) > 0)
+    first_spill_s = next(
+        float(r["time_s"]) for r in rows if float(r["spill_m3_per_s"]) > 0
+    )
     # the manhole holds 2.3 m3, which the table delivers after 250 s; by 600 s it has
     # delivered 18 m3 and the pipe has taken 12: the street gets water in between
     assert 240.0 < first_spill_s < 600.0
@@ -299,7 +296,9 @@ def test_the_coordinator_mode_takes_the_hydrograph_too(
     volume = read_hydrograph(table).volume_m3
     assert balance["network_inflow_m3"] == pytest.approx(volume, rel=1e-6)
     assert abs(balance["total_error_percent"]) < 1.0  # SLOT loses some water
-    assert node["flooded_m3"] == 0.0 and node["peak_return_m3s"] > 0.1  # the law spills
+    assert (
+        node["flooded_m3"] == 0.0 and node["peak_return_m3_per_s"] > 0.1
+    )  # the law spills
     assert balance["exchanged_m3"] < -100.0
     assert result["surface"]["depth"]["max_depth_m"] > 0.1
 

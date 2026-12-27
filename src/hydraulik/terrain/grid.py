@@ -43,6 +43,7 @@ from hydraulik.nogat_formulas import UNITS, Source, TierBSpec, convert
 __all__ = [
     "MAX_CELLS",
     "NODATA",
+    "RASTER_SCHEMA",
     "TIER_B",
     "Extent",
     "Resampled",
@@ -65,6 +66,10 @@ MAX_CELLS: Final = 25_000_000
 
 NODATA: Final = -9999.0
 """The no-data value of the GeoTIFFs that Hydraulik writes."""
+
+RASTER_SCHEMA: Final = "hydraulik-raster/1"
+"""The id of their form, the tag ``hydraulik_schema``: one ``float32`` band in the CRS
+of the model, whose quantity the tag ``variable`` names (docs/USAGE.md)."""
 
 Float = NDArray[np.float64]
 Bool = NDArray[np.bool_]
@@ -180,6 +185,22 @@ def raster_height_system(path: Path) -> str | None:
         return None if source.crs is None else _systems(source.crs)[1]
 
 
+def _no_crs(path: Path) -> InputDataError:
+    """Return the refusal of a raster that names no CRS, with the way to give it one."""
+    hint = "Assign the CRS of the data to the raster, for Poland EPSG:2180."
+    if path.suffix.lower() == ".asc":
+        hint = (
+            f"An ASC grid names its CRS in {path.stem}.prj beside it: `kartograf "
+            "elevation download --prj` writes that file with the sheets of GUGiK."
+        )
+    return InputDataError(
+        f"{path.name} has no CRS",
+        details={"path": str(path)},
+        hint=hint,
+        reason="crs_missing",
+    )
+
+
 def model_epsg(path: Path) -> int:
     """Return the EPSG code of the CRS of a raster, which becomes the CRS of the model.
 
@@ -206,12 +227,7 @@ def model_epsg(path: Path) -> int:
     with _open(path) as source:
         crs = source.crs
     if crs is None:
-        raise InputDataError(
-            f"{path.name} has no CRS",
-            details={"path": str(path)},
-            hint="Assign the CRS of the data to the raster, for Poland EPSG:2180.",
-            reason="crs_missing",
-        )
+        raise _no_crs(path)
     crs, _ = _systems(crs)
     epsg = crs.to_epsg()
     if epsg is None or not crs.is_projected or crs.linear_units_factor[1] != 1.0:
@@ -243,11 +259,7 @@ def raster_extent(path: Path, epsg: int) -> Extent:
     warp = require("rasterio.warp", "model")
     with _open(path) as source:
         if source.crs is None:
-            raise InputDataError(
-                f"{path.name} has no CRS",
-                details={"path": str(path)},
-                reason="crs_missing",
-            )
+            raise _no_crs(path)
         bounds = warp.transform_bounds(
             _systems(source.crs)[0], f"EPSG:{epsg}", *source.bounds, densify_pts=21
         )
@@ -387,12 +399,7 @@ def resample_raster(
     destination = np.full(grid.shape, np.nan, dtype=np.float64)
     with _open(path) as source:
         if source.crs is None:
-            raise InputDataError(
-                f"{path.name} has no CRS",
-                details={"path": str(path)},
-                hint="Assign the CRS of the data to the raster.",
-                reason="crs_missing",
-            )
+            raise _no_crs(path)
         crs, _ = _systems(source.crs)
         if crs == rasterio.crs.CRS.from_string(target):
             cell_size = abs(float(source.res[0]))
@@ -533,12 +540,7 @@ def resample_codes(path: Path, grid: RegularGrid) -> NDArray[np.uint8]:
     destination = np.full(grid.shape, np.nan, dtype=np.float32)
     with _open(path) as source:
         if source.crs is None:
-            raise InputDataError(
-                f"{path.name} has no CRS",
-                details={"path": str(path)},
-                hint="Assign the CRS of the data to the raster.",
-                reason="crs_missing",
-            )
+            raise _no_crs(path)
         warp.reproject(
             source=rasterio.band(source, 1),
             destination=destination,
@@ -567,6 +569,7 @@ def write_grid_raster(
     """Write an array on the grid as a GeoTIFF in the CRS of the model.
 
     Every GeoTIFF Hydraulik writes comes from here: it carries the tag
+    ``hydraulik_schema`` with :data:`RASTER_SCHEMA` (Nogat DAT-6.4) and the tag
     ``formula_versions``, the ``formula_version`` of each Tier A formula that ran in
     the operation before it (Nogat CMP-2.8, :func:`hydraulik._formula_versions.current`;
     compact JSON, by the name of the spec), unless none ran.
@@ -590,7 +593,7 @@ def write_grid_raster(
     rasterio = require("rasterio", "model")
     north_up = np.flipud(values)
     data = np.where(np.isfinite(north_up), north_up, NODATA).astype(np.float32)
-    written = dict(tags or {})
+    written = {"hydraulik_schema": RASTER_SCHEMA, **(tags or {})}
     versions = current()
     if versions:
         written["formula_versions"] = as_tag(versions)
@@ -608,8 +611,7 @@ def write_grid_raster(
         compress="deflate",
     ) as target:
         target.write(data, 1)
-        if written:
-            target.update_tags(**written)
+        target.update_tags(**written)
 
 
 def read_layer(path: Path, layer: str | None, epsg: int) -> Any:

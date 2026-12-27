@@ -30,7 +30,7 @@ places, one CRS, one kind.
 | `history` | yes (may be empty) | what was done, oldest first, one line each; every datum shift is a line |
 | `attribution` | yes (may be empty) | the providers' lines (Nogat DEV §20), one per line |
 | `terms_notice` | yes (may be empty) | the links to the providers' terms, „Regulamin …: <address>”, one per line |
-| `provenance` | yes | JSON: `producer`, `version`, `inputs` (each `format`, `name`, `sha256`) |
+| `provenance` | yes | JSON (Nogat DAT-7.1): `producer` (`tool`, `version`), `computation` (`command`, `computation_version`, `formula_versions`) where a command made it, `inputs` (each `format`, `name`, `sha256`). Before 0.3.0 `producer` was the name alone, with `version` beside it; a reader takes both |
 | `date_created` | no | ISO 8601 UTC |
 
 A reader takes every line of `attribution` and `terms_notice` on to whatever it makes
@@ -67,11 +67,10 @@ older reader refuses by name, never ignores.
 ### Datum
 
 A water level is always above a named datum with its epoch: the attributes
-`datum_name` (for example `PL-EVRF2007-NH`, `BSCD2000(PL-EVRF2007-NH)`, `MSL 1986-2005`)
-and `datum_epoch` (for example `2000.0`, `1986-2005`, `2023`) of `water_level` (or of
-`mean_level` of the kind `harmonic`). A reader also takes the names of Nogat's data
-model, `vertical_crs` (`EPSG:9651`, `BSCD2000`) and `vertical_epoch`; Hydraulik still
-writes the first two. One file has one datum. Two water levels are on the same datum only
+`vertical_crs` (a key of Nogat DAT-5.2, `EPSG:9651` or `BSCD2000`, or a name outside that
+table, `MSL 1986-2005`) and `vertical_epoch` (a decimal year as a number, `2000.0`, or a span of years as a text, `1986-2005`)
+of `water_level` (or of `mean_level` of the kind `harmonic`). A reader also takes
+`datum_name` and `datum_epoch`, which Hydraulik wrote before 0.3.0. One file has one datum. Two water levels are on the same datum only
 when their systems of heights are one (a key of Nogat DAT-5.2 and the older names of it:
 `PL-EVRF2007-NH` is `EPSG:9651`) and their epochs are equal (`2000` is `2000.0`); levels on different datums are never
 mixed, and a model refuses a boundary whose datum is not the datum of its terrain. The
@@ -105,7 +104,7 @@ The water level as harmonic constituents. Dimension `constituent`;
 `constituent_name(constituent)` (as the analysis names them, for example UTide's `M2`,
 `K1`), `amplitude(station, constituent)` [m], `phase(station, constituent)` [degree],
 the Greenwich phase lag in UTC, and `mean_level(station)` [m] (Z0 above the datum, with
-`datum_name` and `datum_epoch`). No `time`. An engine writer maps the names to its own
+`vertical_crs` and `vertical_epoch`). No `time`. An engine writer maps the names to its own
 table and refuses a constituent it does not know.
 
 ### `timeSeriesProfile` (specified, not read yet)
@@ -126,8 +125,8 @@ increasing with the level. No `time`.
 
 `hydraulik.boundary.netcdf.describe_boundary` gives the metadata of a file (its path, or
 the set `read_boundary_file` read from it) and a summary of each series (minimum,
-maximum, missing values), not the values: `kind`, `title`, `source`, `crs`, `datum`,
-`quantities`, `places` (each with its quantities), `boundaries`, `time` (start, end,
+maximum, missing values), not the values: `kind`, `title`, `source`, `crs`,
+`vertical_crs`, `vertical_epoch`, `quantities`, `places` (each with its quantities), `boundaries`, `time` (start, end,
 steps, step), `series`, `constituents`, `mean_level_m`, `history` and `provenance`.
 `hydraulik boundary read` prints it with the attribution and the terms notice.
 
@@ -135,7 +134,7 @@ steps, step), `series`, `constituents`, `mean_level_m`, `history` and `provenanc
 
 | Producer file | Adapter | Quantity | Notes |
 |---|---|---|---|
-| Hydrolog `hydrolog-hydrograph-csv` (`hydrolog_node-hydrograph_<id>.csv`) | `from_hydrograph` | `discharge` | `discharge_m3s` or `discharge_m3_per_s`; elapsed minutes; the caller gives the UTC start and the place |
+| Hydrolog `hydrolog-hydrograph-csv` (`hydrolog_node-hydrograph_<id>.csv`) | `from_hydrograph` | `discharge` | `discharge_m3_per_s` (`discharge_m3s` in older tables); elapsed minutes; the caller gives the UTC start and the place |
 | Obserwator `obserwator-series-csv`, `obserwator-series-export/1` | `from_series` | `water_level` (`sea_level`), `discharge` (`Q`) | the exports carry no datum (Obserwator v3.9.4): the caller names the gauge's datum and epoch; one that states `vertical_crs` and `vertical_epoch` needs none. A daily value stands in the middle of the `interval` its variable declares, at 12:00 UTC without one. A time without a zone is UTC in a CSV (notice `assumed_utc`) and refused in JSON |
 | Oceanolog `oceanolog-tide-harmonics/1` | `from_harmonics` | `water_level`, kind `harmonic` | one analysis; `series_vertical_crs` (`series_datum` before) is the datum, the caller gives its epoch |
 | Oceanolog `oceanolog-sealevel-datum/1` | `shift_to_datum` | | an explicit shift of a water level to the datum of the document |

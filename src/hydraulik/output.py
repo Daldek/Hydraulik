@@ -15,9 +15,9 @@ are those of DEV-19.3 to DEV-19.11:
 * :class:`Writer` writes through a staging directory
   ``<dir>/.hydraulik-incoming/<host>_<pid>_<token>/`` on the same file system,
   verifies each file there and moves it into place with :func:`os.replace`. Staging is
-  removed on success, on error, on SIGINT and on SIGTERM; leftovers older than 24 hours
-  are removed on the next run. Nothing but the data files is created: no sidecar, no
-  hard link, no ``versions/`` directory.
+  removed on success, on error, on SIGINT, SIGTERM and SIGHUP; leftovers older than 24
+  hours are removed on the next run. Nothing but the data files is created: no sidecar,
+  no hard link, no ``versions/`` directory.
 * The result lists ``files[]``: ``path``, ``size_bytes``, ``sha256`` and ``status``
   (``written`` or ``replaced``).
 
@@ -35,6 +35,7 @@ import secrets
 import shutil
 import signal
 import socket
+import threading
 import time
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
@@ -59,7 +60,7 @@ __all__ = [
     "plan_directory",
     "plan_file",
     "sha256_file",
-    "sigterm_as_error",
+    "termination_as_error",
 ]
 
 STAGING_DIR: Final = ".hydraulik-incoming"
@@ -406,38 +407,49 @@ def _host() -> str:
     return re.sub(r"[^A-Za-z0-9.-]", "-", socket.gethostname()) or "host"
 
 
+_TERMINATING: Final = tuple(
+    getattr(signal, name) for name in ("SIGTERM", "SIGHUP") if hasattr(signal, name)
+)
+"""The signals that end a command from outside; Windows has no SIGHUP."""
+
+
 def _raise_terminated(signum: int, frame: FrameType | None) -> None:
-    raise TerminatedError("Terminated by SIGTERM", details={"signal": signum})
+    raise TerminatedError(
+        f"Terminated by {signal.Signals(signum).name}", details={"signal": signum}
+    )
 
 
 @contextlib.contextmanager
-def sigterm_as_error() -> Iterator[None]:
-    """Turn SIGTERM into :class:`~hydraulik.exceptions.TerminatedError` in a block.
+def termination_as_error() -> Iterator[None]:
+    """Turn SIGTERM and SIGHUP into ``TerminatedError`` in a block.
 
-    A container stop or a timeout sends SIGTERM; without a handler the process dies
-    where it is, leaving the staging directory of a write and the program it started
-    behind. With this the block unwinds like for Ctrl+C. Only the main thread can set a
-    handler; elsewhere the block runs as it is and only SIGINT unwinds it.
+    A container stop or a timeout sends SIGTERM, a closed terminal or an ended session
+    SIGHUP; without a handler the process dies where it is, leaving the staging
+    directory of a write and the program it started behind. With this the block unwinds
+    like for Ctrl+C. An ignored signal stays ignored, so a command under ``nohup``
+    outlives its terminal. Only the main thread can set a handler; elsewhere the block
+    runs as it is and only SIGINT unwinds it.
 
     Yields
     ------
     None
-        Nothing; the previous handler is restored when the block ends.
+        Nothing; the previous handlers are restored when the block ends.
 
     Examples
     --------
-    >>> with sigterm_as_error():
+    >>> with termination_as_error():
     ...     pass
     """
-    try:
-        previous = signal.signal(signal.SIGTERM, _raise_terminated)
-    except ValueError:
-        yield
-        return
+    previous = {}
+    if threading.current_thread() is threading.main_thread():
+        for signum in _TERMINATING:
+            if signal.getsignal(signum) is not signal.SIG_IGN:
+                previous[signum] = signal.signal(signum, _raise_terminated)
     try:
         yield
     finally:
-        signal.signal(signal.SIGTERM, previous)
+        for signum, handler in previous.items():
+            signal.signal(signum, handler)
 
 
 def remove_stale_staging(directory: Path, now: float | None = None) -> list[Path]:
@@ -542,7 +554,7 @@ class Writer:
         return path
 
     def __enter__(self) -> Writer:
-        """Check the plan, create the staging directory and trap SIGTERM."""
+        """Check the plan, create the staging directory and trap SIGTERM and SIGHUP."""
         self.plan.raise_on_conflict()
         directory = self.plan.directory
         try:
@@ -562,7 +574,7 @@ class Writer:
                 reason="output_unwritable",
             ) from exc
         self._staging = staging
-        self._traps.enter_context(sigterm_as_error())
+        self._traps.enter_context(termination_as_error())
         return self
 
     def __exit__(
@@ -571,7 +583,7 @@ class Writer:
         exc: BaseException | None,
         traceback: TracebackType | None,
     ) -> None:
-        """Remove the staging directory and restore the SIGTERM handler."""
+        """Remove the staging directory and restore the signal handlers."""
         self._traps.close()
         if self._staging is not None:
             shutil.rmtree(self._staging, ignore_errors=True)

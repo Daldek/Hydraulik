@@ -231,6 +231,51 @@ def test_the_result_reports_the_areas_the_roads_and_the_buildings(
     assert "no_infiltration" not in codes and "manning_default" not in codes
 
 
+def test_the_packages_of_two_counties_cover_a_domain_across_their_border(
+    tmp_path: Path, dem: Path, rain: Path
+) -> None:
+    west, east = tmp_path / "2604.gpkg", tmp_path / "2611.gpkg"
+    grass = ["roślinność trawiasta"]
+    add_layer(west, "OT_PTTR_A", [box(X0, Y0, X0 + 20, Y0 + 20)], RODZAJ=grass)
+    add_layer(east, "OT_PTLZ_A", [box(X0 + 20, Y0, X0 + 40, Y0 + 20)])
+
+    both = build(
+        tmp_path, dem, rain, landcover_file=[west, east], default_hsg="B"
+    ).landcover
+    one = build(
+        tmp_path, dem, rain, landcover_file=west, default_hsg="B", force=True
+    ).landcover
+
+    assert both is not None and one is not None
+    assert {item["class"]: item["area_m2"] for item in both["classes"]} == (
+        pytest.approx({"grass": 400.0, "forest": 400.0})
+    )
+    assert both["paths"] == [str(west), str(east)]
+    assert one["unclassified_percent"] == pytest.approx(50.0)
+    assert "paths" not in one
+
+
+def test_a_sheet_without_a_crs_is_refused_with_the_way_to_name_it(
+    tmp_path: Path, rain: Path
+) -> None:
+    sheet = tmp_path / "M-34-43-A-c-1-3.asc"
+    sheet.write_text(
+        "ncols 2\nnrows 2\nxllcorner 640604.5\nyllcorner 336137.5\ncellsize 5\n"
+        "nodata_value -9999\n1 2\n3 4\n",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(HydraulikError) as caught:
+        build(tmp_path, sheet, rain)
+    assert caught.value.details["reason"] == "crs_missing"
+    assert "M-34-43-A-c-1-3.prj" in str(caught.value.hint)
+    assert "--prj" in str(caught.value.hint)
+
+    crs = rasterio.crs.CRS.from_epsg(2180).to_wkt(version="WKT1_ESRI")
+    sheet.with_suffix(".prj").write_text(crs, encoding="utf-8")
+    assert build(tmp_path, sheet, rain).grid["epsg"] == 2180
+
+
 def test_raised_buildings_are_higher_and_rough_like_a_roof(
     tmp_path: Path, dem: Path, rain: Path, bdot: Path, hsg: Path
 ) -> None:

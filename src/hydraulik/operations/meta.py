@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import tempfile
 from pathlib import Path
 from typing import Literal
@@ -109,9 +110,13 @@ def render_guide(
     if changed and not check:
         try:
             handle, name = tempfile.mkstemp(dir=path.parent, prefix=".inject-")
-            with os.fdopen(handle, "w", encoding="utf-8", newline="\n") as stream:
-                stream.write(updated)
-            os.replace(name, path)
+            try:
+                with os.fdopen(handle, "w", encoding="utf-8", newline="\n") as stream:
+                    stream.write(updated)
+                shutil.copymode(path, name)  # mkstemp's own is 0600
+                os.replace(name, path)
+            finally:
+                Path(name).unlink(missing_ok=True)
         except OSError as exc:
             raise OutputError(
                 f"Cannot rewrite {path}: {exc}", details={"path": str(path)}

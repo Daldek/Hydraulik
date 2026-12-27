@@ -7,6 +7,7 @@ from hydraulik.attribution import (
     Attribution,
     line_code,
     read_attribution_file,
+    read_csv_attribution,
 )
 
 S = (
@@ -157,6 +158,48 @@ def test_the_lines_of_other_rows_with_products_and_days_merge_as_g_does() -> Non
         w("2025–2026", "2026-11-20 – 2026-11-21"),
         z("RÚIAN, ZABAGED", "2026-09-30 – 2026-10-01"),
     )
+
+
+def published(line: str) -> str:
+    """The line of the same data in a file as its provider publishes it (GO, ZO)."""
+    who = "GUGiK" if "GUGiK" in line else "ČÚZK"
+    return line.replace(
+        "dane przetworzone", f"pliki w postaci opublikowanej przez {who}, bez zmian"
+    )
+
+
+def test_a_product_of_a_file_as_published_says_that_its_data_were_processed() -> None:
+    sheet = published(g("NMT", "2025", "2026-12-27"))
+    package = g("BDOT10k", "2024", "2026-12-20")
+    laz = published(z("DMR 5G", "2026-12-27"))
+
+    read = Attribution.from_lines([laz, package, sheet, OWN])
+
+    # the files as they are: a line for each kind, GO before G
+    assert read.lines == (sheet, package, laz, OWN)
+    assert [line_code(line) for line in read.lines] == ["GO", "G", "ZO", None]
+    assert read.processed().lines == (
+        g("NMT, BDOT10k", "2024–2025", "2026-12-20 – 2026-12-27"),
+        z("DMR 5G", "2026-12-27"),
+        OWN,
+    )
+
+
+def test_every_reader_of_an_input_gives_the_lines_of_what_is_made_from_it(
+    tmp_path: Path,
+) -> None:
+    line = g("NMT", "2025", "2026-12-27")
+    sheet = published(line)
+    (tmp_path / "ATTRIBUTION.txt").write_text(f"{sheet}\n", encoding="utf-8")
+    table = tmp_path / "heights.csv"
+    table.write_text(f'x_m,attribution\n1,"{sheet}"\n', encoding="utf-8")
+
+    assert read_attribution_file(tmp_path).lines == (line,)
+    assert read_csv_attribution(table).lines == (line,)
+    assert Attribution.from_tags({"attribution": sheet}).lines == (line,)
+    assert Attribution.from_document({"attribution": [sheet]}).lines == (line,)
+    # what the files of the directory are, for the one who places or adds to them
+    assert read_attribution_file(tmp_path, as_written=True).lines == (sheet,)
 
 
 def test_an_l_of_an_earlier_standard_is_l_kept_as_read_until_its_full_l_comes() -> None:

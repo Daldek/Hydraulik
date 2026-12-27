@@ -10,9 +10,12 @@ from __future__ import annotations
 
 import os
 from collections.abc import Sequence
+from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final
 
+from hydraulik._formula_versions import current
+from hydraulik.catalog.dispatch import find_command
 from hydraulik.documents import BoundaryDocument, PlanDocument
 from hydraulik.exceptions import InvalidInputError
 from hydraulik.operations._support import (
@@ -159,6 +162,17 @@ def _read_input(
     if datum_shift is not None:
         boundary = shift_to_datum(boundary, datum_shift)
     return boundary
+
+
+def _computation() -> dict[str, Any]:
+    """Return who computes the file, for its provenance (Nogat DAT-7.1)."""
+    command = "boundary build"
+    versions = current()
+    return {
+        "command": command,
+        "computation_version": find_command(command).computation_version,
+        **({"formula_versions": versions} if versions else {}),
+    }
 
 
 def _document(boundary: BoundarySet, files: list[dict[str, Any]]) -> BoundaryDocument:
@@ -338,6 +352,9 @@ def build_boundary(
     boundary = read()
     from hydraulik.boundary.netcdf import write_boundary_file
 
+    boundary = replace(
+        boundary, provenance={**boundary.provenance, "computation": _computation()}
+    )
     with Writer(plan) as writer:
         write_boundary_file(writer.staged_path(file_name), boundary)
         records = writer.commit()

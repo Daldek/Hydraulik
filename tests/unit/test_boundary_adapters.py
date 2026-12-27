@@ -34,7 +34,7 @@ from hydraulik.boundary.adapters import (
     from_series,
     shift_to_datum,
 )
-from hydraulik.boundary.model import BoundarySet, Datum, Place
+from hydraulik.boundary.model import BoundarySet, Datum, Place, same_datum
 from hydraulik.boundary.netcdf import read_boundary_file, write_boundary_file
 from hydraulik.exceptions import InputDataError, InvalidInputError, NotFoundError
 
@@ -119,8 +119,7 @@ def test_a_hydrolog_hydrograph_is_a_discharge_from_its_start() -> None:
     )
     assert "2026-01-01T00:00:00Z" in boundary.history[0]
     assert dict(boundary.provenance) == {
-        "producer": "hydraulik",
-        "version": __version__,
+        "producer": {"tool": "hydraulik", "version": __version__},
         "inputs": [
             {
                 "format": "hydrolog-hydrograph-csv",
@@ -346,6 +345,8 @@ def test_a_discharge_takes_no_datum() -> None:
         "2023-10-01T01:00:00Z,2023,0.061,value\r\n2023-10-01T00:00:00Z,2023,0.091,value",
         # not a number
         "2023-10-01T00:00:00Z,2023,high,value\r\n2023-10-01T01:00:00Z,2023,0.1,value",
+        # dates in digits alone
+        "20231001,2023,0.061,value\r\n20231002,2023,0.1,value",
     ],
 )
 def test_a_malformed_series_is_refused(tmp_path: Path, rows: str) -> None:
@@ -642,7 +643,8 @@ def test_an_adapted_boundary_survives_the_netcdf_file(tmp_path: Path) -> None:
     write_boundary_file(path, boundary)
     back = read_boundary_file(path)
 
-    assert back.places == boundary.places and back.datum == boundary.datum
+    assert back.places == boundary.places
+    same_datum(back.datum, boundary.datum, what="the file and its source")
     assert np.array_equal(back.times_s, boundary.times_s)
     assert np.allclose(
         back.series["water_level"],
@@ -654,6 +656,21 @@ def test_an_adapted_boundary_survives_the_netcdf_file(tmp_path: Path) -> None:
     assert back.attribution == boundary.attribution
     assert back.history == boundary.history
     assert dict(back.provenance) == dict(boundary.provenance)
+
+
+def test_a_column_without_a_name_and_an_empty_flag_say_nothing(tmp_path: Path) -> None:
+    """The remarks under an empty header were read as the height system."""
+    path = tmp_path / "level.csv"
+    path.write_text(
+        "time,sea_level [m],sea_level_flag,\n"
+        "2026-01-01T00:00:00Z,0.5,,calm\n"
+        "2026-01-01T01:00:00Z,0.6,value,wind\n",
+        encoding="utf-8",
+    )
+
+    boundary = from_series(path, place=PLACE, crs=CRS, datum=BSCD)
+
+    assert _series(boundary, "water_level") == [0.5, 0.6]
 
 
 def _daily(tmp_path: Path, interval: object) -> Path:
@@ -722,6 +739,8 @@ def test_a_day_has_the_interval_of_its_own_period(tmp_path: Path) -> None:
         {"zone": "Nowhere/Here", "start": "06:00", "length": "P1D", "label": "end"},
         {"zone": "UTC", "start": "6 rano", "length": "P1D", "label": "end"},
         {"zone": "UTC", "start": "06:00", "length": "one day", "label": "end"},
+        {"zone": "UTC", "start": "06:00", "length": "P0D", "label": "end"},
+        {"zone": "Europe/Warsaw", "start": "06:00Z", "length": "P1D", "label": "end"},
         "06:00",
         {"known": False, "periods": []},
         {"known": False, "periods": [{"from": "2023-06-02", "to": "2023-06-01"}]},

@@ -599,13 +599,11 @@ def _library_hint() -> Bilingual:
         f"Build SFINCS with Hydraulik's recipe: {command} puts "
         f"{library} in DIR/lib beside DIR/bin/sfincs, where it is found when "
         "HYDRAULIK_SFINCS_EXE names DIR/bin/sfincs; or name your own build of the "
-        "library in HYDRAULIK_SFINCS_LIBRARY. Set HYDRAULIK_SFINCS_QEXT_UNIT=ms for "
-        "SFINCS v2.4.1 or older.",
+        "library in HYDRAULIK_SFINCS_LIBRARY.",
         f"Zbuduj SFINCS skryptem Hydraulika: {command} umieszcza {library} w DIR/lib "
         "obok DIR/bin/sfincs, gdzie Hydraulik ją znajdzie, gdy HYDRAULIK_SFINCS_EXE "
         "wskazuje DIR/bin/sfincs; albo wskaż własną bibliotekę w "
-        "HYDRAULIK_SFINCS_LIBRARY. Dla SFINCS v2.4.1 i starszych ustaw "
-        "HYDRAULIK_SFINCS_QEXT_UNIT=ms.",
+        "HYDRAULIK_SFINCS_LIBRARY.",
     )
 
 
@@ -629,7 +627,6 @@ def detect_sfincs_library(settings: Settings) -> EngineStatus:
         ``found`` when ``sfincs.library`` names an existing file or, without it, when
         the build of the SFINCS executable has the library.
     """
-    unit = settings.value("sfincs.qext_unit")
     configured = settings.value("sfincs.library")
     if configured:
         path = Path(str(configured))
@@ -650,8 +647,8 @@ def detect_sfincs_library(settings: Settings) -> EngineStatus:
             str(path.resolve()),
             None,
             Bilingual(
-                f"library from sfincs.library, qext unit {unit}",
-                f"biblioteka wskazana przez sfincs.library, jednostka qext {unit}",
+                "library from sfincs.library",
+                "biblioteka wskazana przez sfincs.library",
             ),
         )
     executable, _ = _sfincs_executable(settings)
@@ -694,8 +691,8 @@ def detect_sfincs_library(settings: Settings) -> EngineStatus:
         str(library),
         None,
         Bilingual(
-            f"library beside the SFINCS executable {executable}, qext unit {unit}",
-            f"biblioteka obok programu SFINCS {executable}, jednostka qext {unit}",
+            f"library beside the SFINCS executable {executable}",
+            f"biblioteka obok programu SFINCS {executable}",
         ),
     )
 

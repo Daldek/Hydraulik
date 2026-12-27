@@ -68,7 +68,7 @@ def test_the_maxima_per_face_take_every_output_time_and_skip_missing_values(
 
     np.testing.assert_allclose(results.max_water_level_m, [0.4, 1.0, 2.0])
     np.testing.assert_allclose(results.max_depth_m, [1.4, 2.0, 3.0])
-    np.testing.assert_allclose(results.max_velocity_ms, [0.2, 0.3, 0.5])
+    np.testing.assert_allclose(results.max_velocity_m_per_s, [0.2, 0.3, 0.5])
     np.testing.assert_allclose(results.face_x_m, [10.0, 20.0, 30.0])
     np.testing.assert_allclose(results.map_times_s, START + np.array([0, 3600, 7200]))
     assert results.epsg == 2180
@@ -85,7 +85,7 @@ def test_the_speed_comes_from_the_velocity_when_the_map_has_no_magnitude(
 
     results = read_results(directory)
 
-    np.testing.assert_allclose(results.max_velocity_ms, [5.0, 1.0, 1.0])
+    np.testing.assert_allclose(results.max_velocity_m_per_s, [5.0, 1.0, 1.0])
 
 
 @pytest.mark.parametrize("dimension", ["station", "stations"])

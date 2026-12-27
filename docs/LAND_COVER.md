@@ -45,7 +45,8 @@ hydraulik model build --dem-file ./data/elevation/nmt.tif --dx-m 5 --rain-file .
     --output-dir ./model
 ```
 
-* `--landcover-file` paints the classes; the model gets `sfincs.man` and
+* `--landcover-file` paints the classes. A domain across the border of counties takes the
+  package of each: repeat the option, or give them with commas between. The model gets `sfincs.man` and
   `hydraulik_manning.tif`.
 * `--hsg-file` is the raster of soil groups (the nearest cell is taken); `--default-hsg` fills
   the cells it does not cover or, alone, every cell. The soil under a mapped wetland is D

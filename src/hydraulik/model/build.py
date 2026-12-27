@@ -35,7 +35,7 @@ from numpy.typing import NDArray
 from hydraulik._optional import require
 from hydraulik.boundary.forcing import BoundaryFile, check_period, common_span
 from hydraulik.boundary.model import Datum, utc_seconds, utc_text
-from hydraulik.data.names import height_system
+from hydraulik.data.names import decimal_year, height_system
 from hydraulik.data.tables import RainTable, read_rain_table, read_station_table
 from hydraulik.documents import notice
 from hydraulik.engines.sfincs.boundary import (
@@ -80,6 +80,7 @@ from hydraulik.terrain.grid import (
     raster_extent,
     raster_height_system,
     read_geometry,
+    read_layer,
     resample_codes,
     resample_elevation,
     resample_raster,
@@ -98,6 +99,17 @@ __all__ = [
 
 Float = NDArray[np.float64]
 Bool = NDArray[np.bool_]
+
+SECTION_SHIFT: Final = (0.13, 0.07)
+"""How far a cross-section is moved east and north, in cells."""
+
+SECTION_STEPS: Final = ((0, 0), (1, 1), (1, 0), (0, 1), (2, 1), (1, 2))
+"""How much further it may be moved east and north, in steps of the 4-byte numbers that
+SFINCS keeps its coordinates in: 0.03 m in PL-1992, 0.5 m in PL-2000."""
+
+SECTION_FACES: Final = 1000
+"""The faces of cells SFINCS v2.4.1 holds for one cross-section
+(``sfincs_crosssections.f90``, ``crs_uv_index``); it does not check the number."""
 
 
 @dataclass(frozen=True)
@@ -152,6 +164,16 @@ class Period:
     def tref(self) -> datetime:
         """datetime: the start as a UTC instant."""
         return datetime.fromtimestamp(self.start_s, UTC)
+
+
+def _heights(datum: Datum | None) -> dict[str, str | float | None]:
+    """Return ``vertical_crs`` and ``vertical_epoch`` of a document (DAT-5.2)."""
+    if datum is None:
+        return {"vertical_crs": None, "vertical_epoch": None}
+    return {
+        "vertical_crs": height_system(datum.name),
+        "vertical_epoch": decimal_year(datum.epoch),
+    }
 
 
 def terrain_datum(options: BuildOptions) -> Datum | None:
@@ -511,7 +533,7 @@ def _soil_groups(
                 "(--default-hsg)"
             )
             notices.append(notice("info", "hsg_default", message, polish))
-    assert options.landcover is not None  # the operation refuses a soil group alone
+    assert options.landcover  # the operation refuses a soil group alone
     wetlands = wetland_cells(options.landcover, grid)
     wet = None if wetlands is None else active & wetlands
     if wet is not None and wet.any():
@@ -652,8 +674,8 @@ def _water_level_edge(
                 "water_level_edge_corners",
                 f"{left} cells the water-level edge touches have no regular neighbour "
                 "(msk = 1) and stay regular cells",
-                f"liczba komórek brzegu poziomu wody bez zwykłej komórki obok "
-                f"(msk = 1): {left}; pozostają zwykłymi komórkami",
+                f"liczba komórek brzegu z zadanym poziomem wody bez zwykłej komórki "
+                f"obok (msk = 1): {left}; pozostają zwykłymi komórkami",
             )
         )
     report = {
@@ -785,6 +807,135 @@ def _far_points(
     )
 
 
+def _interval_s(option: str, minutes: float | None, tstop_s: float) -> float | None:
+    """Return an output interval in seconds; the run is a whole number of them.
+
+    SFINCS writes no map at the end of a run that ends between two outputs, so its
+    last map, and the water stored in it, would be that of an earlier time.
+    """
+    if minutes is None:
+        return None
+    interval = convert(minutes, "min", "s")
+    count = tstop_s / interval
+    if count < 1.0 - 1e-9 or abs(count - round(count)) > 1e-6:
+        raise InvalidInputError(
+            f"--{option.replace('_', '-')}: the run of {tstop_s / 60.0:g} min is not a "
+            f"whole number of intervals of {minutes:g} min",
+            details={"option": option, "value": minutes, "run_min": tstop_s / 60.0},
+            hint="Take a divisor of the length of the run, or end the run elsewhere "
+            "(--recession-min, --end).",
+            reason="out_of_range",
+        )
+    return interval
+
+
+def _line_as_read(
+    vertices: Float, grid: RegularGrid
+) -> tuple[Float, Any] | tuple[None, None]:
+    """Return the vertices of a cross-section and the line that SFINCS makes of them.
+
+    SFINCS counts the faces on both sides of a cell whose centre lies on the line, so a
+    line drawn along the centres would get twice its discharge: the line is moved off
+    them. It reads the coordinates as 4-byte reals, so the move is tried on those.
+    ``None`` when these cannot tell the line from the centres.
+    """
+    shapely = require("shapely", "model")
+    corner = np.asarray((grid.x0_m, grid.y0_m))
+    step = float(np.spacing(np.float32(np.abs(vertices).max())))
+    if step > grid.dx_m / 2.0:
+        return None, None  # the centres of two cells can be one number
+    for more in SECTION_STEPS:
+        moved = vertices + np.asarray(SECTION_SHIFT) * grid.dx_m + step * np.array(more)
+        read = np.round(moved, 3).astype(np.float32).astype(np.float64)
+        line = shapely.linestrings(read)
+        near = polygon_mask(line.buffer(grid.dx_m), grid, all_touched=True)
+        cells = np.argwhere(near)[:, ::-1]
+        centres = (corner + (cells + 0.5) * grid.dx_m).astype(np.float32)
+        if not shapely.intersects(shapely.points(centres), line).any():
+            return moved, line
+    return None, None
+
+
+def _crossed_faces(line: Any, grid: RegularGrid, active: Bool) -> int:
+    """Return how many faces between two active cells a line crosses.
+
+    A face counts when the line meets the segment between the centres of its cells, as
+    SFINCS chooses them.
+    """
+    shapely = require("shapely", "model")
+    row, column = np.nonzero(
+        polygon_mask(line.buffer(1.5 * grid.dx_m), grid, all_touched=True) & active
+    )
+    count = 0
+    for down, right in ((0, 1), (1, 0)):
+        inside = (row + down < grid.rows) & (column + right < grid.columns)
+        here = np.stack([column[inside], row[inside]], axis=1)
+        there = here + (right, down)
+        both = active[there[:, 1], there[:, 0]]
+        ends = np.stack([here[both], there[both]], axis=1) + 0.5
+        links = shapely.linestrings(ends * grid.dx_m + (grid.x0_m, grid.y0_m))
+        count += int(shapely.intersects(links, line).sum())
+    return count
+
+
+def _cross_sections(
+    options: BuildOptions, grid: RegularGrid, active: Bool
+) -> tuple[tuple[str, tuple[tuple[float, float], ...]], ...]:
+    """Read the lines of ``--cross-sections-file`` and check that SFINCS can use them.
+
+    Each line is moved off the centres of the cells (:func:`_line_as_read`).
+    """
+    if options.cross_sections is None:
+        return ()
+    path = options.cross_sections
+    shapely = require("shapely", "model")
+
+    def fail(why: str, reason: str = "invalid_cross_sections") -> InputDataError:
+        return InputDataError(
+            f"{path.name}: {why}",
+            details={"path": str(path)},
+            hint="Give one line per cross-section with its name in the column `name`, "
+            "drawn across the river from the left bank to the right one.",
+            reason=reason,
+        )
+
+    frame = read_layer(path, options.cross_sections_layer, grid.epsg)
+    if "name" not in frame.columns:
+        raise fail("it has no column `name`")
+    sections: list[tuple[str, tuple[tuple[float, float], ...]]] = []
+    for value, shape in zip(frame["name"], frame.geometry, strict=True):
+        name = "" if value is None or value != value else str(value).strip()
+        if not name or '"' in name or "\n" in name:
+            raise fail(f"the name {name!r} is empty or has a quote")
+        if name in (known for known, _ in sections):
+            raise fail(f"the name {name} occurs twice")
+        line = shapely.force_2d(shape)
+        if line.geom_type == "MultiLineString":
+            line = shapely.line_merge(line)
+        if line.geom_type != "LineString":
+            raise fail(f"{name} is not one line")
+        vertices, line = _line_as_read(shapely.get_coordinates(line), grid)
+        if vertices is None:
+            raise fail(
+                f"SFINCS keeps coordinates as 4-byte numbers, too coarse in EPSG:"
+                f"{grid.epsg} to place {name} among cells of {grid.dx_m:g} m; take "
+                "larger cells or a CRS with smaller coordinates (EPSG:2180)"
+            )
+        faces = _crossed_faces(line, grid, active)
+        if faces == 0:
+            raise fail(
+                f"{name} crosses no cell of the domain", "cross_section_outside_domain"
+            )
+        if faces > SECTION_FACES:
+            raise fail(
+                f"{name} crosses {faces} faces of cells, and SFINCS holds "
+                f"{SECTION_FACES} per cross-section",
+                "cross_section_too_long",
+            )
+        sections.append((name, tuple((float(x), float(y)) for x, y in vertices)))
+    return tuple(sections)
+
+
 def _period_notices(period: Period, forcing: SfincsForcing) -> list[dict[str, str]]:
     """Return the notices about the start and the gaps of the boundaries."""
     notices: list[dict[str, str]] = []
@@ -847,12 +998,7 @@ def _boundary_report(
                 "path": item.path,
                 "kind": item.boundary.kind,
                 "crs": item.boundary.crs,
-                "datum": None
-                if item.boundary.datum is None
-                else {
-                    "name": item.boundary.datum.name,
-                    "epoch": item.boundary.datum.epoch,
-                },
+                **_heights(item.boundary.datum),
                 "places": [
                     {
                         "name": place.name,
@@ -960,7 +1106,7 @@ def build_inputs(
     landcover: LandCoverResult | None = None
     soil: dict[str, Any] | None = None
     buildings: dict[str, Any] | None = None
-    if options.landcover is not None:
+    if options.landcover:
         class_table = load_classes(options.classes)
         groups: NDArray[np.int8] | None = None
         if options.landcover_infiltration:
@@ -1188,6 +1334,21 @@ def build_inputs(
                 reason="station_outside_domain",
             )
 
+    sections = _cross_sections(options, grid, active)
+    map_interval_s = _interval_s("map_interval_min", options.map_interval_min, tstop_s)
+    maxima_interval_s = _interval_s(
+        "maxima_interval_min", options.maxima_interval_min, tstop_s
+    )
+    series_interval_s = min(60.0, tstop_s)
+    if options.series_interval_s is not None:
+        series_interval_s = options.series_interval_s
+        if series_interval_s > tstop_s:
+            raise InvalidInputError(
+                f"--series-interval-s: the run lasts {tstop_s:g} s",
+                details={"option": "series_interval_s", "value": series_interval_s},
+                reason="out_of_range",
+            )
+
     forcing = forcing_from_boundaries(
         files,
         terrain_datum=datum,
@@ -1198,6 +1359,11 @@ def build_inputs(
     _far_points(grid, forcing.water_level, notices)
     initial_level, initial = _initial_level(
         grid, elevation, active, edge, forcing.water_level, notices
+    )
+    # SFINCS writes each output at most once a time step, which is alpha times dtmax at
+    # most: with longer steps the outputs would come late and too few
+    shortest_s = min(
+        series_interval_s, map_interval_s or tstop_s, maxima_interval_s or tstop_s
     )
     inputs = ModelInputs(
         grid=grid,
@@ -1214,8 +1380,11 @@ def build_inputs(
         retention_in=storage_in,
         initial_level_m=initial_level,
         observation_points=stations,
-        dtout_s=tstop_s,
-        dthisout_s=min(60.0, tstop_s),
+        cross_sections=sections,
+        dtout_s=map_interval_s or tstop_s,
+        dthisout_s=series_interval_s,
+        dtmaxout_s=maxima_interval_s,
+        dtmax_s=min(ModelInputs.dtmax_s, shortest_s / ModelInputs.alpha),
     )
     inputs.validate()
     notices.extend(_period_notices(period, forcing))
@@ -1239,9 +1408,7 @@ def build_inputs(
         "elevation": {
             **{f"{k}_m": v for k, v in _statistics(elevation, active).items()},
             "sources": sources,
-            "datum": None
-            if datum is None
-            else {"name": datum.name, "epoch": datum.epoch},
+            **_heights(datum),
         },
         "roughness": roughness,
         "infiltration": infiltration,
@@ -1253,7 +1420,7 @@ def build_inputs(
             "total_mm": rain.total_mm,
             "duration_min": rain.duration_min,
             "timestep_min": rain.step_min,
-            "peak_intensity_mm_h": rain.peak_intensity_mm_h,
+            "peak_intensity_mm_per_h": rain.peak_intensity_mm_per_h,
             "recession_min": convert(
                 tstop_s - convert(rain.duration_min, "min", "s"), "s", "min"
             ),
@@ -1263,6 +1430,12 @@ def build_inputs(
         "observation_points": [
             {"name": name, "x_m": x_m, "y_m": y_m} for x_m, y_m, name in stations
         ],
+        "cross_sections": [name for name, _ in sections],
+        "output": {
+            "map_interval_s": map_interval_s or tstop_s,
+            "maxima_interval_s": maxima_interval_s or tstop_s,
+            "series_interval_s": series_interval_s,
+        },
         "boundary": _boundary_report(files, forcing, edge_report, initial, period),
     }
     if landcover is not None:
@@ -1270,13 +1443,14 @@ def build_inputs(
     else:
         report["landcover"] = None
     rasters: dict[str, tuple[Float, dict[str, str]]] = {}
-    if landcover is not None and options.landcover is not None:
+    if landcover is not None:
+        source = ", ".join(path.name for path in options.landcover)
         rasters[MANNING_RASTER] = (
             landcover.manning,
             {
                 "variable": "manning_n",
                 "description": "Manning n [s/m^(1/3)] of the land cover",
-                "source": options.landcover.name,
+                "source": source,
             },
         )
         if landcover.curve_number is not None:
@@ -1285,7 +1459,7 @@ def build_inputs(
                 {
                     "variable": "curve_number",
                     "description": "SCS curve number of the land cover and the soil",
-                    "source": options.landcover.name,
+                    "source": source,
                     "cover_cn_version": str(COVER_VERSION),
                 },
             )
@@ -1341,6 +1515,27 @@ TIER_B: Final[tuple[TierBSpec, ...]] = (
             "layout of the restart file in source/src/sfincs_initial_conditions.F90, "
             "read_binary_restart_file, flavour 3",
             url="https://github.com/Deltares/SFINCS/blob/v2.4.1/docs/input.rst",
+        ),
+    ),
+    TierBSpec(
+        name="cross_section_line",
+        function="hydraulik.model.build._cross_sections",
+        definition="The line of a cross-section in sfincs.crs: that of "
+        "--cross-sections-file in the CRS of the model, moved by 0.13 of a cell east "
+        "and 0.07 north, and by up to two steps of a float32 more where the rounding "
+        "of SFINCS would put it back on a centre; it must cross 1 to 1000 faces "
+        "between active cells.",
+        convention="SFINCS sums the discharge of the faces whose two cell centres lie "
+        "on either side of the line, positive to the left of its direction. A centre "
+        "on the line counts for the faces on both of its sides; the shift keeps the "
+        "line off the centres and changes no other face of a line drawn by hand but "
+        "by chance.",
+        source=Source(
+            citation="Deltares. SFINCS v2.4.1, the source code",
+            locator="source/src/sfincs_crosssections.f90, read_crs_file and "
+            "get_discharges_through_crosssections; sfincs_quadtree.F90, "
+            "find_uv_points_intersected_by_polyline",
+            url="https://github.com/Deltares/SFINCS/tree/v2.4.1/source/src",
         ),
     ),
     TierBSpec(

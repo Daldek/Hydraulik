@@ -1,0 +1,81 @@
+# SFINCS (DEV-10.3, marker `live`), weekly and on demand, never on a push or a
+# pull request: builds the engine from its GPL source with Hydraulik's recipe
+# (src/hydraulik/_data/sfincs/build-sfincs.sh, ADR-0019) and runs the live tests
+# that need it, `model run` and `model couple` with SWMM among them. live.yml has
+# no engine, so there these tests skip themselves; here a skipped test fails the
+# job. The build is neither cached nor uploaded: a run tries the recipe too, and
+# the binary leaves the runner nowhere.
+# Actions are pinned by commit SHA; Dependabot updates them
+# (.github/dependabot.yml).
+name: SFINCS
+
+on:
+  schedule:
+    - cron: "30 4 * * 1"   # Mondays 04:30 UTC
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: SFINCS release tag (the reference results are those of v2.4.1)
+        default: v2.4.1
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sfincs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sfincs:
+    name: SFINCS from source, live tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884  # v10.3.0
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - run: uv sync --locked --all-extras
+      - name: Compiler and netCDF-C
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends gfortran gcc make \
+            autoconf automake libtool pkg-config git curl libnetcdf-dev
+      - id: build
+        name: Build SFINCS with the recipe
+        shell: bash
+        env:
+          TAG: ${{ inputs.tag || 'v2.4.1' }}
+        run: |
+          prefix="$RUNNER_TEMP/sfincs"
+          mkdir -p "$RUNNER_TEMP/build"
+          cd "$RUNNER_TEMP/build"
+          bash "$GITHUB_WORKSPACE/src/hydraulik/_data/sfincs/build-sfincs.sh" \
+            --prefix "$prefix" --tag "$TAG"
+          echo "HYDRAULIK_SFINCS_EXE=$prefix/bin/sfincs" >> "$GITHUB_ENV"
+          cat "$prefix/share/hydraulik/BUILD-INFO.txt" >> "$GITHUB_STEP_SUMMARY"
+      - name: Both engine commands are ready
+        run: |
+          uv run --no-sync hydraulik engines list --require 'model run' --lang en
+          uv run --no-sync hydraulik engines list --require 'model couple' --lang en
+      - name: Live tests of the engine
+        # -m live replaces the default `-m 'not live'` of the pytest settings.
+        shell: bash
+        run: |
+          mapfile -t files < <(grep -l HYDRAULIK_SFINCS_EXE tests/integration/test_*.py |
+            grep -v test_reference_corpus_live)
+          uv run --no-sync pytest "${files[@]}" -m live -q -rs | tee "$RUNNER_TEMP/live.log"
+          if grep '^SKIPPED' "$RUNNER_TEMP/live.log"; then
+            echo "::error::a live test was skipped although SFINCS is here"
+            exit 1
+          fi
+      - name: Live reference results
+        # Recorded with another build of the same release: another compiler may
+        # change the last digits, so a difference is shown and does not fail the
+        # job. Read it before a release.
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        continue-on-error: true
+        run: >-
+          uv run --no-sync pytest tests/integration/test_reference_corpus_live.py
+          -m live -q -rs

@@ -37,16 +37,13 @@
     },
     "depth": {
       "type": "object",
-      "required": ["max_depth_m", "flooded_area_m2"],
-      "allOf": [
-        {"anyOf": [{"required": ["max_velocity_m_per_s"]}, {"required": ["max_velocity_ms"]}]}
-      ],
+      "required": ["max_depth_m", "flooded_area_m2", "max_velocity_m_per_s"],
       "properties": {
         "max_depth_m": {"type": "number", "minimum": 0},
         "max_depth_x_m": {"type": ["number", "null"]},
         "max_depth_y_m": {"type": ["number", "null"]},
+        "max_depth_water_level_m": {"type": ["number", "null"], "description": "The highest water level of the cell with the largest depth, above the datum of the terrain."},
         "max_velocity_m_per_s": {"type": "number", "minimum": 0},
-        "max_velocity_ms": {"type": "number", "minimum": 0, "deprecated": true, "description": "The old name of `max_velocity_m_per_s`."},
         "flooded_area_m2": {
           "type": "array",
           "items": {
@@ -101,6 +98,20 @@
           "x_m": {"type": "number"},
           "y_m": {"type": "number"},
           "max_depth_m": {"type": "number", "minimum": 0},
+          "time_of_max_s": {"type": "number"}
+        }
+      }
+    },
+    "cross_sections": {
+      "type": "array",
+      "description": "The discharge through each cross-section, positive to the left of the direction its line is drawn in.",
+      "items": {
+        "type": "object",
+        "required": ["name", "max_discharge_m3_per_s", "min_discharge_m3_per_s", "time_of_max_s"],
+        "properties": {
+          "name": {"type": "string"},
+          "max_discharge_m3_per_s": {"type": "number"},
+          "min_discharge_m3_per_s": {"type": "number"},
           "time_of_max_s": {"type": "number"}
         }
       }

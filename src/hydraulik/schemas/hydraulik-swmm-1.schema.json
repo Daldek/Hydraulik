@@ -58,24 +58,16 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["name", "kind", "max_depth_m", "max_head_m", "flooding_volume_m3"],
-        "allOf": [
-          {"anyOf": [{"required": ["peak_inflow_m3_per_s"]}, {"required": ["peak_inflow_m3s"]}]},
-          {"anyOf": [{"required": ["peak_flooding_m3_per_s"]}, {"required": ["peak_flooding_m3s"]}]},
-          {"anyOf": [{"required": ["flooding_h"]}, {"required": ["flooding_hours"]}]}
-        ],
+        "required": ["name", "kind", "max_depth_m", "max_head_m", "flooding_volume_m3", "peak_inflow_m3_per_s", "peak_flooding_m3_per_s", "flooding_h"],
         "properties": {
           "name": {"type": "string"},
           "kind": {"enum": ["junction", "outfall", "storage", "divider"]},
           "max_depth_m": {"type": "number"},
           "max_head_m": {"type": "number"},
           "peak_inflow_m3_per_s": {"type": "number"},
-          "peak_inflow_m3s": {"type": "number", "deprecated": true, "description": "The old name of `peak_inflow_m3_per_s`."},
           "peak_flooding_m3_per_s": {"type": "number"},
-          "peak_flooding_m3s": {"type": "number", "deprecated": true, "description": "The old name of `peak_flooding_m3_per_s`."},
           "flooding_volume_m3": {"type": "number", "minimum": 0},
-          "flooding_h": {"type": "number", "minimum": 0},
-          "flooding_hours": {"type": "number", "minimum": 0, "deprecated": true, "description": "The old name of `flooding_h`."}
+          "flooding_h": {"type": "number", "minimum": 0}
         }
       }
     },
@@ -83,21 +75,13 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["name", "peak_depth_m"],
-        "allOf": [
-          {"anyOf": [{"required": ["peak_flow_m3_per_s"]}, {"required": ["peak_flow_m3s"]}]},
-          {"anyOf": [{"required": ["peak_velocity_m_per_s"]}, {"required": ["peak_velocity_ms"]}]},
-          {"anyOf": [{"required": ["surcharged_h"]}, {"required": ["surcharged_hours"]}]}
-        ],
+        "required": ["name", "peak_depth_m", "peak_flow_m3_per_s", "peak_velocity_m_per_s", "surcharged_h"],
         "properties": {
           "name": {"type": "string"},
           "peak_flow_m3_per_s": {"type": "number"},
-          "peak_flow_m3s": {"type": "number", "deprecated": true, "description": "The old name of `peak_flow_m3_per_s`."},
           "peak_velocity_m_per_s": {"type": "number"},
-          "peak_velocity_ms": {"type": "number", "deprecated": true, "description": "The old name of `peak_velocity_m_per_s`."},
           "peak_depth_m": {"type": "number"},
-          "surcharged_h": {"type": "number", "minimum": 0},
-          "surcharged_hours": {"type": "number", "minimum": 0, "deprecated": true, "description": "The old name of `surcharged_h`."}
+          "surcharged_h": {"type": "number", "minimum": 0}
         }
       }
     },
